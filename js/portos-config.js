@@ -31,7 +31,6 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
-var GATE_PUBLICO = true;   /* true: a tela de login oferece "Consultar o line-up público" (sem login) */
 
 /* Qual porto está valendo: ?porto=b na URL > último da sessão > último usado > padrão. */
 var PORTO = (function(){
