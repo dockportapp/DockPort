@@ -394,7 +394,8 @@ function setMode(){
 }
 function entrou(j){
   EDIT.on = true; EDIT.token = j.token || EDIT.token; EDIT.usuario = j.usuario; EDIT.nome = j.nome; EDIT.cargo = j.cargo || ""; EDIT.etapas = j.etapas || []; EDIT.admin = !!j.admin;
-  try{ sessionStorage.setItem("lu_t", EDIT.token); }catch(x){}
+  try{ sessionStorage.setItem("lu_t_"+PORTO.id, EDIT.token); }catch(x){}
+  if(window.GATE) GATE.fechar();
   setMode(); refresh();
   if(window.SIS) SIS.entrou();   /* abre o menu do sistema (Cadastros, Operacional...) */
 }
@@ -403,16 +404,25 @@ function sair(silencioso){
   EDIT = {on:false, token:"", usuario:"", nome:"", cargo:"", etapas:[], admin:false};
   if(window.SIS) SIS.sair();
   state.f = {};   /* filtros por cliente só existem logado */
-  try{ sessionStorage.removeItem("lu_t"); }catch(x){}
+  try{ sessionStorage.removeItem("lu_t_"+PORTO.id); }catch(x){}
   setMode(); refresh();
+  if(window.GATE) GATE.abrir();   /* ao sair, volta para a tela de login */
 }
+
+/* Confere se o servidor que respondeu é mesmo o do porto escolhido (evita gravar no banco errado). */
+function portoConfere(j){
+  if(!j || !j.porto || String(j.porto).toLowerCase() === PORTO.id) return true;
+  if(j.token){ EDIT.token = j.token; post({acao:"sair"}).catch(function(){}); }
+  EDIT.token = ""; return false;
+}
+var MSG_PORTO = "O endereço do servidor configurado para o " + PORTO.nome + " pertence a outro porto. Avise o administrador do sistema.";
 
 function openLogin(){
   var d = dlg('<h2>Entrar para editar</h2><p>Use o seu login e a sua senha.</p><div class="fg one"><label class="w"><span>Usuário</span><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="w"><span>Senha</span><input type="password" id="pw" autocomplete="current-password"></label></div><div class="msg" id="lmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="lgo" type="button">Entrar</button></div>');
   function go(){
     var u = E("lu").value.trim(), pw = E("pw").value; if(!u || !pw){ say("lmsg", "Escreva o usuário e a senha.", true); return; }
     E("lgo").disabled = true; say("lmsg", "Verificando…"); EDIT.token = "";
-    post({acao:"login", usuario:u, senha:pw}).then(function(j){ d.close(); entrou(j); toast("Olá, " + j.nome + "!"); },
+    post({acao:"login", usuario:u, senha:pw}).then(function(j){ if(!portoConfere(j)){ E("lgo").disabled = false; say("lmsg", MSG_PORTO, true); return; } d.close(); entrou(j); toast("Olá, " + j.nome + "!"); },
       function(e){ E("lgo").disabled = false; say("lmsg", e.message, true); });
   }
   E("lgo").onclick = go;
@@ -1703,7 +1713,7 @@ function openAviso(){
 window.addEventListener("load", function(){
   if(!CONFIG.api) return;
   E("btn-login").hidden = false;
-  E("btn-login").onclick = openLogin;
+  E("btn-login").onclick = function(){ if(window.GATE) GATE.abrir(); else openLogin(); };
   E("panel").addEventListener("click", function(e){
     var b = e.target.closest("[data-act]"); if(!b) return;
     var s = findItem(b.getAttribute("data-id")); if(!s) return;
@@ -1715,6 +1725,6 @@ window.addEventListener("load", function(){
     else if(a === "ficha-atracacao" || a === "ficha-desatracacao") abrirFicha(s, a === "ficha-desatracacao" ? "desatracacao" : "atracacao");
     else avancar(s, a);
   });
-  var tk; try{ tk = sessionStorage.getItem("lu_t"); }catch(x){}
-  if(tk){ EDIT.token = tk; post({acao:"sessao"}).then(function(j){ entrou(j); }, function(){ EDIT.token = ""; try{ sessionStorage.removeItem("lu_t"); }catch(x){} }); }
+  var tk; try{ tk = sessionStorage.getItem("lu_t_"+PORTO.id); }catch(x){}
+  if(tk){ EDIT.token = tk; post({acao:"sessao"}).then(function(j){ entrou(j); }, function(){ EDIT.token = ""; try{ sessionStorage.removeItem("lu_t_"+PORTO.id); }catch(x){} if(window.GATE) GATE.livre(); }); }
 });

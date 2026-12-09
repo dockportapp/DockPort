@@ -29,7 +29,7 @@ var SIS = (function(){
 
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
-  function memo(v){ try{ sessionStorage.setItem("lu_sis", v); }catch(x){} }
+  function memo(v){ try{ sessionStorage.setItem("lu_sis_"+PORTO.id, v); }catch(x){} }
   function visiveis(x){ return x.itens.filter(function(i){ return !i[3] || i[3](); }); }
   var LU = {nos:null, ref:null};   /* a página do Line-up (aviso de erro + conteúdo) é movida para dentro desta tela e devolvida ao sair */
   function lineupPara(destino){
@@ -47,7 +47,7 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><img src="assets/logo/logo.png" alt=""><div><b>DockPort</b><span>Line-up Porto A</span></div></div>'+
+        '<div class="sis-brand"><img src="assets/logo/logo.png" alt=""><div><b>DockPort</b><span>Line-up '+PORTO.nome+'</span></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
@@ -118,7 +118,7 @@ var SIS = (function(){
     if(typeof renderAll === "function") renderAll();
     window.dispatchEvent(new Event("resize"));
   }
-  function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · Line-up Porto A"; }
+  function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · Line-up " + PORTO.nome; }
   function tiles(arr){
     return '<div class="sis-tiles">'+arr.map(function(t){ return '<button class="sis-tile'+(t.off ? " off" : "")+'" type="button" data-s="'+t.s+'"'+(t.i ? ' data-i="'+t.i+'"' : "")+'>'+(t.ic || "")+'<b>'+esc(t.nome)+'</b><span>'+esc(t.desc)+'</span></button>'; }).join("")+'</div>';
   }
@@ -137,7 +137,7 @@ var SIS = (function(){
   function sobre(){
     titulo("Sobre", true);
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
-    el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do Porto A</p>'+
+    el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
       '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
@@ -416,7 +416,7 @@ var SIS = (function(){
   function fechar(){ abrir("operacional", "lineup"); }
   /* chamados por edit.js */
   function entrou(){
-    var v = ""; try{ v = sessionStorage.getItem("lu_sis") || ""; }catch(x){}
+    var v = ""; try{ v = sessionStorage.getItem("lu_sis_"+PORTO.id) || ""; }catch(x){}
     if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);
     if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || ""); else abrir("operacional", "lineup");   /* depois do login abre direto o Line-up em modo edição */
@@ -425,8 +425,8 @@ var SIS = (function(){
     lineupDevolve();
     if(!montado){ return; }
     el.root.hidden = true; el.root.classList.remove("open", "lu"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
-    try{ sessionStorage.removeItem("lu_sis"); }catch(x){}
-    document.title = "DockPort · Line-up Porto A"; window.scrollTo(0, 0);
+    try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
+    document.title = "DockPort · Line-up " + PORTO.nome; window.scrollTo(0, 0);
   }
   return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu};
 })();

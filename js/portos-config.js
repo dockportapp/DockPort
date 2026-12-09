@@ -1,0 +1,57 @@
+/* =====================================================================
+   PORTOS DO SISTEMA — é aqui que se cadastra cada porto (A, B, ...).
+   Cada porto tem a SUA planilha e o SEU Apps Script: os dados e os usuários
+   de um porto nunca se misturam com os do outro.
+   Para ligar um porto: preencha sheetId e api (URL terminada em /exec).
+   ===================================================================== */
+var PORTOS_SISTEMA = {
+  a: {
+    id: "a", sigla: "A", nome: "Porto A",
+    sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
+    api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
+    endereco: "Av. do Cais, 100 — Porto A — CEP: 00000-000",
+    telefones: "(00) 0000-0000",
+    setor: "Coordenadoria de Operações do Porto A",
+    emails: "operacoes@dockport.example",
+    responsavel: {nome: "Responsável Demo", cargo: "Coordenador de Operações", email: "responsavel@dockport.example", telefone: ""},
+    mapa: true,                                   /* mostra o desenho do cais (só existe o do Porto A) */
+    bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+  },
+  b: {
+    id: "b", sigla: "B", nome: "Porto B",
+    sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
+    api: "",       /* ← URL /exec do Apps Script do Porto B */
+    endereco: "Av. do Cais, 200 — Porto B — CEP: 00000-000",
+    telefones: "(00) 0000-0000",
+    setor: "Coordenadoria de Operações do Porto B",
+    emails: "operacoes.b@dockport.example",
+    responsavel: {nome: "Responsável Demo B", cargo: "Coordenador de Operações", email: "responsavel.b@dockport.example", telefone: ""},
+    mapa: false,
+    bercos: ["1", "2", "3", "4"]                  /* ← ajuste aos berços reais do Porto B */
+  }
+};
+var PORTO_PADRAO = "a";
+var GATE_PUBLICO = true;   /* true: a tela de login oferece "Consultar o line-up público" (sem login) */
+
+/* Qual porto está valendo: ?porto=b na URL > último da sessão > último usado > padrão. */
+var PORTO = (function(){
+  var id = "";
+  try{ id = (/[?&]porto=([a-z0-9_-]+)/i.exec(location.search) || [])[1] || ""; }catch(e){}
+  id = id.toLowerCase();
+  if(!PORTOS_SISTEMA[id]){ try{ id = sessionStorage.getItem("dp_porto") || ""; }catch(e){} }
+  if(!PORTOS_SISTEMA[id]){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
+  if(!PORTOS_SISTEMA[id]) id = PORTO_PADRAO;
+  try{ sessionStorage.setItem("dp_porto", id); localStorage.setItem("dp_porto_ult", id); }catch(e){}
+  return PORTOS_SISTEMA[id];
+})();
+
+/* Troca os textos fixos do HTML pelo nome do porto (data-pt-t, data-pt-aria, data-pt-alt). */
+(function(){
+  function tpl(s){ return String(s).replace(/\{nome\}/g, PORTO.nome); }
+  [["data-pt-t", function(el, v){ el.textContent = v; }],
+   ["data-pt-aria", function(el, v){ el.setAttribute("aria-label", v); }],
+   ["data-pt-alt", function(el, v){ el.setAttribute("alt", v); }]].forEach(function(p){
+    Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function(el){ p[1](el, tpl(el.getAttribute(p[0]))); });
+  });
+  document.title = "DockPort · Line-up " + PORTO.nome;
+})();

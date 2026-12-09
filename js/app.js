@@ -3,7 +3,7 @@
    ===================================================================== */
 var CONFIG = {
   /* Código da planilha: o trecho entre /d/ e /edit no endereço dela. (bd_dockport_porto_A) */
-  sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
+  sheetId: PORTO.sheetId,
 
   /* BANCO ÚNICO: uma aba só (BANCO), uma linha por embarcação; a coluna "Situação" (Previsto, Fundeado,
      Atracado, Desatracado) decide em qual lista a embarcação aparece. Para voltar a ler 4 abas separadas,
@@ -23,20 +23,20 @@ var CONFIG = {
   },
 
   /* A página relê a planilha sozinha a cada tantos segundos. */
-  api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",   /* cole aqui o endereço do Apps Script (termina em /exec). Com ele, entra o login por pessoa e a página passa a ler direto do Apps Script */
+  api: PORTO.api,   /* cole aqui o endereço do Apps Script (termina em /exec). Com ele, entra o login por pessoa e a página passa a ler direto do Apps Script */
   diasDesatracados: 9999,   /* quantos dias os desatracados continuam aparecendo na lista */
   refreshSeconds: 60,
 
   /* Rodapé, na ordem: endereço, telefone, setor. O e-mail é opcional: deixe "" para não mostrar. */
-  endereco: "Av. do Cais, 100 — Porto A — CEP: 00000-000",
-  telefones: "(00) 0000-0000",
-  setor: "Coordenadoria de Operações do Porto A",
-  emails: "operacoes@dockport.example",
+  endereco: PORTO.endereco,
+  telefones: PORTO.telefones,
+  setor: PORTO.setor,
+  emails: PORTO.emails,
 
   /* Responsável pelo preenchimento (aparece junto da data de atualização). Pode ser coordenador, gerente etc.
      Para trocar sem mexer no código: na aba BANCO, coluna Situação = RESPONSÁVEL; ao lado o nome e, nas colunas
      seguintes (em qualquer ordem, ambos opcionais), o cargo e o e-mail. Exemplo: RESPONSÁVEL | Maria Souza | Gerente de Operações | maria@... */
-  responsavel: {nome:"Responsável Demo", cargo:"Coordenador de Operações", email:"responsavel@dockport.example", telefone:""}
+  responsavel: PORTO.responsavel
 };
 
 /* Posição de cada informação na linha da planilha (A = 0, B = 1, C = 2...). */
@@ -626,7 +626,7 @@ function trocarAba(id){
   el.classList.remove("enter"); el.setAttribute("data-leave", state.dir < 0 ? "prev" : "next"); el.classList.add("leaving");
   state._swap = setTimeout(fim, 230);
 }
-var BERCOS = ["00-TA","1","2","3","4","5","6","7","8","9"];
+var BERCOS = PORTO.bercos;
 function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outra embarcação, no berço 7 */
 function caisBase(c){ return String(c == null ? "" : c).replace(/\s*\/\s*CB\s*$/i, "").trim(); }
 function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> ["7"]; "MARINA" -> [] */
@@ -644,7 +644,7 @@ function renderPanel(){
   el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
   if(data[id] && state._abaVista !== id){ state._abaVista = id; el.setAttribute("data-dir", state.dir < 0 ? "prev" : "next"); void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
   el.classList.remove("wide");   /* só a tabela completa usa a largura quase total da tela */
-  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados";
+  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados" || !PORTO.mapa;
    /* mapa só faz sentido para quem está atracado */
   if(typeof syncView === "function") syncView();
   if(!data[id]){

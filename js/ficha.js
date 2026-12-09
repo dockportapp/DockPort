@@ -122,7 +122,7 @@ function fchHtml(r, tipo, sit){
     '<div class="fch-r fch-ro" style="grid-template-columns:1fr">' + f("Observações", r.observacoes) + '</div>' +
     '<div class="fch-s"><div class="fch-sg"><i></i><span>ACOSTAGEM</span></div><div class="fch-sg"><i></i><span>COORDENADOR DE OPERAÇÕES</span></div>' +
       '<div class="fch-cb"><span class="fch-cbl">CBO · CARIMBO</span><span class="fch-cbv">' + esc(r.cbo || "") + '</span></div></div>' +
-    '<div class="fch-ft"><span>Line-up Porto A</span><span>Impresso em ' + agoraBR() + '</span></div>' +
+    '<div class="fch-ft"><span>Line-up '+PORTO.nome+'</span><span>Impresso em ' + agoraBR() + '</span></div>' +
   '</section>';
 }
 
