@@ -12,6 +12,10 @@
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
+/* PORTO DESTA PLANILHA — troque para 'B' ao instalar este script na planilha do Porto B.
+   O site confere este valor ao entrar: se o endereço do script apontar para o porto errado, o login é recusado. */
+var PORTO_ID = 'A';
+
 var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES', ABA_PROD = 'PRODUTOS', ABA_PORTOS = 'PORTOS';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
@@ -486,7 +490,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), bercos: bercosPublicos_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), bercos: bercosPublicos_()};
 }
 /* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
 /* Estrutura física dos berços, PÚBLICA: cabeços (na ordem do cais) e defensas (fixas ou móveis) cadastrados em Cadastros > Berços.
@@ -557,7 +561,7 @@ function usuarios_() {
   }
   return out;
 }
-function perfil_(u) { return {usuario: u.login, nome: u.nome, cargo: u.cargo, email: u.email, telefone: u.telefone, etapas: u.etapas, admin: u.admin}; }
+function perfil_(u) { return {porto: PORTO_ID, usuario: u.login, nome: u.nome, cargo: u.cargo, email: u.email, telefone: u.telefone, etapas: u.etapas, admin: u.admin}; }
 function login_(b) {
   var cache = CacheService.getScriptCache(), lg = norm(b.usuario), fk = 'f:' + lg;
   if (+cache.get(fk) >= 5) throw erro('Muitas tentativas. Aguarde 10 minutos e tente de novo.');
