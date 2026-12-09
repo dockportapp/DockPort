@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12446D">
-<title>DockPort · Line-up Porto A</title>
+<title>DockPort · Line-up</title>
 <link rel="icon" type="image/png" href="assets/logo/favicon.png">
 <link rel="icon" href="assets/logo/logo.png?v=20261203c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -18,14 +18,15 @@
 <link rel="stylesheet" href="css/edit-premium.css?v=20261208b">
 <link rel="stylesheet" href="css/sistema.css?v=20261208g">
 <link rel="stylesheet" href="css/comunicado.css?v=20261208d">
+<link rel="stylesheet" href="css/login.css?v=20261209a">
 </head>
-<body>
+<body class="gate-on">
 
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <a class="logo" href="./" title="DockPort" aria-label="DockPort — Porto A"><img src="assets/logo/logo.png?v=20261203c" alt="DockPort"><span class="logo-nome" aria-hidden="true">DOCKPORT</span></a>
-      <div class="titles"><h1>LINE-UP DE EMBARCAÇÕES</h1><p>MEP - Movimentação de embarcações no Porto A</p><span class="live" id="live"><i class="live-dot" aria-hidden="true"></i><span class="live-t">Atualizado <b id="stamp-m">—</b></span></span></div>
+      <a class="logo" href="./" title="DockPort" data-pt-aria="DockPort — {nome}" aria-label="DockPort"><img src="assets/logo/logo.png?v=20261203c" alt="DockPort"><span class="logo-nome" aria-hidden="true">DOCKPORT</span></a>
+      <div class="titles"><h1>LINE-UP DE EMBARCAÇÕES</h1><p data-pt-t="MEP - Movimentação de embarcações no {nome}">MEP - Movimentação de embarcações</p><span class="live" id="live"><i class="live-dot" aria-hidden="true"></i><span class="live-t">Atualizado <b id="stamp-m">—</b></span></span></div>
     </div>
     <div class="right">
       <button class="btn-info" id="btn-info" type="button" aria-haspopup="dialog" aria-controls="msheet" aria-label="Informações do porto, responsável e atualização" title="Informações"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/></svg></button>
@@ -44,9 +45,9 @@
     <button class="ms-x" type="button" data-close aria-label="Fechar">✕</button>
     <header class="ms-head">
       <span class="ms-logo"><img src="assets/logo/logo.png?v=20261203c" alt=""></span>
-      <div><p class="ms-eyebrow">Porto A</p><h2 id="ms-t">Line-up de Embarcações</h2></div>
+      <div><p class="ms-eyebrow" data-pt-t="{nome}"></p><h2 id="ms-t">Line-up de Embarcações</h2></div>
     </header>
-    <p class="ms-sub">MEP — Movimentação de embarcações no Porto A</p>
+    <p class="ms-sub" data-pt-t="MEP — Movimentação de embarcações no {nome}"></p>
 
     <div class="ms-card ms-upd">
       <span class="ms-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -113,7 +114,7 @@
     <div class="mapa-card">
       <div class="mapa-wrap">
         <div class="mapa" id="mapa">
-          <img src="assets/mapa/mapa-cais-desenho.png?v=20261020b" alt="Ilustração do Porto A com os berços numerados de 00-TA a 09" width="1050" height="390">
+          <img src="assets/mapa/mapa-cais-desenho.png?v=20261020b" data-pt-alt="Ilustração do {nome} com os berços numerados" alt="Ilustração do porto" width="1050" height="390">
           <svg class="bercos" id="bercos" viewBox="0 0 1050 390" preserveAspectRatio="none" aria-hidden="true"></svg>
           <div class="dots" id="dots"></div>
         </div>
@@ -161,8 +162,8 @@
   </div>
   <div class="f-zona f-zona-porto">
     <div class="wrap">
-      <section class="f-porto" aria-label="Dados do Porto A">
-        <p class="f-ptit">Porto A</p>
+      <section class="f-porto" data-pt-aria="Dados do {nome}" aria-label="Dados do porto">
+        <p class="f-ptit" data-pt-t="{nome}"></p>
         <div class="f-pdados">
           <span id="f-end"></span>
           <span><b>Telefone:</b> <span id="f-tel"></span></span>
@@ -177,9 +178,28 @@
 
 <div id="print-area" aria-hidden="true"></div>
 
+<!-- Tela de login (escolha do porto, usuário e senha) -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt-t">
+  <div class="gt-card">
+    <img class="gt-logo" src="assets/logo/logo.png?v=20261203c" alt="DockPort">
+    <h1 id="gt-t">Acesso ao sistema</h1>
+    <p class="gt-sub">DockPort · Line-up de embarcações</p>
+    <div class="gt-lab" id="gt-lab">Porto</div>
+    <div class="gt-portos" id="gt-portos" role="radiogroup" aria-labelledby="gt-lab"></div>
+    <label class="gt-f"><span>Usuário</span><input id="gt-u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha">Mostrar</button></span></label>
+    <p class="gt-msg" id="gt-msg" role="alert"></p>
+    <button class="gt-go" id="gt-go" type="button">Entrar</button>
+    <button class="gt-pub" id="gt-pub" type="button" hidden></button>
+    <p class="gt-rod">Cada porto tem o seu próprio cadastro de usuários.</p>
+  </div>
+</div>
+
+<script src="js/portos-config.js?v=20261209a"></script>
 <script src="js/paises.js?v=20261207a"></script>
 <script src="js/ncm.js?v=20261206c"></script>
 <script src="js/edit.js?v=20261209b"></script>
+<script src="js/login.js?v=20261209a"></script>
 <script src="js/comunicado.js?v=20261209a"></script>
 <script src="js/sistema.js?v=20261209b"></script>
 <script src="js/tabela.js?v=20261129a"></script>
