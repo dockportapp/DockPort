@@ -4,8 +4,8 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 
 ## Como funciona com dois portos
 - **Cada porto tem a sua planilha e o seu Apps Script.** Usuários, senhas, embarcações e cadastros de um porto não aparecem no outro.
-- O site é um só. A tela de login pede o **porto**, o **usuário** e a **senha**. Link direto: `?porto=a` ou `?porto=b`.
-- Line-up público (sem login): `?porto=b&publico=1`. Para desligar o acesso público na tela de login, use `GATE_PUBLICO = false` em `js/portos-config.js`.
+- O site é um só. A tela de login pede o **porto** (lista), o **usuário** e a **senha**. Link direto: `?porto=a` ou `?porto=b`.
+- A tela de login não tem atalho para o line-up. O line-up público só abre por link direto: `?porto=b&publico=1`.
 - O servidor devolve o porto a que pertence (`PORTO_ID` em `Code.gs`) e o site recusa o login se não for o porto escolhido. Isso evita gravar no banco errado se alguém colar a URL trocada.
 
 ## Instalar o Porto A
@@ -22,7 +22,7 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 > O desenho do cais (`mapa: true`) existe só para o Porto A. No Porto B o mapa fica oculto até haver um desenho próprio e as medidas em `js/mapa.js`.
 
 ## Usuários iniciais
-- Porto A: `admin.demo`, `operador.demo`, `gerente.demo` — senha inicial `dockport123` (troque!).
+- Porto A: usuários cadastrados na aba USUARIOS da planilha (os de demonstração estão desativados).
 - Porto B: `admin.b`, `operador.b`, `gerente.b` — senhas iniciais entregues separadamente (troque!).
 
 Para criar mais usuários: entre como administrador > Sobre > Usuários.
