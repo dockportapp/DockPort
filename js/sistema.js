@@ -1,0 +1,432 @@
+/* =====================================================================================
+   MENU DO SISTEMA (js/sistema.js)
+   Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Armazenagem, Relatórios e Sobre.
+   · Tudo do modo edição vive aqui dentro. Operacional > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
+     "Nova embarcação" e "Comunicado Importante" são itens do mesmo menu; Minha senha, Usuários e Sair ficam no pé do menu lateral.
+   · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
+   Depende de edit.js (EDIT, post, dlg, toast, say, sair, openSenha, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
+   ===================================================================================== */
+var SIS = (function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function ic(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }
+  var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  var SECOES = [
+    {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["clientes","Clientes","Donos das cargas"],
+      ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Placas e transportadoras"],
+      ["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"]]},
+    {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
+      ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
+      ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
+      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]]},
+    {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:[], breve:"O controle de armazenagem ainda será construído. Os cadastros de Áreas, Produtos e Embalagens já servem de base para ele."},
+    {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
+      ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]], breve:"Os relatórios do sistema ainda serão construídos. Por enquanto, a impressão e o filtro por período ficam no Line-up."},
+    {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
+  ];
+  var VERSAO = "1.0 · dezembro de 2026";
+  var st = {sec:"", item:"", cache:{}, busca:""}, montado = false, el = {};
+
+  function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
+  function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
+  function memo(v){ try{ sessionStorage.setItem("lu_sis", v); }catch(x){} }
+  function visiveis(x){ return x.itens.filter(function(i){ return !i[3] || i[3](); }); }
+  var LU = {nos:null, ref:null};   /* a página do Line-up (aviso de erro + conteúdo) é movida para dentro desta tela e devolvida ao sair */
+  function lineupPara(destino){
+    if(!LU.nos){ var w = $("warn"), m = document.querySelector("main.wrap"); if(!w || !m) return; LU.ref = document.createComment("lineup"); w.parentNode.insertBefore(LU.ref, w); LU.nos = [w, m]; }
+    LU.nos.forEach(function(n){ destino.appendChild(n); });
+  }
+  function lineupDevolve(){
+    if(!LU.nos || !LU.ref || !LU.ref.parentNode) return;
+    var p = LU.ref.parentNode; LU.nos.forEach(function(n){ p.insertBefore(n, LU.ref); });
+  }
+
+  /* ---------- estrutura ---------- */
+  function montar(){
+    if(montado) return; montado = true;
+    var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
+    d.innerHTML =
+      '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
+        '<div class="sis-brand"><img src="assets/logo/logo.png" alt=""><div><b>DockPort</b><span>Line-up Porto A</span></div></div>'+
+        '<nav class="sis-menu" id="sis-menu"></nav>'+
+        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="sair">Sair</button></div></div>'+
+      '</aside><div class="sis-bg" id="sis-bg"></div>'+
+      '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
+    document.body.appendChild(d);
+    el.root = d; el.menu = $("sis-menu"); el.in = $("sis-in"); el.h = $("sis-h"); el.body = $("sis-body");
+    $("sis-mn").onclick = function(){ d.classList.toggle("open"); };
+    $("sis-bg").onclick = function(){ d.classList.remove("open"); };
+    $("sis-go").onclick = function(){ ir("operacional", "lineup"); };
+    d.addEventListener("click", function(e){
+      var b = e.target.closest("[data-a]"); if(!b) return;
+      var a = b.getAttribute("data-a");
+      if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "sair") sair();
+    });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") d.classList.remove("open"); });
+    pintarMenu();
+  }
+  function pintarMenu(){
+    el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + SECOES.map(function(s){
+      var its = visiveis(s);
+      return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
+        (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ return '<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
+    }).join("");
+    el.menu.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      var s = b.getAttribute("data-s"), i = b.getAttribute("data-i");
+      if(s === "inicio") return ir("", "");
+      if(i) return ir(s, i);
+      var x = sec(s);
+      if(visiveis(x).length && st.sec === s && !st.item){ var sub = el.menu.querySelector('[data-sub="'+s+'"]'); sub.classList.toggle("on"); b.setAttribute("aria-expanded", sub.classList.contains("on")); return; }
+      ir(s, "");
+    };
+  }
+  function marcarMenu(){
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sec[data-s]"), function(b){
+      var s = b.getAttribute("data-s"), aberto = s === st.sec && s !== "inicio";
+      if(b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", aberto ? "true" : "false");
+    });
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.sec); });
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
+      if(b.getAttribute("data-s") === st.sec && b.getAttribute("data-i") === st.item) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+  }
+
+  /* ---------- navegação ---------- */
+  function ir(s, i){
+    if(!EDIT.on) return;
+    if(s === "operacional" && (i === "nova" || i === "aviso")){   /* ações: mostram o Line-up por trás e abrem a janela */
+      ir("operacional", "lineup");
+      setTimeout(function(){ if(i === "nova") abrirNovo(); else openAviso(); }, 60);
+      return;
+    }
+    if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
+    st.sec = s; st.item = i || ""; st.busca = "";
+    el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
+    if(!(s === "operacional" && i === "lineup")){ lineupDevolve(); el.root.classList.remove("lu"); }
+    var x = sec(s);
+    if(!s) return inicio();
+    if(s === "operacional" && i === "lineup") return lineup();
+    if(s === "cadastros" && i) return cadastro(i);
+    if(s === "sobre") return sobre();
+    secao(x);
+  }
+  function lineup(){
+    titulo("Line-up de embarcações", false);
+    el.in.innerHTML = ""; el.root.classList.add("lu");
+    lineupPara(el.in);
+    if(typeof renderAll === "function") renderAll();
+    window.dispatchEvent(new Event("resize"));
+  }
+  function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · Line-up Porto A"; }
+  function tiles(arr){
+    return '<div class="sis-tiles">'+arr.map(function(t){ return '<button class="sis-tile'+(t.off ? " off" : "")+'" type="button" data-s="'+t.s+'"'+(t.i ? ' data-i="'+t.i+'"' : "")+'>'+(t.ic || "")+'<b>'+esc(t.nome)+'</b><span>'+esc(t.desc)+'</span></button>'; }).join("")+'</div>';
+  }
+  function ligarTiles(){ Array.prototype.forEach.call(el.in.querySelectorAll(".sis-tile[data-s]"), function(b){ b.onclick = function(){ ir(b.getAttribute("data-s"), b.getAttribute("data-i") || ""); }; }); }
+  function inicio(){
+    titulo("Início", true);
+    el.in.innerHTML = '<p class="sis-lead">Olá, <b>'+esc(EDIT.nome)+'</b>. Escolha uma área do sistema.</p>' + tiles(SECOES.map(function(s){ return {s:s.id, nome:s.nome, desc:s.desc, ic:s.ic}; }));
+    ligarTiles();
+  }
+  function secao(x){
+    titulo(x.nome, true);
+    var lista = visiveis(x).map(function(i){ return {s:x.id, i:i[0], nome:i[1], desc:i[2]}; });
+    el.in.innerHTML = '<p class="sis-lead">'+esc(x.desc)+'</p>' + (lista.length ? tiles(lista) : "") + (x.breve ? '<div class="cd-vazio" style="margin-top:14px"><b>Em construção</b>'+esc(x.breve)+'</div>' : "");
+    ligarTiles();
+  }
+  function sobre(){
+    titulo("Sobre", true);
+    var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
+    el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do Porto A</p>'+
+      '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
+      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
+  }
+
+  /* ---------- cadastros ---------- */
+  function fmtNum(v){ return v === "" || v == null ? "" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
+  function dIso(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(br || ""); return m ? m[3]+"-"+m[2]+"-"+m[1] : ""; }
+  function validade(br){   /* situação do certificado: vencido, vence em até 60 dias, ou em dia */
+    var iso = dIso(br); if(!iso) return {t:"Sem data", c:"off"};
+    var h = new Date(); h = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+    var dias = Math.round((new Date(iso + "T00:00:00") - h) / 864e5);
+    return dias < 0 ? {t:"Vencido", c:"bad"} : dias <= 60 ? {t:"Vence em " + dias + (dias === 1 ? " dia" : " dias"), c:"warn"} : {t:"Em dia", c:"ok"};
+  }
+  function celula(c, o){
+    var v = o[c.k];
+    if(c.t === "num") return fmtNum(v);
+    if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
+    if(c.t === "cabecos"){ var cs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return cs0.length ? '<span class="cd-tags">'+cs0.slice(0, 4).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(cs0.length > 4 ? '<span class="cd-tag">+'+(cs0.length - 4)+'</span>' : "")+'</span>' : "—"; }
+    if(c.t === "defensas"){ var ds0 = []; try{ ds0 = JSON.parse(v || "[]"); }catch(e){} var mv0 = ds0.filter(function(x){ return x.c === "M"; }).length; return ds0.length ? ds0.length + (ds0.length === 1 ? " defensa" : " defensas") + (mv0 ? " · " + mv0 + (mv0 === 1 ? " móvel" : " móveis") : "") : "—"; }
+    if(st.item === "produtos" && c.k === "ncm"){
+      var cs = codigos(v); if(!cs.length) return '<span class="cd-chip warn">Sem NCM</span>';
+      return '<span class="cd-tags">'+cs.slice(0, 2).map(function(x){ return '<span class="cd-tag">'+esc(fmtNcm(x))+'</span>'; }).join("")+(cs.length > 2 ? '<span class="cd-tag">+'+(cs.length - 2)+'</span>' : "")+'</span>';
+    }
+    if(st.item === "produtos" && c.k === "grupo") return v ? esc(v) : "—";
+    if(c.t === "multi") return v ? '<span class="cd-tags">'+String(v).split(";").map(function(t){ return '<span class="cd-tag">'+esc(t.trim())+'</span>'; }).join("")+'</span>' : "—";
+    return esc(v);
+  }
+  function cadastro(ent){
+    var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, ent), true);
+    el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    post({acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
+      function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
+  }
+  function cadTela(ent){
+    var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
+      (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
+      (ent === "bercos" || ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
+    var q = $("cd-q");
+    function lista(){
+      st.busca = q.value; var t = norm2(q.value);
+      var its = j.itens.filter(function(o){ return !t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0; });
+      $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : "Nenhum "+esc(d.un)+" cadastrado ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ Novo” para começar." : ""))+'</div>' :
+        '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
+          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+'<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>'; }).join("")+'</tbody></table>';
+    }
+    q.oninput = lista; lista();
+    $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
+    $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
+    if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
+  }
+  function norm2(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function nomeEmb(sg){ var m = EMBS.filter(function(x){ return x[1] === sg; })[0]; return m ? m[0] : sg; }
+  function fmtNcm(c){ return c.length >= 6 ? c.slice(0, 4) + "." + c.slice(4, 6) + (c.length > 6 ? "." + c.slice(6) : "") : c; }   /* 17011400 -> 1701.14.00 · 283620 -> 2836.20 · 1701 -> 1701 */
+  function codigos(v){ return String(v == null ? "" : v).split(/[\s,;]+/).map(function(x){ return x.replace(/\D/g, ""); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }); }
+
+  /* ---------- formulário de Produtos: igual ao da janela da embarcação (NCM da Receita, grupo em lista) ---------- */
+  function formProduto(ent, id){
+    var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
+    if(id && !rec) return;
+    var ro = !j.podeEditar, r0 = rec || {nome:"", grupo:"", ncm:"", ativo:"sim"}, ncms = codigos(r0.ncm);
+    var mapa = {}, outros = {}, exatos = {}, grupos = {};
+    j.itens.forEach(function(o){
+      var c = codigos(o.ncm); if(c.length) mapa[o.nome] = c; if(o.grupo) grupos[o.grupo] = 1;
+      if(rec && o.id === rec.id) return;
+      if(c.length) outros[o.nome] = c; c.forEach(function(x){ if(x.length === 8) exatos[x] = o.nome; });
+    });
+    var gl = Object.keys(grupos).sort(), gAtual = r0.grupo || "";
+    var gp = '<option value="">Sem grupo</option>' + gl.map(function(g){ return '<option value="'+esc(g)+'"'+(g === gAtual ? " selected" : "")+'>'+esc(g)+'</option>'; }).join("") + (ro ? "" : '<option value="__novo">+ Novo grupo…</option>');
+    var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' produto</h2><div class="fg">'+
+      '<label class="w"><span>Nome curto <small>(é o que o público vê)</small>'+(rec ? "" : " *")+'</span><input data-k="nome" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(r0.nome)+'"'+(ro || rec ? " disabled" : "")+'></label>'+
+      (rec ? '<small class="pr-dica">O nome não pode ser trocado: o histórico das embarcações usa o nome.</small>' : '<small class="pr-dica">Um produto de cada vez. Sem sacos, granel ou big bag no nome.</small>')+
+      '<label class="w"><span>Grupo <small>(opcional)</small></span><select id="pr-g"'+(ro ? " disabled" : "")+'>'+gp+'</select></label>'+
+      '<label class="w" id="pr-gn" hidden><span>Nome do novo grupo</span><input id="pr-gni" maxlength="40" autocomplete="off" placeholder="Ex.: FERTILIZANTE"></label>'+
+      '<div class="pr-w ncm-w"><span class="ncm-lab">NCM <small>(Receita Federal'+(rec ? "" : " · pelo menos um")+')</small></span><div class="pr-chips" id="pr-chips"></div>'+
+      (ro ? "" : '<input class="ncm-in" id="pr-q" autocomplete="off" maxlength="60" placeholder="Digite o nome ou o código. Ex.: açúcar, 1701"><div class="ncm-res" id="pr-res" hidden></div>')+'</div>'+
+      (rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(r0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>Cadastro ativo <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "")+
+      '</div><div class="msg" id="cd-msg"></div><div class="btns"><button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
+    var nomeIn = dg.querySelector('[data-k="nome"]'), q = dg.querySelector("#pr-q"), res = dg.querySelector("#pr-res"), chips = dg.querySelector("#pr-chips");
+    function chip(c){
+      var carregada = NCM.pronto(), it = c.length === 8 && carregada ? NCM.item(c) : null, txt = "";
+      if(c.length === 8) txt = it ? NCM.rotulo(it) : (carregada ? "" : "…");
+      else txt = "Todos os NCM que começam com " + c + (carregada ? " ("+NCM.buscar(c, {max:1}).total+")" : "");
+      return '<div class="ncm-chip"><b>'+esc(fmtNcm(c))+'</b><span>'+esc(txt)+'</span>'+(ro ? "" : '<button type="button" class="ncm-x" data-rm="'+c+'">Remover</button>')+'</div>';
+    }
+    function desenha(){ chips.innerHTML = ncms.length ? ncms.map(chip).join("") : '<div class="ncm-msg">Nenhum NCM ainda.</div>'; }
+    desenha();
+    if(ncms.length) NCM.carregar().then(function(){ if(document.body.contains(dg)) desenha(); }, function(){});
+    function mostra(){
+      var t = q.value.trim(); if(!t){ res.hidden = true; res.innerHTML = ""; return; }
+      res.hidden = false; res.innerHTML = '<div class="ncm-msg">Carregando a tabela da Receita Federal…</div>';
+      NCM.carregar().then(function(){
+        if(q.value.trim() !== t) return;
+        var r = NCM.buscar(t, {mapa:mapa, max:30}), itens = r.itens.filter(function(it){ return ncms.indexOf(it.c) < 0 && !ncms.some(function(c){ return c.length < 8 && it.c.indexOf(c) === 0; }); });
+        res.innerHTML = itens.length ? itens.map(function(it){
+          var exato = exatos[it.c], dono = exato ? "" : NCM.produtoDe(it.c, outros);   /* exato = ocupado; dono = só um começo de código de outro produto (o mais específico vence) */
+          return '<button type="button" class="ncm-op'+(exato ? " off" : "")+'" data-ok="'+it.c+'"'+(exato ? " disabled" : "")+'><b>'+esc(NCM.fmt(it.c))+'</b>'+(exato ? '<em>já é de '+esc(exato)+'</em>' : dono ? '<em class="in">dentro de '+esc(dono)+'</em>' : "")+'<span>'+esc(NCM.rotulo(it))+'</span><small>'+esc(NCM.posicao(it))+'</small></button>';
+        }).join("") + (r.total > r.itens.length ? '<div class="ncm-msg">Mostrando '+r.itens.length+' de '+r.total+'. Escreva mais para filtrar.</div>' : "") : '<div class="ncm-msg">Nada encontrado. Tente outra palavra ou o código (ex.: 1701).</div>';
+      }, function(){ res.innerHTML = '<div class="ncm-msg">Não consegui carregar a tabela de NCM agora. Tente de novo em instantes.</div>'; });
+    }
+    if(q){
+      q.oninput = mostra;
+      res.addEventListener("mousedown", function(e){ e.preventDefault(); });
+      res.onclick = function(e){
+        var b = e.target.closest("[data-ok]"); if(!b || b.disabled) return;
+        var c = b.getAttribute("data-ok"); ncms.push(c);
+        if(!rec && !nomeIn.value.trim()) nomeIn.value = NCM.sugestaoNome(NCM.item(c));   /* nome sugerido a partir do NCM; dá para trocar */
+        q.value = ""; res.hidden = true; res.innerHTML = ""; desenha(); q.focus();
+      };
+      chips.onclick = function(e){ var b = e.target.closest("[data-rm]"); if(!b) return; var c = b.getAttribute("data-rm"); ncms = ncms.filter(function(x){ return x !== c; }); desenha(); };
+    }
+    var sg = dg.querySelector("#pr-g"), gn = dg.querySelector("#pr-gn");
+    sg.onchange = function(){ gn.hidden = sg.value !== "__novo"; if(!gn.hidden) dg.querySelector("#pr-gni").focus(); };
+    function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); dg.close(); if(st.item === ent) cadTela(ent); }
+    if($("cd-ok")) $("cd-ok").onclick = function(){
+      var g = sg.value === "__novo" ? dg.querySelector("#pr-gni").value.trim() : sg.value;
+      var o = {nome:nomeIn.value.trim(), grupo:g, ncm:ncms.join(", ")};
+      if(rec){ o.id = rec.id; o.ativo = dg.querySelector('[data-k="ativo"]').checked ? "sim" : "nao"; }
+      if(!o.nome){ say("cd-msg", "Preencha o nome do produto.", true); nomeIn.focus(); return; }
+      if(!rec && !ncms.length){ say("cd-msg", "Escolha pelo menos um NCM: produto novo só nasce de um NCM da Receita Federal.", true); q.focus(); return; }
+      if(sg.value === "__novo" && !g){ say("cd-msg", "Escreva o nome do novo grupo ou escolha “Sem grupo”.", true); return; }
+      $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
+      post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
+    };
+    if(!rec && !ro && nomeIn && window.matchMedia("(min-width:861px)").matches) (q || nomeIn).focus();
+  }
+  /* sugestão de nome curto: tira "LTDA/S.A./EIRELI" e "SERVIÇOS PORTUÁRIOS" do fim (BROOKFIELD SERVIÇOS PORTUÁRIOS LTDA -> BROOKFIELD) */
+  function sugCurto(nome){
+    var w = String(nome || "").trim().toUpperCase().replace(/[.,]/g, " ").split(/\s+/).filter(Boolean), N = function(x){ return opqNorm(x); },
+        FIM = /^(ltda|eireli|sa|me|epp|cia|s|a)$/, FRASE = /^(servicos portuarios|operacoes portuarias|operador portuario|operadora portuaria)$/, mudou = true;
+    while(mudou && w.length > 1){
+      mudou = false;
+      if(FIM.test(N(w[w.length - 1]))){ w.pop(); mudou = true; }
+      else if(w.length > 2 && FRASE.test(N(w[w.length - 2]) + " " + N(w[w.length - 1]))){ w.length -= 2; mudou = true; }
+    }
+    var r = w.join(" "); return r.length > 30 ? r.slice(0, 30).replace(/\s+\S*$/, "") || r.slice(0, 30) : r;
+  }
+  /* ---------- Berço: cabeços na ordem do cais + defensas (fixa ou móvel, e onde estão) ---------- */
+  function bercoWidgets(dg, r0, ro, bercos){
+    var CAB = [], DEF = [], seen = {};
+    String(r0.cabecos || "").split(/[\s,;]+/).forEach(function(x){ if(/^\d+$/.test(x) && +x > 0 && !seen[+x]){ seen[+x] = 1; CAB.push(String(+x)); } });
+    try{ var a0 = JSON.parse(r0.defensas || "[]"); if(Array.isArray(a0)) DEF = a0.map(function(x){ return {t:String(x.t || ""), c:x.c === "M" ? "M" : "F", p:String(x.p || ""), o:String(x.o || "")}; }); }catch(e){}
+    var bc = dg.querySelector('[data-bw="cabecos"]'), bd = dg.querySelector('[data-bw="defensas"]'), msg = function(t){ say("cd-msg", t || "", !!t); };
+    var tipos = {"Yokohama":1, "Cilíndrica":1, "Cônica":1, "Pneumática":1, "Arco":1, "Painel":1, "Roda":1};
+    (bercos || []).forEach(function(b){ try{ JSON.parse(b.defensas || "[]").forEach(function(x){ if(x.t) tipos[x.t] = 1; }); }catch(e){} });
+    function opcoes(){   /* posições possíveis, na ordem em que aparecem no cais */
+      var L = []; if(!CAB.length) return L;
+      L.push({v:"<" + CAB[0], t:"Antes do cabeço " + CAB[0]});
+      CAB.forEach(function(c, i){ L.push({v:c, t:"Junto ao cabeço " + c}); if(i < CAB.length - 1) L.push({v:c + "-" + CAB[i + 1], t:"Entre os cabeços " + c + " e " + CAB[i + 1]}); });
+      L.push({v:">" + CAB[CAB.length - 1], t:"Depois do cabeço " + CAB[CAB.length - 1]});
+      return L;
+    }
+    function rotPos(p){ var o = opcoes().filter(function(x){ return x.v === p; })[0]; return o ? o.t : ""; }
+    function usaCabeco(c){ return DEF.filter(function(d){ return (d.p.match(/\d+/g) || []).indexOf(c) >= 0; }); }
+    function pintaCab(){
+      var h = CAB.length ? CAB.map(function(c, i){
+        return '<div class="ber-r"><span class="ber-o">'+(i + 1)+'º</span><b>Cabeço '+esc(c)+'</b>'+(ro ? "" : '<span class="ber-a"><button type="button" data-cu="'+i+'" aria-label="Subir"'+(i ? "" : " disabled")+'>↑</button><button type="button" data-cd="'+i+'" aria-label="Descer"'+(i < CAB.length - 1 ? "" : " disabled")+'>↓</button><button type="button" class="x" data-cx="'+i+'" aria-label="Remover cabeço '+esc(c)+'">✕</button></span>')+'</div>';
+      }).join("") : '<div class="ber-v">Nenhum cabeço cadastrado ainda.</div>';
+      bc.innerHTML = '<div class="ber-t">Cabeços <small>na ordem em que ficam no cais</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bc-in" inputmode="numeric" placeholder="Ex.: 7  ou  1-12" autocomplete="off" aria-label="Cabeço a adicionar"><button type="button" class="btn" id="bc-ad">Adicionar</button></div><div class="ber-h">Um número, vários separados por vírgula, ou uma faixa (1-12). Entram no fim da fila; ajuste com as setas.</div>');
+    }
+    function pintaDef(){
+      var op = opcoes(), fx = DEF.filter(function(d){ return d.c === "F"; }).length, mv = DEF.length - fx;
+      var h = DEF.length ? DEF.map(function(d, i){
+        var sel = '<option value="">'+(CAB.length ? "Escolha a posição" : "Cadastre os cabeços primeiro")+'</option>'+op.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.v === d.p ? " selected" : "")+'>'+esc(o.t)+'</option>'; }).join("")+(d.p && !rotPos(d.p) ? '<option value="'+esc(d.p)+'" selected>Posição antiga ('+esc(d.p)+')</option>' : "");
+        return '<div class="ber-d'+(d.c === "M" ? " mv" : "")+'"><div class="ber-d1"><input class="df-t" data-i="'+i+'" list="dl_defensa" maxlength="40" placeholder="Tipo ou modelo (ex.: Yokohama)" value="'+esc(d.t)+'"'+(ro ? " disabled" : "")+' autocomplete="off">'+(ro ? "" : '<button type="button" class="x" data-dx="'+i+'" aria-label="Remover defensa">✕</button>')+'</div>'+
+          '<div class="ber-seg" role="group" aria-label="Categoria"><button type="button" data-dc="F" data-i="'+i+'" class="'+(d.c === "F" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Fixa</button><button type="button" data-dc="M" data-i="'+i+'" class="'+(d.c === "M" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Móvel</button></div>'+
+          '<label><span>'+(d.c === "M" ? "Posição atual ou habitual" : "Posição")+'</span><select class="df-p" data-i="'+i+'"'+(ro || !CAB.length ? " disabled" : "")+'>'+sel+'</select></label>'+
+          '<label><span>Observação</span><input class="df-o" data-i="'+i+'" maxlength="120" placeholder="'+(d.c === "M" ? "Ex.: é movida de acordo com o navio" : "Opcional")+'" value="'+esc(d.o)+'"'+(ro ? " disabled" : "")+' autocomplete="off"></label></div>';
+      }).join("") : '<div class="ber-v">Nenhuma defensa cadastrada ainda.</div>';
+      bd.innerHTML = '<div class="ber-t">Defensas <small>'+(DEF.length ? fx + (fx === 1 ? " fixa" : " fixas") + " · " + mv + (mv === 1 ? " móvel" : " móveis") : "fixas ou móveis, e onde estão")+'</small></div>'+h+(ro ? "" : '<button type="button" class="btn ber-nova" id="df-ad">+ Adicionar defensa</button>')+'<datalist id="dl_defensa">'+Object.keys(tipos).sort().map(function(t){ return '<option value="'+esc(t)+'">'; }).join("")+'</datalist>';
+    }
+    function ordenaDef(){   /* defensas na ordem do cais; sem posição, no fim */
+      var ord = {}; opcoes().forEach(function(o, k){ ord[o.v] = k; });
+      DEF = DEF.map(function(d, k){ return {d:d, k:k, r:ord[d.p] == null ? 9999 : ord[d.p]}; }).sort(function(a, b){ return a.r - b.r || a.k - b.k; }).map(function(x){ return x.d; });
+    }
+    ordenaDef(); pintaCab(); pintaDef();
+    if(ro) return {ler:function(){ return {}; }, valida:function(){ return ""; }};
+    function adicionar(){
+      var inp = bc.querySelector("#bc-in"), tx = inp.value.replace(/(\d+)\s*(?:-|–|—|a|até)\s*(\d+)/gi, "$1-$2"), novos = [], rep = [];
+      tx.split(/[,;\s]+/).filter(Boolean).forEach(function(t){
+        var m = /^(\d+)-(\d+)$/.exec(t), L = [];
+        if(m){ var a = +m[1], b = +m[2], passo = a <= b ? 1 : -1; if(Math.abs(b - a) > 99){ L = null; } else for(var n = a; passo > 0 ? n <= b : n >= b; n += passo) L.push(n); }
+        else if(/^\d+$/.test(t)) L = [+t];
+        else L = null;
+        if(!L){ novos = null; return; }
+        if(novos) L.forEach(function(n){ if(n < 1 || n > 999) return; var c = String(n); if(CAB.indexOf(c) >= 0 || novos.indexOf(c) >= 0) rep.push(c); else novos.push(c); });
+      });
+      if(!novos){ msg("Cabeço inválido. Use só números, por exemplo 7, 1-12 ou 3, 4, 5."); return; }
+      if(!novos.length){ msg(rep.length ? "Cabeço " + rep.join(", ") + " já está na lista." : "Digite o número do cabeço."); return; }
+      if(CAB.length + novos.length > 60){ msg("O máximo é 60 cabeços por berço."); return; }
+      CAB = CAB.concat(novos); msg(rep.length ? "Já estavam na lista: " + rep.join(", ") + "." : ""); pintaCab(); pintaDef(); bc.querySelector("#bc-in").focus();
+    }
+    bc.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.id === "bc-ad"){ adicionar(); return; }
+      var i;
+      if(b.hasAttribute("data-cu") || b.hasAttribute("data-cd")){ i = +(b.getAttribute("data-cu") != null ? b.getAttribute("data-cu") : b.getAttribute("data-cd")); var j = b.hasAttribute("data-cu") ? i - 1 : i + 1; if(j >= 0 && j < CAB.length){ var t = CAB[i]; CAB[i] = CAB[j]; CAB[j] = t; msg(""); pintaCab(); pintaDef(); } return; }
+      if(b.hasAttribute("data-cx")){
+        i = +b.getAttribute("data-cx"); var us = usaCabeco(CAB[i]);
+        if(us.length){ msg("Há defensa posicionada pelo cabeço " + CAB[i] + " (" + us.map(function(d){ return d.t || "sem nome"; }).join(", ") + "). Mude a posição dela antes de tirar o cabeço."); return; }
+        CAB.splice(i, 1); msg(""); pintaCab(); pintaDef();
+      }
+    };
+    bc.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "bc-in"){ e.preventDefault(); adicionar(); } });
+    bd.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.id === "df-ad"){ DEF.push({t:"", c:"F", p:"", o:""}); pintaDef(); var ins = bd.querySelectorAll(".df-t"); ins[ins.length - 1].focus(); return; }
+      if(b.hasAttribute("data-dx")){ DEF.splice(+b.getAttribute("data-dx"), 1); pintaDef(); return; }
+      if(b.hasAttribute("data-dc")){ DEF[+b.getAttribute("data-i")].c = b.getAttribute("data-dc"); pintaDef(); }
+    };
+    bd.oninput = function(e){ var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; if(el.classList.contains("df-t")) DEF[+i].t = el.value; else if(el.classList.contains("df-o")) DEF[+i].o = el.value; };
+    bd.onchange = function(e){ var el = e.target; if(el.classList.contains("df-p")) DEF[+el.getAttribute("data-i")].p = el.value; };
+    return {
+      valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Toda defensa precisa de um tipo ou modelo (ex.: Yokohama)."; return ""; },
+      ler:function(){
+        ordenaDef(); var L = DEF.map(function(d){ return {d:d}; });
+        return {cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
+      }
+    };
+  }
+  function form(ent, id){
+    if(ent === "produtos") return formProduto(ent, id);
+    var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
+    if(id && !rec) return;
+    var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
+      if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
+      var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" ? " w" : "";
+      if(c.t === "cabecos" || c.t === "defensas") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
+      if(c.t === "multi"){
+        var sel = String(v).split(";").map(function(t){ return t.trim(); });
+        return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
+      }
+      var inp = c.t === "data" ? '<input type="date" data-k="'+c.k+'" value="'+esc(dIso(v))+'"'+(ro ? " disabled" : "")+'>' : c.t === "sel" ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+c.o.map(function(o){ return '<option'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' :
+        c.t === "area" ? '<textarea class="cd-ta" data-k="'+c.k+'" maxlength="'+c.max+'"'+(ro ? " disabled" : "")+'>'+esc(v)+'</textarea>' :
+        '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"')+(ro ? " disabled" : "")+' autocomplete="off">';
+      return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
+    }).join("");
+    var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
+    if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
+      var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]');
+      if(ni && ci && !ci.disabled){
+        var ult = ""; if(!ci.value && ni.value){ ci.value = ult = sugCurto(ni.value); }
+        ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
+      }
+    }
+    var berco = ent === "bercos" ? bercoWidgets(dg, rec0, ro, j.itens) : null;
+    function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
+      Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
+      if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
+      return o; }
+    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); }
+    if($("cd-ok")) $("cd-ok").onclick = function(){
+      var o = ler(), falta = d.cols.filter(function(c){ return c.req && !String(o[c.k] || "").trim(); })[0];
+      if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
+      var ev = berco && berco.valida(); if(ev){ say("cd-msg", ev, true); return; }
+      $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
+      post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
+    };
+    if($("cd-del")) $("cd-del").onclick = function(){
+      if(!confirm("Excluir “" + rec.nome + "” de " + d.rot.toLowerCase() + "? Isso não pode ser desfeito.")) return;
+      $("cd-del").disabled = true;
+      post({acao:"cad_excluir", ent:ent, id:rec.id}).then(function(r){ fim(r); toast("Excluído."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-del").disabled = false; say("cd-msg", e.message, true); });
+    };
+    var f1 = dg.querySelector("input:not([type=checkbox]):not([type=date]),select"); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
+  }
+
+  /* ---------- abrir / fechar ---------- */
+  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; }
+  function abrir(s, i){
+    if(!EDIT.on) return; montar(); atualizarUsuario(); pintarMenu();
+    el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);
+    ir(s || "", i || "");
+  }
+  function fechar(){ abrir("operacional", "lineup"); }
+  /* chamados por edit.js */
+  function entrou(){
+    var v = ""; try{ v = sessionStorage.getItem("lu_sis") || ""; }catch(x){}
+    if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
+    var p = v.split("|"), x = p[0] && sec(p[0]);
+    if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || ""); else abrir("operacional", "lineup");   /* depois do login abre direto o Line-up em modo edição */
+  }
+  function saiu(){
+    lineupDevolve();
+    if(!montado){ return; }
+    el.root.hidden = true; el.root.classList.remove("open", "lu"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
+    try{ sessionStorage.removeItem("lu_sis"); }catch(x){}
+    document.title = "DockPort · Line-up Porto A"; window.scrollTo(0, 0);
+  }
+  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu};
+})();

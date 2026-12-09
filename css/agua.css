@@ -1,0 +1,16 @@
+/* =====================================================================================
+   FUNDO DA PÁGINA + CAMADA DE ÁGUA (a marca d'água animada é desenhada por js/agua.js)
+   O fundo-base fica um tom mais profundo que antes para as janelas brancas (painéis, cartões, abas) ganharem destaque;
+   as ondulações são uma camada ainda um pouco mais escura por cima dessa cor. Para mudar o tom do fundo: --page.
+   ===================================================================================== */
+:root{ --page:#E4EBF2; }
+body{ background:var(--page); }
+
+#agua{
+  position:fixed; left:0; top:0; width:100%; height:100%; height:100lvh;
+  z-index:-1; pointer-events:none; display:block;
+  opacity:0;
+}
+#agua.pronto{ opacity:1; transition:opacity 1.8s ease; }
+@media (prefers-reduced-motion:reduce){ #agua.pronto{ transition:none; } }
+@media print{ #agua{ display:none; } body{ background:#fff; } }

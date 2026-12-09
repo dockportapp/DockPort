@@ -1,0 +1,184 @@
+/* =====================================================================================
+   ABAS DE SITUAÇÃO — visual premium
+   · Cada aba: ícone fino + número de embarcações + nome. Um único bloco preenchido desliza até a aba ativa.
+   · A cor de cada etapa só aparece em três lugares: o bloco ativo, o pontinho ao lado do título e a barra de progresso.
+     Fora isso a página é neutra: nada de borda colorida nem de faixa lateral.
+   · Para mudar o tom de uma etapa, troque só os dois valores da linha dela (--c e --c-rgb, o mesmo tom em R,G,B).
+   · Este arquivo vem DEPOIS do style.css e do edit.css e ANTES do mobile.css.
+   ===================================================================================== */
+
+/* ---------- Tons sóbrios de cada etapa ---------- */
+.folder{
+  --c:#1E3F66; --c-rgb:30,64,104;                  /* atracados: azul-marinho (padrão) */
+  --tab-ink:#8791A0; --tab-ink-h:#586578;          /* abas inativas: cinza */
+  --dock-pad:6px;
+  --line-2:#E6EBF0;
+  margin-top:20px;
+}
+.folder[data-t="previstos"]{--c:#52769B;--c-rgb:82,118,155}      /* azul-aço */
+.folder[data-t="fundeados"]{--c:#385B82;--c-rgb:56,91,130}        /* azul intermediário (entre previstos e atracados) */
+.folder[data-t="atracados"]{--c:#1E3F66;--c-rgb:30,64,104}       /* marinho */
+.folder[data-t="desatracados"]{--c:#122A48;--c-rgb:18,42,72}      /* azul-noite (mais escuro que atracados) */
+.folder[data-t="rascunhos"]{--c:#6F7A88;--c-rgb:111,122,136}     /* cinza-ardósia (só para quem edita) */
+
+/* ---------- Barra de abas ---------- */
+.folder .tabs{
+  position:relative;isolation:isolate;
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;
+  margin:0;padding:var(--dock-pad);
+  background:linear-gradient(180deg,#FFFFFF,#FAFBFD);
+  border:1px solid var(--line-2);border-radius:20px;
+  box-shadow:0 1px 2px rgba(17,45,75,.04),0 16px 32px -22px rgba(17,45,75,.30);
+}
+
+/* com 5 abas (editor logado) o tamanho continua igual para todas */
+.folder .tabs.t5{grid-template-columns:none}
+
+/* o bloco que desliza: largura de uma aba, posição = índice da aba ativa (--i) de --n abas */
+.folder .tab-ind{
+  position:absolute;z-index:0;pointer-events:none;
+  top:var(--dock-pad);bottom:var(--dock-pad);left:var(--dock-pad);
+  width:calc((100% - var(--dock-pad) * 2) / var(--n,4));
+  transform:translateX(calc(var(--i,0) * 100%));
+  border-radius:15px;
+  background-color:var(--c);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 62%);
+  box-shadow:0 12px 24px -12px rgba(var(--c-rgb),.60),0 2px 6px rgba(var(--c-rgb),.16),inset 0 1px 0 rgba(255,255,255,.20);
+}
+
+.folder .tab{
+  position:relative;z-index:1;
+  appearance:none;-webkit-appearance:none;
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  min-width:0;margin:0;padding:13px 18px 13px 22px;   /* ícone colado à esquerda, com recuo da borda */
+  border:0;border-radius:15px;background:transparent;box-shadow:none;
+  color:var(--tab-ink);font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.folder .tab .ic{flex:none;display:block;width:24px;height:24px}
+.folder .tab .tx{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1 1 auto;text-align:center;padding-right:24px}   /* texto centralizado no espaço restante (o recuo à direita equilibra o ícone) */
+.folder .tab .n{font:700 22px/1 var(--f-display);letter-spacing:-.01em;color:inherit;display:block}
+.folder .tab .l{font:600 11.5px/1.1 var(--f-body);letter-spacing:.13em;text-transform:uppercase;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder .tab:hover{color:var(--tab-ink-h)}
+.folder .tab[aria-selected="true"]{color:#fff}
+.folder .tab[aria-selected="true"] .ic{transform:translateY(-2px)}
+.folder .tab:focus-visible{outline:2px solid rgba(var(--c-rgb),.55);outline-offset:-3px}
+@media (hover:hover){
+  .folder .tab:not([aria-selected="true"]):hover{background:rgba(17,45,75,.035)}
+}
+
+/* Contorno discreto em cada aba (PC e tablet): o botão passa a ser visível mesmo sem o mouse em cima.
+   Só sombra, sem linha: um anel finíssimo por dentro + uma sombra suave por fora. A aba ativa não leva contorno (o bloco colorido já a destaca). */
+@media (min-width:701px){
+  .folder .tab{box-shadow:inset 0 0 0 1px rgba(17,45,75,.10),0 1px 3px -1px rgba(17,45,75,.14)}
+  .folder .tab:not([aria-selected="true"]):hover{box-shadow:inset 0 0 0 1px rgba(17,45,75,.16),0 2px 6px -2px rgba(17,45,75,.20)}
+  .folder .tab[aria-selected="true"]{box-shadow:none}
+
+  /* Espaço entre as abas: cada aba encolhe --tab-gap/2 de cada lado, e o bloco que desliza acompanha a mesma medida (senão sairia do lugar) */
+  .folder{--tab-gap:8px}
+  .folder .tab{margin:0 calc(var(--tab-gap) / 2)}
+  .folder .tab-ind{
+    left:calc(var(--dock-pad) + var(--tab-gap) / 2);
+    width:calc((100% - var(--dock-pad) * 2) / var(--n,4) - var(--tab-gap));
+    transform:translateX(calc(var(--i,0) * (100% + var(--tab-gap))));
+  }
+}
+
+/* ---------- Corpo (neutro) e título com pontinho ---------- */
+.folder-body{
+  position:relative;z-index:0;margin-top:14px;padding:2px 18px 20px;
+  background:linear-gradient(180deg,#FAFBFD,var(--surface) 150px);
+  border:1px solid var(--line-2);border-radius:20px;
+  box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28);
+}
+.folder-body .tools{margin-top:14px}
+
+/* ---------- Mapa dos berços: título + mapa dentro de um cartão branco, com a mesma largura e o mesmo contorno do quadro das embarcações ---------- */
+.mapa-sec{
+  margin-top:14px;padding:20px 18px 18px;
+  background:linear-gradient(180deg,#FAFBFD,var(--surface) 150px);
+  border:1px solid var(--line-2);border-radius:20px;
+  box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28);
+}
+.mapa-sec .sec-t{margin:0 0 14px}
+.mapa-sec .mapa-card{border-radius:16px;box-shadow:0 1px 2px rgba(17,45,75,.04)}
+.folder-body .tabaviso{margin-top:14px}
+
+.ftitle{display:flex;align-items:center;gap:13px;min-width:0;padding:20px 2px 0}
+.ft-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 5px rgba(var(--c-rgb),.13)}
+.ft-t{margin:0;font:700 clamp(19px,2.3vw,23px)/1.15 var(--f-display);letter-spacing:-.015em;color:var(--ink)}
+.ft-s{min-width:0;padding-left:13px;border-left:1px solid var(--line);font:500 13px/1.3 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Lista neutra: a cor da etapa só entra na barra de progresso ---------- */
+.folder .list{border-color:#E9EEF3;box-shadow:0 1px 2px rgba(17,45,75,.04)}
+.folder .row.head{background:#F6F8FB;color:#6A7888}
+.folder .berth-n{color:#1F3249}
+.folder .ship{color:#1B2C42}
+.folder .bar i{background:linear-gradient(90deg,rgba(var(--c-rgb),.72),var(--c))}
+.folder .seg button[aria-pressed="true"]{color:var(--ink)}
+.folder .seg button{display:inline-grid;place-items:center}
+.folder .btn-f.on{border-color:#C9D3DE;background:#F1F4F8;color:var(--ink)}
+.folder .tbl th{background:#F6F8FB;color:#566577;box-shadow:inset 0 -1px 0 var(--line)}
+.folder .tbl td.nv{color:var(--ink)}
+.folder .tbl tr:hover td{background:#F7F9FB}
+
+/* ---------- Movimento (só para quem não pediu menos animação) ---------- */
+@media (prefers-reduced-motion:no-preference){
+  @keyframes luSlideIn{from{opacity:0;transform:translate3d(var(--dx,36px),0,0)}to{opacity:1;transform:none}}
+  @keyframes luSlideOut{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(var(--ox,-32px),0,0)}}
+  @keyframes luTitle{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes luDot{0%{transform:scale(.4);opacity:.2}60%{transform:scale(1.25);opacity:1}100%{transform:none}}
+  @keyframes luBump{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* o bloco desliza e a cor se mistura durante o deslize (o tom muda em --c; a transição faz a mistura) */
+  .folder .tab-ind{transition:transform .62s cubic-bezier(.65,.02,.18,1),background-color .62s ease,box-shadow .62s ease}
+  .folder .tab{transition:color .42s ease .06s,background-color .25s ease,box-shadow .25s ease}
+  .folder .tab .ic{transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+  .folder .tab .n.bump{animation:luBump .45s var(--ease)}
+  .ft-dot{transition:background-color .62s ease,box-shadow .62s ease}
+  .ft-t.swap{animation:luTitle .5s var(--ease)}
+  .ft-s.swap{animation:luTitle .55s var(--ease) .05s backwards}
+  .ft-dot.swap{animation:luDot .6s var(--ease)}
+
+  /* a lista que sai vai para um lado; a nova entra do lado oposto, linha por linha */
+  .list.leaving{pointer-events:none}
+  .list.leaving>*{animation:luSlideOut .24s cubic-bezier(.5,0,.9,.5) forwards}
+  .list.leaving[data-leave="next"]{--ox:-34px}
+  .list.leaving[data-leave="prev"]{--ox:34px}
+
+  .list.enter{--dx:38px}
+  .list.enter[data-dir="prev"]{--dx:-38px}
+  .list.enter>.row,.list.enter>.tbl-wrap,.list.enter>.empty,.list.enter>.loading,.list.enter>.leg-emb{animation:luSlideIn .66s var(--ease) backwards}
+  .list.enter>:nth-child(2){animation-delay:.045s}
+  .list.enter>:nth-child(3){animation-delay:.09s}
+  .list.enter>:nth-child(4){animation-delay:.135s}
+  .list.enter>:nth-child(5){animation-delay:.18s}
+  .list.enter>:nth-child(6){animation-delay:.225s}
+  .list.enter>:nth-child(7){animation-delay:.27s}
+  .list.enter>:nth-child(8){animation-delay:.315s}
+  .list.enter>:nth-child(9){animation-delay:.36s}
+  .list.enter>:nth-child(10){animation-delay:.405s}
+  .list.enter>:nth-child(11){animation-delay:.45s}
+  .list.enter>:nth-child(12){animation-delay:.495s}
+  .list.enter>:nth-child(n+13){animation-delay:.54s}
+
+  /* barras de progresso crescem da esquerda */
+  .list.enter .bar i{animation:luBar 1.15s cubic-bezier(.22,.8,.2,1) .4s backwards}
+}
+
+@media (max-width:700px) and (prefers-reduced-motion:no-preference){
+  .folder-body{animation:luFadeUp .65s var(--ease) .08s backwards}
+}
+
+/* ---------- Celular: o menu de situações (fixo, junto do cabeçalho) é definido no mobile.css ---------- */
+@media (max-width:700px){
+  .folder{animation:none;margin-top:0}
+  .folder-body{margin-top:0;overflow-x:clip}
+  .ftitle{padding:14px 2px 0 8px}
+  .ft-s{display:none}
+  .ft-t{font-size:19px}
+}
+
+/* ---------- Separação mais marcada entre embarcações (modo cartões, computador) ---------- */
+.folder .list>.row:not(.head){border-top:2px solid #B9C8D8}
+.folder .list>.row.head+.row:not(.head){border-top:1px solid #B9C8D8}

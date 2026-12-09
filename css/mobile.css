@@ -1,0 +1,303 @@
+/* =====================================================================================
+   LAYOUT DO CELULAR (até 700px de largura)
+   Este arquivo só é carregado em telas pequenas (ver o <link media="..."> do index.html) e vem DEPOIS do
+   style.css e do edit.css, então manda neles. O computador não é afetado.
+
+   Ideias do layout:
+   · cabeçalho enxuto (uma linha de marca + uma linha de "atualizado em")
+   · as 4 situações viram uma BARRA FIXA EMBAIXO, para o polegar (como um app)
+   · cada embarcação é um CARTÃO de verdade, empilhado, sem rolagem para o lado
+   · "+ Nova embarcação" vira um botão flutuante
+   · formulários abrem em TELA CHEIA, com título e botões sempre visíveis
+   · as outras janelinhas (entrar, senha, aviso...) sobem de baixo como uma gaveta
+   ===================================================================================== */
+@media (max-width:700px){
+
+  html{scroll-padding-bottom:20px}
+  body{font-size:14px;padding-bottom:0;-webkit-tap-highlight-color:transparent}
+  .wrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+
+  /* ---------- Cabeçalho: barra de app, FIXA e compacta (~56px) ----------
+     · esquerda: logo + "LINE-UP DE EMBARCAÇÕES" + "● Atualizado em ..." (a data fica sempre à vista)
+     · direita: botão ⓘ (abre a gaveta com responsável, cargo, contatos e endereço do porto) e o cadeado de login
+     · a gaveta de informações está no fim deste bloco (.msheet) */
+  html{scroll-padding-top:calc(var(--hdr-h,64px) + 86px)}
+  main.wrap{padding-top:84px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
+  .warn{position:sticky;top:var(--top-h,58px);z-index:55}
+  /* Cabeçalho + menu de situações = UM bloco azul-marinho (mesma cor-base #0E3A60). Os brilhos do cabeçalho morrem antes da base, para não haver emenda. */
+  .top{
+    position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
+    background:
+      radial-gradient(ellipse 320px 50px at 0% 0%,rgba(86,160,216,.42),rgba(86,160,216,0)),
+      radial-gradient(ellipse 260px 46px at 100% 0%,rgba(70,140,200,.30),rgba(70,140,200,0)),
+      #0E3A60;
+    box-shadow:none
+  }
+  /* linha fina que divide o cabeçalho do menu de situações */
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;background:rgba(255,255,255,.22)}
+  .top .wrap{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;min-height:58px;text-align:left;padding-block:calc(env(safe-area-inset-top,0px) + 8px) 9px}
+  .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
+  .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
+  .logo img{height:28px;width:auto}
+  .logo-nome{display:none}
+  .titles{display:block;flex:1 1 auto;min-width:0;padding:0;border:0;text-align:left}
+  .brand h1,.titles h1{display:block;flex:none;margin:0;padding:0;border:0;font:700 13px/1.15 var(--f-display);letter-spacing:.07em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .titles p{display:none}
+  .live{display:flex;align-items:center;gap:6px;margin-top:4px;font:500 11px/1.2 var(--f-body);color:var(--head-muted);white-space:nowrap}
+  .live b{font:500 11px var(--f-mono);color:#fff;letter-spacing:0}
+  .live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
+  .live.off .live-dot{background:#F5B942;box-shadow:0 0 0 3px rgba(245,185,66,.22)}
+  @media (prefers-reduced-motion:no-preference){
+    .live:not(.off) .live-dot{animation:luPulse 2.6s ease-in-out infinite}
+    @keyframes luPulse{0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.2)}50%{box-shadow:0 0 0 6px rgba(74,222,128,0)}}
+  }
+  .top .right{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
+  .top .stamp{display:none}   /* a data vive na barra (.live) e na gaveta; o responsável vive só na gaveta */
+  .top .btn-info,.top .right .btn-lock{display:grid;place-items:center;position:static;flex:none;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;box-shadow:none;transform:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s}
+  .top .right .btn-lock[hidden]{display:none}
+  .top .btn-info:active,.top .right .btn-lock:active{background:rgba(255,255,255,.22)}
+  .top .btn-info:focus-visible,.top .right .btn-lock:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .nav{display:none}
+
+  /* ---------- Gaveta de informações (abre pelo ⓘ do cabeçalho) ---------- */
+  html.ms-lock,html.ms-lock body{overflow:hidden}
+  .msheet{position:fixed;inset:0;z-index:120;display:block}
+  .msheet[hidden]{display:none}
+  .msheet [hidden]{display:none!important}
+  .msheet-bg{position:absolute;inset:0;background:rgba(6,20,34,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s ease}
+  .msheet.on .msheet-bg{opacity:1}
+  .msheet-p{position:absolute;left:0;right:0;bottom:0;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -18px 50px rgba(5,15,25,.38);transform:translateY(102%);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  .msheet.on .msheet-p{transform:none}
+  .ms-grab{width:40px;height:4px;margin:0 auto 14px;border-radius:2px;background:#C9D3DE}
+  .ms-x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--track);color:var(--ink);font-size:14px;line-height:1;cursor:pointer}
+  .ms-head{display:flex;align-items:center;gap:12px;padding-right:44px}
+  .ms-logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 18px -10px rgba(17,45,75,.4)}
+  .ms-logo img{height:34px;width:auto}
+  .ms-eyebrow{margin:0 0 2px;font:700 10px/1.2 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .ms-head h2{margin:0;font:700 18px/1.15 var(--f-display);letter-spacing:-.01em;color:#12385B}
+  .ms-sub{margin:12px 2px 2px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .ms-card{margin-top:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(17,45,75,.04),0 14px 26px -20px rgba(17,45,75,.3)}
+  .ms-lab{display:block;font:700 9.5px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .ms-upd{display:flex;align-items:center;gap:12px}
+  .ms-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue)}
+  .ms-val{display:block;margin-top:3px;font:500 17px/1.2 var(--f-mono);color:var(--ink)}
+  .ms-person{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .ms-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#14507F,#0A2A47);color:#fff;font:700 14px var(--f-display);letter-spacing:.04em;box-shadow:0 6px 14px -6px rgba(10,42,71,.6)}
+  .ms-person b{display:block;font-size:15px;line-height:1.25;color:var(--ink)}
+  .ms-person span:not(.ms-av){display:block;margin-top:1px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+  .ms-links{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .ms-btn{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-size:13px;font-weight:600;text-decoration:none;min-width:0}
+  .ms-btn svg{flex:none;width:17px;height:17px}
+  .ms-btn span{min-width:0;padding:8px 0;line-height:1.25;overflow-wrap:anywhere}
+  .ms-btn:active{background:#DCE7F3}
+  .ms-setor{margin:8px 0 0;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
+  .ms-addr{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:var(--muted);text-decoration:none}
+  .ms-addr::after{content:" ↗ ver no mapa";color:var(--blue);font-weight:600;white-space:nowrap}
+  .ms-site{display:block;margin-top:12px;min-height:48px;line-height:48px;border-radius:14px;background:var(--head);color:#fff;text-align:center;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 12px 22px -14px rgba(10,42,71,.7)}
+  .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
+
+  /* ---------- Menu de situações: continua o cabeçalho (mesma cor), fixo logo abaixo dele ----------
+     · aba ativa = bloco branco com texto azul-marinho; as outras = texto branco, maior e em negrito */
+  .folder .tabs,.folder .tabs.t5{
+    --dock-pad:8px;
+    position:fixed;z-index:50;margin:0;padding:var(--dock-pad);
+    left:0;right:0;top:calc(var(--hdr-h,64px) - 6px);bottom:auto;
+    border:0;border-radius:0 0 24px 24px;background:#0E3A60;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:0 16px 26px -18px rgba(5,20,36,.65)
+  }
+  .folder .tabs::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;pointer-events:none;opacity:.75;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
+  .folder .tab-ind{border-radius:15px;background-color:#fff;background-image:none;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
+  .folder .tab,.folder .tab:hover{color:rgba(255,255,255,.86)}
+  .folder .tab[aria-selected="true"],.folder .tab[aria-selected="true"]:hover{color:#0E3A60}
+  .folder .tab:not([aria-selected="true"]):hover{background:transparent}
+  .folder .tab:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:15px;text-align:center}
+  .folder .tab .ic{width:21px;height:21px;margin:0 auto}
+  .folder .tab[aria-selected="true"] .ic{transform:none}
+  .folder .tab .tx{align-items:center;gap:2px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}
+  .folder .tab .n{font-size:18px;font-weight:800;text-align:center}
+  .folder .tab .l{max-width:100%;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;text-align:center}
+  .folder .tabs.t5 .tab .l{font-size:9.5px}
+
+  /* Pasta no celular: sem moldura (o menu de situações fica fixo no topo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
+  .folder{margin-top:0}
+  .folder-body{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+  .list>.row:not(.head):active{transform:scale(.992)}
+  .list>.row .c-berth{border-radius:12px}
+  .folder-body .tools{margin-top:10px}
+  .list .c-berth{background:#F2F5F9;color:#1F3249}
+  .list .c-berth small{color:#6A7888}
+
+  /* ---------- Barra do editor: quem está logado, "Nova embarcação" em destaque e os atalhos ---------- */
+  .editbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding:10px;border-radius:12px}
+  .editbar[hidden]{display:none}
+  .editbar span{grid-column:1/3;order:1;margin:0;font-size:12px;line-height:1.3;align-self:center}
+  .editbar #btn-out{grid-column:3;order:2;border-color:transparent;background:transparent;color:var(--sun-ink);text-decoration:underline;text-underline-offset:3px}
+  .editbar #btn-new{grid-column:1/-1;order:3;min-height:44px;font-size:14px;border-radius:10px}
+  .editbar #btn-aviso{order:4}
+  .editbar #btn-usu{order:5}
+  .editbar #btn-pw{order:6}
+  .editbar .btn{width:100%;min-height:34px;padding:4px 6px;font-size:12px;border-radius:8px}
+
+  /* ---------- Busca e filtros ---------- */
+  .tools{margin-top:10px}
+  .tools-row{gap:8px}
+  /* Busca = botão de ícone (44px). Ao tocar, vira o campo de busca na linha toda; o ✕ fecha e limpa. */
+  .searchbox{flex:none;position:relative;width:44px;height:44px;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-1);transition:border-color .2s,box-shadow .2s}
+  .searchbox svg{left:50%;transform:translate(-50%,-50%);width:20px;height:20px}
+  .search{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:12px;background:transparent;box-shadow:none;font-size:16px;color:transparent;caret-color:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .search::placeholder{color:transparent}
+  .search:focus{box-shadow:none;border-color:transparent}
+  .tools-row.busca-on .searchbox{flex:1 1 100%;width:auto;color:var(--muted);box-shadow:0 0 0 4px rgba(31,90,148,.12);border-color:var(--blue)}
+  .tools-row.busca-on .searchbox svg{left:14px;transform:translateY(-50%)}
+  .tools-row.busca-on .search{position:static;padding:0 46px 0 42px;color:var(--ink);caret-color:auto;cursor:text;border-radius:12px}
+  .tools-row.busca-on .search::placeholder{color:var(--muted)}
+  .tools-row.busca-on .search-x{display:grid}
+  .tools-row.busca-on #btn-filtros{display:none}
+  .search-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--track);color:var(--ink);font-size:13px;line-height:1;cursor:pointer}
+  /* Botão de filtro: texto em vez de ícone */
+  .tools-row .btn-f.ibtn{flex:1 1 0;width:auto;min-width:0;justify-content:center;padding:0 14px;min-height:44px;border-radius:12px;font:700 14px var(--f-body);letter-spacing:.01em}
+  .tools-row .btn-f.ibtn>svg,.tools-row .btn-f.ibtn .ico{display:none}
+  .tools-row #btn-filtros.ibtn{padding:0 14px}
+  .tools-row #btn-filtros .ico{display:none}
+  .tools-row .btn-f-t{display:inline;white-space:nowrap}
+  #viewsw{display:none}                      /* no celular é sempre em cartões */
+  .fpanel{margin-top:8px;padding:12px;border-radius:12px}
+  .fsum{margin-top:8px;min-height:22px;font-size:12.5px}
+  .avisos,.warn .wrap{font-size:13px}
+
+  /* ---------- Lista: um cartão por embarcação ---------- */
+  .list,.list.wide{display:grid;gap:10px;margin-top:6px;background:transparent;border:0;border-radius:0;overflow:visible;font-size:14px}
+  .list>.row.head{display:none}
+  .list>.row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px 12px;align-items:start;min-width:0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(17,45,75,.05),0 12px 26px -16px rgba(17,45,75,.28);transition:transform .18s ease,box-shadow .18s ease}
+  .list>.row:first-of-type{border-top:1px solid var(--line)}
+  .list .c-berth{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:50px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-size:22px;line-height:1;text-align:center}
+  .list .c-berth small{margin:0 0 3px;font-size:8px;letter-spacing:.08em;color:var(--blue);opacity:.85}
+  .list .c-berth.sm{font-size:12px;overflow-wrap:anywhere}
+  .list .ship{font-size:17px;line-height:1.2}
+  .list .specs{display:flex;flex-wrap:wrap;gap:0 12px;margin-top:3px;font-size:12px;color:var(--muted)}
+  .list .specs b{color:var(--ink);font-weight:600}
+  .list .c-rest{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;padding-top:10px;border-top:1px dashed var(--line)}
+  .list .c-cargo,.list .c-who{grid-column:auto;min-width:0}
+  .list .c-when,.list .c-prog{grid-column:1/-1}
+  .list .lab{display:block;margin-bottom:2px;font:700 9.5px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .list .cargo,.list .who b{font-size:14px;line-height:1.3}
+  .list .meta{font-size:12px}
+  .list .when div{white-space:normal;font-size:13px;line-height:1.45;color:var(--muted)}
+  .list .when .dt{color:var(--ink);font-weight:600}
+  .list .when .rel{font-size:12px}
+  .list .bar{height:6px;margin:3px 0 5px}
+  .list .prog div{font-size:13px}
+
+  /* Botões do cartão: o azul (próximo passo) em cima, os outros lado a lado, "excluir" discreto */
+  .list>.row .acts{grid-column:1/-1;position:static;left:auto;width:auto;max-width:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;padding-top:12px;border-top:1px solid var(--line)}
+  .list>.row .acts .chip{order:0;flex:1 1 100%;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.35;white-space:normal}
+  .list>.row .acts .btn{order:2;flex:1 1 0;min-width:0;min-height:38px;padding:0 10px;border-radius:10px;font-size:13.5px}
+  .list>.row .acts .btn.pri{order:1;flex:1 1 100%;min-height:42px;font-size:14.5px}
+  .list>.row .acts .btn.dng{order:3;flex:0 0 auto;border-color:transparent;background:transparent;font-size:13px;padding:0 8px}
+  .empty{padding:28px 16px;font-size:13.5px}
+
+  /* ---------- Ocupação dos berços e mapa ---------- */
+  .berths,.mapa-sec{margin-top:22px}
+  .mapa-sec{padding:0;background:none;border:0;border-radius:0;box-shadow:none}   /* no celular o mapa continua solto, sem o cartão em volta */
+  .mapa-sec .sec-t{margin:0 0 6px}
+  .mapa-card{border-radius:18px}
+  .mapa-card .mapa-leg{gap:9px 14px;padding:12px 14px 14px;font-size:12px}
+  .mapa-swipe{display:block;position:absolute;top:10px;right:10px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(10,42,71,.82);color:#fff;font:600 11px/1 var(--f-body);letter-spacing:.02em;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .35s ease}
+  .mapa-card.moved .mapa-swipe{opacity:0}
+  .legenda{margin:14px 10px 0;font-size:11px}
+  .sec-t{font-size:15px}
+  .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .berth{min-height:60px;height:auto;padding:7px 9px;border-radius:10px}
+  .berth .c{font-size:10px}
+  .berth .s{font-size:12px}
+  /* Rodapé: o mesmo do computador (faixa azul-escuro, centralizado). Fica com folga embaixo para a barra fixa de situações não cobrir o texto. */
+  footer{margin-top:26px;padding:20px 0 calc(24px + env(safe-area-inset-bottom,0px));font-size:12.5px}
+  footer .wrap{align-items:center;gap:4px}
+
+  #toast{bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:14px}
+
+  /* ---------- Janelas pequenas (entrar, senha, aviso, histórico...): gaveta que sobe de baixo ---------- */
+  dialog:not(.wide){inset:auto 0 0 0;margin:0;width:100%;max-width:100%;max-height:88dvh;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(5,15,25,.25)}
+  dialog:not(.wide)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+  dialog:not(.wide) h2{font-size:18px;margin:0 0 4px}
+  dialog:not(.wide) .btns{position:static;display:flex;margin:14px 0 0;padding:0;border:0;background:none;gap:8px}
+  dialog:not(.wide) .btns .btn{flex:1 1 0;min-height:42px}
+  dialog:not(.wide) .btns .btn.pri{flex:1.4 1 0}
+  dialog:not(.wide) .fg{grid-template-columns:1fr}
+  .escolha{margin-top:10px}
+
+  /* ---------- Formulários (nova embarcação, editar, etapas): TELA CHEIA ---------- */
+  dialog.wide{inset:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;padding:0;border-radius:0;overflow:hidden}
+  dialog.wide[open]{display:flex;flex-direction:column}
+  dialog.wide .dh{position:relative;flex:none;margin:0;padding:max(12px,env(safe-area-inset-top,0px)) 16px 10px;background:var(--surface);border-bottom:1px solid var(--line)}
+  dialog.wide .dh h2{margin:0;padding-right:40px;font-size:18px;line-height:1.2}
+  .dx{display:grid;place-items:center;position:absolute;top:max(8px,env(safe-area-inset-top,0px));right:10px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--track);color:var(--ink);font-size:15px;line-height:1;cursor:pointer}
+  .dsub{margin:2px 0 8px;padding-right:44px;font-size:12.5px;line-height:1.35}
+  .etapa-m{display:block;margin:6px 0 4px;font-size:12px;color:var(--muted)}
+  .etapa-m b{color:var(--blue)}
+  .steps{gap:4px;margin:0 0 2px}
+  .steps li,.steps li.ok,.steps li.cur{height:5px;padding:0;border-radius:3px;font-size:0;line-height:0;overflow:hidden}
+  .steps li.ok::before{content:none}
+  .dh .nota{margin-top:6px;font-size:11.5px}
+
+  dialog.wide .tabs2{flex:none;display:flex;gap:0;margin:0;padding:0 8px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  dialog.wide .t2{flex:1 1 0;min-width:0;padding:12px 6px;text-align:center;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+  .t2 .dot{top:9px;right:6px}
+
+  dialog.wide .scroller{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px 20px}
+  dialog.wide .st{margin:16px 0 0;font-size:13px}
+  dialog.wide .info{margin:10px 0 0;font-size:13px}
+
+  dialog.wide .fg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:10px 0 0}
+  dialog.wide .fg label{grid-column:1/-1;display:flex;flex-direction:column;font-size:12.5px;line-height:1.25}
+  dialog.wide .fg label>span{flex:1 0 auto}
+  dialog.wide .fg label.h{grid-column:auto}
+  dialog.wide .fg label:has(input[type="datetime-local"]){grid-column:1/-1}
+  dialog.wide .fg label span{margin-bottom:5px}
+  dialog.wide input,dialog.wide select,dialog.wide textarea{min-height:44px;padding:10px 12px;border-radius:10px;font-size:16px;font-weight:400;line-height:1.25}
+  dialog.wide textarea{min-height:84px}
+  dialog.wide input::placeholder{font-size:14px;color:#8a9bab}
+  dialog.wide .inl input{min-width:0}
+  dialog.wide input[type="time"]{padding-inline:10px}
+  dialog.wide input[type="time"]::-webkit-calendar-picker-indicator{display:none}
+  .agora{min-width:0;min-height:44px;padding:0 11px;border-radius:10px;font-size:12.5px}
+  .seg2 button{min-height:44px;font-size:13px;padding:6px 4px;border-radius:10px}
+  .chips .chip{font-size:12.5px;padding:6px 12px}
+  details.mais{margin-top:14px;padding:0 12px;border-radius:12px}
+  details.mais summary{padding:13px 0}
+  .fe{font-size:12.5px}
+  .avs{margin-top:12px}
+
+  /* Rodapé do formulário: sempre visível. Atalhos pequenos em cima; Cancelar e o botão principal embaixo. */
+  dialog.wide .btns{position:static;flex:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(11,34,54,.06)}
+  dialog.wide .btns .sp{display:none}
+  dialog.wide .btns .btn{flex:1 1 90px;min-height:44px;padding:0 10px;border-radius:12px;font-size:14px}
+  dialog.wide .btns .btn.pri{flex:2 1 150px}
+  dialog.wide .btns .rod{display:flex;flex:1 1 100%;justify-content:center;gap:22px}
+  dialog.wide .btns [data-cx]{flex:0 0 auto;padding:0 16px}
+  dialog.wide .btns .btn.ghost{flex:0 0 auto;min-height:28px;padding:0 4px;border:0;background:none;color:var(--blue);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+}
+
+/* telas muito estreitas */
+@media (max-width:380px){
+  .folder .tab .l{font-size:10.5px}
+}
+@media (max-width:360px){
+  .folder .tab .l{font-size:10px}
+  .folder .tab .n{font-size:17px}
+  .brand h1,.titles h1{font-size:11.5px;letter-spacing:.03em}
+  .top .wrap{gap:8px}
+  .brand{gap:8px}
+  .top .right{gap:6px}
+  .top .btn-info,.top .right .btn-lock{width:38px;height:38px}
+  .list>.row .acts .btn{font-size:13px}
+  dialog.wide .btns .btn{font-size:13px}
+}
+
+/* ---------- Separação mais marcada entre os cartões de embarcação (celular) ---------- */
+@media (max-width:700px){
+  .folder .list>.row:not(.head),.list>.row:not(.head),.list>.row:first-of-type:not(.head){border:1.5px solid #B9C8D8;box-shadow:0 1px 2px rgba(17,45,75,.10),0 12px 26px -16px rgba(17,45,75,.38)}
+}

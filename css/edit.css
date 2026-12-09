@@ -1,0 +1,421 @@
+/* Modo edição: botões, barra amarela, janelas de formulário e aviso. */
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:11px 16px;font:600 15px var(--f-body);cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.dng{color:var(--danger);border-color:var(--danger)}
+.btn.ghost{background:transparent;border-color:var(--blue);color:var(--blue)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ico{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn .bico{flex:none;width:18px;height:18px}
+.acts .btn .bico{width:17px;height:17px}
+/* botão só com ícone (Atualizar operação, Registrar desatracação, Ficha de manobra, Editar, Excluir) */
+.acts .btn.so,.list>.row .acts .btn.so{flex:0 0 auto;width:38px;min-width:38px;padding:0}
+.acts .btn.so .bico{width:18px;height:18px}
+.btn.dng.so:hover{background:var(--danger-soft)}
+.btn.pri.so:hover{filter:brightness(1.1)}
+.editbar{margin-top:16px;padding:10px 14px;background:var(--sun-soft);color:var(--sun-ink);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.editbar[hidden]{display:none}
+.editbar span{font-weight:600;margin-right:auto}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-top:4px}
+.acts .btn{padding:8px 14px;min-height:38px;font-size:14px}
+dialog{border:0;border-radius:12px;padding:22px;width:min(580px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,25,.6)}
+dialog h2{margin:0 0 6px;font:700 22px var(--f-display)}
+dialog input,dialog select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.fg label[hidden]{display:none}
+.fg label.w{grid-column:1/-1}
+.fg label span{display:block;margin-bottom:4px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.msg{min-height:20px;margin-top:8px;color:var(--muted);font-size:14px}
+.msg.bad{color:var(--danger);font-weight:600}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--head);color:var(--head-ink);padding:12px 18px;border-radius:10px;z-index:99;max-width:calc(100vw - 32px)}
+#toast.bad{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger)}
+@media(max-width:520px){.fg{grid-template-columns:1fr}}
+dialog textarea{width:100%;min-height:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px}
+
+dialog.wide{width:min(760px,calc(100vw - 24px))}
+dialog textarea{resize:vertical}
+dialog input:disabled,dialog select:disabled,dialog textarea:disabled{background:var(--track);color:var(--muted);cursor:not-allowed}
+.fg.one{grid-template-columns:1fr}
+.sec{border:1px solid var(--line);border-radius:10px;margin:14px 0 0;padding:4px 14px 2px}
+.sec legend{padding:0 8px;font:700 13px var(--f-body);color:var(--blue)}
+.nota{margin:0;font-size:13px;color:var(--muted)}
+.btns .sp{margin-right:auto}
+.hist{max-height:50vh;overflow:auto;display:grid;gap:8px;font-size:14px}
+.hi{border-left:3px solid var(--sun);padding:2px 10px;background:var(--bg);border-radius:0 6px 6px 0}
+.hi span{color:var(--muted);font-size:13px}
+
+/* =====================================================================================
+   CELULAR — botões compactos, barra do editor enxuta e formulário em duas colunas
+   ===================================================================================== */
+@media (max-width:700px){
+  .btn{min-height:36px;padding:7px 12px;font-size:13px;border-radius:8px}
+  .acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
+  .tbl td.ac .btn{min-height:28px;padding:3px 9px;font-size:12px}
+
+  /* Barra do editor: nome em cima, "Nova embarcação" em destaque e os outros 3 botões numa linha */
+  .editbar{margin-top:12px;padding:10px;gap:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .editbar span{grid-column:1/-1;margin:0;font-size:12px;line-height:1.3}
+  .editbar #btn-new{grid-column:1/-1}
+  .editbar .btn{width:100%;flex:none;min-height:34px;padding:6px 4px;font-size:12.5px}
+  .editbar #btn-new{min-height:38px;font-size:14px}
+
+  /* Janelas (formulário, login, senha...) */
+  dialog{width:calc(100vw - 16px);max-height:94vh;padding:14px 14px 0;border-radius:10px}
+  dialog.wide{width:calc(100vw - 16px)}
+  dialog h2{font-size:18px;margin-bottom:4px}
+  dialog p{font-size:13px;margin:4px 0}
+  dialog input,dialog select,dialog textarea{padding:7px 10px;font-size:16px;font-weight:400;line-height:1.25}
+  dialog textarea{min-height:80px}
+  dialog input::placeholder{font-size:12px}
+  dialog select{min-height:38px}
+  .fg{grid-template-columns:1fr 1fr;gap:8px 10px;margin:10px 0}
+  .fg.one{grid-template-columns:1fr}
+  .fg label{display:flex;flex-direction:column;font-size:11.5px;line-height:1.25}
+  .fg label span{flex:1 0 auto;margin-bottom:3px}
+  .fg label:has(input[type="datetime-local"]){grid-column:1/-1}
+  .sec{margin-top:10px;padding:2px 10px 0}
+  .sec legend{font-size:12px;padding:0 6px}
+  .nota{font-size:12px;margin-top:8px}
+  .msg{font-size:13px;min-height:16px;margin-top:6px}
+  .hist{font-size:13px}
+
+  /* Botões Cancelar / Salvar sempre visíveis na parte de baixo da janela */
+  .btns{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:10px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);gap:8px}
+  .btns .btn{min-height:38px;padding:7px 16px;font-size:14px}
+}
+@media (max-width:520px){
+  .fg{grid-template-columns:1fr 1fr}
+  .fg.one{grid-template-columns:1fr}
+}
+
+/* =====================================================================================
+   CADASTRO POR ETAPAS — janelas curtas, etapas no topo, erros ao lado do campo
+   ===================================================================================== */
+.tabs.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dh{margin-bottom:4px}
+.dsub{margin:2px 0 10px;color:var(--muted);font-size:14px}
+.dsub b{color:var(--ink)}
+.steps{list-style:none;margin:0 0 6px;padding:0;display:flex;gap:4px;flex-wrap:wrap}
+.steps li{flex:1 1 0;min-width:0;text-align:center;font-size:12px;font-weight:600;padding:6px 4px;border-radius:6px;background:var(--track);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps li.ok{background:var(--blue-soft);color:var(--blue)}
+.steps li.ok::before{content:"✓ "}
+.steps li.cur{background:var(--blue);color:var(--on-blue)}
+.tabs2{display:flex;gap:6px;margin:12px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.t2{appearance:none;border:0;background:transparent;color:var(--muted);font:600 14px var(--f-body);padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;position:relative}
+.t2[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+.t2 .dot{position:absolute;top:8px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
+.t2 .dot[hidden]{display:none}
+.st{margin:16px 0 0;font:700 14px var(--f-body);color:var(--blue)}
+.info{margin:12px 0 0;padding:8px 12px;background:var(--blue-soft);border-radius:8px;font-size:14px}
+.rq{color:var(--danger);font-style:normal}
+.rq[hidden]{display:none}
+.fh{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--blue)}
+.fh:empty,.fe:empty{display:none}
+.fe{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--danger)}
+.fg label.err input,.fg label.err select,.fg label.err textarea,.fg label.err .seg2{border-color:var(--danger);box-shadow:0 0 0 2px var(--danger-soft)}
+.lk{appearance:none;border:0;background:transparent;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+.inl{display:flex;gap:6px;align-items:stretch}
+.inl input{flex:1 1 auto;min-width:0}
+.agora{appearance:none;border:1px solid var(--blue);background:var(--blue-soft);color:var(--blue);border-radius:8px;padding:0 12px;font:700 13px var(--f-body);cursor:pointer;flex:none}
+.agora:hover{background:var(--blue);color:var(--on-blue)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:600 12px var(--f-body);background:var(--track);color:var(--muted)}
+.chip.warn{background:#FFF3CD;color:#7A4B00}
+.chip.ok{background:#DDF3E4;color:#14612E}
+.chip.pick{appearance:none;border:1px dashed var(--blue);background:var(--blue-soft);color:var(--blue);cursor:pointer}
+.acts .chip{align-self:center}
+.seg2{display:flex;gap:6px;flex-wrap:wrap}
+.seg2 button{appearance:none;flex:1 1 0;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px;font:600 14px var(--f-body);cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.seg2+input{margin-top:8px}
+.fg label[hidden]{display:none}
+details.mais{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:0 14px}
+details.mais summary{cursor:pointer;padding:12px 0;font:700 14px var(--f-body);color:var(--blue)}
+details.mais[open] summary{border-bottom:1px solid var(--line)}
+.avs{margin-top:10px}
+.avs .bad{padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);font-weight:600;font-size:14px}
+.avs .warn{padding:8px 12px;border-radius:8px;background:#FFF3CD;color:#7A4B00;font-size:14px;border:1px solid #E8C766}
+.avs .warn p{margin:4px 0}
+.escolha{display:grid;gap:10px;margin:14px 0 4px}
+.btn.esc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;min-height:0;width:100%}
+.btn.esc b{font-size:16px;color:var(--blue)}
+.btn.esc span{font-weight:500;font-size:13px;color:var(--muted)}
+.btns{flex-wrap:wrap}
+@media (max-width:700px){
+  .steps li{font-size:10.5px;padding:5px 2px}
+  .steps li.ok::before{content:""}
+  .t2{padding:9px 10px;font-size:13px}
+  .st{font-size:13px;margin-top:12px}
+  .seg2 button{min-height:40px;font-size:13px;padding:6px}
+  .agora{padding:0 9px;font-size:12px}
+  .fe{font-size:12px}
+  details.mais{padding:0 10px;margin-top:10px}
+  .btns .sp{display:none}
+}
+@media (max-width:520px){
+  .tabs.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+
+/* ===== Gestão de usuários (administrador) ===== */
+.utop{margin:10px 0 6px;justify-content:flex-start}
+.ulist{display:grid;gap:10px;margin:8px 0}
+.u{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.u.off{background:var(--bg);opacity:.8}
+.u .ui{flex:1 1 260px;min-width:0}
+.u .ui>b{font-size:15px}
+.u .us{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.u .ua{display:flex;flex-wrap:wrap;gap:8px}
+.u .ua .btn{min-height:36px;padding:6px 12px;font-size:13.5px}
+.ub{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font:600 11px var(--f-body);vertical-align:middle}
+.ub.adm{background:#FFF4CC;color:#5A4100}
+.ub.inat{background:var(--danger-soft);color:var(--danger)}
+.fl2{margin:4px 0 6px;font:600 12px var(--f-body);color:var(--muted)}
+.chks{display:grid;gap:6px;margin-bottom:10px}
+dialog label.chk{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;font-weight:400;color:var(--ink);cursor:pointer}
+dialog label.chk input{flex:none;width:18px;height:18px;margin:1px 0 0;padding:0}
+dialog label.chk.adm{margin-top:4px;background:#FFF9E3;border-color:#EBD58F}
+dialog label.chk:has(input:disabled){opacity:.55;cursor:default}
+@media (max-width:700px){
+  .u{padding:10px}
+  .u .ua{width:100%}
+  .u .ua .btn{flex:1 1 auto}
+}
+
+/* Itens que só existem no celular (ver css/mobile.css) ficam escondidos no computador */
+.etapa-m,.dx{display:none}
+.rod{display:contents}
+
+/* Bandeirinha ao lado do campo "Bandeira (país)" no formulário */
+.flag-prev{display:inline-flex;align-items:center;flex:none;min-width:22px}
+.flag-prev .flag{margin:0;width:28px;height:21px}
+
+/* opção "a contra bordo" (/CB) logo abaixo do berço */
+.fg label .cbk{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:500;cursor:pointer}
+.fg label .cbk input{width:auto;margin:0;flex:none}
+.fg label .cbk em{font-style:normal;color:var(--ink)}
+
+/* carga: vários produtos, cada um com suas embalagens */
+.cg{display:flex;flex-direction:column;gap:10px}
+.cg-r{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.cg-e{margin-top:8px}
+.cg-s{font-weight:600}
+.cg-x{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:0 10px;cursor:pointer;font-size:14px}
+.cg-add{appearance:none;margin-top:8px;border:1px dashed var(--blue);background:var(--blue-soft);color:var(--blue);border-radius:8px;padding:7px 12px;font:600 13px var(--f-body);cursor:pointer}
+.cg-q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cg-q.one{grid-template-columns:1fr}
+.cg-q input[readonly]{background:var(--track);color:var(--muted)}
+.cg-q label{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.cg-q label span{display:block;margin-bottom:3px}
+.cg-q small{font-weight:500}
+
+/* contra bordo: de qual embarcação */
+.cbde{display:block;margin-top:6px}
+.cbde[hidden]{display:none}
+.cbde small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
+.cbde input{width:100%}
+
+/* Janela da ficha de manobra */
+.fch-sub{margin:0 0 10px}
+.fch-ops{display:flex;gap:10px;margin:10px 0}
+.fch-op{flex:1;position:relative;cursor:pointer}
+.fch-op input{position:absolute;opacity:0}
+.fch-op span{display:block;text-align:center;padding:12px;border:2px solid var(--line);border-radius:10px;font-weight:700}
+.fch-op input:checked+span{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+.fch-op input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.fch-chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:14px;cursor:pointer}
+.fch-dica{font-size:12.5px;color:var(--muted)}
+
+/* editor de produtos (uma caixa por produto) */
+.ln,.mv{display:grid;gap:10px}
+.ln-r{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.ln-h{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}
+.ln-h .seg2{flex:1}
+.ln-r>input{width:100%}
+.ln-tot{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.mv-t{margin-bottom:6px}
+
+/* =====================================================================================
+   JANELA DE EDIÇÃO EM CARTÕES — cada assunto (Identificação, Operação e produtos, Manobra,
+   Observações...) é um cartão com cabeçalho próprio, que abre e fecha.
+   · No PC a janela é larga, com título/abas no topo e botões embaixo sempre visíveis; só o miolo rola.
+   · Para começar um cartão recolhido (ou aberto), é a marca  fe:1  na seção, em js/edit.js (função bloco).
+   ===================================================================================== */
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:12px 0 0;overflow:hidden}
+.fcard>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none}
+.fcard>summary::-webkit-details-marker{display:none}
+.fcard>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 2px}
+.fcard[open]>summary::before{transform:rotate(45deg)}
+.fcard>summary:hover{background:var(--blue-soft)}
+.fcard .ct{flex:none;font:700 14px var(--f-body);color:var(--ink)}
+.fcard .co{flex:none;font:600 11px var(--f-body);color:var(--muted);background:var(--track);border-radius:999px;padding:2px 8px}
+.fcard .ch{flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard[open] .ch{visibility:hidden}
+.fcard .cn{flex:none;margin-left:auto;font:600 12px var(--f-body);color:var(--muted);background:var(--track);border-radius:999px;padding:2px 9px;min-width:34px;text-align:center}
+.fcard .cn:empty{display:none}
+.fcard.cheio .cn{background:var(--blue-soft);color:var(--blue)}
+.fcard[open]>summary{border-bottom:1px solid var(--line)}
+dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
+/* erro dentro do cartão: borda e marca vermelhas no cabeçalho, mesmo recolhido */
+.fcard:has(label.err){border-color:var(--danger)}
+.fcard:has(label.err)>summary .ct::after{content:" ●";color:var(--danger)}
+
+@media (min-width:701px){
+  dialog.wide:has(.scroller){width:min(1040px,94vw);max-height:94vh;padding:0;overflow:hidden}
+  dialog.wide:has(.scroller)[open]{display:flex;flex-direction:column}
+  dialog.wide:has(.scroller) .dh{flex:none;margin:0;padding:24px 32px 0}
+  dialog.wide:has(.scroller) .dh h2{font-size:24px}
+  dialog.wide:has(.scroller) .tabs2{flex:none;margin:16px 0 0;padding:0 32px;gap:8px}
+  dialog.wide:has(.scroller) .scroller{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 32px 28px;background:var(--bg);margin-top:0;border-top:1px solid var(--line)}
+  dialog.wide:has(.scroller) .tabs2+.scroller{border-top:0}
+  dialog.wide:has(.scroller) .btns{flex:none;margin:0;padding:14px 32px;border-top:1px solid var(--line);background:var(--surface);align-items:center}
+  dialog.wide:has(.scroller) .btns .btn{min-height:42px;padding:9px 20px}
+  dialog.wide:has(.scroller) .info{margin:16px 0 0}
+  dialog.wide:has(.scroller) .nota{margin-top:10px}
+  .fcard{margin-top:18px;border-radius:14px;box-shadow:0 1px 2px rgba(17,45,75,.05)}
+  .fcard>summary{padding:15px 20px;gap:12px}
+  .fcard .ct{font-size:15.5px}
+  .fcard .ch{font-size:13px}
+  dialog.wide:has(.scroller) .fcard>.fg{padding:20px 22px 22px;gap:18px 24px}
+  dialog.wide:has(.scroller) .fg label{font-size:13px}
+  dialog.wide:has(.scroller) .fg label span{margin-bottom:6px}
+}
+
+/* =====================================================================================
+   BOTÕES DE AÇÃO NA LISTA (PC) — no modo edição a lista ganha uma 7ª coluna, "Botões de ação",
+   na direita de cada embarcação. No celular/tablet os botões continuam embaixo do cartão.
+   ===================================================================================== */
+.abtns{display:contents}
+.row.head .h-acts{display:none}
+@media (min-width:1100px){
+  .row.ed{grid-template-columns:64px minmax(0,1.3fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(230px,1.7fr) minmax(0,1fr) 214px}
+  .row.head.ed .h-acts{display:block}
+  .row.ed .acts{display:contents}
+  /* os cinco ícones lado a lado (36 px + vão de 6 px); botão de texto, quando houver, ocupa uma linha só dele */
+  .row.ed .abtns{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;grid-column:7;grid-row:1}
+  .list>.row.ed .acts .abtns .btn.so{width:36px;min-width:36px;min-height:36px}
+  .row.ed .abtns .btn:not(.so){flex:1 1 100%}
+  .row.ed .acts .chip{grid-column:1/-1;justify-self:start}
+}
+/* no celular o botão azul só de ícone não deve esticar */
+.list>.row .acts .btn.pri.so,.list>.row .acts .btn.dng.so{flex:0 0 auto;width:38px;min-width:38px;min-height:38px;padding:0}
+
+
+/* Prévia da ficha dentro da janela de atracação/desatracação */
+.fch-prev{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.fch-prev-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--blue-soft)}
+.fch-prev-h b{font:700 13.5px var(--f-body);color:var(--blue)}
+.fch-prev-h span{font-size:12px;color:var(--muted)}
+.fch-prev-c{padding:10px 12px 4px}
+.fch-prev-c svg{display:block;width:100%;height:auto;max-height:240px;border-radius:8px;border:1px solid var(--line)}
+.fch-prev-f{padding:6px 14px 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.fch-prev-f b{color:var(--ink)}
+.fch-prev-f i{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:999px;background:var(--track);font-style:normal;font-size:11.5px;color:var(--ink)}
+
+
+/* Campos de lista: cabeços e rebocadores */
+.cp{display:grid;gap:8px}
+.cp .cp-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px}
+.cp .cp-chip{display:inline-flex;flex-direction:row;align-items:center;gap:6px;width:auto;margin:0;padding:4px 5px 4px 13px;border-radius:999px;background:var(--blue-soft);border:1px solid #C9D9EA;color:var(--blue);font:700 14px/1.2 var(--f-body);white-space:nowrap}
+.cp .cp-chip.cp-sem-t{padding:4px 13px;background:var(--track);border-color:var(--line);color:var(--ink)}
+.cp .cp-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0;border-radius:50%;cursor:pointer;font:700 16px/1 var(--f-body);color:var(--blue)}
+.cp .cp-x:hover,.cp .cp-x:focus-visible{background:#fff;outline:0;box-shadow:0 0 0 2px rgba(31,90,148,.25)}
+.cp .cp-vazio{display:inline;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.cp .cp-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.cp .cp-sug:empty{display:none}
+.cp .cp-sug span{display:inline;margin:0}
+.cp .cp-s{border:1px dashed var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:3px 11px;font:700 13px var(--f-body);cursor:pointer}
+.cp .cp-s:hover{background:var(--blue-soft)}
+.cp input:disabled,.cp .agora:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- Janela "Acesso rápido" (editar atalhos do rodapé) ---------- */
+.lkl{display:grid;gap:12px;margin:12px 0 4px}
+.lkr{padding:12px 14px 2px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.lkr-h{display:flex;align-items:center;gap:10px}
+.lkr-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font:700 12px var(--f-body)}
+.lkr-t{flex:1 1 auto;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkr-b{flex:none;display:inline-flex;gap:6px}
+.lkr-b .btn{min-height:32px;min-width:34px;padding:0 8px;font-size:14px}
+.lkr .fg{margin:10px 0 12px}
+.lkr .fg input{width:100%}
+.lktop{justify-content:space-between;margin-top:12px}
+
+/* ---------- Faixa "MODO EDIÇÃO" no cabeçalho ---------- */
+.modo-ed{
+  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:6px 14px;text-align:center;
+  background:linear-gradient(90deg,#F2B33B,#F7CB62 50%,#F2B33B);color:#4A3100;
+  font:600 12px/1.25 var(--f-body);letter-spacing:.01em;
+  box-shadow:inset 0 -1px 0 rgba(120,80,0,.25);
+}
+.modo-ed[hidden]{display:none}
+.modo-ed b{font-weight:800;letter-spacing:.14em;font-size:12px}
+.modo-ed i{flex:none;width:8px;height:8px;border-radius:50%;background:#7A4A00;box-shadow:0 0 0 0 rgba(122,74,0,.55);animation:modoPulse 2s ease-out infinite}
+@keyframes modoPulse{0%{box-shadow:0 0 0 0 rgba(122,74,0,.5)}70%,100%{box-shadow:0 0 0 7px rgba(122,74,0,0)}}
+@media (prefers-reduced-motion:reduce){.modo-ed i{animation:none}}
+@media (max-width:700px){.modo-ed{padding:5px 10px;gap:8px}.modo-ed span{display:none}}   /* no celular fica só o selo, para não ocupar a tela */
+@media print{.modo-ed{display:none}}
+
+/* ---------- "Nova embarcação": aproveitar dados de quem já esteve no porto ---------- */
+.nv-hist{margin:14px 0 4px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface)}
+.nv-hist label{display:grid;gap:6px}
+.nv-hist label>span{font-size:12.5px;font-weight:700;color:var(--ink)}
+.nv-hist input{width:100%}
+.nv-hist .nota{margin:8px 0 0}
+.nv-hist .nota.err{color:#B3261E}
+
+/* Paralisações (Etapa 4) */
+.pl{display:grid;gap:8px;max-height:34vh;overflow:auto;font-size:14px;margin:8px 0}
+.pi{display:flex;justify-content:space-between;gap:10px;align-items:center;border-left:3px solid var(--sun);padding:6px 10px;background:var(--bg);border-radius:0 6px 6px 0}
+.pi span{color:var(--muted);font-size:13px}
+.pi .pa{display:flex;gap:6px;flex:none}
+.pt{text-align:right;font-size:14px}
+.pl-f h3{font-size:15px;margin:12px 0 6px}
+.pl-f .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl-f .fg .w{grid-column:1/-1}
+@media (max-width:640px){.pl-f .fg{grid-template-columns:1fr}.pi{flex-direction:column;align-items:flex-start}}
+
+/* Janelas de edição: fundo azulado da paleta do sistema, para os assuntos (cartões brancos) se destacarem */
+dialog{background:linear-gradient(180deg,#D9E5F1 0%,#CBDAEA 100%);border:1px solid #B7CBE0;box-shadow:0 30px 70px -20px rgba(10,35,62,.55),0 2px 6px rgba(10,35,62,.18)}
+dialog::backdrop{background:rgba(8,26,46,.68);backdrop-filter:blur(2px)}
+dialog h2{color:var(--head)}
+dialog .fcard{background:var(--surface);border:1px solid #B3C8DD;border-left:3px solid var(--blue);box-shadow:0 1px 2px rgba(17,45,75,.08),0 8px 20px -12px rgba(17,45,75,.35)}
+dialog .fcard>summary{background:linear-gradient(180deg,#F6F9FC,#EAF1F8)}
+dialog .fcard>summary:hover{background:linear-gradient(180deg,#EEF4FA,#DFEAF5)}
+dialog .fcard[open]>summary{border-bottom:1px solid #C9D9E8}
+dialog .fcard .co,dialog .fcard .cn{background:#DDE8F3}
+dialog .fcard.cheio .cn{background:var(--blue);color:#fff}
+dialog .fcard:has(label.err){border-left-color:var(--danger)}
+dialog .hi,dialog .pi{background:#EEF3F9}
+dialog input,dialog select,dialog textarea{background:#F5F8FC;border-color:#C3D3E4}
+dialog input:focus,dialog select:focus,dialog textarea:focus{background:#fff}
+dialog.wide:has(.scroller) .scroller{background:linear-gradient(180deg,#CFDDEC,#C2D4E7);border-top:1px solid #B3C8DD}
+dialog .ln-r,dialog .cg-r{background:#EEF3F9;border-color:#C3D3E4}
+dialog .seg2 button{background:#F5F8FC;border-color:#C3D3E4}
+dialog .seg2 button[aria-pressed="true"],dialog .seg2 button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Janela "Editar embarcação" (PC): três faixas bem distintas — cabeçalho escuro (título + etapas), barra de abas e área de assuntos numerados */
+@media (min-width:701px){
+  dialog.wide:has(.scroller) .dh{padding:22px 32px 20px;background:linear-gradient(135deg,#0C3459 0%,#12446D 55%,#1F5A94 100%);color:#fff;border-bottom:1px solid #0A2A48}
+  dialog.wide:has(.scroller) .dh h2{color:#fff;letter-spacing:.2px}
+  dialog.wide:has(.scroller) .dh .dsub{color:var(--head-muted);margin:2px 0 0}
+  dialog.wide:has(.scroller) .dh .nota{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+  dialog.wide:has(.scroller) .dh .steps{margin:16px 0 0;gap:6px}
+  dialog.wide:has(.scroller) .dh .steps li{padding:8px 6px;font-size:12.5px;border-radius:999px;background:rgba(255,255,255,.10);color:#B9CDE2;border:1px solid rgba(255,255,255,.14)}
+  dialog.wide:has(.scroller) .dh .steps li.ok{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
+  dialog.wide:has(.scroller) .dh .steps li.cur{background:#fff;color:var(--head);border-color:#fff;box-shadow:0 4px 12px -4px rgba(0,0,0,.45)}
+  dialog.wide:has(.scroller) .tabs2{margin:0;padding:12px 32px 0;gap:6px;background:#E9F0F7;border-bottom:1px solid #A9C0D6;box-shadow:inset 0 6px 8px -8px rgba(10,35,62,.35)}
+  dialog.wide:has(.scroller) .t2{margin-bottom:-1px;padding:11px 22px;border:1px solid #B3C8DD;border-bottom:0;border-radius:10px 10px 0 0;background:#D6E3F0;color:#47617B;font-weight:600;font-size:14.5px}
+  dialog.wide:has(.scroller) .t2:hover{background:#E2ECF6;color:var(--head)}
+  dialog.wide:has(.scroller) .t2[aria-selected="true"]{background:#CFDDEC;color:var(--head);font-weight:700;border-top:3px solid var(--blue);padding-top:9px;border-bottom:0}
+  dialog.wide:has(.scroller) .scroller{counter-reset:sec;padding-top:8px;border-top:1px solid #A9C0D6}
+  dialog.wide:has(.scroller) .fcard{counter-increment:sec;margin-top:20px}
+  dialog.wide:has(.scroller) .fcard>summary{padding:14px 20px}
+  dialog.wide:has(.scroller) .fcard .ct{color:var(--head);font-size:16px}
+  dialog.wide:has(.scroller) .fcard .ct::before{content:counter(sec);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:10px;border-radius:50%;background:var(--blue);color:#fff;font:700 12.5px var(--f-body)}
+  dialog.wide:has(.scroller) .fcard[open]>summary{background:linear-gradient(180deg,#E6EEF7,#DAE6F2)}
+}

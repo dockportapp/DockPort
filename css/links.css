@@ -1,0 +1,154 @@
+/* =====================================================================================
+   RODAPÉ: duas zonas separadas
+   · Zona 1 (clara no degradê do rodapé): "Acesso rápido", os atalhos para sites e sistemas externos.
+   · Zona 2 (faixa mais escura, abaixo): dados do Porto A (endereço, telefone, setor, e-mail) e o crédito.
+   Para trocar, incluir ou remover um atalho, edite só os blocos <li><a class="lk-card"> no index.html.
+   Logos: PNG branco com fundo transparente em assets/links/ (monocromáticos, no padrão do rodapé). Atalhos sem logo
+   (se houver) usam um ícone de linha na mesma caixa (<span class="lk-ic"><svg>…</svg></span>); com logo, a caixa leva .lk-ic--logo.
+   ===================================================================================== */
+footer{padding:0;margin-top:40px;text-align:left}
+.f-zona .wrap{display:block}
+
+/* ---------- Zona 1: acesso rápido ---------- */
+.f-zona-lk{padding:34px 0 32px}
+.f-lk-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin:0 0 18px}
+.f-lk-head h2{margin:0;font:700 12px/1 var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:#fff}
+.f-lk-head h2::before{content:"";display:inline-block;width:22px;height:2px;margin:0 10px 3px 0;vertical-align:middle;border-radius:2px;background:linear-gradient(90deg,#fff,rgba(255,255,255,.25))}
+.f-lk-head p{margin:0;font:500 12.5px var(--f-body);color:rgba(255,255,255,.62)}
+
+.lk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+
+.lk-card{
+  position:relative;isolation:isolate;overflow:hidden;height:100%;
+  display:flex;align-items:center;gap:15px;min-height:88px;padding:14px 50px 14px 14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
+  border:1px solid rgba(255,255,255,.14);border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 28px -20px rgba(2,12,24,.7);
+  color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;
+  transition:transform .35s var(--ease),background .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease);
+}
+footer .lk-card{text-decoration:none}
+/* brilho que acompanha o ponteiro */
+.lk-card::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:0;pointer-events:none;
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.15),transparent 70%);
+  transition:opacity .35s var(--ease);
+}
+/* faixa de luz que atravessa o cartão */
+.lk-card::after{
+  content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:40%;z-index:-1;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);
+  transform:translateX(-140%) skewX(-18deg);
+}
+
+/* caixa do logo / ícone: vidro fosco, mesmo tamanho para todos */
+.lk-ic{
+  position:relative;flex:none;display:grid;place-items:center;width:92px;height:58px;border-radius:12px;color:#fff;
+  background:rgba(8,32,56,.42);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  transition:background .35s var(--ease),border-color .35s var(--ease),transform .45s var(--ease);
+}
+.lk-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.lk-logo{display:block;max-width:74px;max-height:36px;width:auto;height:auto;object-fit:contain;opacity:.9;transition:opacity .35s var(--ease),transform .45s var(--ease)}
+.lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"]{max-height:44px}
+
+.lk-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lk-tx b{font:700 14.5px/1.2 var(--f-display);color:#fff;letter-spacing:-.003em}
+.lk-tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 12px/1.35 var(--f-body);color:rgba(255,255,255,.64)}
+.lk-tx em{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font:600 10.5px/1 var(--f-mono);font-style:normal;letter-spacing:.04em;color:rgba(255,255,255,.52)}
+.lk-tx em::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5)}
+
+.lk-go{
+  position:absolute;top:50%;right:14px;width:28px;height:28px;margin-top:-14px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff;
+  transition:transform .4s var(--ease),background .3s,color .3s;
+}
+.lk-go svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+@media (hover:hover){
+  .lk-card:hover{transform:translateY(-3px);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border-color:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 34px -18px rgba(2,12,24,.85)}
+  .lk-card:hover::before{opacity:1}
+  .lk-card:hover::after{transform:translateX(330%) skewX(-18deg);transition:transform .9s var(--ease)}
+  .lk-card:hover .lk-ic{background:rgba(8,32,56,.62);border-color:rgba(255,255,255,.26)}
+  .lk-card:hover .lk-logo{opacity:1;transform:scale(1.04)}
+  .lk-card:hover .lk-go{transform:translate(2px,-2px);background:#fff;color:#0E3254}
+}
+.lk-card:active{transform:translateY(-1px) scale(.992)}
+.lk-card:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* ícones de linha com movimento sutil (só os atalhos que ainda não têm logo) */
+.lk-ic .w1,.lk-ic .w2{transition:transform .6s var(--ease)}
+@media (hover:hover){
+  .lk-card:hover .w1{animation:lkWave 1.6s ease-in-out infinite}
+  .lk-card:hover .w2{animation:lkWave 1.6s ease-in-out -.8s infinite}
+  .lk-card:hover .lk-sway{animation:lkSway 2.4s ease-in-out infinite;transform-origin:50% 100%}
+  .lk-card:hover .lk-spin{animation:lkSpin 6s linear infinite;transform-origin:12px 12px}
+}
+@keyframes lkWave{0%,100%{transform:translateX(-1.6px)}50%{transform:translateX(1.6px)}}
+@keyframes lkSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes lkSpin{to{transform:rotate(360deg)}}
+
+/* ---------- Zona 2: dados do porto (separada dos links por uma faixa mais escura) ---------- */
+.f-zona-porto{padding:20px 0 calc(24px + env(safe-area-inset-bottom,0px));background:rgba(4,20,38,.34);border-top:1px solid rgba(255,255,255,.12)}
+.f-porto{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.f-ptit{margin:0;font:700 11px/1 var(--f-display);letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.9)}
+.f-pdados{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;font-size:13px;line-height:1.6;color:rgba(255,255,255,.82)}
+.f-pdados #f-end{flex-basis:100%;text-align:center}
+.f-zona-porto .f-dev{display:block;max-width:420px;margin:12px auto 0;text-align:center}
+
+/* telas largas: 5 colunas (2 linhas certinhas), cartão na vertical com o logo em destaque no topo */
+@media (min-width:1180px){
+  .lk-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .lk-card{flex-direction:column;align-items:stretch;gap:13px;min-height:0;padding:12px 12px 16px}
+  .lk-ic{width:100%;height:72px;border-radius:12px}
+  .lk-logo{max-width:62%;max-height:42px}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"]{max-height:52px;max-width:50%}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"]{max-height:58px}
+  .lk-ic svg{width:30px;height:30px}
+  .lk-tx{padding:0 4px}
+  .lk-go{top:20px;right:20px;margin-top:0;width:26px;height:26px}
+}
+
+@media (prefers-reduced-motion:no-preference){
+  @keyframes lkIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .lk-card{animation:lkIn .5s var(--ease) backwards}
+}
+@media (prefers-reduced-motion:reduce){
+  .lk-card,.lk-card *{transition:none!important;animation:none!important}
+}
+
+@media (max-width:700px){
+  footer{margin-top:28px}
+  .f-zona-lk{padding:26px 0 24px}
+  .f-lk-head{margin-bottom:14px}
+  .lk-grid{grid-template-columns:1fr;gap:10px}
+  .lk-card{min-height:78px;padding:12px 46px 12px 12px;border-radius:15px;gap:13px}
+  .lk-ic{width:80px;height:52px;border-radius:11px}
+  .lk-logo{max-width:62px;max-height:32px}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"]{max-height:38px}
+  .lk-go{right:12px}
+  .f-zona-porto{padding:18px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+  .f-pdados{gap:3px 16px;font-size:12.5px}
+}
+@media print{.f-zona-lk{display:none}}
+
+/* ---------- Edição dos atalhos (só administrador logado) ---------- */
+.lk-grid>li{position:relative}
+.lk-ed{
+  position:absolute;z-index:3;top:6px;right:6px;width:28px;height:28px;padding:0;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.28);background:rgba(8,32,56,.72);color:#fff;
+  box-shadow:0 4px 10px -4px rgba(2,12,24,.7);transition:background .2s,color .2s,transform .2s;
+}
+.lk-ed:hover,.lk-ed:focus-visible{background:#fff;color:#0E3254;transform:scale(1.08)}
+.lk-ed:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (min-width:1180px){.lk-ed{top:auto;bottom:8px;right:8px}}   /* no cartão em pé, a seta ocupa o canto de cima */
+.lk-edit-btn{
+  appearance:none;display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 13px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:600 12px/1 var(--f-body);letter-spacing:.02em;
+  transition:background .2s,color .2s;
+}
+.lk-edit-btn:hover,.lk-edit-btn:focus-visible{background:#fff;color:#0E3254}
+.lk-edit-btn[hidden]{display:none}
+@media print{.lk-ed,.lk-edit-btn{display:none}}
