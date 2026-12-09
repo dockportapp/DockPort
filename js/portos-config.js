@@ -20,7 +20,7 @@ var PORTOS_SISTEMA = {
   b: {
     id: "b", sigla: "B", nome: "Porto B",
     sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
-    api: "",       /* ← URL /exec do Apps Script do Porto B */
+    api: "https://script.google.com/macros/s/AKfycbxaFBiDwXPxspq8Vv0_0waAy-jDDlhR2TDZPmuqTWSVBvZ0nwg9E5aNkRl915UoJcdb/exec",
     endereco: "Av. do Cais, 200 — Porto B — CEP: 00000-000",
     telefones: "(00) 0000-0000",
     setor: "Coordenadoria de Operações do Porto B",
