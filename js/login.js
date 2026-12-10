@@ -1,9 +1,9 @@
 /* Tela de login: escolhe o porto, entra com usuário e senha. Usa post/entrou/EDIT de edit.js. */
 var GATE = (function(){
-  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), ocupado = false;
+  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0;
   function ligado(){ return !!PORTO.api; }
   function msg(t, ruim){ var m = $("gt-msg"); m.textContent = t || ""; m.className = "gt-msg" + (ruim ? " bad" : ""); }
-  function travar(sim){ ocupado = sim; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); $("gt-porto").disabled = sim; }   /* a lista de portos fica livre mesmo com o porto desconectado */
+  function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); $("gt-porto").disabled = sim; }   /* a lista de portos fica livre mesmo com o porto desconectado */
   function pintarPortos(){
     var sel = $("gt-porto"), h = "";
     Object.keys(PORTOS_SISTEMA).forEach(function(k){ var p = PORTOS_SISTEMA[k]; h += '<option value="' + p.id + '"' + (p.id === PORTO.id ? " selected" : "") + '>' + p.nome + '</option>'; });
@@ -16,17 +16,28 @@ var GATE = (function(){
     else if(!ocupado) msg("");
     travar(ocupado);
   }
-  function abrir(){ g.hidden = false; document.body.classList.add("gate-on"); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
-  function fechar(){ g.hidden = true; document.body.classList.remove("gate-on"); $("gt-p").value = ""; msg(""); }
+  function abrir(){ clearTimeout(tFecha); g.classList.remove("sai"); g.hidden = false; document.body.classList.add("gate-on"); AGUA.ligar(); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
+  function fechar(rapido){
+    document.body.classList.remove("gate-on"); $("gt-p").value = ""; msg("");
+    clearTimeout(tFecha);
+    if(rapido === true){ g.hidden = true; AGUA.parar(); return; }
+    g.classList.add("sai");                                   /* some devagar; a água para quando termina */
+    tFecha = setTimeout(function(){ g.hidden = true; g.classList.remove("sai"); AGUA.parar(); }, 620);
+  }
+  function erro(){   /* o cartão balança quando o login falha */
+    var reduz = false; try{ reduz = matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+    if(reduz || !card.animate) return;
+    card.animate([{transform: "translateX(0)"}, {transform: "translateX(-7px)"}, {transform: "translateX(7px)"}, {transform: "translateX(-4px)"}, {transform: "translateX(3px)"}, {transform: "translateX(0)"}], {duration: 420, easing: "cubic-bezier(.36,.07,.19,.97)"});
+  }
   function livre(){ ocupado = false; pintar(); }
   function entrar(){
     var u = $("gt-u").value.trim(), pw = $("gt-p").value;
     if(!u || !pw){ msg("Escreva o usuário e a senha.", true); return; }
-    travar(true); msg("Verificando…"); EDIT.token = "";
+    travar(true); msg(""); EDIT.token = "";
     post({acao: "login", usuario: u, senha: pw}).then(function(j){
-      if(!portoConfere(j)){ ocupado = false; pintar(); msg(MSG_PORTO, true); return; }
+      if(!portoConfere(j)){ ocupado = false; pintar(); msg(MSG_PORTO, true); erro(); return; }
       ocupado = false; entrou(j); toast("Olá, " + j.nome + "!");
-    }, function(e){ ocupado = false; pintar(); msg(e.message, true); $("gt-p").value = ""; $("gt-p").focus(); });
+    }, function(e){ ocupado = false; pintar(); msg(e.message, true); erro(); $("gt-p").value = ""; $("gt-p").focus(); });
   }
   $("gt-go").onclick = entrar;
   $("gt-u").onkeydown = $("gt-p").onkeydown = function(e){ if(e.key === "Enter") entrar(); };
@@ -36,7 +47,8 @@ var GATE = (function(){
   var publico = false, temToken = false;
   try{ publico = ligado() && /[?&]publico=1/.test(location.search); }catch(e){}
   try{ temToken = !!sessionStorage.getItem("lu_t_" + PORTO.id); }catch(e){}
-  if(publico && !temToken) fechar();
-  else{ pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
+  AGUA.iniciar($("gt-agua"), g);
+  if(publico && !temToken) fechar(true);
+  else{ AGUA.ligar(); pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
   return {abrir: abrir, fechar: fechar, livre: livre};
 })();
