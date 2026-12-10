@@ -1,0 +1,10 @@
+/* Janela "Configurações do porto" */
+.cf-logo{display:flex;gap:16px;align-items:center;padding:12px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.cf-logo img{flex:none;width:84px;height:84px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;padding:4px}
+.cf-logo b{display:block;font-size:14px}
+.cf-logo small{display:block;margin:2px 0 8px;color:var(--muted);font-size:12.5px}
+.cf-logo .btns{justify-content:flex-start;margin:0;flex-wrap:wrap}
+.cf-sec{margin:18px 0 6px;padding-left:8px;border-left:3px solid var(--sun);font:700 14px var(--f-body);color:var(--blue)}
+.cf-nota{margin:4px 0 10px;font-size:12.5px;color:var(--muted)}
+dialog textarea[data-k]{min-height:0}
+@media (max-width:480px){.cf-logo{flex-direction:column;align-items:flex-start}}
