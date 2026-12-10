@@ -1,85 +1,65 @@
-/* Tela de login do DockPort — água ao fundo, cartão de vidro, detalhes em champanhe */
+/* Tela de login — mesma linguagem visual do line-up: fundo claro com a água discreta do sistema,
+   painel branco de cantos arredondados, título azul, faixa azul com friso claro, campos e botão azuis. */
 .gate{
-  --ch1:#F1E0B4; --ch2:#C9A566; --ch3:#8F6F36;          /* champanhe */
-  --gl-txt:#EAF2F8; --gl-mut:rgba(208,224,236,.74); --gl-line:rgba(190,214,232,.20);
   position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
-  padding:max(18px,env(safe-area-inset-top,0px)) 18px max(18px,env(safe-area-inset-bottom,0px));overflow:auto;
-  background:#06192A;color:var(--gl-txt);
-  transition:opacity .6s ease}
+  padding:max(18px,env(safe-area-inset-top,0px)) 16px max(18px,env(safe-area-inset-bottom,0px));overflow:auto;
+  background:transparent;                 /* a água da página (css/agua.css + js/agua.js) aparece por trás */
+  transition:opacity .45s ease}
 .gate[hidden]{display:none}
 .gate.sai{opacity:0;pointer-events:none}
+/* enquanto o login está aberto, o resto da página fica escondido (a água, que é o fundo, continua) */
 body.gate-on{overflow:hidden}
+body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibility:hidden}
 
-/* água */
-.gt-agua{position:absolute;inset:0;width:100%;height:100%;display:block;animation:gt-agua-in 2.2s ease both}
-.gt-vinheta{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(3,12,22,.55) 100%)}
-/* plano B se o aparelho não tiver WebGL: o fundo desliza devagar */
-.gate.sem-gl .gt-agua{display:none}
-.gate.sem-gl{background:linear-gradient(115deg,#04121f,#0B3A5A,#0E5577,#0B3A5A,#04121f);background-size:300% 300%;animation:gt-fluir 18s ease-in-out infinite}
-@keyframes gt-fluir{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-@keyframes gt-agua-in{from{opacity:0}to{opacity:1}}
+.gt-card{position:relative;width:100%;max-width:430px;margin:auto;overflow:hidden;
+  background:linear-gradient(180deg,#FAFBFD,var(--surface) 150px);
+  border:1px solid var(--line-2,var(--line));border-radius:20px;
+  box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28)}
+.gate:not([hidden]):not(.sai) .gt-card{animation:gt-in .5s var(--ease) both}
+@keyframes gt-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-/* cartão */
-.gt-card{position:relative;width:100%;max-width:416px;margin:auto;padding:38px 34px 26px;border-radius:22px;
-  background:linear-gradient(160deg,rgba(14,44,70,.58),rgba(6,22,38,.72));
-  border:1px solid var(--gl-line);
-  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
-  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 40px 80px -30px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.25)}
-.gt-card::before{content:"";position:absolute;left:12%;right:12%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ch1),transparent);opacity:.85}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gt-card{background:rgba(7,26,44,.93)}}
+/* faixa azul com friso claro, igual à que fecha o cabeçalho do line-up */
+.gt-faixa{height:12px;background:var(--head);border-bottom:4px solid var(--sun)}
+.gt-corpo{padding:24px 26px 22px}
 
-/* entrada: uma única sequência ao abrir a tela */
-.gate:not([hidden]):not(.sai) .gt-card{animation:gt-card-in 1.1s cubic-bezier(.2,.7,.2,1) .15s both}
-.gate:not([hidden]):not(.sai) .gt-marca{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .45s both}
-.gate:not([hidden]):not(.sai) .gt-campos{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .62s both}
-.gate:not([hidden]):not(.sai) .gt-go,.gate:not([hidden]):not(.sai) .gt-rod{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .78s both}
-@keyframes gt-card-in{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes gt-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-
-/* marca */
-.gt-marca{text-align:center;margin-bottom:26px}
-.gt-logo{display:block;width:108px;height:108px;margin:-16px auto -10px;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(90,174,230,.40))}
-.gt-card h1{margin:0;font:600 38px/1.05 "Cormorant Garamond","Times New Roman",serif;letter-spacing:.015em;color:#fff}
-.gt-sub{margin:6px 0 0;font-size:13px;font-weight:500;color:var(--gl-mut);letter-spacing:.02em}
+/* marca: logotipo | linha | título, como no cabeçalho */
+.gt-marca{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.gt-logo{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none}
+.gt-logo img{display:block;height:64px;width:auto}
+.gt-logo span{font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;color:#1B3A6B}
+.gt-tit{padding-left:16px;border-left:2px solid var(--line);min-width:0}
+.gt-tit h1{margin:0;font:700 clamp(20px,5.4vw,24px)/1.1 var(--f-display);color:var(--blue);text-wrap:balance}
+.gt-tit p{margin:4px 0 0;font:500 13.5px/1.35 var(--f-body);color:var(--muted)}
 
 /* campos */
-.gt-f{display:block;margin-bottom:16px}
-.gt-f>span:first-child{display:block;margin-bottom:7px;font-size:12.5px;font-weight:500;color:var(--gl-mut)}
-.gt-f input,.gt-f select{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--gl-line);
-  background:rgba(255,255,255,.06);color:var(--gl-txt);font:500 15px var(--f-body);
-  transition:border-color .2s,background .2s,box-shadow .2s}
-.gt-f input::placeholder{color:rgba(208,224,236,.4)}
-.gt-f input:hover,.gt-f select:hover{background:rgba(255,255,255,.09)}
-.gt-f input:focus,.gt-f select:focus{outline:none;border-color:var(--ch2);background:rgba(255,255,255,.10);box-shadow:0 0 0 4px rgba(201,165,102,.20)}
-.gt-f input:-webkit-autofill{-webkit-text-fill-color:var(--gl-txt);box-shadow:0 0 0 60px #0E2C46 inset;caret-color:#fff}
+.gt-f{display:block;margin-bottom:14px}
+.gt-f>span:first-child{display:block;margin-bottom:6px;font:600 13px var(--f-body);color:var(--muted)}
+.gt-f input,.gt-f select{width:100%;min-height:46px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:500 15px var(--f-body);transition:border-color .15s,box-shadow .15s}
+.gt-f input:hover,.gt-f select:hover{border-color:var(--sun)}
+.gt-f input:focus,.gt-f select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,90,148,.16)}
 .gt-f select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23C9A566' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 15px center}
-.gt-f select option{background:#0B2740;color:#fff}
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231F5A94' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
 .gt-pw{position:relative;display:block}
 .gt-pw input{padding-right:84px}
-.gt-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ch1);font:600 12.5px var(--f-body);cursor:pointer;transition:background .2s}
-.gt-pw button:hover{background:rgba(255,255,255,.08)}
-.gt-f input:disabled,.gt-f select:disabled{opacity:.55;cursor:not-allowed}
+.gt-pw button{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--blue);font:600 13px var(--f-body);cursor:pointer}
+.gt-pw button:hover{background:var(--blue-soft)}
+.gt-f input:disabled,.gt-f select:disabled{opacity:.6;cursor:not-allowed;background:var(--bg)}
 
-.gt-msg{min-height:18px;margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--gl-mut)}
-.gt-msg.bad{color:#FFB9B3}
+/* mensagens: neutra em cinza; erro no mesmo aviso vermelho claro do sistema */
+.gt-msg{min-height:0;margin:0 0 12px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.gt-msg:empty{display:none}
+.gt-msg.bad{padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger)}
 
-/* botão */
-.gt-go{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:13px;cursor:pointer;
-  background:linear-gradient(180deg,var(--ch1) 0%,var(--ch2) 100%);color:#1B1408;font:700 15px var(--f-body);letter-spacing:.02em;
-  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 14px 30px -12px rgba(201,165,102,.65);
-  transition:transform .2s,box-shadow .2s,filter .2s}
-.gt-go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);transition:left .8s ease}
-.gt-go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 18px 34px -12px rgba(201,165,102,.8)}
-.gt-go:hover:not(:disabled)::after{left:130%}
-.gt-go:active:not(:disabled){transform:translateY(0)}
-.gt-go:focus-visible,.gt-pw button:focus-visible{outline:2px solid var(--ch1);outline-offset:3px}
-.gt-go:disabled{opacity:.6;cursor:not-allowed;filter:saturate(.7)}
-.gt-rod{margin:18px 0 0;text-align:center;font-size:12px;color:rgba(208,224,236,.55)}
+/* botão principal: azul, igual aos botões das janelas do sistema */
+.gt-go{position:relative;overflow:hidden;width:100%;min-height:48px;border:0;border-radius:10px;cursor:pointer;color:#fff;font:700 15px var(--f-body);
+  background:linear-gradient(135deg,#1B5189 0%,#2A74B8 100%);
+  box-shadow:0 12px 22px -14px rgba(27,81,137,.9),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .2s,filter .2s,box-shadow .2s}
+.gt-go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.34) 50%,transparent 65%);transform:translateX(-130%);transition:transform .75s var(--ease);pointer-events:none}
+.gt-go:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07)}
+.gt-go:hover:not(:disabled)::after{transform:translateX(130%)}
+.gt-go:active:not(:disabled){transform:none}
+.gt-go:disabled{opacity:.6;cursor:not-allowed}
+.gt-rod{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
 
-@media (max-width:440px){.gt-card{padding:30px 22px 22px;border-radius:20px}.gt-card h1{font-size:34px}}
-@media (prefers-reduced-motion:reduce){
-  .gate,.gate *{animation:none !important;transition:none !important}
-  .gate.sem-gl{background-size:100% 100%}
-}
+@media (prefers-reduced-motion:reduce){.gate,.gate *{animation:none !important;transition:none !important}}
