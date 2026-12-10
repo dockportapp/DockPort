@@ -7,7 +7,7 @@
 <title>DockPort · Line-up</title>
 <link rel="icon" type="image/png" href="assets/logo/favicon.png">
 <link rel="icon" href="assets/logo/logo.png?v=20261203c">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/style.css?v=20261203c">
 <link rel="stylesheet" href="css/mapa-zoom.css?v=20261209a">
 <link rel="stylesheet" href="css/edit.css?v=20261203d">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="css/edit-premium.css?v=20261208b">
 <link rel="stylesheet" href="css/sistema.css?v=20261208g">
 <link rel="stylesheet" href="css/comunicado.css?v=20261208d">
-<link rel="stylesheet" href="css/login.css?v=20261209a">
+<link rel="stylesheet" href="css/login.css?v=20261209b">
 </head>
 <body class="gate-on">
 
@@ -180,14 +180,20 @@
 
 <!-- Tela de login (escolha do porto, usuário e senha) -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt-t">
-  <div class="gt-card">
-    <img class="gt-logo" src="assets/logo/logo.png?v=20261203c" alt="DockPort">
-    <h1 id="gt-t">Acesso ao sistema</h1>
-    <p class="gt-sub">DockPort · Line-up de embarcações</p>
-    <label class="gt-f"><span>Porto</span><select id="gt-porto"></select></label>
-    <label class="gt-f"><span>Usuário</span><input id="gt-u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha">Mostrar</button></span></label>
-    <p class="gt-msg" id="gt-msg" role="alert"></p>
+  <canvas class="gt-agua" id="gt-agua" aria-hidden="true"></canvas>
+  <div class="gt-vinheta" aria-hidden="true"></div>
+  <div class="gt-card" id="gt-card">
+    <div class="gt-marca">
+      <img class="gt-logo" src="assets/logo/logo.png?v=20261203c" alt="">
+      <h1 id="gt-t">DockPort</h1>
+      <p class="gt-sub">Acesso ao sistema</p>
+    </div>
+    <div class="gt-campos">
+      <label class="gt-f"><span>Porto</span><select id="gt-porto"></select></label>
+      <label class="gt-f"><span>Usuário</span><input id="gt-u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha">Mostrar</button></span></label>
+      <p class="gt-msg" id="gt-msg" role="alert"></p>
+    </div>
     <button class="gt-go" id="gt-go" type="button">Entrar</button>
     <p class="gt-rod">Cada porto tem o seu próprio cadastro de usuários.</p>
   </div>
@@ -197,7 +203,8 @@
 <script src="js/paises.js?v=20261207a"></script>
 <script src="js/ncm.js?v=20261206c"></script>
 <script src="js/edit.js?v=20261209b"></script>
-<script src="js/login.js?v=20261209a"></script>
+<script src="js/agua.js?v=20261209b"></script>
+<script src="js/login.js?v=20261209b"></script>
 <script src="js/comunicado.js?v=20261209a"></script>
 <script src="js/sistema.js?v=20261209b"></script>
 <script src="js/tabela.js?v=20261129a"></script>
