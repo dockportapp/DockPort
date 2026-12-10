@@ -806,10 +806,14 @@ $("q").addEventListener("input",function(e){ state.q = e.target.value.trim().toL
 })();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) refresh(); });
 
-$("f-end").textContent = CONFIG.endereco || "";
-$("f-tel").innerHTML = '<a href="'+telHref(CONFIG.telefones)+'">'+esc(CONFIG.telefones)+'</a>';
-$("f-setor").textContent = CONFIG.setor || "";
-if(CONFIG.emails){ $("f-mail").innerHTML = '<a href="mailto:'+esc(CONFIG.emails)+'">'+esc(CONFIG.emails)+'</a>'; $("f-mail-box").hidden = false; }
+function renderRodape(){   /* endereço, telefone, setor e e-mail do rodapé; roda de novo quando a configuração do porto muda */
+  $("f-end").textContent = CONFIG.endereco || "";
+  $("f-tel").innerHTML = CONFIG.telefones ? '<a href="'+telHref(CONFIG.telefones)+'">'+esc(CONFIG.telefones)+'</a>' : "";
+  $("f-setor").textContent = CONFIG.setor || "";
+  if(CONFIG.emails){ $("f-mail").innerHTML = '<a href="mailto:'+esc(CONFIG.emails)+'">'+esc(CONFIG.emails)+'</a>'; $("f-mail-box").hidden = false; }
+  else $("f-mail-box").hidden = true;
+}
+renderRodape();
 renderSheetPorto();
 state.tab = TELA_INICIAL;
 var h0 = (location.hash||"").replace("#","");

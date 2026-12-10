@@ -44,8 +44,8 @@ var PORTO = (function(){
   return PORTOS_SISTEMA[id];
 })();
 
-/* Troca os textos fixos do HTML pelo nome do porto (data-pt-t, data-pt-aria, data-pt-alt). */
-(function(){
+/* Troca os textos fixos do HTML pelo nome do porto (data-pt-t, data-pt-aria, data-pt-alt). Roda de novo quando a configuração muda. */
+function PORTO_TEXTOS(){
   function tpl(s){ return String(s).replace(/\{nome\}/g, PORTO.nome); }
   [["data-pt-t", function(el, v){ el.textContent = v; }],
    ["data-pt-aria", function(el, v){ el.setAttribute("aria-label", v); }],
@@ -53,4 +53,5 @@ var PORTO = (function(){
     Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function(el){ p[1](el, tpl(el.getAttribute(p[0]))); });
   });
   document.title = "DockPort · Line-up " + PORTO.nome;
-})();
+}
+PORTO_TEXTOS();

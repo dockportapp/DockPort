@@ -29,6 +29,7 @@ var GATE = (function(){
     if(reduz || !card.animate) return;
     card.animate([{transform: "translateX(0)"}, {transform: "translateX(-7px)"}, {transform: "translateX(7px)"}, {transform: "translateX(-4px)"}, {transform: "translateX(3px)"}, {transform: "translateX(0)"}], {duration: 420, easing: "cubic-bezier(.36,.07,.19,.97)"});
   }
+  function aviso(t){ msg(t, false); }
   function livre(){ ocupado = false; pintar(); }
   function entrar(){
     var u = $("gt-u").value.trim(), pw = $("gt-p").value;
@@ -49,5 +50,5 @@ var GATE = (function(){
   try{ temToken = !!sessionStorage.getItem("lu_t_" + PORTO.id); }catch(e){}
     if(publico && !temToken) fechar(true);
   else{ pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
-  return {abrir: abrir, fechar: fechar, livre: livre};
+  return {abrir: abrir, fechar: fechar, livre: livre, aviso: aviso};
 })();

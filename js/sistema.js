@@ -47,9 +47,9 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><img src="assets/logo/logo.png" alt=""><div><b>DockPort</b><span>Line-up '+PORTO.nome+'</span></div></div>'+
+        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b>DockPort</b><span>Line-up '+PORTO.nome+'</span></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
-        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="sair">Sair</button></div></div>'+
+        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
       '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
@@ -60,7 +60,7 @@ var SIS = (function(){
     d.addEventListener("click", function(e){
       var b = e.target.closest("[data-a]"); if(!b) return;
       var a = b.getAttribute("data-a");
-      if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "sair") sair();
+      if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "config") openConfig(); else if(a === "sair") sair();
     });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape") d.classList.remove("open"); });
     pintarMenu();
@@ -139,7 +139,7 @@ var SIS = (function(){
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
     el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
-      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
+      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button><button class="btn" type="button" data-a="config">Configurações</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
 
   /* ---------- cadastros ---------- */
@@ -407,7 +407,7 @@ var SIS = (function(){
   }
 
   /* ---------- abrir / fechar ---------- */
-  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; }
+  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; $("sis-bc").hidden = !EDIT.admin; }
   function abrir(s, i){
     if(!EDIT.on) return; montar(); atualizarUsuario(); pintarMenu();
     el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);

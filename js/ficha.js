@@ -109,7 +109,7 @@ function fchHtml(r, tipo, sit){
   function f(rot, val, un, st){ return '<div class="fch-f"' + (st ? ' style="' + st + '"' : '') + '><span class="fch-l">' + rot + '</span><span class="fch-v">' + esc(val || "") + (val && un ? '<em>' + un + '</em>' : '') + '</span></div>'; }
   function row(cols, html){ return '<div class="fch-r" style="grid-template-columns:' + cols + '">' + html + '</div>'; }
   function cl(rot, v){ return '<div class="fch-c"><span class="fch-cl">' + rot + '</span><span class="fch-cv">' + esc(fchM(v)) + (fchM(v) ? '<em>m</em>' : '') + '</span><span class="fch-cv fch-cs">' + esc(fchPes(v)) + (fchPes(v) ? '<em>pés</em>' : '') + '</span></div>'; }
-  var logo = '<div class="fch-logo"><img src="assets/logo/logo.png" alt=""><span>DOCKPORT</span></div>';
+  var logo = '<div class="fch-logo"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><span>DOCKPORT</span></div>';
   return '<section class="fch">' +
     '<div class="fch-h">' + logo + '<div class="fch-ht"><h1>MANOBRAS DE ACOSTAGEM</h1><p>Ficha de ' + (des ? 'desatracação' : 'atracação') + ' · Coordenação de Operações</p></div>' +
       '<div class="fch-bd ' + (des ? 'fch-bd-d' : '') + '"><small>MANOBRA</small><b>' + (des ? 'DESATRACAÇÃO' : 'ATRACAÇÃO') + '</b></div></div>' +
