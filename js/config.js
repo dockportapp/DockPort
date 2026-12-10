@@ -10,7 +10,6 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(c.nome) PORTO.nome = c.nome;
   ["endereco", "telefones", "setor", "emails"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
-  if(c.bercos && c.bercos.length && !(typeof mapaTem === "function" && mapaTem())){ PORTO.bercos.length = 0; c.bercos.forEach(function(b){ PORTO.bercos.push(b); }); }
   if(typeof CONFIG !== "undefined"){
     CONFIG.endereco = PORTO.endereco; CONFIG.telefones = PORTO.telefones; CONFIG.setor = PORTO.setor; CONFIG.emails = PORTO.emails; CONFIG.responsavel = PORTO.responsavel;
   }
@@ -92,8 +91,6 @@ function openConfig(){
     '<h3 class="cf-sec">Coordenador responsável</h3><p class="cf-nota">Aparece no cabeçalho enquanto ainda não há atualização registrada. Depois, a página mostra quem atualizou por último.</p>' +
     '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
       campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' +
-    '<h3 class="cf-sec">Berços</h3>' +
-    '<label class="w"><span>Lista de berços do porto</span><textarea data-k="bercos" rows="2" maxlength="400" spellcheck="false">' + cfgEsc((PORTO.bercos || []).join(", ")) + '</textarea></label><p class="cf-nota">Separe por vírgula. Exemplo: 00-TA, 1, 2, 3. É esta lista que liga o campo Cais das embarcações ao mapa.</p>' +
     '<h3 class="cf-sec">Acesso público</h3>' +
     '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label>' +
     '<div class="msg" id="cfmsg"></div>' +
