@@ -1,0 +1,41 @@
+/* Linha do cais no mapa quando não há imagem de fundo */
+.bercos .cais-lin{fill:none;stroke:var(--blue);stroke-opacity:.45;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+
+/* Editor do mapa do cais (tela cheia, só administrador) */
+body.mpe-on{overflow:hidden}
+.mpe{position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.mpe-top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.mpe-top h2{margin:0;font:700 17px var(--f-display);color:var(--blue)}
+.mpe-dica{flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpe-corpo{flex:1;min-height:0;display:flex}
+.mpe-tela{position:relative;flex:1;min-width:0;background:#DCE5EE;display:flex;flex-direction:column}
+.mpe-tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--line)}
+.mpe-tools .btn{min-height:36px;padding:6px 12px}
+.mpe-tools .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.mpe-tools .sp{flex:1}
+.mpe-svg{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mpe-svg.tracando,.mpe-svg.calibrando{cursor:crosshair}
+.mpe-lado{flex:none;width:370px;overflow:auto;padding:14px 16px 24px;background:var(--surface);border-left:1px solid var(--line)}
+.mpe-lado h3{margin:18px 0 6px;padding-left:8px;border-left:3px solid var(--sun);font:700 14px var(--f-body);color:var(--blue)}
+.mpe-lado h3:first-child{margin-top:0}
+.mpe-lado p,.mpe-lado small{font-size:12.5px;line-height:1.4;color:var(--muted);margin:4px 0 8px}
+.mpe-lado .linha{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mpe-lado .btn{min-height:34px;padding:5px 11px;font-size:13px}
+.mpe-lado label.r{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:3px 0;cursor:pointer}
+.mpe-lado input[type=number],.mpe-lado input[type=text],.mpe-lado select{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 14px var(--f-body);background:var(--surface);color:var(--ink)}
+.mpe-b{display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--surface)}
+.mpe-b.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(31,90,148,.16)}
+.mpe-b input{width:100%;min-width:0}
+.mpe-b .bt{display:flex;gap:3px}
+.mpe-b .bt button{min-width:30px;min-height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--ink)}
+.mpe-b .bt button:disabled{opacity:.35;cursor:default}
+.mpe-b .mpe-inf{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.mpe-b .mpe-inf.av{color:#9A5B00}
+.mpe-msg{min-height:18px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.mpe-msg.bad{color:var(--danger)}
+@media (max-width:860px){
+  .mpe-corpo{flex-direction:column}
+  .mpe-tela{flex:none;height:52vh}
+  .mpe-lado{width:auto;flex:1;border-left:0;border-top:1px solid var(--line)}
+  .mpe-dica{display:none}
+}
