@@ -12,7 +12,7 @@ var SIS = (function(){
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["clientes","Clientes","Donos das cargas"],
+      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do cais","Desenho do cais, berços e escala (administrador)", function(){ return !!EDIT.admin; }],["clientes","Clientes","Donos das cargas"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Placas e transportadoras"],
       ["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
@@ -49,7 +49,7 @@ var SIS = (function(){
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
         '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b>DockPort</b><span>Line-up '+PORTO.nome+'</span></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
-        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="mapaed" id="sis-bm" hidden>Mapa do cais</button><button type="button" data-a="sair">Sair</button></div></div>'+
+        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
       '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
@@ -60,7 +60,7 @@ var SIS = (function(){
     d.addEventListener("click", function(e){
       var b = e.target.closest("[data-a]"); if(!b) return;
       var a = b.getAttribute("data-a");
-      if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "config") openConfig(); else if(a === "mapaed") openMapaEditor(); else if(a === "sair") sair();
+      if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "config") openConfig(); else if(a === "sair") sair();
     });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape") d.classList.remove("open"); });
     pintarMenu();
@@ -100,6 +100,7 @@ var SIS = (function(){
       setTimeout(function(){ if(i === "nova") abrirNovo(); else openAviso(); }, 60);
       return;
     }
+    if(s === "cadastros" && i === "mapa"){ el.root.classList.remove("open"); if(typeof openMapaEditor === "function") openMapaEditor(); return; }   /* o editor abre em tela cheia por cima */
     if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
     st.sec = s; st.item = i || ""; st.busca = "";
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
@@ -139,7 +140,7 @@ var SIS = (function(){
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
     el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
-      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button><button class="btn" type="button" data-a="config">Configurações</button><button class="btn" type="button" data-a="mapaed">Mapa do cais</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
+      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button><button class="btn" type="button" data-a="config">Configurações</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
 
   /* ---------- cadastros ---------- */
@@ -407,7 +408,7 @@ var SIS = (function(){
   }
 
   /* ---------- abrir / fechar ---------- */
-  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; $("sis-bc").hidden = !EDIT.admin; $("sis-bm").hidden = !EDIT.admin; }
+  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; $("sis-bc").hidden = !EDIT.admin; }
   function abrir(s, i){
     if(!EDIT.on) return; montar(); atualizarUsuario(); pintarMenu();
     el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);
