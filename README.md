@@ -28,7 +28,7 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 Para criar mais usuários: entre como administrador > Sobre > Usuários.
 
 ## Configurações do porto (administrador)
-Menu lateral > **Configurações**. O administrador de cada porto altera, sem mexer em código: nome, logotipo, endereço, telefone, e-mail, setor, coordenador responsável, lista de berços e se o line-up público está liberado.
+Menu lateral > **Configurações**. O administrador de cada porto altera, sem mexer em código: nome, logotipo, endereço, telefone, e-mail, setor, coordenador responsável e se o line-up público está liberado. Os berços não ficam aqui: nomes, comprimentos e posições vêm do **Mapa do cais**.
 - Os dados ficam na aba **CONFIG** da planilha do porto (criada no primeiro salvamento). Sem a aba, o site usa os valores de `js/portos-config.js`.
 - O logotipo é reduzido no navegador (até 320 px) e guardado na própria aba CONFIG (linhas `logo_0`, `logo_1`...), sem Google Drive.
 - `api` e `sheetId` continuam em `js/portos-config.js`: o site precisa deles para achar a planilha de cada porto.
