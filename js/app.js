@@ -644,7 +644,7 @@ function renderPanel(){
   el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
   if(data[id] && state._abaVista !== id){ state._abaVista = id; el.setAttribute("data-dir", state.dir < 0 ? "prev" : "next"); void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
   el.classList.remove("wide");   /* só a tabela completa usa a largura quase total da tela */
-  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados" || !PORTO.mapa;
+  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados" || !(typeof mapaTem === "function" && mapaTem());
    /* mapa só faz sentido para quem está atracado */
   if(typeof syncView === "function") syncView();
   if(!data[id]){

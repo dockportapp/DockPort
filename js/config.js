@@ -10,7 +10,7 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(c.nome) PORTO.nome = c.nome;
   ["endereco", "telefones", "setor", "emails"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
-  if(c.bercos && c.bercos.length){ PORTO.bercos.length = 0; c.bercos.forEach(function(b){ PORTO.bercos.push(b); }); }
+  if(c.bercos && c.bercos.length && !(typeof mapaTem === "function" && mapaTem())){ PORTO.bercos.length = 0; c.bercos.forEach(function(b){ PORTO.bercos.push(b); }); }
   if(typeof CONFIG !== "undefined"){
     CONFIG.endereco = PORTO.endereco; CONFIG.telefones = PORTO.telefones; CONFIG.setor = PORTO.setor; CONFIG.emails = PORTO.emails; CONFIG.responsavel = PORTO.responsavel;
   }
