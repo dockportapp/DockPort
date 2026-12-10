@@ -26,3 +26,10 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 - Porto B: `admin.b`, `operador.b`, `gerente.b` — senhas iniciais entregues separadamente (troque!).
 
 Para criar mais usuários: entre como administrador > Sobre > Usuários.
+
+## Configurações do porto (administrador)
+Menu lateral > **Configurações**. O administrador de cada porto altera, sem mexer em código: nome, logotipo, endereço, telefone, e-mail, setor, coordenador responsável, lista de berços e se o line-up público está liberado.
+- Os dados ficam na aba **CONFIG** da planilha do porto (criada no primeiro salvamento). Sem a aba, o site usa os valores de `js/portos-config.js`.
+- O logotipo é reduzido no navegador (até 320 px) e guardado na própria aba CONFIG (linhas `logo_0`, `logo_1`...), sem Google Drive.
+- `api` e `sheetId` continuam em `js/portos-config.js`: o site precisa deles para achar a planilha de cada porto.
+- Cada alteração fica registrada na aba LOG.
