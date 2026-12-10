@@ -866,7 +866,7 @@ function salvarLinks_(u, b) {
 }
 
 /* ---------- Configurações gerais do porto (aba CONFIG: Chave | Valor) ----------
-   Nome, endereço, contatos, responsável, berços, se o line-up público está liberado e o logotipo.
+   Nome, endereço, contatos, responsável, se o line-up público está liberado e o logotipo.
    Aba ausente = o site usa os valores de js/portos-config.js. O administrador edita pelo site (Configurações);
    a aba também pode ser editada à mão, porque tudo é conferido de novo na leitura.
    O logotipo é guardado como imagem em texto (data URI) repartida em linhas logo_0, logo_1... (nada de Drive, nenhuma permissão nova). */
@@ -878,16 +878,10 @@ function cfgBruto_() {
   s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(function (r) { var k = String(r[0] == null ? '' : r[0]).trim(); if (k) o[k] = String(r[1] == null ? '' : r[1]); });
   return o;
 }
-function bercosLista_(t) {
-  var out = [];
-  String(t == null ? '' : t).split(/[,;\n]+/).forEach(function (x) { x = txt_(x, 12).toUpperCase(); if (x && out.indexOf(x) < 0) out.push(x); });
-  return out.slice(0, 60);
-}
 function cfgLer_() {
   var b = cfgBruto_(), o = {};
   Object.keys(CFG_TXT).forEach(function (k) { if (k in b) o[k] = txt_(b[k], CFG_TXT[k]); });
   if ('resp_nome' in b) o.resp = {nome: txt_(b.resp_nome, 80), cargo: txt_(b.resp_cargo, 80), email: txt_(b.resp_email, 120), telefone: txt_(b.resp_telefone, 40)};
-  if ('bercos' in b) o.bercos = bercosLista_(b.bercos);
   o.publico = String(b.publico == null || b.publico === '' ? 'sim' : b.publico).trim().toLowerCase().charAt(0) !== 'n';
   o.logo_v = b.logo_0 ? txt_(b.logo_v, 30) : '';
   return o;
@@ -909,7 +903,6 @@ function cfgSalvar_(u, b) {
   v.resp_nome = txt_(b.resp_nome, 80); v.resp_cargo = txt_(b.resp_cargo, 80); v.resp_email = txt_(b.resp_email, 120); v.resp_telefone = txt_(b.resp_telefone, 40);
   if (v.resp_email && !emailOk_(v.resp_email)) throw erro('O e-mail do responsável não parece válido.');
   if (v.resp_telefone && !/^[0-9()+\-.\s]+$/.test(v.resp_telefone)) throw erro('O telefone do responsável deve ter só números, espaços, parênteses, + e -.');
-  v.bercos = bercosLista_(b.bercos).join(', ');
   v.publico = b.publico ? 'sim' : 'não';
   var logo = null;
   if (b.logo) {
