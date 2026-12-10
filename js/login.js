@@ -16,13 +16,13 @@ var GATE = (function(){
     else if(!ocupado) msg("");
     travar(ocupado);
   }
-  function abrir(){ clearTimeout(tFecha); g.classList.remove("sai"); g.hidden = false; document.body.classList.add("gate-on"); AGUA.ligar(); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
+  function abrir(){ clearTimeout(tFecha); g.classList.remove("sai"); g.hidden = false; document.body.classList.add("gate-on"); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
   function fechar(rapido){
-    document.body.classList.remove("gate-on"); $("gt-p").value = ""; msg("");
+    $("gt-p").value = ""; msg("");
     clearTimeout(tFecha);
-    if(rapido === true){ g.hidden = true; AGUA.parar(); return; }
-    g.classList.add("sai");                                   /* some devagar; a água para quando termina */
-    tFecha = setTimeout(function(){ g.hidden = true; g.classList.remove("sai"); AGUA.parar(); }, 620);
+    if(rapido === true){ g.hidden = true; document.body.classList.remove("gate-on"); return; }
+    g.classList.add("sai");                                   /* some devagar e só então mostra a página */
+    tFecha = setTimeout(function(){ g.hidden = true; g.classList.remove("sai"); document.body.classList.remove("gate-on"); }, 460);
   }
   function erro(){   /* o cartão balança quando o login falha */
     var reduz = false; try{ reduz = matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
@@ -47,8 +47,7 @@ var GATE = (function(){
   var publico = false, temToken = false;
   try{ publico = ligado() && /[?&]publico=1/.test(location.search); }catch(e){}
   try{ temToken = !!sessionStorage.getItem("lu_t_" + PORTO.id); }catch(e){}
-  AGUA.iniciar($("gt-agua"), g);
-  if(publico && !temToken) fechar(true);
-  else{ AGUA.ligar(); pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
+    if(publico && !temToken) fechar(true);
+  else{ pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
   return {abrir: abrir, fechar: fechar, livre: livre};
 })();
