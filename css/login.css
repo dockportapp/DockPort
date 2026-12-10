@@ -1,24 +1,85 @@
-/* Tela de login do DockPort (cobre a página inteira até a pessoa entrar) */
-body.gate-on{overflow:hidden}
-.gate{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));overflow:auto;
-  background:radial-gradient(1200px 600px at 15% -10%,#1d5f95 0%,transparent 60%),linear-gradient(160deg,var(--head) 0%,var(--foot) 100%)}
+/* Tela de login do DockPort — água ao fundo, cartão de vidro, detalhes em champanhe */
+.gate{
+  --ch1:#F1E0B4; --ch2:#C9A566; --ch3:#8F6F36;          /* champanhe */
+  --gl-txt:#EAF2F8; --gl-mut:rgba(208,224,236,.74); --gl-line:rgba(190,214,232,.20);
+  position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
+  padding:max(18px,env(safe-area-inset-top,0px)) 18px max(18px,env(safe-area-inset-bottom,0px));overflow:auto;
+  background:#06192A;color:var(--gl-txt);
+  transition:opacity .6s ease}
 .gate[hidden]{display:none}
-.gt-card{width:100%;max-width:400px;background:var(--surface);color:var(--ink);border-radius:18px;padding:28px 26px 22px;box-shadow:var(--sh-3);margin:auto}
-.gt-logo{display:block;height:52px;width:auto;margin:0 auto 10px}
-.gt-card h1{margin:0;text-align:center;font:700 22px/1.2 var(--f-display)}
-.gt-sub{margin:4px 0 18px;text-align:center;color:var(--muted);font-size:13px}
-.gt-lab,.gt-f>span:first-child{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
-.gt-f{display:block;margin-bottom:14px}
-.gt-f select,.gt-f input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font:500 15px var(--f-body);color:var(--ink);background:#fff}
-.gt-f select:focus,.gt-f input:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(47,111,167,.18)}
+.gate.sai{opacity:0;pointer-events:none}
+body.gate-on{overflow:hidden}
+
+/* água */
+.gt-agua{position:absolute;inset:0;width:100%;height:100%;display:block;animation:gt-agua-in 2.2s ease both}
+.gt-vinheta{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(3,12,22,.55) 100%)}
+/* plano B se o aparelho não tiver WebGL: o fundo desliza devagar */
+.gate.sem-gl .gt-agua{display:none}
+.gate.sem-gl{background:linear-gradient(115deg,#04121f,#0B3A5A,#0E5577,#0B3A5A,#04121f);background-size:300% 300%;animation:gt-fluir 18s ease-in-out infinite}
+@keyframes gt-fluir{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes gt-agua-in{from{opacity:0}to{opacity:1}}
+
+/* cartão */
+.gt-card{position:relative;width:100%;max-width:416px;margin:auto;padding:38px 34px 26px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(14,44,70,.58),rgba(6,22,38,.72));
+  border:1px solid var(--gl-line);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 40px 80px -30px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.25)}
+.gt-card::before{content:"";position:absolute;left:12%;right:12%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ch1),transparent);opacity:.85}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gt-card{background:rgba(7,26,44,.93)}}
+
+/* entrada: uma única sequência ao abrir a tela */
+.gate:not([hidden]):not(.sai) .gt-card{animation:gt-card-in 1.1s cubic-bezier(.2,.7,.2,1) .15s both}
+.gate:not([hidden]):not(.sai) .gt-marca{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .45s both}
+.gate:not([hidden]):not(.sai) .gt-campos{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .62s both}
+.gate:not([hidden]):not(.sai) .gt-go,.gate:not([hidden]):not(.sai) .gt-rod{animation:gt-sobe .9s cubic-bezier(.2,.7,.2,1) .78s both}
+@keyframes gt-card-in{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes gt-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* marca */
+.gt-marca{text-align:center;margin-bottom:26px}
+.gt-logo{display:block;width:108px;height:108px;margin:-16px auto -10px;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(90,174,230,.40))}
+.gt-card h1{margin:0;font:600 38px/1.05 "Cormorant Garamond","Times New Roman",serif;letter-spacing:.015em;color:#fff}
+.gt-sub{margin:6px 0 0;font-size:13px;font-weight:500;color:var(--gl-mut);letter-spacing:.02em}
+
+/* campos */
+.gt-f{display:block;margin-bottom:16px}
+.gt-f>span:first-child{display:block;margin-bottom:7px;font-size:12.5px;font-weight:500;color:var(--gl-mut)}
+.gt-f input,.gt-f select{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--gl-line);
+  background:rgba(255,255,255,.06);color:var(--gl-txt);font:500 15px var(--f-body);
+  transition:border-color .2s,background .2s,box-shadow .2s}
+.gt-f input::placeholder{color:rgba(208,224,236,.4)}
+.gt-f input:hover,.gt-f select:hover{background:rgba(255,255,255,.09)}
+.gt-f input:focus,.gt-f select:focus{outline:none;border-color:var(--ch2);background:rgba(255,255,255,.10);box-shadow:0 0 0 4px rgba(201,165,102,.20)}
+.gt-f input:-webkit-autofill{-webkit-text-fill-color:var(--gl-txt);box-shadow:0 0 0 60px #0E2C46 inset;caret-color:#fff}
+.gt-f select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23C9A566' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 15px center}
+.gt-f select option{background:#0B2740;color:#fff}
 .gt-pw{position:relative;display:block}
 .gt-pw input{padding-right:84px}
-.gt-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--blue);font:600 12px var(--f-body);padding:6px 8px;border-radius:8px;cursor:pointer}
-.gt-pw button:hover{background:var(--blue-soft)}
-.gt-msg{min-height:20px;margin:0 0 8px;font-size:13px;color:var(--muted)}
-.gt-msg.bad{color:var(--danger)}
-.gt-go{width:100%;padding:12px;border:0;border-radius:11px;background:var(--blue);color:var(--on-blue);font:700 15px var(--f-body);cursor:pointer}
-.gt-go:hover:not(:disabled){background:var(--head)}
-.gt-go:disabled,.gt-f input:disabled,.gt-f select:disabled{opacity:.6;cursor:not-allowed}
-.gt-rod{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
-.gt-f select{appearance:auto;cursor:pointer}
+.gt-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ch1);font:600 12.5px var(--f-body);cursor:pointer;transition:background .2s}
+.gt-pw button:hover{background:rgba(255,255,255,.08)}
+.gt-f input:disabled,.gt-f select:disabled{opacity:.55;cursor:not-allowed}
+
+.gt-msg{min-height:18px;margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--gl-mut)}
+.gt-msg.bad{color:#FFB9B3}
+
+/* botão */
+.gt-go{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:13px;cursor:pointer;
+  background:linear-gradient(180deg,var(--ch1) 0%,var(--ch2) 100%);color:#1B1408;font:700 15px var(--f-body);letter-spacing:.02em;
+  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 14px 30px -12px rgba(201,165,102,.65);
+  transition:transform .2s,box-shadow .2s,filter .2s}
+.gt-go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);transition:left .8s ease}
+.gt-go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 18px 34px -12px rgba(201,165,102,.8)}
+.gt-go:hover:not(:disabled)::after{left:130%}
+.gt-go:active:not(:disabled){transform:translateY(0)}
+.gt-go:focus-visible,.gt-pw button:focus-visible{outline:2px solid var(--ch1);outline-offset:3px}
+.gt-go:disabled{opacity:.6;cursor:not-allowed;filter:saturate(.7)}
+.gt-rod{margin:18px 0 0;text-align:center;font-size:12px;color:rgba(208,224,236,.55)}
+
+@media (max-width:440px){.gt-card{padding:30px 22px 22px;border-radius:20px}.gt-card h1{font-size:34px}}
+@media (prefers-reduced-motion:reduce){
+  .gate,.gate *{animation:none !important;transition:none !important}
+  .gate.sem-gl{background-size:100% 100%}
+}
