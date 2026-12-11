@@ -29,7 +29,9 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 .gt-logo-img{display:grid;place-items:center;width:76px;height:76px}
 .gt-logo-img img{display:block;width:76px;height:76px;object-fit:contain;transition:opacity .15s ease}
 .gt-logo-img img.troca{opacity:0}
-.gt-tit .gt-eyebrow{margin:0 0 5px;font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;letter-spacing:.16em;color:var(--sun-ink,var(--muted))}
+/* marca do sistema: logo vertical do DockPort (com o nome), centralizado no topo do cartão */
+.gt-dock{display:flex;justify-content:center;margin:0 0 20px}
+.gt-dock img{display:block;width:auto;height:auto;max-width:min(240px,72%);max-height:104px;object-fit:contain}
 .gt-tit{padding-left:16px;border-left:2px solid var(--line);min-width:0}
 .gt-tit h1{margin:0;font:700 clamp(20px,5.4vw,24px)/1.1 var(--f-display);color:var(--blue);text-wrap:balance}
 .gt-tit p{margin:4px 0 0;font:500 13.5px/1.35 var(--f-body);color:var(--muted)}
