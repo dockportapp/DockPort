@@ -422,8 +422,13 @@ var SIS = (function(){
     var v = ""; try{ v = sessionStorage.getItem("lu_sis_"+PORTO.id) || ""; }catch(x){}
     if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);
-    if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || ""); else abrir("operacional", "lineup");   /* depois do login abre direto o Line-up em modo edição */
+    var doPublico = veioDoLineup; veioDoLineup = false;
+    if(doPublico) abrir("operacional", "lineup");   /* entrou pelo cadeado da página pública: continua no Line-up */
+    else if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || "");   /* página recarregada: volta para onde estava */
+    else abrir("", "");   /* nos demais casos, a página inicial é o Início */
   }
+  var veioDoLineup = false;
+  function doLineup(){ veioDoLineup = true; }
   function saiu(){
     lineupDevolve();
     if(!montado){ return; }
@@ -431,5 +436,5 @@ var SIS = (function(){
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
     document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
-  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu};
+  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup};
 })();

@@ -1715,7 +1715,7 @@ function openAviso(){
 window.addEventListener("load", function(){
   if(!CONFIG.api) return;
   E("btn-login").hidden = false;
-  E("btn-login").onclick = function(){ if(window.GATE) GATE.abrir(); else openLogin(); };
+  E("btn-login").onclick = function(){ if(window.SIS) SIS.doLineup(); if(window.GATE) GATE.abrir(); else openLogin(); };
   E("panel").addEventListener("click", function(e){
     var b = e.target.closest("[data-act]"); if(!b) return;
     var s = findItem(b.getAttribute("data-id")); if(!s) return;
