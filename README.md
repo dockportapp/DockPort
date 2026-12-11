@@ -25,6 +25,15 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 - Use só letras minúsculas, números, `-` e `_`. Para um porto novo, escolha o `slug` ao cadastrá-lo e não o altere depois.
 - O `id` (`a`, `b`...) continua sendo o código interno (dados do aparelho, planilha); ele não aparece mais no endereço.
 
+## Cores do porto
+- Em **Configurações** (administrador) há a seção **Cores do sistema**: duas cores por porto, a **principal** (cabeçalho, botões, títulos, abas) e a de **destaque** (frisos e detalhes claros). Há paletas prontas, seletor de cor, código `#RRGGBB` e uma prévia ao vivo. **Restaurar as cores padrão** volta ao azul original.
+- Valem para o line-up público, o login e a área logada daquele porto. As cores de situação (atracada, fundeada, alertas) e a impressão **não** mudam.
+- **Só tons sóbrios (visual premium).** Qualquer cor escolhida é ajustada sozinha para uma faixa suave, estilo Pantone: a principal fica escura e discreta (saturação até 42%, claridade 14% a 38%) e a de destaque clara e suave (saturação até 38%, claridade 58% a 82%). Um vermelho ou verde puro vira um tijolo ou um musgo discreto, e a tela avisa que ajustou. O azul padrão do DockPort é a única exceção, aceito como está. O servidor confere o mesmo limite e não grava cor fora dele. Os limites ficam em `LIM` (`js/cores.js`) e em `corSobria_` (Apps Script); mudando um, mude o outro.
+- A cor principal também precisa aguentar texto branco (contraste mínimo 4,5): tons amarelados são escurecidos até ficarem legíveis, e o servidor confere de novo.
+- As cores ficam na aba `CONFIG` da planilha do porto (`cor_principal`, `cor_destaque`). **Atualize o Apps Script do porto** (cole `Code_PortoA.gs` / `Code_PortoB.gs` e use *Implantar > Gerenciar implantações > Nova versão*); sem isso o site mostra um aviso ao salvar e as cores não são gravadas.
+- Cores iniciais de um porto novo, antes de o administrador escolher: campo opcional `cores` em `js/portos-config.js`.
+- Para quem mexe no CSS: os tons de azul da marca são escritos como `var(--c-1f5a94,#1F5A94)` (a cor original é a reserva) e `js/cores.js` calcula o equivalente de cada tom na paleta escolhida. Tom de azul novo no CSS: use esse formato e acrescente o código à lista `PRIM` (tons escuros/médios) ou `ACENTO` (tons claros) em `js/cores.js`; sem isso ele continua azul em qualquer paleta. Preferir `var(--blue)`, `var(--head)`, `var(--sun)` quando servirem.
+
 ## Logo de cada porto
 - Cada porto tem um logo padrão em `js/portos-config.js` (`logoPadrao`): Porto A usa `assets/logo/logo.png`; Porto B usa `assets/logo/logo-b.png`. Um porto novo ganha o seu arquivo e a sua linha `logoPadrao`.
 - A tela de login mostra no topo, centralizado, o logo vertical do DockPort (`assets/logo/DockPort_vertical.png`, nome do arquivo com maiúsculas exatamente assim).
