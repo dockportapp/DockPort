@@ -47,7 +47,7 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b>DockPort</b><span>Line-up '+PORTO.nome+'</span></div></div>'+
+        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b><span>Gestão de Operações Portuárias</span></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
@@ -119,7 +119,7 @@ var SIS = (function(){
     if(typeof renderAll === "function") renderAll();
     window.dispatchEvent(new Event("resize"));
   }
-  function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · Line-up " + PORTO.nome; }
+  function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · " + PORTO.nome; }
   function tiles(arr){
     return '<div class="sis-tiles">'+arr.map(function(t){ return '<button class="sis-tile'+(t.off ? " off" : "")+'" type="button" data-s="'+t.s+'"'+(t.i ? ' data-i="'+t.i+'"' : "")+'>'+(t.ic || "")+'<b>'+esc(t.nome)+'</b><span>'+esc(t.desc)+'</span></button>'; }).join("")+'</div>';
   }
@@ -138,7 +138,7 @@ var SIS = (function(){
   function sobre(){
     titulo("Sobre", true);
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
-    el.in.innerHTML = '<div class="sis-box"><h2>Line-up de Embarcações</h2><p>Sistema de movimentação do '+PORTO.nome+'</p>'+
+    el.in.innerHTML = '<div class="sis-box"><h2>Gestão de Operações Portuárias</h2><p>Sistema de gestão geral das operações do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
       '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button><button class="btn" type="button" data-a="config">Configurações</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
@@ -427,7 +427,7 @@ var SIS = (function(){
     if(!montado){ return; }
     el.root.hidden = true; el.root.classList.remove("open", "lu"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
-    document.title = "DockPort · Line-up " + PORTO.nome; window.scrollTo(0, 0);
+    document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
   return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu};
 })();

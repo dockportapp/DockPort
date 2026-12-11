@@ -77,6 +77,6 @@ function PORTO_TEXTOS(){
    ["data-pt-alt", function(el, v){ el.setAttribute("alt", v); }]].forEach(function(p){
     Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function(el){ p[1](el, tpl(el.getAttribute(p[0]))); });
   });
-  document.title = "DockPort · Line-up " + PORTO.nome;
+  document.title = "DockPort · Operações Portuárias · " + PORTO.nome;
 }
 PORTO_TEXTOS();
