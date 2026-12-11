@@ -160,7 +160,6 @@ footer b{color:var(--ink);font-weight:600}
 .logo img{display:block;height:64px;width:auto;max-width:100%}
 /* Nome do porto embaixo do logotipo (negrito, azul-marinho, centralizado) */
 .logo{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none}
-.logo-nome{font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;color:#1B3A6B;white-space:nowrap;text-align:center}
 .right{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .stamp{color:var(--muted)}
 .stamp b{color:var(--ink)}
@@ -392,7 +391,6 @@ footer b{color:var(--ink);font-weight:600}
   /* Cabeçalho: logo + título, data e responsável em poucas linhas */
   .top .wrap{padding-block:8px;gap:6px 10px}
   .logo img{height:38px}
-  .logo-nome{font-size:9px;gap:3px}
   .titles h1{font-size:17px;line-height:1.15}
   .titles p{font-size:clamp(9px,calc((100vw - 24px) / 32),12px)}
   .right{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%}

@@ -39,7 +39,6 @@
   .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
   .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
   .logo img{height:28px;width:auto}
-  .logo-nome{display:none}
   .titles{display:block;flex:1 1 auto;min-width:0;padding:0;border:0;text-align:left}
   .brand h1,.titles h1{display:block;flex:none;margin:0;padding:0;border:0;font:700 13px/1.15 var(--f-display);letter-spacing:.07em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
   .titles p{display:none}
