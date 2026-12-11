@@ -13,7 +13,7 @@ var GATE = (function(){
     sel.onchange = function(){
       var k = sel.value; if(k === PORTO.id || trocando) return;
       trocando = true; marca(k, true);        /* mostra já o logo do porto escolhido e só então recarrega configurado para ele */
-      setTimeout(function(){ location.href = location.pathname + "?porto=" + k; }, 320);
+      setTimeout(function(){ location.href = location.pathname + "?porto=" + PORTOS_SISTEMA[k].slug; }, 320);
     };
   }
   function logoDe(k){   /* porto aberto: o logo em uso (inclui o enviado em Configurações); os outros: o último guardado neste aparelho ou o padrão */
@@ -26,7 +26,7 @@ var GATE = (function(){
     var p = PORTOS_SISTEMA[k], im = $("gt-plogo"), lk = $("gt-lineup"); if(!p || !im) return;
     function poe(){   /* só o logo (o nome fica no texto alternativo); o atalho leva ao line-up público do porto escolhido */
       im.src = logoDe(k); im.alt = "Logotipo do " + p.nome; im.classList.remove("troca");
-      lk.href = location.pathname + "?porto=" + k + "&publico=1"; lk.textContent = "Ver o line-up do " + p.nome + " →";
+      lk.href = location.pathname + "?porto=" + p.slug + "&publico=1"; lk.textContent = "Ver o line-up do " + p.nome + " →";
     }
     if(suave){ im.classList.add("troca"); setTimeout(poe, 150); } else poe();
   }

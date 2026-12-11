@@ -3,10 +3,14 @@
    Cada porto tem a SUA planilha e o SEU Apps Script: os dados e os usuários
    de um porto nunca se misturam com os do outro.
    Para ligar um porto: preencha sheetId e api (URL terminada em /exec).
+   id   = código interno (a, b...): NÃO muda nunca, os dados do aparelho e da planilha dependem dele.
+   slug = o nome que aparece no endereço do site (?porto=recife). Só letras minúsculas, números, - e _.
+          Escolha um nome curto e fixo: se mudar o slug, os links já divulgados deixam de apontar para ele
+          (os links antigos com ?porto=a continuam abrindo o porto certo e o endereço é corrigido sozinho).
    ===================================================================== */
 var PORTOS_SISTEMA = {
   a: {
-    id: "a", sigla: "A", nome: "Porto A",
+    id: "a", slug: "recife", sigla: "A", nome: "Porto A",
     logoPadrao: "assets/logo/logo.png",
     sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
     api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
@@ -19,7 +23,7 @@ var PORTOS_SISTEMA = {
     bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
   },
   b: {
-    id: "b", sigla: "B", nome: "Porto B",
+    id: "b", slug: "porto-b", sigla: "B", nome: "Porto B",
     logoPadrao: "assets/logo/logo-b.png",
     sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
     api: "https://script.google.com/macros/s/AKfycbxaFBiDwXPxspq8Vv0_0waAy-jDDlhR2TDZPmuqTWSVBvZ0nwg9E5aNkRl915UoJcdb/exec",
@@ -33,24 +37,32 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
+/* Endereço → porto: vale o slug de cada porto e, para os links antigos, o código interno (?porto=a). */
+var PORTO_POR_ENDERECO = {};
+Object.keys(PORTOS_SISTEMA).forEach(function(k){
+  var p = PORTOS_SISTEMA[k];
+  p.slug = String(p.slug || p.id).toLowerCase().replace(/[^a-z0-9_-]/g, "") || p.id;
+  PORTO_POR_ENDERECO[p.slug] = k;
+});
+Object.keys(PORTOS_SISTEMA).forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, k)) PORTO_POR_ENDERECO[k] = k; });
 Object.keys(PORTOS_SISTEMA).forEach(function(k){   /* nome que o administrador deu ao porto em Configurações, guardado neste aparelho: a lista de portos do login mostra o nome certo mesmo antes de o servidor responder */
   try{ var n = localStorage.getItem("dp_nome_" + k); if(n) PORTOS_SISTEMA[k].nome = n; }catch(e){}
 });
 Object.keys(PORTOS_SISTEMA).forEach(function(k){ PORTOS_SISTEMA[k].logo = PORTOS_SISTEMA[k].logoPadrao; });   /* cada porto abre com o seu logo; o logotipo enviado em Configurações (js/config.js) passa na frente */
 
-/* Qual porto está valendo: ?porto=b na URL > último da sessão > último usado > padrão. */
+/* Qual porto está valendo: ?porto=recife na URL > último da sessão > último usado > padrão. */
 var PORTO = (function(){
-  var id = "";
-  try{ id = (/[?&]porto=([a-z0-9_-]+)/i.exec(location.search) || [])[1] || ""; }catch(e){}
-  id = id.toLowerCase();
+  var id = "", cru = "";
+  try{ cru = ((/[?&]porto=([a-z0-9_-]+)/i.exec(location.search) || [])[1] || "").toLowerCase(); }catch(e){}
+  if(Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, cru)) id = PORTO_POR_ENDERECO[cru];
   if(!PORTOS_SISTEMA[id]){ try{ id = sessionStorage.getItem("dp_porto") || ""; }catch(e){} }
   if(!PORTOS_SISTEMA[id]){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
   if(!PORTOS_SISTEMA[id]) id = PORTO_PADRAO;
   try{ sessionStorage.setItem("dp_porto", id); localStorage.setItem("dp_porto_ult", id); }catch(e){}
-  try{   /* o porto que está aberto fica sempre escrito no endereço (?porto=a): recarregar, voltar ou abrir o login nunca troca de porto */
-    var q = location.search, achou = /[?&]porto=([a-z0-9_-]*)/i.exec(q);
-    if(!achou || achou[1].toLowerCase() !== id){
-      var nq = achou ? q.replace(/([?&]porto=)[a-z0-9_-]*/i, "$1" + id) : (q ? q + "&" : "?") + "porto=" + id;
+  try{   /* o porto que está aberto fica sempre escrito no endereço pelo slug (?porto=recife): recarregar, voltar ou abrir o login nunca troca de porto, e links antigos (?porto=a) são corrigidos */
+    var slug = PORTOS_SISTEMA[id].slug, q = location.search, achou = /[?&]porto=([a-z0-9_-]*)/i.exec(q);
+    if(!achou || achou[1].toLowerCase() !== slug){
+      var nq = achou ? q.replace(/([?&]porto=)[a-z0-9_-]*/i, "$1" + slug) : (q ? q + "&" : "?") + "porto=" + slug;
       history.replaceState(null, "", location.pathname + nq + location.hash);
     }
   }catch(e){}
