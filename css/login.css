@@ -25,11 +25,10 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 /* marca: logotipo | linha | título, como no cabeçalho */
 .gt-marca{display:flex;align-items:center;gap:16px;margin-bottom:22px}
 /* espaço do logo do porto escolhido: troca junto com a lista de portos */
-.gt-logo{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none;width:92px}
+.gt-logo{display:flex;align-items:center;justify-content:center;flex:none}
 .gt-logo-img{display:grid;place-items:center;width:76px;height:76px}
 .gt-logo-img img{display:block;width:76px;height:76px;object-fit:contain;transition:opacity .15s ease}
 .gt-logo-img img.troca{opacity:0}
-.gt-logo-nome{max-width:100%;text-align:center;text-transform:uppercase;overflow-wrap:anywhere;font:700 11px/1.15 Verdana,Tahoma,"DejaVu Sans",sans-serif;color:#1B3A6B}
 .gt-tit .gt-eyebrow{margin:0 0 5px;font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;letter-spacing:.16em;color:var(--sun-ink,var(--muted))}
 .gt-tit{padding-left:16px;border-left:2px solid var(--line);min-width:0}
 .gt-tit h1{margin:0;font:700 clamp(20px,5.4vw,24px)/1.1 var(--f-display);color:var(--blue);text-wrap:balance}
@@ -64,6 +63,9 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 .gt-go:hover:not(:disabled)::after{transform:translateX(130%)}
 .gt-go:active:not(:disabled){transform:none}
 .gt-go:disabled{opacity:.6;cursor:not-allowed}
+.gt-lineup{display:block;margin:12px 0 0;padding:11px 12px;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--blue);font:600 14px var(--f-body);transition:border-color .15s,background .15s}
+.gt-lineup:hover{border-color:var(--sun);background:var(--blue-soft)}
+.gt-lineup:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,90,148,.16)}
 .gt-rod{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.gate,.gate *{animation:none !important;transition:none !important}}
