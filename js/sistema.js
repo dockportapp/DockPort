@@ -25,7 +25,7 @@ var SIS = (function(){
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
   var VERSAO = "1.0 · dezembro de 2026";
-  var st = {sec:"", item:"", cache:{}, busca:""}, montado = false, el = {};
+  var st = {sec:"", item:"", aberta:"", cache:{}, busca:""}, montado = false, el = {};
 
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
@@ -77,16 +77,18 @@ var SIS = (function(){
       if(s === "inicio") return ir("", "");
       if(i) return ir(s, i);
       var x = sec(s);
-      if(visiveis(x).length && st.sec === s && !st.item){ var sub = el.menu.querySelector('[data-sub="'+s+'"]'); sub.classList.toggle("on"); b.setAttribute("aria-expanded", sub.classList.contains("on")); return; }
+      if(st.aberta === s){ st.aberta = ""; marcarMenu(); return; }   /* segundo toque: só recolhe */
+      st.aberta = visiveis(x).length ? s : "";
       ir(s, "");
     };
   }
   function marcarMenu(){
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sec[data-s]"), function(b){
-      var s = b.getAttribute("data-s"), aberto = s === st.sec && s !== "inicio";
+      var s = b.getAttribute("data-s"), aberto = s === st.aberta;   /* só abre o que a pessoa tocar */
+      b.classList.toggle("atual", s === (st.sec || "inicio"));
       if(b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", aberto ? "true" : "false");
     });
-    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.sec); });
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.aberta); });
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
       if(b.getAttribute("data-s") === st.sec && b.getAttribute("data-i") === st.item) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -410,7 +412,7 @@ var SIS = (function(){
   /* ---------- abrir / fechar ---------- */
   function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; $("sis-bc").hidden = !EDIT.admin; }
   function abrir(s, i){
-    if(!EDIT.on) return; montar(); atualizarUsuario(); pintarMenu();
+    if(!EDIT.on) return; montar(); atualizarUsuario(); st.aberta = ""; pintarMenu();   /* o menu sempre começa recolhido */
     el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);
     ir(s || "", i || "");
   }
