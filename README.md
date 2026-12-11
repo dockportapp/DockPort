@@ -21,6 +21,7 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 
 ## Logo de cada porto
 - Cada porto tem um logo padrão em `js/portos-config.js` (`logoPadrao`): Porto A usa `assets/logo/logo.png`; Porto B usa `assets/logo/logo-b.png`. Um porto novo ganha o seu arquivo e a sua linha `logoPadrao`.
+- A tela de login mostra no topo, centralizado, o logo vertical do DockPort (`assets/logo/DockPort_vertical.png`, nome do arquivo com maiúsculas exatamente assim).
 - O logo vale no cabeçalho, no menu do sistema, na ficha de manobra e na **tela de login**, que mostra o logo e o nome do porto selecionado (só o logo; ao trocar a lista de portos, o logo e o link do line-up mudam na hora).
 - O logotipo enviado pelo administrador em Configurações continua passando na frente do padrão; "Usar o logotipo padrão" volta ao logo do próprio porto.
 - O porto aberto fica sempre escrito no endereço (`?porto=a`). O cadeado do line-up abre o login já no mesmo porto.
