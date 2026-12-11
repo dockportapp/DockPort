@@ -23,8 +23,11 @@ var GATE = (function(){
     return p.logoPadrao;
   }
   function marca(k, suave){   /* espaço do logo do porto na tela de login */
-    var p = PORTOS_SISTEMA[k], im = $("gt-plogo"), nm = $("gt-pnome"); if(!p || !im) return;
-    function poe(){ im.src = logoDe(k); im.alt = "Logotipo do " + p.nome; nm.textContent = p.nome; im.classList.remove("troca"); }
+    var p = PORTOS_SISTEMA[k], im = $("gt-plogo"), lk = $("gt-lineup"); if(!p || !im) return;
+    function poe(){   /* só o logo (o nome fica no texto alternativo); o atalho leva ao line-up público do porto escolhido */
+      im.src = logoDe(k); im.alt = "Logotipo do " + p.nome; im.classList.remove("troca");
+      lk.href = location.pathname + "?porto=" + k + "&publico=1"; lk.textContent = "Ver o line-up do " + p.nome + " →";
+    }
     if(suave){ im.classList.add("troca"); setTimeout(poe, 150); } else poe();
   }
   function pintar(){
