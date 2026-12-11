@@ -24,9 +24,13 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 
 /* marca: logotipo | linha | título, como no cabeçalho */
 .gt-marca{display:flex;align-items:center;gap:16px;margin-bottom:22px}
-.gt-logo{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none}
-.gt-logo img{display:block;height:64px;width:auto}
-.gt-logo span{font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;color:#1B3A6B}
+/* espaço do logo do porto escolhido: troca junto com a lista de portos */
+.gt-logo{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none;width:92px}
+.gt-logo-img{display:grid;place-items:center;width:76px;height:76px}
+.gt-logo-img img{display:block;width:76px;height:76px;object-fit:contain;transition:opacity .15s ease}
+.gt-logo-img img.troca{opacity:0}
+.gt-logo-nome{max-width:100%;text-align:center;text-transform:uppercase;overflow-wrap:anywhere;font:700 11px/1.15 Verdana,Tahoma,"DejaVu Sans",sans-serif;color:#1B3A6B}
+.gt-tit .gt-eyebrow{margin:0 0 5px;font:700 11px/1 Verdana,Tahoma,"DejaVu Sans",sans-serif;letter-spacing:.16em;color:var(--sun-ink,var(--muted))}
 .gt-tit{padding-left:16px;border-left:2px solid var(--line);min-width:0}
 .gt-tit h1{margin:0;font:700 clamp(20px,5.4vw,24px)/1.1 var(--f-display);color:var(--blue);text-wrap:balance}
 .gt-tit p{margin:4px 0 0;font:500 13.5px/1.35 var(--f-body);color:var(--muted)}
