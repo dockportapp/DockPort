@@ -1,8 +1,11 @@
 /* =====================================================================
-   PORTOS DO SISTEMA — é aqui que se cadastra cada porto (A, B, ...).
+   PORTOS DO SISTEMA — é aqui que se cadastra cada porto.
+   Hoje só o Porto do Recife (id "a") está em uso. O bloco "b" é um MODELO desligado (ativo: false),
+   guardado para o dia de criar um segundo porto (passo a passo no README).
    Cada porto tem a SUA planilha e o SEU Apps Script: os dados e os usuários
    de um porto nunca se misturam com os do outro.
-   Para ligar um porto: preencha sheetId e api (URL terminada em /exec).
+   Para ligar um porto: preencha api (URL do Apps Script, terminada em /exec) e troque ativo para true.
+   ativo = true/false. Porto desligado não aparece na lista do login e o seu link volta para o porto padrão.
    id   = código interno (a, b...): NÃO muda nunca, os dados do aparelho e da planilha dependem dele.
    slug = o nome que aparece no endereço do site (?porto=recife). Só letras minúsculas, números, - e _.
           Escolha um nome curto e fixo: se mudar o slug, os links já divulgados deixam de apontar para ele
@@ -12,7 +15,7 @@
    ===================================================================== */
 var PORTOS_SISTEMA = {
   a: {
-    id: "a", slug: "recife", sigla: "A", nome: "Porto A",
+    id: "a", slug: "recife", sigla: "A", ativo: true, nome: "Porto do Recife S.A.",   /* nome de partida; o administrador altera em Configurações */
     logoPadrao: "assets/logo/logo.png",
     sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
     api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
@@ -25,8 +28,8 @@ var PORTOS_SISTEMA = {
     bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
   },
   b: {
-    id: "b", slug: "porto-b", sigla: "B", nome: "Porto B",
-    logoPadrao: "assets/logo/logo-b.png",
+    id: "b", slug: "porto-b", sigla: "B", ativo: false, nome: "Porto B",   /* MODELO desligado */
+    logoPadrao: "assets/logo/logo.png",   /* troque pelo logo do porto, ex.: assets/logo/logo-b.png */
     sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
     api: "https://script.google.com/macros/s/AKfycbxaFBiDwXPxspq8Vv0_0waAy-jDDlhR2TDZPmuqTWSVBvZ0nwg9E5aNkRl915UoJcdb/exec",
     endereco: "Av. do Cais, 200 — Porto B — CEP: 00000-000",
@@ -39,14 +42,17 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
+/* Portos em uso (ativo diferente de false). Só eles aparecem no login e respondem pelo endereço. */
+function PORTOS_ATIVOS(){ return Object.keys(PORTOS_SISTEMA).filter(function(k){ return PORTOS_SISTEMA[k].ativo !== false; }); }
+function portoAtivo(k){ return !!(k && Object.prototype.hasOwnProperty.call(PORTOS_SISTEMA, k) && PORTOS_SISTEMA[k].ativo !== false); }
 /* Endereço → porto: vale o slug de cada porto e, para os links antigos, o código interno (?porto=a). */
 var PORTO_POR_ENDERECO = {};
 Object.keys(PORTOS_SISTEMA).forEach(function(k){
   var p = PORTOS_SISTEMA[k];
   p.slug = String(p.slug || p.id).toLowerCase().replace(/[^a-z0-9_-]/g, "") || p.id;
-  PORTO_POR_ENDERECO[p.slug] = k;
 });
-Object.keys(PORTOS_SISTEMA).forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, k)) PORTO_POR_ENDERECO[k] = k; });
+PORTOS_ATIVOS().forEach(function(k){ PORTO_POR_ENDERECO[PORTOS_SISTEMA[k].slug] = k; });
+PORTOS_ATIVOS().forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, k)) PORTO_POR_ENDERECO[k] = k; });
 Object.keys(PORTOS_SISTEMA).forEach(function(k){   /* nome que o administrador deu ao porto em Configurações, guardado neste aparelho: a lista de portos do login mostra o nome certo mesmo antes de o servidor responder */
   try{ var n = localStorage.getItem("dp_nome_" + k); if(n) PORTOS_SISTEMA[k].nome = n; }catch(e){}
 });
@@ -57,9 +63,9 @@ var PORTO = (function(){
   var id = "", cru = "";
   try{ cru = ((/[?&]porto=([a-z0-9_-]+)/i.exec(location.search) || [])[1] || "").toLowerCase(); }catch(e){}
   if(Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, cru)) id = PORTO_POR_ENDERECO[cru];
-  if(!PORTOS_SISTEMA[id]){ try{ id = sessionStorage.getItem("dp_porto") || ""; }catch(e){} }
-  if(!PORTOS_SISTEMA[id]){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
-  if(!PORTOS_SISTEMA[id]) id = PORTO_PADRAO;
+  if(!portoAtivo(id)){ try{ id = sessionStorage.getItem("dp_porto") || ""; }catch(e){} }
+  if(!portoAtivo(id)){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
+  if(!portoAtivo(id)) id = PORTO_PADRAO;
   try{ sessionStorage.setItem("dp_porto", id); localStorage.setItem("dp_porto_ult", id); }catch(e){}
   try{   /* o porto que está aberto fica sempre escrito no endereço pelo slug (?porto=recife): recarregar, voltar ou abrir o login nunca troca de porto, e links antigos (?porto=a) são corrigidos */
     var slug = PORTOS_SISTEMA[id].slug, q = location.search, achou = /[?&]porto=([a-z0-9_-]*)/i.exec(q);

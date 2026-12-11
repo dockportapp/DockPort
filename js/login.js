@@ -6,7 +6,7 @@ var GATE = (function(){
   function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); $("gt-porto").disabled = sim; }   /* a lista de portos fica livre mesmo com o porto desconectado */
   function pintarPortos(){
     var sel = $("gt-porto"), h = "";
-    Object.keys(PORTOS_SISTEMA).forEach(function(k){ var p = PORTOS_SISTEMA[k]; h += '<option value="' + p.id + '"' + (p.id === PORTO.id ? " selected" : "") + '>' + p.nome + '</option>'; });
+    PORTOS_ATIVOS().forEach(function(k){ var p = PORTOS_SISTEMA[k]; h += '<option value="' + p.id + '"' + (p.id === PORTO.id ? " selected" : "") + '>' + p.nome + '</option>'; });
     sel.innerHTML = h;
     sel.value = PORTO.id;                      /* sempre o porto que estava aberto (o do line-up de onde veio o cadeado) */
     marca(PORTO.id);
