@@ -1,68 +1,161 @@
-# DockPort — Line-up de embarcações (Porto A e Porto B)
+# DockPort — Gestão de Operações Portuárias
 
-Sistema de acompanhamento de movimentação de embarcações. Dados e identidade 100% fictícios.
+Sistema de line-up de embarcações (e cadastros de apoio) para a operação portuária.
+Hoje em uso: **Porto do Recife**. Endereço: `https://dockportapp.github.io/DockPort/?porto=recife`
 
-## Como funciona com dois portos
-- **Cada porto tem a sua planilha e o seu Apps Script.** Usuários, senhas, embarcações e cadastros de um porto não aparecem no outro.
-- O site é um só. A tela de login pede o **porto** (lista), o **usuário** e a **senha**. Link direto: `?porto=recife` ou `?porto=porto-b` (o nome que aparece no endereço é o `slug` de cada porto em `js/portos-config.js`; os links antigos `?porto=a` e `?porto=b` continuam funcionando e o endereço é corrigido sozinho).
-- A tela de login tem um link direto para o line-up público do porto selecionado (`?porto=porto-b&publico=1`); ele muda junto com a lista de portos.
-- O servidor devolve o porto a que pertence (`PORTO_ID` em `Code.gs`) e o site recusa o login se não for o porto escolhido. Isso evita gravar no banco errado se alguém colar a URL trocada.
+- **Página pública**: qualquer pessoa vê o line-up (sem dados internos, sem rascunhos, sem nomes de clientes).
+- **Área logada**: cada pessoa entra com seu usuário e senha e só mexe nas etapas que lhe foram dadas.
+- **Administrador**: gerencia usuários, cores, logo, contatos, mapa do porto e cadastros.
 
-## Instalar o Porto A
-1. Planilha: `bd_dockport_porto_A.xlsx` (já configurada).
-2. Em `js/portos-config.js`, o bloco `a` já tem `sheetId` e `api`.
-3. No Apps Script: `Code.gs` com `var PORTO_ID = 'A';`.
+---
 
-## Instalar o Porto B
-1. Importe `bd_dockport_porto_B.xlsx` no Google Planilhas (conta DockPort).
-2. Extensões > Apps Script: cole `apps-script/Code.gs`, troque a primeira linha para `var PORTO_ID = 'B';` e implante como aplicativo da web.
-3. Em `js/portos-config.js`, no bloco `b`: preencha `sheetId`, `api` (URL `/exec`), endereço, telefone, setor, e-mail e a lista de `bercos`.
-4. Publique o site. Troque as senhas iniciais no primeiro acesso (Sobre > Minha senha).
+## 1. Como o sistema é montado (3 peças)
 
-## Endereço (link) de cada porto
-- Cada porto tem um **`slug`** em `js/portos-config.js` (ex.: `recife`) que aparece no link: `https://dockportapp.github.io/DockPort/?porto=recife`.
-- O `slug` é fixo e **não acompanha o nome** do porto em Configurações: o administrador pode renomear o porto à vontade sem quebrar links já divulgados.
-- Use só letras minúsculas, números, `-` e `_`. Para um porto novo, escolha o `slug` ao cadastrá-lo e não o altere depois.
-- O `id` (`a`, `b`...) continua sendo o código interno (dados do aparelho, planilha); ele não aparece mais no endereço.
+| Peça | Onde fica | O que faz |
+|---|---|---|
+| **Site** | Este repositório, publicado no GitHub Pages | Telas (HTML/CSS/JS puro, sem build) |
+| **API** | Google Apps Script preso à planilha (`apps-script/Code.gs`) | Lê/grava a planilha, confere login e permissões |
+| **Banco de dados** | Planilha Google | Guarda embarcações, usuários, log, cadastros |
 
-## Cores do porto
-- Em **Configurações** (administrador) há a seção **Cores do sistema**: duas cores por porto, a **principal** (cabeçalho, botões, títulos, abas) e a de **destaque** (frisos e detalhes claros). Há paletas prontas, seletor de cor, código `#RRGGBB` e uma prévia ao vivo. **Restaurar as cores padrão** volta ao azul original.
-- Valem para o line-up público, o login e a área logada daquele porto. As cores de situação (atracada, fundeada, alertas) e a impressão **não** mudam.
-- **Só tons sóbrios (visual premium).** Qualquer cor escolhida é ajustada sozinha para uma faixa suave, estilo Pantone: a principal fica escura e discreta (saturação até 42%, claridade 14% a 38%) e a de destaque clara e suave (saturação até 38%, claridade 58% a 82%). Um vermelho ou verde puro vira um tijolo ou um musgo discreto, e a tela avisa que ajustou. O azul padrão do DockPort é a única exceção, aceito como está. O servidor confere o mesmo limite e não grava cor fora dele. Os limites ficam em `LIM` (`js/cores.js`) e em `corSobria_` (Apps Script); mudando um, mude o outro.
-- A cor principal também precisa aguentar texto branco (contraste mínimo 4,5): tons amarelados são escurecidos até ficarem legíveis, e o servidor confere de novo.
-- As cores ficam na aba `CONFIG` da planilha do porto (`cor_principal`, `cor_destaque`). **Atualize o Apps Script do porto** (cole `Code_PortoA.gs` / `Code_PortoB.gs` e use *Implantar > Gerenciar implantações > Nova versão*); sem isso o site mostra um aviso ao salvar e as cores não são gravadas.
-- Cores iniciais de um porto novo, antes de o administrador escolher: campo opcional `cores` em `js/portos-config.js`.
-- Para quem mexe no CSS: os tons de azul da marca são escritos como `var(--c-1f5a94,#1F5A94)` (a cor original é a reserva) e `js/cores.js` calcula o equivalente de cada tom na paleta escolhida. Tom de azul novo no CSS: use esse formato e acrescente o código à lista `PRIM` (tons escuros/médios) ou `ACENTO` (tons claros) em `js/cores.js`; sem isso ele continua azul em qualquer paleta. Preferir `var(--blue)`, `var(--head)`, `var(--sun)` quando servirem.
+Fluxo: o navegador chama o Apps Script (URL `/exec` configurada em `js/portos-config.js`, campo `api`); o Apps Script lê/grava a planilha.
 
-## Logo de cada porto
-- Cada porto tem um logo padrão em `js/portos-config.js` (`logoPadrao`): Porto A usa `assets/logo/logo.png`; Porto B usa `assets/logo/logo-b.png`. Um porto novo ganha o seu arquivo e a sua linha `logoPadrao`.
-- A tela de login mostra no topo, centralizado, o logo vertical do DockPort (`assets/logo/DockPort_vertical.png`, nome do arquivo com maiúsculas exatamente assim).
-- O logo vale no cabeçalho, no menu do sistema, na ficha de manobra e na **tela de login**, que mostra o logo e o nome do porto selecionado (só o logo; ao trocar a lista de portos, o logo e o link do line-up mudam na hora).
-- O logotipo enviado pelo administrador em Configurações continua passando na frente do padrão; "Usar o logotipo padrão" volta ao logo do próprio porto.
-- O porto aberto fica sempre escrito no endereço (`?porto=recife`). O cadeado do line-up abre o login já no mesmo porto.
+- Leitura pública: resposta guardada em cache por 30 s no servidor.
+- A página se atualiza sozinha a cada 60 s (`CONFIG.refreshSeconds` em `js/app.js`).
+- Login gera um token de sessão válido por 6 h.
+- `sheetId` em `portos-config.js` é só um recurso antigo de reserva (leitura direta da planilha) usado quando **não** há `api`. Na operação normal vale a `api`.
 
-> O desenho do cais (`mapa: true`) existe só para o Porto A. No Porto B o mapa fica oculto até haver um desenho próprio e as medidas em `js/mapa.js`.
+---
 
-## Usuários iniciais
-- Porto A: usuários cadastrados na aba USUARIOS da planilha (os de demonstração estão desativados).
-- Porto B: `admin.b`, `operador.b`, `gerente.b` — senhas iniciais entregues separadamente (troque!).
+## 2. Estrutura do repositório
 
-Para criar mais usuários: entre como administrador > Sobre > Usuários.
+```
+index.html              página única (carrega os css/js com ?v=AAAAMMDDx)
+apps-script/Code.gs     servidor (colado no Apps Script da planilha — NÃO roda pelo GitHub)
+css/                    estilos (style, sistema, login, config, mobile, edit*, mapa*, ...)
+js/
+  portos-config.js      cadastro dos portos (api, slug, logo, berços, ativo, cores)
+  app.js                configurações gerais e leitura do line-up
+  login.js              tela de login e escolha do porto
+  sistema.js            menu (Cadastros, Operacional, Relatórios...) e telas internas
+  edit.js, ficha.js     criar/editar embarcação, ficha
+  config.js             Configurações do administrador (logo, contatos, cores, acesso público)
+  cores.js              motor de cores (tema do porto)
+  tabela.js, filtros.js tabela do line-up e filtros
+  mapa*.js              mapa do porto (editor, zoom, posicionamento)
+  links.js, comunicado.js  Acesso rápido e Comunicado Importante
+  ncm.js, paises.js     apoio (NCM, países)
+data/
+  ncm.json              tabela NCM (Receita Federal)
+  portos.json           lista de portos (UN/LOCODE)
+tools/                  gerar_ncm.py e gerar_portos.py (regeneram os JSON de data/)
+assets/                 logos, ícones de links, imagem do mapa
+```
 
-## Configurações do porto (administrador)
-Menu lateral > **Configurações**. O administrador de cada porto altera, sem mexer em código: nome, logotipo, endereço, telefone, e-mail, setor, coordenador responsável e se o line-up público está liberado. Os berços não ficam aqui: nomes, comprimentos e posições vêm do **Mapa do cais**.
-- Os dados ficam na aba **CONFIG** da planilha do porto (criada no primeiro salvamento). Sem a aba, o site usa os valores de `js/portos-config.js`.
-- O logotipo é reduzido no navegador (até 320 px) e guardado na própria aba CONFIG (linhas `logo_0`, `logo_1`...), sem Google Drive.
-- `api` e `sheetId` continuam em `js/portos-config.js`: o site precisa deles para achar a planilha de cada porto.
-- Cada alteração fica registrada na aba LOG.
+---
 
-## Mapa do porto (administrador)
-Menu lateral > Cadastros > **Mapa do porto**. O administrador monta o mapa do porto sem mexer em código.
-- **Berço** é onde a embarcação fica (berço, cabeços e defensas). **Cais** é a operação em terra (operador portuário, equipamentos, carga e descarga) e continua em Cadastros > Áreas.
-- Um porto pode ter **vários mapas** (por exemplo, uma margem cada), com abas na página. Cada mapa tem imagem de fundo (ou nenhuma) e escala própria.
-- Cada mapa tem uma ou mais **linhas de atracação**: a borda do cais onde os berços ficam em sequência. Cada linha tem o lado da água e a **numeração dos cabeços** (contínua na linha, ou recomeçando em cada berço).
-- **Berços:** nome livre (letras, números, ponto e hífen, sem espaço: 5, T-37, 00-TA), único no porto todo, com o comprimento em metros. Arraste os losangos no mapa para acertar onde cada um começa e termina.
-- **Escala** (opcional): clique em dois pontos de distância conhecida. O editor avisa quando o desenho de um berço não bate com a metragem. Há também uma embarcação de teste.
-- O desenho fica na aba **MAPA** da planilha (com as 5 últimas versões) e as imagens na aba **MAPA_IMG**. Sem desenho salvo, vale o de fábrica de `js/mapa.js` (hoje só o do Porto A).
-- Os berços do desenho são os berços válidos do porto (campo Berço das embarcações, filtros e ordenação).
-- Cabeços e defensas em metros (posição de cada um dentro do berço) entram na próxima etapa. O formato do desenho já os comporta.
+## 3. A planilha (banco de dados)
+
+Abas e quem as cria:
+
+| Aba | Conteúdo | Criação |
+|---|---|---|
+| `BANCO` | Uma linha por embarcação | **Você cria**. O cabeçalho precisa ter as colunas **"Situação"** e **"Nome da Embarcação"**, senão o sistema acusa erro. Colunas que faltarem são criadas no final; linhas sem ID recebem um. |
+| `USUARIOS` | Usuário, Nome, Cargo, E-mail, Etapas, Administrador, Ativo, Senha (criptografada), Telefone | Menu **Line-up → 1. Preparar a planilha** |
+| `LOG` | Quem, quando, o que mudou (tudo é registrado) | idem |
+| `PARALISACOES`, `PRODUTOS`, `PORTOS` | Paralisações, produtos, catálogo de portos | idem |
+| `LINKS` | Acesso rápido | automática |
+| `CONFIG` | Chave/Valor: nome, endereço, telefones, setor, e-mails, responsável, logo, `publico`, `cor_principal`, `cor_destaque` | automática (ao salvar em Configurações) |
+| `MAPA`, `MAPA_IMG` | Mapa do porto | automática |
+| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_BERCOS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES` | Cadastros | automática na primeira abertura de cada cadastro |
+
+**Regras de ouro**
+- Não renomeie nem apague abas, nem mexa nos cabeçalhos das abas automáticas.
+- A coluna **Senha** de `USUARIOS` é criptografada: nunca digite senha nela. Use o site (Usuários) ou o menu **Line-up** da planilha.
+- Prefira alterar dados pelo site. Edição direta no `BANCO` funciona, mas sem validação.
+
+---
+
+## 4. Usuários, etapas e ciclo da embarcação
+
+**Ciclo**: Rascunho (só quem tem "previsão" e admin veem) → Previsto → Fundeado → Atracado → Desatracado. Só anda para frente; o administrador pode voltar.
+
+**Etapas** (dadas a cada usuário; mais de uma pessoa pode ter a mesma): previsão, ao largo (fundeio), atracação, movimentação, desatracação. Quem não tem a etapa não altera aquela parte (o servidor confere, não só a tela). **Administrador** faz tudo.
+
+**Segurança**: senha guardada com HMAC-SHA256 + sal; 5 tentativas erradas bloqueiam por 10 min; toda alteração vai para o `LOG`.
+
+---
+
+## 5. Funções do administrador
+
+- **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
+- **Usuários**: criar, editar, redefinir senha, ativar/desativar.
+- **Mapa do porto**: editar e posicionar embarcações nos berços.
+- **Cadastros**: áreas, equipamentos, berços, clientes, embalagens, produtos, motoristas, veículos, agências, operadores.
+- **Comunicado Importante** e **Acesso rápido** (links).
+- Itens "Em construção" no menu são só reservas de espaço.
+
+### Cores
+O administrador escolhe duas cores (principal e destaque) por paleta pronta ou código hex. Por serem de visual premium, cores fortes são **suavizadas automaticamente** (limites em `js/cores.js` e conferidos de novo no servidor, `corSobria_` em `Code.gs`). Sem escolha, vale o azul padrão `#1F5A94` / `#8DB4D3`.
+Para criar novas partes de CSS que acompanhem o tema, escreva o azul como `var(--c-xxxxxx,#XXXXXX)` (a cor original fica de reserva) e, se for um tom novo, inclua-o nas listas `PRIM`/`ACENTO` de `js/cores.js`.
+
+---
+
+## 6. Instalação do zero (um porto)
+
+1. **Planilha**: crie uma planilha Google com a aba `BANCO` (cabeçalho com "Situação" e "Nome da Embarcação").
+2. **Apps Script**: na planilha, *Extensões → Apps Script*, cole todo o `apps-script/Code.gs` e confira `var PORTO_ID = 'A';` (igual ao `id` do porto em `portos-config.js`). Salve.
+3. **Preparar**: recarregue a planilha, use o menu **Line-up → 1. Preparar a planilha (primeira vez)**, autorize quando pedir e cadastre o primeiro administrador.
+4. **Implantar**: *Implantar → Nova implantação → App da Web*, **Executar como: eu**, **Quem tem acesso: Qualquer pessoa** (necessário para a página pública). Copie a URL terminada em `/exec`.
+5. **Site**: em `js/portos-config.js`, no bloco do porto, cole a URL em `api`, confira `slug`, `nome`, `logoPadrao`, `bercos`. Faça commit.
+6. **GitHub Pages**: *Settings → Pages → Deploy from a branch → main / (root)*.
+7. Abra `.../?porto=<slug>`, entre como administrador e ajuste *Configurações*.
+
+---
+
+## 7. Rotina de atualização
+
+| O que mudou | O que fazer |
+|---|---|
+| Arquivos do site (css/js/html) | Commit no GitHub. Aumente o `?v=` do arquivo alterado em `index.html` (ex.: `20261211p` → `20261212a`) e dê **Ctrl+F5** para testar. |
+| `apps-script/Code.gs` | Cole o novo código no Apps Script **e publique uma nova versão**: *Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar*. A URL não muda. Só colar e salvar **não** atualiza o site. |
+| Dados (embarcações, usuários, cadastros) | Pelo site. |
+
+**Backup**: *Arquivo → Histórico de versões* da planilha, e de vez em quando *Arquivo → Fazer uma cópia*.
+
+---
+
+## 8. Endereço (URL) do porto
+
+O link usa o `slug` do porto: `?porto=recife`. O `id` interno (`a`) nunca muda; links antigos (`?porto=a`) continuam valendo e o endereço é corrigido sozinho. Porto desligado (`ativo: false`) não aparece no login e seu link volta ao porto padrão.
+
+---
+
+## 9. Criar um novo porto (futuro)
+
+1. Copie a planilha **modelo limpa** (estrutura pronta, só o usuário administrador; **nunca** copie a de produção, que traz dados e usuários reais).
+2. No Apps Script da cópia: cole `Code.gs`, troque `PORTO_ID` (ex.: `'B'`), *Preparar a planilha*, implante e copie a URL.
+3. Em `js/portos-config.js`: preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos`) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
+4. Mapa: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, monte o dele pelo *Mapa do porto*.
+5. Se mudar a estrutura do sistema (nova coluna/aba), repita a mudança na planilha modelo.
+
+---
+
+## 10. Dados de referência
+
+Regenere só quando houver nova tabela oficial:
+- `python3 tools/gerar_ncm.py Tabela_NCM_Vigente_AAAAMMDD.json data/ncm.json`
+- `python3 tools/gerar_portos.py ports.json data/portos.json`
+
+---
+
+## 11. Problemas comuns
+
+| Mensagem / sintoma | Causa e solução |
+|---|---|
+| "Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado" | O Apps Script publicado é antigo. Cole o `Code.gs` atual e publique **nova versão** (seção 7). |
+| "O endereço do servidor pertence a outro porto" | `api` do porto aponta para o script de outra planilha, ou `PORTO_ID` difere do `id`. |
+| "Sessão expirou" | Token de 6 h venceu: entre de novo. |
+| "Não foi possível ler as abas…" | Falta a aba `BANCO` ou as colunas "Situação"/"Nome da Embarcação" no cabeçalho. |
+| Alterou o site e nada mudou | Cache do navegador: aumente o `?v=` em `index.html` e use Ctrl+F5. |
+| Alterou o `.gs` e nada mudou | Faltou publicar **nova versão** da implantação. |
+| Line-up público não aparece | `publico` desligado em Configurações, ou implantação sem acesso "Qualquer pessoa". |
