@@ -1,7 +1,7 @@
 /* Configurações gerais do porto: nome, logotipo, endereço, contatos, responsável, berços e line-up público.
    Os dados ficam na aba CONFIG da planilha de cada porto (ver Code.gs) e chegam em j.cfg a cada leitura.
    Aqui eles são aplicados sobre os valores de js/portos-config.js; a última versão fica guardada no aparelho para a página abrir já certa. */
-var CFG_ASSINA = "", CFG_ATUAL = {publico: true}, CFG_LOGO_PADRAO = "assets/logo/logo.png";
+var CFG_ASSINA = "", CFG_ATUAL = {publico: true}, CFG_LOGO_PADRAO = PORTO.logoPadrao || "assets/logo/logo.png";
 function cfgEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
 function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do arquivo; campo apagado na planilha fica vazio */
@@ -46,6 +46,7 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
   if(desativado && !EDIT.on && window.GATE && g && g.hidden){ GATE.abrir(); GATE.aviso("O line-up público deste porto está desativado. Entre com seu usuário e senha."); }
 }
 (function(){   /* ao abrir: usa a última configuração guardada, sem esperar o servidor */
+  if(CFG_LOGO_PADRAO !== "assets/logo/logo.png") cfgLogoPor(CFG_LOGO_PADRAO);   /* porto com logo próprio (ex.: Porto B) já abre com ele */
   var t = null; try{ t = localStorage.getItem("dp_cfg_" + PORTO.id); }catch(e){}
   if(!t) return;
   try{ var c = JSON.parse(t); CFG_ASSINA = t; cfgNoPorto(c); if(typeof PORTO_TEXTOS === "function") PORTO_TEXTOS(); cfgLogo(c.logo_v); }catch(e){}

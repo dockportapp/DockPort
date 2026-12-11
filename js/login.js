@@ -1,6 +1,6 @@
 /* Tela de login: escolhe o porto, entra com usuário e senha. Usa post/entrou/EDIT de edit.js. */
 var GATE = (function(){
-  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0;
+  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0, trocando = false;
   function ligado(){ return !!PORTO.api; }
   function msg(t, ruim){ var m = $("gt-msg"); m.textContent = t || ""; m.className = "gt-msg" + (ruim ? " bad" : ""); }
   function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); $("gt-porto").disabled = sim; }   /* a lista de portos fica livre mesmo com o porto desconectado */
@@ -8,7 +8,24 @@ var GATE = (function(){
     var sel = $("gt-porto"), h = "";
     Object.keys(PORTOS_SISTEMA).forEach(function(k){ var p = PORTOS_SISTEMA[k]; h += '<option value="' + p.id + '"' + (p.id === PORTO.id ? " selected" : "") + '>' + p.nome + '</option>'; });
     sel.innerHTML = h;
-    sel.onchange = function(){ if(sel.value !== PORTO.id) location.href = location.pathname + "?porto=" + sel.value; };   /* recarrega já configurado para o outro porto */
+    sel.value = PORTO.id;                      /* sempre o porto que estava aberto (o do line-up de onde veio o cadeado) */
+    marca(PORTO.id);
+    sel.onchange = function(){
+      var k = sel.value; if(k === PORTO.id || trocando) return;
+      trocando = true; marca(k, true);        /* mostra já o logo do porto escolhido e só então recarrega configurado para ele */
+      setTimeout(function(){ location.href = location.pathname + "?porto=" + k; }, 320);
+    };
+  }
+  function logoDe(k){   /* porto aberto: o logo em uso (inclui o enviado em Configurações); os outros: o último guardado neste aparelho ou o padrão */
+    var p = PORTOS_SISTEMA[k]; if(!p) return "";
+    if(k === PORTO.id) return PORTO.logo || p.logoPadrao;
+    try{ var c = JSON.parse(localStorage.getItem("dp_logo_" + k) || "null"); if(c && c.data) return c.data; }catch(e){}
+    return p.logoPadrao;
+  }
+  function marca(k, suave){   /* espaço do logo do porto na tela de login */
+    var p = PORTOS_SISTEMA[k], im = $("gt-plogo"), nm = $("gt-pnome"); if(!p || !im) return;
+    function poe(){ im.src = logoDe(k); im.alt = "Logotipo do " + p.nome; nm.textContent = p.nome; im.classList.remove("troca"); }
+    if(suave){ im.classList.add("troca"); setTimeout(poe, 150); } else poe();
   }
   function pintar(){
     pintarPortos();

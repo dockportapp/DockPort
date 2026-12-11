@@ -7,6 +7,7 @@
 var PORTOS_SISTEMA = {
   a: {
     id: "a", sigla: "A", nome: "Porto A",
+    logoPadrao: "assets/logo/logo.png",
     sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
     api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
     endereco: "Av. do Cais, 100 — Porto A — CEP: 00000-000",
@@ -19,6 +20,7 @@ var PORTOS_SISTEMA = {
   },
   b: {
     id: "b", sigla: "B", nome: "Porto B",
+    logoPadrao: "assets/logo/logo-b.png",
     sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
     api: "https://script.google.com/macros/s/AKfycbxaFBiDwXPxspq8Vv0_0waAy-jDDlhR2TDZPmuqTWSVBvZ0nwg9E5aNkRl915UoJcdb/exec",
     endereco: "Av. do Cais, 200 — Porto B — CEP: 00000-000",
@@ -31,6 +33,7 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
+Object.keys(PORTOS_SISTEMA).forEach(function(k){ PORTOS_SISTEMA[k].logo = PORTOS_SISTEMA[k].logoPadrao; });   /* cada porto abre com o seu logo; o logotipo enviado em Configurações (js/config.js) passa na frente */
 
 /* Qual porto está valendo: ?porto=b na URL > último da sessão > último usado > padrão. */
 var PORTO = (function(){
@@ -41,6 +44,13 @@ var PORTO = (function(){
   if(!PORTOS_SISTEMA[id]){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
   if(!PORTOS_SISTEMA[id]) id = PORTO_PADRAO;
   try{ sessionStorage.setItem("dp_porto", id); localStorage.setItem("dp_porto_ult", id); }catch(e){}
+  try{   /* o porto que está aberto fica sempre escrito no endereço (?porto=a): recarregar, voltar ou abrir o login nunca troca de porto */
+    var q = location.search, achou = /[?&]porto=([a-z0-9_-]*)/i.exec(q);
+    if(!achou || achou[1].toLowerCase() !== id){
+      var nq = achou ? q.replace(/([?&]porto=)[a-z0-9_-]*/i, "$1" + id) : (q ? q + "&" : "?") + "porto=" + id;
+      history.replaceState(null, "", location.pathname + nq + location.hash);
+    }
+  }catch(e){}
   return PORTOS_SISTEMA[id];
 })();
 
