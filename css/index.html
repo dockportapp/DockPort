@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12446D">
+<title>DockPort · Gestão de Operações Portuárias</title>
+<link rel="icon" type="image/png" href="assets/logo/favicon.png">
+<link rel="icon" href="assets/logo/logo.png?v=20261203c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css?v=20261203c">
+<link rel="stylesheet" href="css/mapa-zoom.css?v=20261209a">
+<link rel="stylesheet" href="css/edit.css?v=20261203d">
+<link rel="stylesheet" href="css/abas.css?v=20261203c">
+<link rel="stylesheet" href="css/links.css?v=20261203c">
+<link rel="stylesheet" href="css/agua.css?v=20261201a">
+<link rel="stylesheet" href="css/mobile.css?v=20261203c" media="(max-width:700px)">
+<link rel="stylesheet" href="css/edit-premium.css?v=20261208b">
+<link rel="stylesheet" href="css/sistema.css?v=20261211g">
+<link rel="stylesheet" href="css/comunicado.css?v=20261208d">
+<link rel="stylesheet" href="css/login.css?v=20261211e">
+<link rel="stylesheet" href="css/config.css?v=20261210a">
+<link rel="stylesheet" href="css/mapa-editor.css?v=20261211a">
+</head>
+<body class="gate-on">
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <a class="logo" href="./" title="DockPort" data-pt-aria="DockPort — {nome}" aria-label="DockPort"><img src="assets/logo/logo.png?v=20261203c" alt="DockPort"></a>
+      <div class="titles"><h1>LINE-UP DE EMBARCAÇÕES</h1><p data-pt-t="MEP - Movimentação de embarcações no {nome}">MEP - Movimentação de embarcações</p><span class="live" id="live"><i class="live-dot" aria-hidden="true"></i><span class="live-t">Atualizado <b id="stamp-m">—</b></span></span></div>
+    </div>
+    <div class="right">
+      <button class="btn-info" id="btn-info" type="button" aria-haspopup="dialog" aria-controls="msheet" aria-label="Informações do porto, responsável e atualização" title="Informações"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/></svg></button>
+      <div class="stamp">Atualizado em<b id="stamp">—</b><span class="resp" id="resp" hidden>Responsável pela última atualização: <strong id="resp-n"></strong><span id="resp-c"></span><span class="resp-ct" id="resp-ct" hidden></span></span></div>
+      <button class="btn-lock" id="btn-login" type="button" title="Entrar para editar" aria-label="Entrar para editar" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="nav" aria-hidden="true"></div>
+
+<!-- Gaveta de informações (só no celular): atualização, responsável e contatos do porto -->
+<div class="msheet" id="msheet" hidden>
+  <div class="msheet-bg" data-close></div>
+  <section class="msheet-p" role="dialog" aria-modal="true" aria-labelledby="ms-t">
+    <div class="ms-grab" aria-hidden="true"></div>
+    <button class="ms-x" type="button" data-close aria-label="Fechar">✕</button>
+    <header class="ms-head">
+      <span class="ms-logo"><img src="assets/logo/logo.png?v=20261203c" alt=""></span>
+      <div><p class="ms-eyebrow" data-pt-t="{nome}"></p><h2 id="ms-t">Line-up de Embarcações</h2></div>
+    </header>
+    <p class="ms-sub" data-pt-t="MEP — Movimentação de embarcações no {nome}"></p>
+
+    <div class="ms-card ms-upd">
+      <span class="ms-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <div><span class="ms-lab">Atualizado em</span><b class="ms-val" id="ms-stamp">—</b></div>
+    </div>
+
+    <div class="ms-card" id="ms-resp" hidden>
+      <span class="ms-lab">Responsável pela última atualização</span>
+      <div class="ms-person"><span class="ms-av" id="ms-av" aria-hidden="true"></span><div><b id="ms-rn"></b><span id="ms-rc"></span></div></div>
+      <div class="ms-links" id="ms-rl"></div>
+    </div>
+
+    <div class="ms-card">
+      <span class="ms-lab">Contato do porto</span>
+      <p class="ms-setor" id="ms-setor"></p>
+      <a class="ms-addr" id="ms-end" target="_blank" rel="noopener noreferrer"></a>
+      <div class="ms-links" id="ms-pl"></div>
+    </div>
+    <p class="ms-dev">DockPort — Desenvolvimento do Sistema</p>
+  </section>
+</div>
+<div class="warn" id="warn" hidden><div class="wrap" id="warn-t"></div></div>
+
+<main class="wrap">
+  <div class="folder" id="folder" data-t="atracados">
+  <div class="tabs" role="tablist" aria-label="Situação das embarcações" id="tabs"></div>
+  <div class="folder-body">
+
+  <div class="ftitle"><i class="ft-dot" id="ft-dot" aria-hidden="true"></i><h2 class="ft-t" id="ft-t"></h2><span class="ft-s" id="ft-s"></span></div>
+
+  <div class="avisos tabaviso" id="tabnotice" hidden></div>
+
+  <div class="tools">
+    <div class="tools-row">
+      <label class="searchbox">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="search" id="q" type="search" placeholder="Buscar embarcação, carga, agência…" aria-label="Buscar">
+        <button class="search-x" id="q-x" type="button" aria-label="Fechar busca">✕</button>
+      </label>
+      <button class="btn-f ibtn" id="btn-filtros" type="button" aria-expanded="false" aria-controls="fpanel" title="Filtrar/Imprimir" aria-label="Filtrar/Imprimir">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+          <i class="sep"></i>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg>
+        </span>
+        <span class="btn-f-t">Filtrar/Imprimir</span>
+        <span class="badge" id="f-badge" hidden>0</span>
+      </button>
+      <div class="seg viewsw" id="viewsw" role="group" aria-label="Modo de exibição">
+        <button type="button" data-v="cartoes" aria-pressed="true" title="Cartões" aria-label="Cartões"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></button>
+        <button type="button" data-v="tabela" aria-pressed="false" title="Tabela completa" aria-label="Tabela completa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.8h17M9.5 10v9.5"/></svg></button>
+      </div>
+    </div>
+<div class="fpanel" id="fpanel" hidden></div>
+    <div class="fsum" id="fsum" aria-live="polite"></div>
+  </div>
+
+  <div class="list" id="panel" role="tabpanel" aria-live="polite"></div>
+  </div>
+  </div>
+
+  <section class="mapa-sec" id="mapa-sec" aria-label="Ocupação dos berços agora" hidden>
+    <h2 class="sec-t">Ocupação dos berços agora</h2>
+    <div class="mapa-card">
+      <div class="mapa-wrap">
+        <div class="mapa" id="mapa">
+          <img src="assets/mapa/mapa-cais-desenho.png?v=20261020b" data-pt-alt="Ilustração do {nome} com os berços numerados" alt="Ilustração do porto" width="1050" height="390">
+          <svg class="bercos" id="bercos" viewBox="0 0 1050 390" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+      <span class="mapa-swipe" aria-hidden="true">← deslize →</span>
+      <ul class="mapa-leg" aria-label="Legenda do mapa">
+        <li><i class="lg imp"></i>Importação</li>
+        <li><i class="lg exp"></i>Exportação</li>
+        <li><i class="lg mix"></i>Importação + Exportação</li>
+        <li><i class="lg out"></i>Outros</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="f-zona f-zona-lk">
+    <div class="wrap">
+      <nav class="f-lk" id="lk-sec" aria-labelledby="lk-t">
+        <div class="f-lk-head"><h2 id="lk-t">Acesso rápido</h2><p>Sites e sistemas mais usados pela operação (abrem em nova guia)</p></div>
+        <ul class="lk-grid" id="lk-grid">
+      <li><a class="lk-card" href="https://www.gov.br/pt-br/servicos/cadastrar-usuario-no-porto-sem-papel-psp" target="_blank" rel="noopener noreferrer" aria-label="Porto sem Papel (abre em nova guia)">
+        <span class="lk-ic lk-ic--logo" aria-hidden="true"><img class="lk-logo" src="assets/links/psp.png" alt="" width="320" height="181" loading="lazy" decoding="async"></span>
+        <span class="lk-tx"><b>Porto sem Papel</b><span>Sistema nacional de despacho e anuência de embarcações</span><em>gov.br · PSP</em></span>
+        <span class="lk-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a></li>
+      <li><a class="lk-card" href="https://www.gov.br/antaq/pt-br" target="_blank" rel="noopener noreferrer" aria-label="ANTAQ (abre em nova guia)">
+        <span class="lk-ic lk-ic--logo" aria-hidden="true"><img class="lk-logo" src="assets/links/antaq.png" alt="" width="212" height="173" loading="lazy" decoding="async"></span>
+        <span class="lk-tx"><b>ANTAQ</b><span>Agência Nacional de Transportes Aquaviários</span><em>gov.br/antaq</em></span>
+        <span class="lk-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a></li>
+      <li><a class="lk-card" href="https://www.gov.br/anvisa/pt-br" target="_blank" rel="noopener noreferrer" aria-label="Anvisa (abre em nova guia)">
+        <span class="lk-ic lk-ic--logo" aria-hidden="true"><img class="lk-logo" src="assets/links/anvisa.png" alt="" width="313" height="300" loading="lazy" decoding="async"></span>
+        <span class="lk-tx"><b>Anvisa</b><span>Vigilância sanitária em portos, aeroportos e fronteiras</span><em>gov.br/anvisa</em></span>
+        <span class="lk-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a></li>
+      <li><a class="lk-card" href="https://www.marinetraffic.com/en/ais/home" target="_blank" rel="noopener noreferrer" aria-label="MarineTraffic (abre em nova guia)">
+        <span class="lk-ic lk-ic--logo" aria-hidden="true"><img class="lk-logo" src="assets/links/marinetraffic.png" alt="" width="189" height="153" loading="lazy" decoding="async"></span>
+        <span class="lk-tx"><b>MarineTraffic</b><span>Mapa AIS: embarcações em tempo real na área do porto</span><em>marinetraffic.com</em></span>
+        <span class="lk-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a></li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+  <div class="f-zona f-zona-porto">
+    <div class="wrap">
+      <section class="f-porto" data-pt-aria="Dados do {nome}" aria-label="Dados do porto">
+        <p class="f-ptit" data-pt-t="{nome}"></p>
+        <div class="f-pdados">
+          <span id="f-end"></span>
+          <span><b>Telefone:</b> <span id="f-tel"></span></span>
+          <span id="f-setor"></span>
+          <span id="f-mail-box" hidden><b>E-mail:</b> <span id="f-mail"></span></span>
+        </div>
+      </section>
+      <span class="f-dev">DockPort — Desenvolvimento do Sistema</span>
+    </div>
+  </div>
+</footer>
+
+<div id="print-area" aria-hidden="true"></div>
+
+<!-- Tela de login (escolha do porto, usuário e senha) -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt-t">
+  <div class="gt-card" id="gt-card">
+    <div class="gt-faixa" aria-hidden="true"></div>
+    <div class="gt-corpo">
+      <div class="gt-dock"><img src="assets/logo/DockPort_vertical.png?v=20261211d" alt="DockPort"></div>
+      <div class="gt-tit"><h1 id="gt-t">ACESSO AO SISTEMA</h1></div>
+      <label class="gt-f"><span>Porto</span>
+        <span class="gt-sel">
+          <span class="gt-logo" id="gt-slot" aria-live="polite"><img id="gt-plogo" data-logo alt=""></span>
+          <select id="gt-porto"></select>
+        </span>
+      </label>
+      <label class="gt-f"><span>Usuário</span><input id="gt-u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha">Mostrar</button></span></label>
+      <p class="gt-msg" id="gt-msg" role="alert"></p>
+      <button class="gt-go" id="gt-go" type="button">Entrar</button>
+      <a class="gt-lineup" id="gt-lineup" href="?publico=1"></a>
+      <p class="gt-rod">Cada porto tem o seu próprio cadastro de usuários.</p>
+    </div>
+  </div>
+</div>
+
+<script src="js/portos-config.js?v=20261211e"></script>
+<script src="js/paises.js?v=20261207a"></script>
+<script src="js/ncm.js?v=20261206c"></script>
+<script src="js/edit.js?v=20261211h"></script>
+<script src="js/login.js?v=20261211d"></script>
+<script src="js/config.js?v=20261211c"></script>
+<script src="js/mapa-editor.js?v=20261211a"></script>
+<script src="js/comunicado.js?v=20261209a"></script>
+<script src="js/sistema.js?v=20261211i"></script>
+<script src="js/tabela.js?v=20261129a"></script>
+<script src="js/filtros.js?v=20261211a"></script>
+<script src="js/ficha.js?v=20261210a"></script>
+<script src="js/mapa.js?v=20261211b"></script>
+<script src="js/mapa-zoom.js?v=20261209a"></script>
+<script src="js/app.js?v=20261211a"></script>
+<script src="js/links.js?v=20261203c"></script>
+<script src="js/agua.js?v=20261202b" defer></script>
+</body>
+</html>
