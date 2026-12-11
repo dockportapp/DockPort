@@ -47,7 +47,7 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b><span>Gestão de Operações Portuárias</span></div></div>'+
+        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
