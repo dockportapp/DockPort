@@ -10,6 +10,8 @@ var SIS = (function(){
   var $ = function(id){ return document.getElementById(id); };
   function ic(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
+  function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do porto","Mapas, linhas de atracação e berços (administrador)", function(){ return !!EDIT.admin; }],["clientes","Clientes","Donos das cargas"],
@@ -18,10 +20,15 @@ var SIS = (function(){
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
-      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]]},
-    {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:[], breve:"O controle de armazenagem ainda será construído. Os cadastros de Áreas, Produtos e Embalagens já servem de base para ele."},
+      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]].concat(ec(["Documental Portuário","Registro de Entrada","Registro de Saída","Autorizar Saída","Trânsito no Terminal","Operação Marítima",
+      "Balança - Pesagem","Balança - Repesagem de Container","Reimpressão de Ticket de Pesagem","Relatório de Pesagem","Relatório de Pesagem de Terceiros",
+      "Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
+    {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Registro de DTA","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas"])},
+    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
-      ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]], breve:"Os relatórios do sistema ainda serão construídos. Por enquanto, a impressão e o filtro por período ficam no Line-up."},
+      ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
+      "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
+    {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
   var VERSAO = "1.0 · dezembro de 2026";
@@ -112,6 +119,8 @@ var SIS = (function(){
     if(s === "operacional" && i === "lineup") return lineup();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
+    var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
+    if(obra) return construcao(obra[1]);
     secao(x);
   }
   function lineup(){
@@ -130,6 +139,10 @@ var SIS = (function(){
     titulo("Início", true);
     el.in.innerHTML = '<p class="sis-lead">Olá, <b>'+esc(EDIT.nome)+'</b>. Escolha uma área do sistema.</p>' + tiles(SECOES.map(function(s){ return {s:s.id, nome:s.nome, desc:s.desc, ic:s.ic}; }));
     ligarTiles();
+  }
+  function construcao(nome){
+    titulo(nome, true);
+    el.in.innerHTML = '<div class="cd-vazio"><b>Em construção</b></div>';
   }
   function secao(x){
     titulo(x.nome, true);
