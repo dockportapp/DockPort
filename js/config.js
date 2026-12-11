@@ -10,6 +10,8 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(c.nome){ PORTO.nome = c.nome; try{ localStorage.setItem("dp_nome_" + PORTO.id, c.nome); }catch(e){} }
   ["endereco", "telefones", "setor", "emails"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
+  var cr = c.cores || PORTO.cores || null;   /* cores escolhidas pelo administrador; sem elas, as do arquivo ou o azul original */
+  CORES.aplicar(cr && cr.principal, cr && cr.destaque);
   if(typeof CONFIG !== "undefined"){
     CONFIG.endereco = PORTO.endereco; CONFIG.telefones = PORTO.telefones; CONFIG.setor = PORTO.setor; CONFIG.emails = PORTO.emails; CONFIG.responsavel = PORTO.responsavel;
   }
@@ -47,6 +49,7 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
   if(desativado && !EDIT.on && window.GATE && g && g.hidden){ GATE.abrir(); GATE.aviso("O line-up público deste porto está desativado. Entre com seu usuário e senha."); }
 }
 (function(){   /* ao abrir: usa a última configuração guardada, sem esperar o servidor */
+  if(PORTO.cores) CORES.aplicar(PORTO.cores.principal, PORTO.cores.destaque);
   if(CFG_LOGO_PADRAO !== "assets/logo/logo.png") cfgLogoPor(CFG_LOGO_PADRAO);   /* porto com logo próprio (ex.: Porto B) já abre com ele */
   var t = null; try{ t = localStorage.getItem("dp_cfg_" + PORTO.id); }catch(e){}
   if(!t) return;
@@ -85,6 +88,18 @@ function openConfig(){
     '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
     '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' +
+    '<h3 class="cf-sec">Cores do sistema</h3>' +
+    '<p class="cf-nota">Escolha as duas cores do porto. A <b>principal</b> pinta o cabeçalho, os botões e os títulos; a de <b>destaque</b> dá os frisos e os detalhes claros. Para manter o visual premium do sistema, só valem tons suaves e sóbrios: se escolher uma cor muito forte, ela é ajustada sozinha para um tom discreto. Vale para o line-up público e para a área logada. As cores de situação (atracada, fundeada…) não mudam.</p>' +
+    '<div class="cf-pal" id="cf-pal" role="group" aria-label="Paletas prontas">' + CORES.PRESETS.map(function(q, i){ return '<button type="button" class="cf-pre" data-pre="' + i + '" aria-pressed="false"><i style="background:' + q.p + '"></i><i style="background:' + q.d + '"></i><span>' + cfgEsc(q.nome) + '</span></button>'; }).join("") + '</div>' +
+    '<div class="cf-cores">' +
+      '<label class="cf-cor"><span>Cor principal</span><span class="cf-cor-in"><input type="color" id="cf-cp" aria-label="Escolher a cor principal"><input type="text" id="cf-hp" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor principal"></span></label>' +
+      '<label class="cf-cor"><span>Cor de destaque</span><span class="cf-cor-in"><input type="color" id="cf-cd" aria-label="Escolher a cor de destaque"><input type="text" id="cf-hd" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor de destaque"></span></label>' +
+    '</div>' +
+    '<div class="cf-prev" id="cf-prev" aria-hidden="true"><div class="pv-top"><span class="pv-dot"></span><b>Line-up do porto</b><em>Prévia</em></div><div class="pv-faixa"></div>' +
+      '<div class="pv-corpo"><div class="pv-tabs"><span class="on">Atracadas</span><span>Fundeadas</span><span>Previstas</span></div>' +
+      '<div class="pv-lin"><b>MV EXEMPLO</b><i>Berço 3</i><u>Ver detalhes →</u><span class="pv-btn">Entrar</span></div></div></div>' +
+    '<div class="cf-av" id="cf-av" role="status"></div>' +
+    '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' +
     '<div class="fg">' + campo("nome", "Nome do porto *", PORTO.nome, 'maxlength="60"', true) +
       campo("endereco", "Endereço", PORTO.endereco || "", 'maxlength="200"', true) +
       campo("telefones", "Telefone", PORTO.telefones || "", 'maxlength="120" inputmode="tel"') +
@@ -105,15 +120,48 @@ function openConfig(){
     file.value = "";
   };
   d.querySelector("#cf-rem").onclick = function(){ novoLogo = null; tirarLogo = true; img.src = CFG_LOGO_PADRAO; say("cfmsg", "O logotipo padrão volta a valer depois de salvar."); };
+  /* cores: prévia ao vivo, paletas prontas e conferência de contraste */
+  var padraoPorto = PORTO.cores || CORES.PADRAO, ini = CFG_ATUAL.cores || padraoPorto, corP = ini.principal.toUpperCase(), corD = ini.destaque.toUpperCase();
+  var pv = d.querySelector("#cf-prev"), cP = d.querySelector("#cf-cp"), hP = d.querySelector("#cf-hp"), cD = d.querySelector("#cf-cd"), hD = d.querySelector("#cf-hd"), btOk = d.querySelector("#cf-ok"), av = d.querySelector("#cf-av");
+  function hexDe(t){ t = String(t || "").trim(); if(t && t.charAt(0) !== "#") t = "#" + t; return CORES.ok(t) ? t.toUpperCase() : null; }
+  var ajustou = false;   /* a cor escolhida foi suavizada para caber no visual sóbrio */
+  function pintaCores(digitando){
+    var bom = CORES.legivel(corP);
+    pv.setAttribute("style", CORES.texto(corP, corD));
+    cP.value = corP.toLowerCase(); cD.value = corD.toLowerCase();
+    if(digitando !== "p") hP.value = corP; if(digitando !== "d") hD.value = corD;
+    Array.prototype.forEach.call(d.querySelectorAll("[data-pre]"), function(b){ var q = CORES.PRESETS[+b.getAttribute("data-pre")]; b.setAttribute("aria-pressed", q.p.toUpperCase() === corP && q.d.toUpperCase() === corD ? "true" : "false"); });
+    av.className = "cf-av" + (bom ? (ajustou ? " info" : "") : " bad");
+    av.textContent = !bom ? "Esta cor principal é clara demais: o texto branco do cabeçalho e dos botões ficaria difícil de ler. Escolha um tom mais escuro." : (ajustou ? "Ajustamos o tom para manter o visual sóbrio e premium do sistema." : "");
+    btOk.disabled = !bom;
+  }
+  function escolhe(papel, h, digitando){   /* aplica a cor já suavizada */
+    var t = CORES.domar(h, papel); ajustou = t !== h.toUpperCase();
+    if(papel === "p") corP = t; else corD = t;
+    pintaCores(ajustou ? null : digitando);
+  }
+  cP.oninput = function(){ escolhe("p", cP.value); };
+  cD.oninput = function(){ escolhe("d", cD.value); };
+  hP.oninput = function(){ var h = hexDe(hP.value); if(h) escolhe("p", h, "p"); };
+  hD.oninput = function(){ var h = hexDe(hD.value); if(h) escolhe("d", h, "d"); };
+  hP.onblur = hD.onblur = function(){ pintaCores(); };
+  d.querySelector("#cf-pal").onclick = function(e){ var b = e.target.closest("[data-pre]"); if(!b) return; var q = CORES.PRESETS[+b.getAttribute("data-pre")]; corP = q.p.toUpperCase(); corD = q.d.toUpperCase(); ajustou = false; pintaCores(); };
+  d.querySelector("#cf-padrao").onclick = function(){ corP = padraoPorto.principal.toUpperCase(); corD = padraoPorto.destaque.toUpperCase(); ajustou = false; pintaCores(); say("cfmsg", "As cores padrão voltam a valer depois de salvar."); };
+  pintaCores();
   d.querySelector("#cf-ok").onclick = function(){
     var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked};
+    var igual = corP === padraoPorto.principal.toUpperCase() && corD === padraoPorto.destaque.toUpperCase();
+    if(!CORES.legivel(corP)){ say("cfmsg", "Escolha uma cor principal mais escura.", true); return; }
+    c.cor_principal = igual ? "" : corP; c.cor_destaque = igual ? "" : corD;   /* vazio = volta às cores padrão do porto */
     Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ c[el.getAttribute("data-k")] = el.value.trim(); });
     if(!c.nome){ say("cfmsg", "Escreva o nome do porto.", true); return; }
     if(novoLogo) c.logo = novoLogo; else if(tirarLogo) c.logo_remover = true;
     var bt = d.querySelector("#cf-ok"); bt.disabled = true; say("cfmsg", "Salvando…");
     post(c).then(function(j){
       if(novoLogo && j.cfg && j.cfg.logo_v){ try{ localStorage.setItem("dp_logo_" + PORTO.id, JSON.stringify({v: j.cfg.logo_v, data: novoLogo})); }catch(e){} }   /* já usa a imagem enviada, sem baixar de novo */
-      d.close(); cfgAplicar(j.cfg); toast("Configurações salvas.");
+      d.close(); cfgAplicar(j.cfg);
+      if(c.cor_principal && !(j.cfg && j.cfg.cores)) toast("Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado (ver README).", true);
+      else toast("Configurações salvas.");
     },
       function(e){ bt.disabled = false; say("cfmsg", e.message, true); });
   };

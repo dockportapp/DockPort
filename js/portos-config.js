@@ -7,6 +7,8 @@
    slug = o nome que aparece no endereço do site (?porto=recife). Só letras minúsculas, números, - e _.
           Escolha um nome curto e fixo: se mudar o slug, os links já divulgados deixam de apontar para ele
           (os links antigos com ?porto=a continuam abrindo o porto certo e o endereço é corrigido sozinho).
+   cores = (opcional) cores iniciais do porto, antes de o administrador escolher as suas em Configurações:
+          cores: {principal: "#1F5A94", destaque: "#8DB4D3"}. Sem esta linha, vale o azul original do DockPort.
    ===================================================================== */
 var PORTOS_SISTEMA = {
   a: {
