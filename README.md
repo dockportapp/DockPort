@@ -19,6 +19,12 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 3. Em `js/portos-config.js`, no bloco `b`: preencha `sheetId`, `api` (URL `/exec`), endereço, telefone, setor, e-mail e a lista de `bercos`.
 4. Publique o site. Troque as senhas iniciais no primeiro acesso (Sobre > Minha senha).
 
+## Logo de cada porto
+- Cada porto tem um logo padrão em `js/portos-config.js` (`logoPadrao`): Porto A usa `assets/logo/logo.png`; Porto B usa `assets/logo/logo-b.png`. Um porto novo ganha o seu arquivo e a sua linha `logoPadrao`.
+- O logo vale no cabeçalho, no menu do sistema, na ficha de manobra e na **tela de login**, que mostra o logo e o nome do porto selecionado (ao trocar a lista de portos, o logo muda na hora).
+- O logotipo enviado pelo administrador em Configurações continua passando na frente do padrão; "Usar o logotipo padrão" volta ao logo do próprio porto.
+- O porto aberto fica sempre escrito no endereço (`?porto=a`). O cadeado do line-up abre o login já no mesmo porto.
+
 > O desenho do cais (`mapa: true`) existe só para o Porto A. No Porto B o mapa fica oculto até haver um desenho próprio e as medidas em `js/mapa.js`.
 
 ## Usuários iniciais

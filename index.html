@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="css/edit-premium.css?v=20261208b">
 <link rel="stylesheet" href="css/sistema.css?v=20261208g">
 <link rel="stylesheet" href="css/comunicado.css?v=20261208d">
-<link rel="stylesheet" href="css/login.css?v=20261209c">
+<link rel="stylesheet" href="css/login.css?v=20261211b">
 <link rel="stylesheet" href="css/config.css?v=20261210a">
 <link rel="stylesheet" href="css/mapa-editor.css?v=20261211a">
 </head>
@@ -186,8 +186,11 @@
     <div class="gt-faixa" aria-hidden="true"></div>
     <div class="gt-corpo">
       <div class="gt-marca">
-        <div class="gt-logo"><img src="assets/logo/logo.png?v=20261203c" alt="DockPort"><span aria-hidden="true">DOCKPORT</span></div>
-        <div class="gt-tit"><h1 id="gt-t">ACESSO AO SISTEMA</h1><p>Line-up de embarcações</p></div>
+        <div class="gt-logo" id="gt-slot" aria-live="polite">
+          <span class="gt-logo-img"><img id="gt-plogo" data-logo alt=""></span>
+          <span class="gt-logo-nome" id="gt-pnome" data-pt-t="{nome}"></span>
+        </div>
+        <div class="gt-tit"><p class="gt-eyebrow">DOCKPORT</p><h1 id="gt-t">ACESSO AO SISTEMA</h1><p>Line-up de embarcações</p></div>
       </div>
       <label class="gt-f"><span>Porto</span><select id="gt-porto"></select></label>
       <label class="gt-f"><span>Usuário</span><input id="gt-u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
@@ -199,12 +202,12 @@
   </div>
 </div>
 
-<script src="js/portos-config.js?v=20261211a"></script>
+<script src="js/portos-config.js?v=20261211b"></script>
 <script src="js/paises.js?v=20261207a"></script>
 <script src="js/ncm.js?v=20261206c"></script>
 <script src="js/edit.js?v=20261211a"></script>
-<script src="js/login.js?v=20261209c"></script>
-<script src="js/config.js?v=20261210b"></script>
+<script src="js/login.js?v=20261211b"></script>
+<script src="js/config.js?v=20261211b"></script>
 <script src="js/mapa-editor.js?v=20261211a"></script>
 <script src="js/comunicado.js?v=20261209a"></script>
 <script src="js/sistema.js?v=20261211a"></script>
