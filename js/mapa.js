@@ -68,9 +68,32 @@ function mapaBordo(s){   /* bordo de atracação: "BE" (boreste, lado direito) o
 function compM(s){ var n = parseFloat(String(s.comp||"").replace(",", ".")); return n > 0 ? n : 90; }
 function mapaTipo(m){ return m < 60 ? "boat" : m <= 150 ? "mid" : "big"; }
 var ASPECTO = {boat:0.38, mid:0.22, big:0.22};   /* altura / largura do desenho */
-function mapaItem(s, p0, p1, w, kind, faixa, agua){   /* embarcação encostada no cais, girada pela direção do cais; faixa 1 = segunda fileira, mais para dentro da água */
-  var f = mapaFrame(p0, p1, agua), h = w*ASPECTO[kind], d = h/2 + 2.5 + (faixa ? h + 3 : 0);
-  return {s:s, x:(p0.x + p1.x)/2 + f.nx*d, y:(p0.y + p1.y)/2 + f.ny*d, w:w, h:h, kind:kind, rot:Math.round(f.ang*10)/10, ux:f.ux, uy:f.uy, nx:f.nx, ny:f.ny};
+function mapaTrechos(li){   /* trechos retos da linha: segmentos seguidos com menos de 6 graus de diferença contam como o mesmo trecho (px do desenho) */
+  var ln = LINHAS[li], c = ln.pts, segs = [], retos = [];
+  for(var i = 1; i < c.length; i++){
+    var g = {a:ln.arc[i-1], b:ln.arc[i], ang:Math.atan2(c[i][1]-c[i-1][1], c[i][0]-c[i-1][0])*180/Math.PI}; if(g.b <= g.a) continue;
+    segs.push(g);
+    var r = retos[retos.length-1];
+    if(r && Math.abs(((g.ang - r.ang + 540) % 360) - 180) <= 6) r.b = g.b; else retos.push({a:g.a, b:g.b, ang:g.ang});
+  }
+  return {segs:segs, retos:retos};
+}
+function mapaNo(lista, s){ for(var i = 0; i < lista.length - 1 && s > lista[i].b; i++); return lista[i]; }
+function mapaAjusta(it){   /* mantém a embarcação inteira dentro do trecho reto em que está o meio dela, sem dobrar a quina do cais */
+  var t = mapaNo(mapaTrechos(it.li).retos, it.c), m = it.wa/2;
+  if(t.b - t.a >= it.wa) it.c = Math.max(t.a + m, Math.min(t.b - m, it.c));
+}
+function mapaEncosta(it){   /* posição e giro: paralela ao cais desenhado e do lado da água */
+  var T = mapaTrechos(it.li), a = it.c - it.wa/2, z = it.c + it.wa/2, g = mapaNo(T.segs, it.c);
+  if(a < g.a - 0.5 || z > g.b + 0.5){ var r = mapaNo(T.retos, it.c); g = r.b - r.a >= it.wa ? r : {a:a, b:z}; }   /* cabe num segmento: segue o segmento; senão, o trecho reto */
+  var f = mapaFrame(mapaArc(g.a, it.li), mapaArc(g.b, it.li), LINHAS[it.li].agua), p0 = mapaArc(a, it.li), p1 = mapaArc(z, it.li), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+  var pts = [p0, p1].concat(LINHAS[it.li].arc.filter(function(s){ return s > a && s < z; }).map(function(s){ return mapaArc(s, it.li); }));
+  var base = Math.max.apply(null, pts.map(function(q){ return (q.x - mx)*f.nx + (q.y - my)*f.ny; }));   /* o casco nunca invade a terra */
+  var d = base + it.h/2 + 2.5 + (it.faixa ? it.h + 3 : 0);
+  it.x = mx + f.nx*d; it.y = my + f.ny*d; it.rot = Math.round(f.ang*10)/10; it.ux = f.ux; it.uy = f.uy; it.nx = f.nx; it.ny = f.ny;
+}
+function mapaItem(s, k, li, c, w, kind, faixa){   /* c = meio da embarcação ao longo da linha (px do desenho); faixa 1 = segunda fileira */
+  return {s:s, k:k, li:li, c:c, w:w, wa:w/MAPA.K, h:w*ASPECTO[kind], kind:kind, faixa:faixa ? 1 : 0};
 }
 function mapaPos(lista){
   var por = {}, multi = [], itens = [];
@@ -81,33 +104,50 @@ function mapaPos(lista){
     if(ks.length > 1) multi.push({s:s, ks:ks}); else (por[ks[0]] = por[ks[0]] || []).push(s);
   });
   Object.keys(por).forEach(function(k){
-    var G = GEO[k], Lb = G.L, sc = G.sc*MAPA.K, eixo = (G.b - G.a)*MAPA.K, ag = mapaAguaDe(k);   /* sc = px da tela por metro neste berço */
+    var G = GEO[k], Lb = G.L, sc = G.sc*MAPA.K, eixo = (G.b - G.a)*MAPA.K;   /* sc = px da tela por metro neste berço */
     [false, true].forEach(function(cb){                                       /* primeiro os encostados no cais; depois os a contra bordo (/CB), na fileira de fora */
       var ships = por[k].filter(function(s){ return ehCB(s.cais) === cb; }).sort(function(a, b){ var da = parseDate(a.chegada), db = parseDate(b.chegada); return (da?+da:0) - (db?+db:0); });
       if(!ships.length) return;
       var c = ships.map(compM), gap = 10, total = c.reduce(function(a, b){ return a + b; }, 0) + gap*(c.length-1), f = total > Lb ? Lb/total : 1, cur = (Lb - total*f)/2;
       ships.forEach(function(s, i){
-        var m = c[i], w = Math.min(Math.max(m*sc*f, 30), eixo), p0 = mapaPt(k, cur/Lb), p1 = mapaPt(k, (cur + m*f)/Lb);
+        var m = c[i], w = Math.min(Math.max(m*sc*f, 30), eixo), c0 = G.a + (G.b - G.a)*(cur + m*f/2)/Lb;
         cur += (m + gap)*f;
-        itens.push(mapaItem(s, p0, p1, w, mapaTipo(m), cb || (ships.length >= 4 && i % 2), ag));
+        itens.push(mapaItem(s, k, G.li, c0, w, mapaTipo(m), cb || (ships.length >= 4 && i % 2)));
       });
     });
   });
   multi.forEach(function(g){                                                    /* embarcação em dois ou mais berços: ocupa os dois */
-    var ks = g.ks.slice().sort(function(a, b){ return GEO[a].a - GEO[b].a; }), ag = mapaAguaDe(ks[0]), p0 = mapaPt(ks[0], 0), p1 = mapaPt(ks[ks.length-1], 1), len = mapaFrame(p0, p1, ag).len;
-    itens.push(mapaItem(g.s, p0, p1, Math.max(30, Math.min(len, compM(g.s)*GEO[ks[0]].sc*MAPA.K)), mapaTipo(compM(g.s)), ehCB(g.s.cais) ? 1 : 0, ag));
+    var ks = g.ks.slice().sort(function(a, b){ return GEO[a].a - GEO[b].a; }), a = GEO[ks[0]].a, z = GEO[ks[ks.length-1]].b;
+    var w = Math.max(30, Math.min((z - a)*MAPA.K, compM(g.s)*GEO[ks[0]].sc*MAPA.K));
+    itens.push(mapaItem(g.s, ks[0], GEO[ks[0]].li, (a + z)/2, w, mapaTipo(compM(g.s)), ehCB(g.s.cais)));
   });
-  for(var it = 0; it < 40; it++){                                               /* se dois desenhos ainda se tocarem, afasta um do outro ao longo da linha */
+  /* a contra bordo: fica ao lado da embarcação em que está encostada */
+  var diretos = itens.filter(function(i){ return !ehCB(i.s.cais); }), fora = {};
+  itens.forEach(function(i){
+    if(!ehCB(i.s.cais)) return;
+    var nome = cbHost(i.s), h = diretos.filter(function(x){ return x.s.navio === nome; })[0] || diretos.filter(function(x){ return caisKeys(x.s.cais).indexOf(i.k) >= 0; })[0];
+    if(h && h.li === i.li) i.host = h;
+  });
+  var soltos = itens.filter(function(i){ return !i.host; });
+  soltos.forEach(mapaAjusta);
+  for(var it = 0; it < 40; it++){                                               /* se dois desenhos se tocarem, afasta um do outro sempre ao longo da linha */
     var moved = false;
-    for(var i = 0; i < itens.length; i++) for(var j = i+1; j < itens.length; j++){
-      var A = itens[i], B = itens[j], dx = B.x - A.x, dy = B.y - A.y, along = dx*A.ux + dy*A.uy, across = dx*A.nx + dy*A.ny;
-      var ox = (A.w + B.w)/2 + 2 - Math.abs(along), oy = (A.h + B.h)/2 + 1 - Math.abs(across);
-      if(ox <= 0 || oy <= 0) continue;
-      var sg = along < 0 ? -1 : 1, q = ox/2 + 0.1;
-      A.x -= sg*q*A.ux; A.y -= sg*q*A.uy; B.x += sg*q*A.ux; B.y += sg*q*A.uy; moved = true;
+    for(var i = 0; i < soltos.length; i++) for(var j = i+1; j < soltos.length; j++){
+      var A = soltos[i], B = soltos[j]; if(A.li !== B.li || A.faixa !== B.faixa) continue;
+      var dist = B.c - A.c, falta = (A.wa + B.wa)/2 + 2/MAPA.K - Math.abs(dist);
+      if(falta <= 0.5) continue;
+      var sg = dist < 0 ? -1 : 1, q = falta/2 + 0.1, fim = LINHAS[A.li].tot;
+      A.c = Math.max(0, Math.min(fim, A.c - sg*q)); B.c = Math.max(0, Math.min(fim, B.c + sg*q));
+      mapaAjusta(A); mapaAjusta(B); moved = true;
     }
     if(!moved) break;
   }
+  soltos.forEach(mapaEncosta);
+  itens.forEach(function(i){
+    var h = i.host; if(!h) return;
+    var p = fora[h.s.navio] || h, d = p.h/2 + 2 + i.h/2;   /* várias a contra bordo da mesma: uma por fora da outra */
+    i.x = p.x + h.nx*d; i.y = p.y + h.ny*d; i.rot = h.rot; i.ux = h.ux; i.uy = h.uy; i.nx = h.nx; i.ny = h.ny; fora[h.s.navio] = i;
+  });
   return itens;
 }
 function mapaSvg(kind){
