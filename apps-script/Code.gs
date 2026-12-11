@@ -1,0 +1,1697 @@
+/* =====================================================================
+   DOCKPORT LINE-UP — SERVIDOR (Google Apps Script, preso à planilha)
+   - Cada pessoa entra com seu próprio login e senha.
+   - O ciclo de cada embarcação é: Rascunho (só a acostagem vê) > Prevista (publicada no MEP) > Fundeada > Atracada > Desatracada.
+   - Cada pessoa tem uma ou mais ETAPAS: previsão, ao largo, atracação, movimentação, desatracação.
+     Mais de uma pessoa pode ter a mesma etapa.
+   - Quem não tem a etapa não consegue criar nem alterar aquela parte (o servidor confere, não só a tela).
+   - Toda alteração fica registrada na aba LOG (quem, quando, o que mudou).
+   - O administrador cadastra e gerencia os usuários direto no site (botão Usuários); o menu Line-up da planilha continua funcionando.
+   - A página pública só recebe os dados públicos; observações, prático, rebocadores, CLIENTES etc. só aparecem para quem entrou.
+   - Uma embarcação pode ter vários produtos (descarga e embarque juntos), cada um com cliente, operador, característica (GS/CG...) e tonelagem própria.
+   Instalação: veja o README (Extensões > Apps Script > colar este arquivo).
+   ===================================================================== */
+
+/* PORTO DESTA PLANILHA — é o mesmo "id" do porto em js/portos-config.js ('A' = Porto do Recife).
+   Ao criar outro porto, copie este arquivo para o Apps Script da planilha dele e troque só esta linha (ex.: 'B').
+   O site confere este valor ao entrar: se o endereço do script apontar para o porto errado, o login é recusado. */
+var PORTO_ID = 'A';
+
+var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_CONFIG = 'CONFIG', ABA_PARAL = 'PARALISACOES', ABA_PROD = 'PRODUTOS', ABA_PORTOS = 'PORTOS';
+var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
+var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
+var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
+var ORDEM = {rascunhos: 0, previstos: 1, fundeados: 2, atracados: 3, desatracados: 4};   /* só anda para frente (voltar: administrador, ou despublicar previsto) */
+var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação'};
+
+/* Colunas da aba BANCO: [chave, cabeçalho padrão, padrão do cabeçalho (sem acento, minúsculo)].
+   Colunas que já existem na sua planilha são reaproveitadas pelo nome; as que faltam são criadas no fim. */
+var COLS = [
+  ['id', 'ID', /^id$/],
+  ['situacao', 'Situação', /^situacao$/],
+  ['navio', 'Nome da Embarcação', /^navio|embarcac/],
+  ['nacionalidade', 'Bandeira / Porto de Matrícula', /^bandeira|^matricula|^nacionalidade/],
+  ['imo', 'IMO', /^imo$/],
+  ['cbo', 'CBO', /^cbo$/],
+  ['comprimento', 'Compr.', /^compr/],
+  ['tipo_embarcacao', 'Tipo de Embarcação', /^tipo de embarcacao/],
+  ['dwt', 'DWT (t)', /^dwt/],
+  ['gt', 'Arqueação Bruta (GT)', /^arqueacao bruta|^gt$/],
+  ['calado', 'Calado', /^calado(?! (proa|popa))/],
+  ['calado_proa', 'Calado Proa', /^calado proa/],
+  ['calado_popa', 'Calado Popa', /^calado popa/],
+  ['agencia', 'Agência de Navegação', /^agencia/],
+  ['operador', 'Operador Portuário', /^operador/],
+  ['carga', 'Carga', /^carga$/],
+  ['cargas', 'Cargas (detalhe)', /^cargas/],
+  ['operacao', 'Modalidade', /^modalidade/],
+  ['origem_destino', 'Procedência / Destino da Carga', /^proced|^destino/],
+  ['porto_anterior', 'Porto Anterior', /^porto anterior/],
+  ['proximo_porto', 'Próximo Porto', /^proximo porto/],
+  ['prev_chegada', 'Previsão de Chegada', /^previsao de chegada/],
+  ['chegada_conf', 'Chegada confirmada', /^chegada confirmada/],
+  ['prev_atrac', 'Previsão de Atracação', /^previsao de atracacao/],
+  ['atrac', 'Atracação', /^atracacao$|^chegada$/],
+  ['prev_saida', 'Previsão Desatracação', /^previsao (de )?(desatracacao|saida)/],
+  ['desatrac', 'Desatracação', /^desatracacao$|^saida$/],
+  ['inicio_operacao', 'Início da Operação', /^inicio da operacao/],
+  ['fim_operacao', 'Fim da Operação', /^fim da operacao/],
+  ['equipamento', 'Equipamento de Movimentação', /^equipamento/],
+  ['passageiros', 'Passageiros (cruzeiro)', /^passageiros(\s*\(cruzeiro\))?$/],   /* colunas antigas (total): continuam na planilha, a página nova não usa */
+  ['tripulantes', 'Tripulantes', /^tripulantes$/],
+  ['pax_desemb', 'Passageiros Desembarcados', /^passageiros desembarcados/],   /* navio de passageiros: número de pessoas, não toneladas */
+  ['pax_emb', 'Passageiros Embarcados', /^passageiros embarcados/],
+  ['trip_desemb', 'Tripulantes Desembarcados', /^tripulantes desembarcados/],
+  ['trip_emb', 'Tripulantes Embarcados', /^tripulantes embarcados/],
+  ['pax_transito', 'Passageiros em Trânsito', /^passageiros em transito/],   /* continuam a bordo */
+  ['trip_transito', 'Tripulantes em Trânsito', /^tripulantes em transito/],
+  ['prev_cais', 'Previsão de Cais', /^previsao de cais/],
+  ['cais', 'Cais Atracado', /^cais atracado|^cais$/],
+  ['cb_de', 'Contra Bordo de', /^contra bordo de/],
+  ['ton_prev', 'Tonelagem Prevista', /^tonelagem prevista/],
+  ['ton_mov', 'Tonelagem Movimentada', /^tonelagem movimentada/],
+  ['saldo', 'Saldo', /^saldo$/],
+  ['ton_final', 'Tonelagem final', /^tonelagem final/],
+  ['bordo', 'Bordo de Atracação', /^bordo/],
+  ['hora_pratico', 'Hora Prático', /^hora pratico/],
+  ['hora_amarracao', 'Hora Amarração', /^hora amarracao/],
+  ['inicio_manobra', 'Início Manobra', /^inicio manobra/],
+  ['termino_manobra', 'Término Manobra', /^termino manobra/],
+  ['cabecos', 'Cabeços', /^cabecos/],
+  ['pratico', 'Prático', /^pratico$/],
+  ['rebocadores', 'Rebocadores', /^rebocadores/],
+  ['d_hora_pratico', 'Desat. Hora Prático', /^desat\.? hora pratico/],
+  ['d_hora_amarracao', 'Desat. Hora Último Cabo', /^desat\.? hora ultimo cabo/],
+  ['d_inicio_manobra', 'Desat. Início Manobra', /^desat\.? inicio manobra/],
+  ['d_termino_manobra', 'Desat. Término Manobra', /^desat\.? termino manobra/],
+  ['d_bordo', 'Desat. Bordo', /^desat\.? bordo/],
+  ['d_calado_proa', 'Desat. Calado Proa', /^desat\.? calado proa/],
+  ['d_calado_popa', 'Desat. Calado Popa', /^desat\.? calado popa/],
+  ['d_cabecos', 'Desat. Cabeços', /^desat\.? cabecos/],
+  ['d_pratico', 'Desat. Prático', /^desat\.? pratico$/],
+  ['d_rebocadores', 'Desat. Rebocadores', /^desat\.? rebocadores/],
+  ['observacoes', 'Observações', /^observac/],
+  ['nr_livro', 'Nº Livro', /^(n|no|num|numero)\b.*livro/],
+  ['reg_alt', 'Registro alterado em', /^registro alterado em/],
+  ['atualizado_por', 'Atualizado por', /^atualizado por/],
+  ['aba_origem', 'Aba de origem', /^aba de origem/]
+];
+var DATAS = ['prev_chegada', 'chegada_conf', 'prev_atrac', 'atrac', 'prev_saida', 'desatrac', 'inicio_operacao', 'fim_operacao'];
+var HORAS = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'd_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra'];
+var NUMS = ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prev', 'ton_mov', 'ton_final', 'saldo', 'passageiros', 'tripulantes', 'pax_desemb', 'pax_emb', 'trip_desemb', 'trip_emb', 'pax_transito', 'trip_transito'];
+
+/* Campos como a página os conhece (iguais aos do formulário) e quem pode mexer em cada grupo. */
+var G_IDENT = ['navio', 'nacionalidade', 'imo', 'comprimento', 'tipo_embarcacao', 'dwt', 'gt', 'calado', 'agencia', 'operador', 'carga', 'operacao', 'origem_destino', 'porto_anterior', 'proximo_porto', 'ton_prevista', 'observacoes', 'cargas'];
+var G_REGISTRO = ['cbo', 'nr_livro'];   /* o CBO só passa a existir na atracação */
+var G_DATAS = ['chegada', 'previsao_atracacao', 'saida', 'cais', 'contra_bordo_de'];
+var G_MANOBRA = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'bordo', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores'];
+var G_DMANOBRA = ['d_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra', 'd_bordo', 'd_calado_proa', 'd_calado_popa', 'd_cabecos', 'd_pratico', 'd_rebocadores'];
+var G_MOV = ['ton_movimentada'];
+var G_OPER = ['inicio_operacao', 'fim_operacao', 'equipamento', 'passageiros', 'tripulantes', 'pax_desemb', 'pax_emb', 'trip_desemb', 'trip_emb', 'pax_transito', 'trip_transito'];   /* horário em que a carga começou e terminou de ser movimentada (opcional) */
+var G_PAX = ['pax_desemb', 'pax_emb', 'pax_transito', 'trip_desemb', 'trip_emb', 'trip_transito'];   /* navio de passageiros: pessoas; também na previsão (previsto) */
+var TODOS = G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, G_MOV, G_OPER);
+var CAMPOS_ETAPA = {
+  previsao: G_IDENT.concat(G_DATAS, G_PAX),
+  fundeio: G_IDENT.concat(G_DATAS, G_PAX),
+  atracacao: TODOS,
+  movimentacao: ['ton_movimentada', 'observacoes'].concat(G_OPER),      /* só em embarcação atracada */
+  desatracacao: ['saida', 'ton_movimentada', 'observacoes'].concat(G_OPER, G_DMANOBRA)
+};
+var TIPOS_EMB = ['Graneleiro', 'Petroleiro / Químico', 'Carga geral', 'Porta-contêineres', 'Passageiros / Cruzeiro', 'Rebocador / Apoio', 'Draga', 'Pesquisa', 'Militar', 'Outros'];   /* Etapa 1 das estatísticas: lista fixa, para os agrupamentos não se dividirem por grafia. Campos opcionais; só para quem entrou. */
+var INTERNOS = G_DMANOBRA.concat(G_OPER, ['tipo_embarcacao', 'dwt', 'gt', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores', 'observacoes', 'nr_livro', 'hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra']);
+var ROTULO = {equipamento: 'Equipamento de movimentação', passageiros: 'Passageiros', tripulantes: 'Tripulantes', pax_desemb: 'Desembarque de passageiros', pax_emb: 'Embarque de passageiros', trip_desemb: 'Desembarque de tripulantes', trip_emb: 'Embarque de tripulantes', pax_transito: 'Passageiros em trânsito', trip_transito: 'Tripulantes em trânsito', inicio_operacao: 'Início da operação', fim_operacao: 'Fim da operação', contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação', nacionalidade: 'Bandeira / porto de matrícula', imo: 'IMO', cbo: 'CBO', comprimento: 'Comprimento', tipo_embarcacao: 'Tipo de embarcação', dwt: 'Porte bruto (DWT)', gt: 'Arqueação bruta (GT)', calado: 'Calado máximo', agencia: 'Agência', operador: 'Operador', carga: 'Carga', operacao: 'Operação', origem_destino: 'Origem / destino', porto_anterior: 'Porto anterior', proximo_porto: 'Próximo porto', ton_prevista: 'Toneladas previstas', nr_livro: 'Nº no livro', observacoes: 'Observações', chegada: 'Data de chegada / atracação', previsao_atracacao: 'Previsão de atracação', saida: 'Saída', cais: 'Berço', hora_pratico: 'Hora do prático', hora_amarracao: 'Hora da amarração', inicio_manobra: 'Início da manobra', termino_manobra: 'Término da manobra', bordo: 'Bordo de atracação', calado_proa: 'Calado proa', calado_popa: 'Calado popa', cabecos: 'Cabeços', pratico: 'Prático', rebocadores: 'Rebocadores', ton_movimentada: 'Toneladas movimentadas', cargas: 'Produtos',
+  d_hora_pratico: 'Desatracação · hora do prático', d_hora_amarracao: 'Desatracação · largada do último cabo', d_inicio_manobra: 'Desatracação · início da manobra', d_termino_manobra: 'Desatracação · término da manobra', d_bordo: 'Desatracação · bordo', d_calado_proa: 'Desatracação · calado proa', d_calado_popa: 'Desatracação · calado popa', d_cabecos: 'Desatracação · cabeços', d_pratico: 'Desatracação · prático', d_rebocadores: 'Desatracação · rebocadores'};
+
+/* ---------- produtos da embarcação (uma "linha" por produto) ----------
+   Cada linha: id, s (D = descarga/importação, E = embarque/exportação), p (produto), e (embalagens: GS, GL, SC, BB, CG),
+   u (unidades) e pu (peso unitário), t (toneladas previstas), m (toneladas movimentadas), cli (cliente), op (operador), od (origem/destino).
+   Ficam em JSON na coluna "Cargas (detalhe)". As colunas antigas (Carga, Modalidade, Operador, Tonelagens, Procedência) são
+   preenchidas sozinhas a partir das linhas, então a planilha continua legível. Embarcação antiga, sem JSON, é lido a partir delas.
+   O CLIENTE nunca vai para a página pública (veja lista_). */
+var EMBS_ = [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG'], ['Contêiner', 'CT']];   /* Etapa 2: CT entra no fim, para não mudar a ordem das siglas já salvas */
+
+/* Etapa 2 das estatísticas: produtos padronizados. PRODUTOS_PADRAO é a lista oficial; ALIAS_PROD_ recolhe as grafias antigas e abreviadas
+   (a chave é o texto sem acento, em maiúsculas, só letras e números). Produto fora da lista continua valendo, só que como "outro produto". */
+var PRODUTOS_PADRAO = ['AÇÚCAR', 'BARRILHA', 'BOBINAS DE AÇO', 'CLÍNQUER', 'COMBUSTÍVEL', 'CONTÊINERES', 'DIVERSOS', 'ETANOL', 'FERTILIZANTE', 'MALTE-CEVADA', 'MILHO', 'PRODUTOS SIDERÚRGICOS', 'RESÍDUOS SÓLIDOS', 'SULFATO', 'TRIGO', 'TRILHOS'];
+var ALIAS_PROD_ = {'ACUCAR': 'AÇÚCAR', 'MALTE': 'MALTE-CEVADA', 'MALTE CEVADA': 'MALTE-CEVADA', 'MALTE DE CEVADA': 'MALTE-CEVADA', 'FERTILIZANTES': 'FERTILIZANTE', 'FERTILIZ': 'FERTILIZANTE',
+  'BOB ACO': 'BOBINAS DE AÇO', 'BOBINA DE ACO': 'BOBINAS DE AÇO', 'BOBINAS ACO': 'BOBINAS DE AÇO', 'BOBINAS': 'BOBINAS DE AÇO', 'COMBUSTIVEIS': 'COMBUSTÍVEL', 'COMBUST': 'COMBUSTÍVEL',
+  'CLINQUER': 'CLÍNQUER', 'TRILHO': 'TRILHOS', 'CONTEINER': 'CONTÊINERES', 'CONTAINER': 'CONTÊINERES', 'CONTAINERS': 'CONTÊINERES', 'PRODUTO SIDERURGICO': 'PRODUTOS SIDERÚRGICOS', 'ALCOOL': 'ETANOL', 'RESIDUOS': 'RESÍDUOS SÓLIDOS', 'RESIDUO SOLIDO': 'RESÍDUOS SÓLIDOS', 'LIXO': 'RESÍDUOS SÓLIDOS'};
+function chaveProd_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function produtoPadrao_(p) {
+  var k = chaveProd_(p); if (!k) return String(p == null ? '' : p);
+  if (ALIAS_PROD_[k]) return ALIAS_PROD_[k];
+  var cat = catalogo_(false);
+  for (var i = 0; i < cat.length; i++) if (chaveProd_(cat[i].nome) === k) return cat[i].nome;
+  return String(p);
+}
+/* ---------- catálogo de produtos: LISTA FECHADA ----------
+   Fica na aba PRODUTOS (Produto | Tipo padrão | Ativo). Só entra na embarcação produto que está aqui.
+   Produto novo é cadastrado um de cada vez (botão da página ou direto na aba); nunca dois produtos no mesmo nome.
+   Ativo = não tira o produto das novas escolhas, mas os registros antigos continuam valendo. */
+var TIPO_PADRAO_ = {'COMBUSTÍVEL': 'GL', 'ETANOL': 'GL', 'DIVERSOS': 'CG', 'BOBINAS DE AÇO': 'CG', 'TRILHOS': 'CG', 'PRODUTOS SIDERÚRGICOS': 'CG', 'CONTÊINERES': 'CT'};
+/* Prefixos de NCM (só dígitos) de cada produto: o que a Receita classifica como aquele produto. Sugestão inicial; quem manda é a coluna NCM da aba PRODUTOS. */
+var NCM_PADRAO_ = {'AÇÚCAR': '1701', 'BARRILHA': '2836.20', 'BOBINAS DE AÇO': '7208, 7209, 7210, 7211, 7212, 7225, 7226', 'CLÍNQUER': '2523.10', 'COMBUSTÍVEL': '2710', 'CONTÊINERES': '8609', 'ETANOL': '2207', 'FERTILIZANTE': '31', 'MALTE-CEVADA': '1003, 1107', 'MILHO': '1005', 'PRODUTOS SIDERÚRGICOS': '72', 'RESÍDUOS SÓLIDOS': '3825', 'SULFATO': '2833', 'TRIGO': '1001', 'TRILHOS': '7302'};
+function ncmPrefixos_(cel) { return String(cel == null ? '' : cel).split(/[\s,;]+/).map(function (x) { return x.replace(/\D/g, ''); }).filter(function (x) { return x.length >= 2 && x.length <= 8; }); }
+var CAT_ = null;   /* guardado só durante esta execução */
+function abaProd_(criar) {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PROD);
+  if (!s && criar) {
+    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo', 'NCM (começo do código)', 'Grupo']);
+    PRODUTOS_PADRAO.forEach(function (p) { s.appendRow([p, TIPO_PADRAO_[p] || '', 'sim', NCM_PADRAO_[p] || '']); });
+    s.setFrozenRows(1); s.setColumnWidth(1, 260); CAT_ = null;
+  }
+  return s;
+}
+function catalogo_(criar) {   /* [{nome, tipo}] dos produtos ativos; sem a aba, vale a lista padrão (e a aba só é criada por quem edita) */
+  if (CAT_) return CAT_;
+  var s = abaProd_(!!criar), out = [];
+  if (s) {
+    var v = s.getDataRange().getValues();
+    if (criar && String(v[0][3] == null ? '' : v[0][3]).trim() === '') {   /* aba criada antes do NCM: acrescenta a coluna e preenche o que for dos produtos padrão */
+      s.getRange(1, 4).setValue('NCM (começo do código)');
+      var col = []; for (var k = 1; k < v.length; k++) { var nm = txt_(v[k][0], 80).toUpperCase(); col.push([NCM_PADRAO_[nm] || '']); v[k][3] = col[k - 1][0]; }
+      if (col.length) s.getRange(2, 4, col.length, 1).setValues(col);
+    }
+    if (criar && String(v[0][4] == null ? '' : v[0][4]).trim() === '') s.getRange(1, 5).setValue('Grupo');   /* grupo é opcional: junta produtos parecidos na lista (ex.: FERTILIZANTE) */
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1]), ncm: ncmPrefixos_(v[i][3]), grupo: txt_(v[i][4], 40).toUpperCase()}); }
+  }
+  if (!out.length) out = PRODUTOS_PADRAO.map(function (p) { return {nome: p, tipo: TIPO_PADRAO_[p] || '', ncm: ncmPrefixos_(NCM_PADRAO_[p])}; });
+  CAT_ = out;
+  return out;
+}
+function noCatalogo_(nome) { return catalogo_(false).some(function (c) { return c.nome === nome; }); }
+/* Nome de produto: um produto só, sem embalagem no nome. Devolve o motivo da recusa ou '' se estiver bom. */
+function nomeProdutoOk_(nome) {
+  if (!nome) return 'Escreva o nome do produto.';
+  if (nome.length > 40) return 'Nome muito longo (máximo 40 letras).';
+  if (/[\/+,;&|]/.test(nome) || /(^|\s)(E|OU)(\s|$)/.test(nome)) return 'Cadastre um produto de cada vez. Para uma embarcação com dois produtos, use "Adicionar produto" no cadastro dela.';
+  if (/[^A-ZÀ-ÖØ-Þ0-9 .\-]/.test(nome)) return 'Use só letras, números, espaço e hífen. O tipo de carga (sacos, granel, big bag) não vai no nome: escolha no campo "Tipo de carga".';
+  return '';
+}
+/* ---------- catálogo de portos: LISTA FECHADA ----------
+   Aba PORTOS (Porto | País | UN/LOCODE | Ativo). Na primeira vez, nasce com todos os portos que já estão no banco (nada se perde).
+   Porto novo entra de duas formas: escolhido da lista oficial (data/portos.json: qualquer editor) ou fora da lista (administrador ou previsão, com país). */
+var CAT_P_ = null;
+function chavePorto_(t) { return String(t == null ? '' : t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function abaPortos_(criar) {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PORTOS);
+  if (!s && criar) {
+    s = ss.insertSheet(ABA_PORTOS); s.appendRow(['Porto', 'País', 'UN/LOCODE', 'Ativo']);
+    var vistos = {}, nomes = [];
+    ler_().itens.forEach(function (o) {
+      [o.origem_destino, o.porto_anterior, o.proximo_porto].forEach(function (cel) {
+        String(cel == null ? '' : cel).split('/').forEach(function (p) { p = txt_(p, 80).toUpperCase(); var k = chavePorto_(p); if (k && !vistos[k]) { vistos[k] = 1; nomes.push(p); } });
+      });
+    });
+    nomes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    if (nomes.length) s.getRange(2, 1, nomes.length, 4).setValues(nomes.map(function (n) { return [n, '', '', 'sim']; }));
+    s.setFrozenRows(1); s.setColumnWidth(1, 260); s.setColumnWidth(2, 180); s.setColumnWidth(3, 110); CAT_P_ = null;
+  }
+  return s;
+}
+function portosCatalogo_(criar) {   /* [{nome, pais, locode}] dos portos ativos */
+  if (CAT_P_) return CAT_P_;
+  var s = abaPortos_(!!criar), out = [];
+  if (s) {
+    var v = s.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][3]) !== 'nao') out.push({nome: nome, pais: txt_(v[i][1], 60), locode: txt_(v[i][2], 8).toUpperCase()}); }
+  }
+  if (s) CAT_P_ = out;
+  return out;
+}
+/* Confere um texto de porto(s) ("A / B") com a lista: devolve o nome padrão de cada um. Porto que já estava na embarcação (registro antigo) passa como está. */
+function portosGarantir_(txt, antigos) {
+  var t = String(txt == null ? '' : txt).trim(); if (!t) return '';
+  var ok = {}, velhos = {};
+  portosCatalogo_(true).forEach(function (c) { ok[chavePorto_(c.nome)] = c.nome; });
+  (antigos || []).forEach(function (a) { String(a == null ? '' : a).split('/').forEach(function (p) { var k = chavePorto_(p); if (k) velhos[k] = 1; }); });
+  return t.split('/').map(function (p) {
+    var k = chavePorto_(p); if (!k) return '';
+    if (ok[k]) return ok[k];
+    if (velhos[k]) return p.trim();
+    throw erro('O porto "' + p.trim() + '" não está na lista de portos. Escolha um da lista ou cadastre o porto novo.');
+  }).filter(function (x) { return x; }).join(' / ');
+}
+function nomePortoOk_(nome) {
+  if (!nome) return 'Escreva o nome do porto.';
+  if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
+  if (/[\/+;&|]/.test(nome)) return 'Cadastre um porto de cada vez, sem "/" ou "+" no nome.';
+  if (/[^A-ZÀ-ÖØ-Þ0-9 .\-'’]/.test(nome)) return 'Use só letras, números, espaço, ponto e hífen no nome do porto.';
+  return '';
+}
+function portoNovo_(u, b) {
+  var nome = txt_(b.nome, 80).toUpperCase().replace(/\s+/g, ' ').trim(), m = nomePortoOk_(nome); if (m) throw erro(m);
+  var locode = String(b.locode == null ? '' : b.locode).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (locode.length !== 5) locode = '';
+  var pais = txt_(b.pais, 60);
+  if (!locode) {   /* fora da lista oficial: só administrador ou previsão, e com país (a navegação depende dele) */
+    if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar um porto que não está na lista oficial.');
+    if (!pais) throw erro('Informe o país do porto novo.');
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CAT_P_ = null;
+    var s = abaPortos_(true), v = s.getDataRange().getValues(), k = chavePorto_(nome);
+    for (var i = 1; i < v.length; i++) if (chavePorto_(v[i][0]) === k) { var ex = txt_(v[i][0], 80).toUpperCase(); return {ok: true, nome: ex, portos: portosCatalogo_(true), jaExistia: true}; }
+    s.appendRow([nome, pais, locode, 'sim']); CAT_P_ = null; cacheLimpa_();
+    log_(u, 'cadastrou porto', '', nome, '', 'Porto novo na lista: ' + nome + (pais ? ' (' + pais + ')' : '') + (locode ? ' · ' + locode : ''));
+    return {ok: true, nome: nome, portos: portosCatalogo_(true)};
+  } finally { lock.releaseLock(); }
+}
+function produtoNovo_(u, b) {
+  if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar produtos novos.');
+  var nome = txt_(b.nome, 60).toUpperCase(), m = nomeProdutoOk_(nome); if (m) throw erro(m);
+  var ncm8 = ncm8_(b.ncm); if (!ncm8) throw erro('Produto novo só pode ser criado a partir de um NCM da tabela da Receita Federal. Busque o NCM no campo da linha de produto.');
+  var grupo = txt_(b.grupo, 40).toUpperCase();
+  var tipo = b.tipo ? embSigla_(b.tipo) : '';
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CAT_ = null;
+    var s = abaProd_(true), v = s.getDataRange().getValues(), k = chaveProd_(produtoPadrao_(nome));
+    for (var j = 1; j < v.length; j++) if (ncmPrefixos_(v[j][3]).indexOf(ncm8) >= 0) throw erro('Este NCM já está na lista como "' + txt_(v[j][0], 80) + '".');
+    for (var i = 1; i < v.length; i++) if (chaveProd_(v[i][0]) === k) throw erro(norm(v[i][2]) === 'nao' ? 'O produto "' + txt_(v[i][0], 80) + '" já existe na lista, mas está desativado (aba PRODUTOS, coluna Ativo).' : 'Este produto já existe na lista como "' + txt_(v[i][0], 80) + '".');
+    var ncm = ncm8;
+    s.appendRow([nome, tipo, 'sim', ncm, grupo]); CAT_ = null; cacheLimpa_();
+    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + ' · NCM ' + ncm + (grupo ? ' · grupo ' + grupo : ''));
+    return {ok: true, nome: nome, produtos: catalogo_(true)};
+  } finally { lock.releaseLock(); }
+}
+function embSigla_(t) {
+  var n = norm(t).toUpperCase().replace(/\s+/g, ' '), st = n.replace(/(ES|S)$/, '');
+  for (var i = 0; i < EMBS_.length; i++) if (n === EMBS_[i][1] || st === norm(EMBS_[i][0]).toUpperCase().replace(/(ES|S)$/, '')) return EMBS_[i][1];
+  return (n === 'GR' || n === 'GRANEL') ? 'GS' : '';
+}
+function embOrdem_(g) { for (var i = 0; i < EMBS_.length; i++) if (EMBS_[i][1] === g) return i; return 99; }
+function parseCargaTxt_(txt) {   /* "BARRILHA (GRANEL SÓLIDO) [500 T] / DIVERSOS (CARGA GERAL)" -> lista (formato antigo da coluna Carga) */
+  return String(txt == null ? '' : txt).split(/\s+\/\s+/).map(function (part) {
+    part = part.trim(); if (!part) return null;
+    var u = '', pu = '', t = '', teu = '', mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
+    if (mq) {
+      var ok = mq[2].split(/\s*·\s*/).every(function (x) { var m = /^([\d.,]+)\s*(T\/UN|UN|TEU|T)$/i.exec(x.trim()); if (!m) return false; var kk = m[2].toUpperCase(); if (kk === 'UN') u = toNum(m[1]); else if (kk === 'T/UN') pu = toNum(m[1]); else if (kk === 'TEU') teu = toNum(m[1]); else t = toNum(m[1]); return true; });
+      if (ok && mq[1]) part = mq[1]; else { u = ''; pu = ''; t = ''; teu = ''; }
+    }
+    var e = [], m2 = /^(.*?)\s*\(([^()]*)\)$/.exec(part);
+    if (m2) { var sg = m2[2].split(/\s*\+\s*/).map(embSigla_); if (m2[1] && sg.length && sg.every(function (x) { return x; })) { e = sg; part = m2[1]; } }
+    return {p: part, e: e, u: u, pu: pu, t: t, teu: teu};
+  }).filter(Boolean);
+}
+function sentDe_(v) { var t = norm(v); return /^(d|desc|import)/.test(t) ? 'D' : /^(e|emb|export)/.test(t) ? 'E' : ''; }
+function txt_(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+function normLinha_(l) {
+  l = l || {};
+  var n = function (v) { var x = toNum(v); return x === '' ? '' : Math.round(x * 1000) / 1000; };
+  var e = (Array.isArray(l.e) ? l.e : []).map(embSigla_).filter(function (x, j, a) { return x && a.indexOf(x) === j; }).sort(function (a, b) { return embOrdem_(a) - embOrdem_(b); });
+  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80), n: ncm8_(l.n)};
+}
+function ncm8_(v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); return d.length === 8 ? d : ''; }   /* NCM de 8 dígitos (Receita Federal); vazio se não for válido */
+function normLinhas_(arr, desat) {
+  var L = (Array.isArray(arr) ? arr : []).map(normLinha_).filter(function (l) { return l.p; }), usados = {};
+  L.forEach(function (l) {
+    while (!l.id || usados[l.id]) l.id = 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+    usados[l.id] = 1;
+    if (desat && l.m === '') l.m = 0;   /* na saída, o que não foi movimentado vale 0 */
+  });
+  return L;
+}
+function linhasDe_(o) {
+  var raw = String(o.cargas == null ? '' : o.cargas).trim(), L = null;
+  if (raw) { try { var a = JSON.parse(raw); if (Array.isArray(a)) L = normLinhas_(a, false); } catch (x) { } }
+  if (L) return L;
+  if (!comCarga_(o.operacao)) return [];
+  var sent = /^exportacao/.test(norm(o.operacao)) ? 'E' : 'D', op = String(o.operador || '').trim(), od = String(o.origem_destino || '').trim();
+  var prev = toNum(o.ton_prev), mov = o.sit === 'desatracados' ? (toNum(o.ton_final) !== '' ? toNum(o.ton_final) : toNum(o.ton_mov)) : toNum(o.ton_mov);
+  L = parseCargaTxt_(o.carga).map(function (r, i) { return {id: 'l' + (i + 1), s: sent, p: r.p, e: r.e, u: r.u, pu: r.pu, teu: r.teu, t: r.t, m: '', cli: '', op: op, od: od}; });
+  if (L.length === 1) { if (L[0].t === '' && prev !== '') L[0].t = prev; if (mov !== '') L[0].m = mov; }
+  return L.map(normLinha_);
+}
+function somaLinhas_(L, k) { var t = 0, tem = false; L.forEach(function (l) { if (l[k] !== '') { t += l[k]; tem = true; } }); return tem ? Math.round(t * 1000) / 1000 : ''; }
+function sigEstr_(L) { return JSON.stringify(L.map(function (l) { var c = {}; Object.keys(l).forEach(function (k) { if (k !== 'm') c[k] = l[k]; }); return c; })); }
+function sigMov_(L) { return JSON.stringify(L.filter(function (l) { return l.m !== ''; }).map(function (l) { return [l.id, l.m]; })); }   /* só conta quem tem toneladas movimentadas: produto novo, sem movimentação, não é mudança de movimentação */
+function fmtBR_(x) { var p = String(x).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
+function resumoLinhas_(L) {
+  return L.map(function (l) { return (l.s === 'D' ? '↓' : l.s === 'E' ? '↑' : '?') + ' ' + l.p + (l.e.length ? '-' + l.e.join('+') : '') + (l.t !== '' ? ' ' + l.t + ' t' : '') + (l.m !== '' ? ' (mov. ' + l.m + ' t)' : '') + (l.cli ? ' · cliente ' + l.cli : '') + (l.op ? ' · ' + l.op : ''); }).join(' | ') || '—';
+}
+function distintos_(L, k) { var v = []; L.forEach(function (l) { if (l[k] && v.indexOf(l[k]) < 0) v.push(l[k]); }); return v; }
+/* Valores das colunas antigas, calculados a partir das linhas. Só devolve o que deve ser (re)escrito. */
+function derivarCarga_(L, atual) {
+  var D = {};
+  if (!L.length) { D.carga = ''; D.ton_prevista = ''; D.ton_movimentada = ''; return D; }   /* sem produtos (serviço ou rascunho): a operação e o operador seguem o que foi informado */
+  D.carga = L.map(function (l) {
+    var q = []; if (l.u !== '') q.push(fmtBR_(l.u) + ' UN'); if (l.u !== '' && l.pu !== '') q.push(fmtBR_(l.pu) + ' T/UN'); if (l.t !== '') q.push(fmtBR_(l.t) + ' T'); if (l.teu !== '') q.push(fmtBR_(l.teu) + ' TEU');
+    return l.p + (l.e.length ? ' (' + l.e.map(function (g) { return EMBS_[embOrdem_(g)][0].toUpperCase(); }).join(' + ') + ')' : '') + (q.length ? ' [' + q.join(' · ') + ']' : '');
+  }).join(' / ');
+  var d = L.some(function (l) { return l.s === 'D'; }), e = L.some(function (l) { return l.s === 'E'; });
+  D.operacao = d && e ? 'IMPORTAÇÃO + EXPORTAÇÃO' : d ? 'IMPORTAÇÃO' : e ? 'EXPORTAÇÃO' : '';
+  D.operador = distintos_(L, 'op').join(' / ');
+  D.origem_destino = distintos_(L, 'od').join(' / ');
+  var st = somaLinhas_(L, 't'), sm = somaLinhas_(L, 'm');
+  if (st !== '' && st > 0) D.ton_prevista = st; else if (L.length === 1 || !(toNum(atual.ton_prevista) > 0)) D.ton_prevista = '';   /* várias linhas sem toneladas (registro antigo): mantém o total que já existia */
+  if (sm !== '') D.ton_movimentada = sm;                                                                                  /* sem toneladas por produto: não mexe no total já registrado */
+  return D;
+}
+function compactaLinha_(l, publico) {
+  var c = {id: l.id, s: l.s, p: l.p};
+  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od', 'n'].forEach(function (k) {
+    var v = l[k]; if (k === 'cli' && publico) return;   /* o cliente só vai para quem entrou */
+    if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; c[k] = v;
+  });
+  return c;
+}
+
+/* ---------- utilidades ---------- */
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function tz_() { return ss_().getSpreadsheetTimeZone(); }
+function norm(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function erro(msg, codigo) { var e = new Error(msg); if (codigo) e.codigo = codigo; return e; }
+function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function sitDe(v) {
+  var t = norm(v);
+  if (SIT[t]) return t;
+  if (/^rascunh/.test(t)) return 'rascunhos';
+  if (/^previst|^programad/.test(t)) return 'previstos';
+  if (/^fundead|^aguard|^ao largo/.test(t)) return 'fundeados';
+  if (/^desatrac/.test(t)) return 'desatracados';
+  if (/^atrac/.test(t)) return 'atracados';
+  return '';
+}
+function toNum(v) {
+  if (typeof v === 'number') return v;
+  var s = String(v == null ? '' : v).trim().replace(/[^\d.,-]/g, ''); if (!s) return '';
+  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  var n = parseFloat(s); return isNaN(n) ? '' : n;
+}
+function fmtData(v) {
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, tz_(), 'dd/MM/yyyy HH:mm');
+  v = String(v == null ? '' : v).trim();
+  var m = /^(\d\d\/\d\d\/\d{4})(?:[ T](\d\d:\d\d))?/.exec(v);
+  if (m) return m[1] + ' ' + (m[2] || '00:00');
+  m = /^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?/.exec(v);
+  return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + (m[4] || '00:00') : '';
+}
+function fmtHora(v) {
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, tz_(), 'HH:mm');
+  var m = /(\d{1,2}):(\d\d)/.exec(String(v == null ? '' : v));
+  return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : '';
+}
+function parseData(s) {
+  var m = /^(\d\d)\/(\d\d)\/(\d{4})(?: (\d\d):(\d\d))?/.exec(String(s || '').trim());
+  return m ? Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), tz_(), 'dd/MM/yyyy HH:mm') : '';
+}
+function agora_() { return new Date().toISOString(); }
+
+/* ---------- leitura da aba BANCO ---------- */
+function layout_(criar) {
+  var s = ss_().getSheetByName(ABA); if (!s) throw erro('Não achei a aba ' + ABA + ' na planilha.');
+  var vals = s.getDataRange().getValues(), hdr = -1, h = [];
+  for (var i = 0; i < Math.min(vals.length, 6); i++) {
+    var t = vals[i].map(norm);
+    if (t.indexOf('situacao') >= 0 && t.some(function (x) { return /^navio|embarcac/.test(x); })) { hdr = i; h = t; break; }
+  }
+  if (hdr < 0) throw erro('A primeira linha da aba ' + ABA + ' precisa ter as colunas Situação e Nome da Embarcação.');
+  var idx = {}, usados = {}, n = vals[hdr].length;
+  COLS.forEach(function (c) {
+    for (var j = 0; j < h.length; j++) if (!usados[j] && c[2].test(h[j])) { idx[c[0]] = j; usados[j] = 1; return; }
+  });
+  if (criar && idx.navio != null && norm(vals[hdr][idx.navio]) === 'navio') s.getRange(hdr + 1, idx.navio + 1).setValue('Nome da Embarcação');   /* planilhas antigas: renomeia o cabeçalho "Navio" */
+  if (criar) COLS.forEach(function (c) {
+    if (idx[c[0]] == null) { idx[c[0]] = n; s.getRange(hdr + 1, n + 1).setValue(c[1]); n++; }
+  });
+  return {sheet: s, vals: vals, hdr: hdr, idx: idx, n: n};
+}
+function ler_() {
+  var L = layout_(true), s = L.sheet, I = L.idx, vals = L.vals;
+  var itens = [], porId = {}, aviso = {texto: '', r: 0}, semId = [];
+  for (var r = L.hdr + 1; r < vals.length; r++) {
+    var row = vals[r], a = String(row[I.situacao] == null ? '' : row[I.situacao]).trim(), t = norm(a);
+    if (t === 'aviso' || t === 'nota') { if (!aviso.r) { aviso.texto = String(row[I.situacao + 1] || '').trim(); aviso.r = r + 1; } continue; }
+    var sit = sitDe(a); if (!sit || !String(row[I.navio] == null ? '' : row[I.navio]).trim()) continue;
+    var o = {r: r + 1, sit: sit};
+    COLS.forEach(function (c) { var v = row[I[c[0]]]; o[c[0]] = v == null ? '' : v; });
+    if (!String(o.id).trim()) { o.id = Utilities.getUuid().replace(/-/g, '').slice(0, 12); semId.push(o); }
+    itens.push(o); porId[o.id] = o;
+  }
+  if (semId.length) {   /* linhas digitadas à mão ganham um ID na primeira leitura (gravação única da coluna inteira) */
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      var n0 = L.hdr + 1, col = [];
+      for (var q = n0; q < vals.length; q++) col.push([vals[q][I.id] == null ? '' : vals[q][I.id]]);
+      semId.forEach(function (o) { col[o.r - 1 - n0][0] = o.id; });
+      s.getRange(n0 + 1, I.id + 1, col.length, 1).setValues(col);
+    } finally { lock.releaseLock(); }
+  }
+  return {sheet: s, idx: I, n: L.n, hdr: L.hdr, itens: itens, porId: porId, aviso: aviso};
+}
+function paraApi_(o) {
+  var sit = o.sit, prevL = sit === 'rascunhos' || sit === 'previstos' || sit === 'fundeados', desat = sit === 'desatracados';
+  var d = function (k) { return fmtData(o[k]); }, n = function (k) { return toNum(o[k]); };
+  var L = linhasDe_(o), sT = somaLinhas_(L, 't'), sM = somaLinhas_(L, 'm');
+  return {
+    id: String(o.id), situacao: SIT[sit], navio: String(o.navio).trim(), nacionalidade: String(o.nacionalidade), imo: String(o.imo), cbo: String(o.cbo),
+    comprimento: n('comprimento'), tipo_embarcacao: String(o.tipo_embarcacao), dwt: n('dwt'), gt: n('gt'), calado: n('calado'), calado_proa: n('calado_proa'), calado_popa: n('calado_popa'),
+    agencia: String(o.agencia), operador: String(o.operador), carga: String(o.carga), operacao: String(o.operacao), origem_destino: String(o.origem_destino),
+    porto_anterior: String(o.porto_anterior), proximo_porto: String(o.proximo_porto),
+    chegada: prevL ? (d('chegada_conf') || d('prev_chegada') || d('atrac')) : (d('atrac') || d('chegada_conf') || d('prev_chegada')),
+    previsao_atracacao: d('prev_atrac'), inicio_operacao: d('inicio_operacao'), fim_operacao: d('fim_operacao'), equipamento: String(o.equipamento || ''), passageiros: n('passageiros'), tripulantes: n('tripulantes'), pax_desemb: n('pax_desemb'), pax_emb: n('pax_emb'), trip_desemb: n('trip_desemb'), trip_emb: n('trip_emb'), pax_transito: n('pax_transito'), trip_transito: n('trip_transito'),
+    saida: desat ? (d('desatrac') || d('prev_saida')) : d('prev_saida'),
+    contra_bordo_de: String(o.cb_de || ''),
+    cais: caisTxt_(prevL ? vazio_(o.prev_cais) ? o.cais : o.prev_cais : vazio_(o.cais) ? o.prev_cais : o.cais),
+    ton_prevista: sT !== '' ? sT : n('ton_prev'), ton_movimentada: sM !== '' ? sM : (desat ? (n('ton_final') !== '' ? n('ton_final') : n('ton_mov')) : n('ton_mov')), cargas: L,
+    hora_pratico: fmtHora(o.hora_pratico), hora_amarracao: fmtHora(o.hora_amarracao), inicio_manobra: fmtHora(o.inicio_manobra), termino_manobra: fmtHora(o.termino_manobra),
+    bordo: String(o.bordo), cabecos: String(o.cabecos), pratico: String(o.pratico), rebocadores: String(o.rebocadores), observacoes: String(o.observacoes), nr_livro: String(o.nr_livro),
+    d_hora_pratico: fmtHora(o.d_hora_pratico), d_hora_amarracao: fmtHora(o.d_hora_amarracao), d_inicio_manobra: fmtHora(o.d_inicio_manobra), d_termino_manobra: fmtHora(o.d_termino_manobra),
+    d_bordo: String(o.d_bordo), d_calado_proa: n('d_calado_proa'), d_calado_popa: n('d_calado_popa'), d_cabecos: String(o.d_cabecos), d_pratico: String(o.d_pratico), d_rebocadores: String(o.d_rebocadores),
+    atualizado_em: String(o.reg_alt || '')
+  };
+}
+function vazio_(v) { return v === '' || v == null; }
+function caisTxt_(v) { return vazio_(v) ? '' : (String(v).trim() === '0' ? '00-TA' : String(v).trim()); }   /* na planilha o berço 00-TA costuma estar como 0 */
+function colDe_(k, sit) {   /* campo da página + situação -> coluna da planilha */
+  switch (k) {
+    case 'chegada': return (sit === 'previstos' || sit === 'rascunhos') ? 'prev_chegada' : sit === 'fundeados' ? 'chegada_conf' : 'atrac';
+    case 'saida': return sit === 'desatracados' ? 'desatrac' : 'prev_saida';
+    case 'cais': return (sit === 'rascunhos' || sit === 'previstos' || sit === 'fundeados') ? 'prev_cais' : 'cais';
+    case 'ton_movimentada': return sit === 'desatracados' ? 'ton_final' : 'ton_mov';
+    case 'ton_prevista': return 'ton_prev';
+    case 'contra_bordo_de': return 'cb_de';
+    case 'previsao_atracacao': return 'prev_atrac';
+  }
+  return k;
+}
+function lista_(publico, dias, u) {
+  var cfg = cfgLer_();
+  if (publico && cfg.publico === false) return {ok: true, porto: PORTO_ID, desativado: true, cfg: cfg, navios: [], links: [], bercos: []};   /* line-up público desligado nas configurações */
+  var verRasc = !publico && u && (u.admin || u.etapas.indexOf('previsao') >= 0);   /* rascunho nunca vai para o público */
+  var d = ler_(), ult = {}; try { ult = JSON.parse(PropertiesService.getScriptProperties().getProperty('ultimo') || '{}'); } catch (x) { }
+  var lim = Date.now() - Math.max(1, Math.min(3650, +dias || 3650)) * 864e5, navios = [], ultAlt = 0;
+  d.itens.forEach(function (o) {
+    if (o.sit === 'rascunhos' && !verRasc) return;
+    if (o.sit === 'desatracados') { var dt = o.desatrac instanceof Date ? o.desatrac : (o.atrac instanceof Date ? o.atrac : null); if (dt && +dt < lim) return; }   /* histórico antigo fica na planilha, mas não vai para a página */
+    var tAlt = +new Date(String(o.reg_alt || '')); if (tAlt > ultAlt) ultAlt = tAlt;   /* data de alteração gravada na própria embarcação */
+    var a = paraApi_(o);
+    if (publico) INTERNOS.forEach(function (k) { delete a[k]; });
+    a.cargas = (a.cargas || []).map(function (l) { return compactaLinha_(l, publico); });   /* no público, sem o cliente */
+    Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
+    navios.push(a);
+  });
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), bercos: bercosPublicos_(), cfg: cfg, mapa: mapaLer_()};
+}
+/* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
+/* Estrutura física dos berços, PÚBLICA: cabeços (na ordem do cais) e defensas (fixas ou móveis) cadastrados em Cadastros > Berços.
+   Não cria a aba se ela não existir (a leitura pública não escreve nada na planilha). */
+function bercosPublicos_() {
+  var out = [];
+  try {
+    if (!ss_().getSheetByName(cadDef_('bercos').aba)) return out;
+    cadItens_('bercos').forEach(function (o) {
+      if (o.ativo === 'nao') return;
+      var c = String(o.cabecos || '').split(/[\s,;]+/).filter(Boolean), d = [];
+      try { d = o.defensas ? JSON.parse(o.defensas) : []; } catch (e) { d = []; }
+      if (!c.length && !d.length) return;
+      out.push({n: String(o.nome), l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; })});
+    });
+  } catch (e) { }
+  return out;
+}
+function responsavel_(ult) {
+  if (!ult || !ult.nome) return null;
+  var all = usuarios_(), u = ult.login ? all[ult.login] : null;
+  if (!u) Object.keys(all).forEach(function (k) { if (!u && all[k].nome === ult.nome) u = all[k]; });   /* registros antigos, sem login guardado */
+  return {nome: ult.nome, cargo: (u && u.cargo) || ult.cargo || '', email: (u && u.email) || '', telefone: (u && u.telefone) || ''};
+}
+/* cache em pedaços (cada item do cache aceita ~100 KB) */
+function cachePut_(chave, txt, seg) {
+  var c = CacheService.getScriptCache(), n = Math.ceil(txt.length / 90000), o = {};
+  if (n > 20) return;
+  for (var i = 0; i < n; i++) o[chave + ':' + i] = txt.slice(i * 90000, (i + 1) * 90000);
+  o[chave + ':n'] = String(n); c.putAll(o, seg);
+}
+function cacheGet_(chave) {
+  var c = CacheService.getScriptCache(), n = +c.get(chave + ':n'); if (!n) return null;
+  var ks = []; for (var i = 0; i < n; i++) ks.push(chave + ':' + i);
+  var o = c.getAll(ks), t = ''; for (var j = 0; j < n; j++) { if (o[ks[j]] == null) return null; t += o[ks[j]]; }
+  return t;
+}
+function cacheChave_(dias) { return 'pub' + (PropertiesService.getScriptProperties().getProperty('gen') || '0') + '_' + dias; }
+function cacheLimpa_() { PropertiesService.getScriptProperties().setProperty('gen', String(Date.now())); }   /* a chave nova invalida o cache antigo */
+
+/* ---------- usuários, senhas e sessões ---------- */
+function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+function hash_(senha, salt) { return hex_(Utilities.computeHmacSha256Signature(String(senha), salt)); }
+function novoHash_(senha) { var salt = Utilities.getUuid().replace(/-/g, ''); return salt + '$' + hash_(senha, salt); }
+function confere_(senha, h) {
+  var p = String(h || '').split('$'); if (p.length !== 2) return false;
+  var x = hash_(senha, p[0]), ok = x.length === p[1].length, dif = 0;
+  for (var i = 0; i < x.length && i < p[1].length; i++) dif |= x.charCodeAt(i) ^ p[1].charCodeAt(i);
+  return ok && dif === 0;
+}
+function etapasDe_(txt) {
+  var t = norm(txt), out = [];
+  if (/todas/.test(t)) return ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
+  if (/previs|agend/.test(t)) out.push('previsao');
+  if (/largo|fundeio|fundead/.test(t)) out.push('fundeio');
+  if (/(^|[^a-z])atrac/.test(t)) out.push('atracacao');
+  if (/moviment/.test(t)) out.push('movimentacao');
+  if (/desatrac/.test(t)) out.push('desatracacao');
+  return out;
+}
+function usuarios_() {
+  var s = ss_().getSheetByName(ABA_USU), out = {}; if (!s) return out;
+  var v = s.getDataRange().getValues();
+  for (var r = 1; r < v.length; r++) {
+    var lg = norm(v[r][0]); if (!lg) continue;
+    out[lg] = {login: lg, nome: String(v[r][1] || lg).trim(), cargo: String(v[r][2] || '').trim(), email: String(v[r][3] || '').trim(), etapas: etapasDe_(v[r][4]),
+      admin: /^s/.test(norm(v[r][5])), ativo: !/^n/.test(norm(v[r][6])), hash: String(v[r][7] || ''), telefone: String(v[r][8] || '').trim(), r: r + 1};
+  }
+  return out;
+}
+function perfil_(u) { return {porto: PORTO_ID, usuario: u.login, nome: u.nome, cargo: u.cargo, email: u.email, telefone: u.telefone, etapas: u.etapas, admin: u.admin}; }
+function login_(b) {
+  var cache = CacheService.getScriptCache(), lg = norm(b.usuario), fk = 'f:' + lg;
+  if (+cache.get(fk) >= 5) throw erro('Muitas tentativas. Aguarde 10 minutos e tente de novo.');
+  var u = usuarios_()[lg];
+  if (!u || !u.ativo || !confere_(b.senha, u.hash)) { cache.put(fk, String((+cache.get(fk) || 0) + 1), 600); throw erro('Usuário ou senha incorretos.'); }
+  cache.remove(fk);
+  var tok = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
+  cache.put('tk:' + tok, lg, 21600);
+  log_(u, 'login', '', '', '', '');
+  var p = perfil_(u); p.ok = true; p.token = tok; return p;
+}
+function auth_(token) {
+  var cache = CacheService.getScriptCache(), lg = token ? cache.get('tk:' + token) : null;
+  var u = lg ? usuarios_()[lg] : null;
+  if (!u || !u.ativo) throw erro('Sua sessão expirou. Entre de novo.', 'sessao');
+  cache.put('tk:' + token, lg, 21600);
+  return u;
+}
+function alterarSenha_(u, b) {
+  if (!confere_(b.atual, u.hash)) throw erro('A senha atual não confere.');
+  if (String(b.nova || '').length < 6) throw erro('A nova senha precisa ter pelo menos 6 caracteres.');
+  ss_().getSheetByName(ABA_USU).getRange(u.r, 8).setValue(novoHash_(b.nova));
+  log_(u, 'trocou a senha', '', '', '', '');
+  return {ok: true};
+}
+
+/* ---------- permissões ---------- */
+function permissao_(u, sitAtual, sitNova) {
+  if (u.admin) return {ok: true, todos: true};
+  var tem = function (e) { return u.etapas.indexOf(e) >= 0; }, set = {};
+  var add = function (e) { CAMPOS_ETAPA[e].forEach(function (k) { set[k] = 1; }); };
+  var eNova = ETAPA_DA_SIT[sitNova];
+  if (!sitAtual || sitAtual !== sitNova) {      /* criar, ou mover para outra situação: precisa ser responsável pela etapa de destino */
+    if (!tem(eNova)) return {ok: false, motivo: 'Você não é responsável pela etapa "' + ETAPA_NOME[eNova] + '", por isso não pode ' + (sitAtual ? 'mover a embarcação para' : 'cadastrar embarcação em') + ' ' + SIT[sitNova] + '.'};
+    add(eNova);
+    if (sitAtual && tem(ETAPA_DA_SIT[sitAtual])) add(ETAPA_DA_SIT[sitAtual]);
+  } else {
+    if (tem(eNova)) add(eNova);
+    if (sitNova === 'atracados' && tem('movimentacao')) add('movimentacao');
+    if (sitNova === 'desatracados' && tem('atracacao')) add('atracacao');
+    if (!Object.keys(set).length) return {ok: false, motivo: 'Você não é responsável pela etapa "' + ETAPA_NOME[eNova] + '", por isso não pode alterar esta embarcação.'};
+  }
+  return {ok: true, set: set};
+}
+
+/* ---------- gravação ---------- */
+function ehHora_(k) { return /^(d_)?hora_|_manobra$/.test(k); }
+function ehNum_(k) { return ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prevista', 'ton_movimentada', 'passageiros', 'tripulantes', 'pax_desemb', 'pax_emb', 'trip_desemb', 'trip_emb', 'pax_transito', 'trip_transito'].indexOf(k) >= 0; }
+function ehData_(k) { return k === 'chegada' || k === 'saida' || k === 'previsao_atracacao' || k === 'inicio_operacao' || k === 'fim_operacao'; }
+function paraCelula_(k, v) {
+  v = v == null ? '' : v;
+  if (k === 'cargas') return Array.isArray(v) && v.length ? JSON.stringify(v) : '';
+  if (ehData_(k)) return parseData(v);
+  if (ehHora_(k)) return fmtHora(v);
+  if (ehNum_(k)) return toNum(v);
+  return String(v).trim();
+}
+function normCampo_(k, v) {
+  if (ehData_(k)) return fmtData(v);
+  if (ehHora_(k)) return fmtHora(v);
+  if (ehNum_(k)) { var n = toNum(v); return n === '' ? '' : String(n); }
+  if (k === 'cais') return caisTxt_(v);
+  return String(v == null ? '' : v).trim();
+}
+function gravarCelula_(s, r, col, ck, valor) {
+  var rg = s.getRange(r, col + 1);
+  if (DATAS.indexOf(ck) >= 0) rg.setNumberFormat('dd/MM/yyyy HH:mm'); else if (HORAS.indexOf(ck) >= 0) rg.setNumberFormat('@');
+  rg.setValue(valor);
+}
+function colLetra_(n) { var t = ''; while (n > 0) { var m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; }
+/* Regras que evitam erro de cadastro. A página confere o mesmo, mas quem manda é o servidor. */
+function comCarga_(op) { return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(norm(op)); }   /* "importação + exportação" = a mesma embarcação descarrega e embarca */
+/* Porte: brasileira com menos de LIM_SIMPLES m = registro simplificado (sem praticagem/manobras); o IMO é sempre opcional. Mesma regra da página (edit.js). */
+var LIM_SIMPLES = 50;
+function brasileira_(nac) { return /^(brasil|brasileir|bra$|br$)/.test(norm(nac)); }
+function simples_(nac, comp) { var c = toNum(comp); return brasileira_(nac) && c !== '' && c > 0 && c < LIM_SIMPLES; }
+function ms_(s) { var x = parseData(s); return x ? +x : null; }
+function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
+  var tem = function (k) { return Object.prototype.hasOwnProperty.call(reg, k) && String(reg[k] == null ? '' : reg[k]).trim() !== ''; };
+  var mexeu = function (k) { return mexidos.indexOf(k) >= 0; };
+  var L = Array.isArray(reg.cargas) ? reg.cargas : (o ? linhasDe_(o) : []);   /* produtos já normalizados */
+  if (!f('navio')) throw erro('Escreva o nome da embarcação.');
+  if (L.length && sitNova !== 'rascunhos' && (avancando || mexeu('cargas'))) {
+    L.forEach(function (l) {
+      if (!l.s) throw erro('Escolha descarga ou embarque em "' + l.p + '".');
+      if (sitNova === 'previstos' && !(l.t > 0)) throw erro('Informe as toneladas previstas de "' + l.p + '".');
+    });
+  }
+  if (mexeu('cargas')) L.forEach(function (l) { ['t', 'm'].forEach(function (k) { if (l[k] !== '' && (l[k] < 0 || l[k] > 500000)) throw erro('Toneladas de "' + l.p + '" fora do normal (' + l[k] + '). Confira o valor e a vírgula.'); }); if (l.teu !== '' && (l.teu < 0 || l.teu > 100000)) throw erro('TEU de "' + l.p + '" fora do normal (' + l.teu + '). Confira o valor.'); });
+  if (avancando) {   /* cadastrando ou avançando de etapa: cada etapa exige o que a define */
+    var falta = [], exige = function (ok, nome) { if (!ok) falta.push(nome); };
+    if (sitNova === 'previstos') {
+      exige(f('agencia'), 'agência'); exige(f('operacao'), 'operação'); exige(f('chegada'), 'previsão de chegada'); exige(f('cais'), 'berço previsto');
+      if (comCarga_(f('operacao'))) { exige(f('carga'), 'carga'); exige(f('ton_prevista'), 'toneladas previstas'); }
+    }
+    if (sitNova === 'fundeados') exige(tem('chegada'), 'data e hora da chegada');
+    if (sitNova === 'atracados') { exige(tem('chegada'), 'data e hora da atracação'); exige(tem('cais'), 'berço atracado'); }
+    if (sitNova === 'desatracados') {   /* para registrar a saída, os dados fundamentais não podem ficar em branco */
+      var simples = simples_(f('nacionalidade'), f('comprimento')), carga = comCarga_(f('operacao'));
+      exige(tem('saida'), 'data e hora da saída'); exige(f('cais'), 'berço'); exige(f('navio'), 'embarcação'); exige(f('cbo'), 'CBO (Carimbo)'); exige(f('comprimento'), 'comprimento');
+      if (!simples) { exige(f('d_calado_proa'), 'calado de saída (proa)'); exige(f('d_calado_popa'), 'calado de saída (popa)'); }
+      exige(f('agencia'), 'agência de navegação'); if (!carga) exige(f('operador'), 'operador portuário'); exige(f('operacao'), 'operação');
+      if (carga) {   /* cada produto precisa ter operador e procedência/destino */
+        exige(f('carga'), 'carga'); exige(tem('ton_movimentada'), 'tonelagem final (pode ser 0)');
+        L.forEach(function (l) { if (!l.op) falta.push('operador de ' + l.p); if (!l.od) falta.push('procedência/destino de ' + l.p); });
+      }   /* serviço (sem carga) não tem tonelagem */
+      exige(f('porto_anterior'), 'porto anterior'); exige(f('proximo_porto'), 'próximo porto');
+    }
+    if (falta.length) throw erro('Falta preencher: ' + falta.join(', ') + '.');
+  }
+  var compN = toNum(f('comprimento'));
+  if (mexeu('imo') && f('imo') && !/^\d{6,7}$/.test(f('imo'))) throw erro('IMO inválido: use só números (6 ou 7 dígitos).');
+  ['cabecos', 'd_cabecos'].forEach(function (k) {   /* cabeços do cais são números fixos: só números separados por vírgula */
+    if (mexeu(k) && f(k) && !/^\d{1,3}(\s*,\s*\d{1,3})*$/.test(f(k))) throw erro('Cabeços inválidos: use só números separados por vírgula (ex.: 47, 50, 53, 57).');
+  });
+  if (mexeu('cbo') && f('cbo')) {
+    if (!/^\d{4}\/\d{2}$/.test(f('cbo'))) throw erro('CBO inválido: use o formato 0000/26 (quatro dígitos, barra e o ano).');
+    d.itens.forEach(function (x) { if ((!o || x.id !== o.id) && String(x.cbo).trim() === f('cbo')) throw erro('O CBO ' + f('cbo') + ' já está registrado para ' + String(x.navio).trim() + '.'); });
+  }
+  if (mexeu('tipo_embarcacao') && f('tipo_embarcacao') !== '' && TIPOS_EMB.indexOf(f('tipo_embarcacao')) < 0) throw erro('Tipo de embarcação inválido. Escolha um da lista.');
+  var faixa = {passageiros: [0, 10000, 'Passageiros'], tripulantes: [0, 3000, 'Tripulantes'], pax_desemb: [0, 10000, 'Desembarque de passageiros'], pax_emb: [0, 10000, 'Embarque de passageiros'], trip_desemb: [0, 3000, 'Desembarque de tripulantes'], trip_emb: [0, 3000, 'Embarque de tripulantes'], pax_transito: [0, 10000, 'Passageiros em trânsito'], trip_transito: [0, 3000, 'Tripulantes em trânsito'], dwt: [100, 600000, 'Porte bruto (DWT)'], gt: [10, 400000, 'Arqueação bruta (GT)'], comprimento: [5, 450, 'Comprimento'], calado: [0.5, 25, 'Calado'], calado_proa: [0.5, 25, 'Calado proa'], calado_popa: [0.5, 25, 'Calado popa'], d_calado_proa: [0.5, 25, 'Calado proa na saída'], d_calado_popa: [0.5, 25, 'Calado popa na saída'], ton_prevista: [0, 500000, 'Toneladas previstas'], ton_movimentada: [0, 500000, 'Toneladas movimentadas']};
+  Object.keys(faixa).forEach(function (k) {
+    if (!mexeu(k) || f(k) === '') return;
+    var n = toNum(f(k)); if (n === '' || n < faixa[k][0] || n > faixa[k][1]) throw erro(faixa[k][2] + ' fora do normal (' + String(f(k)) + '). Confira o valor e a vírgula.');
+  });
+  if (mexeu('saida') || mexeu('chegada')) {
+    var c = ms_(f('chegada')), s = ms_(f('saida'));
+    if (c && s && s < c) throw erro(sitNova === 'desatracados' ? 'A saída não pode ser antes da atracação.' : 'A previsão de saída não pode ser antes da ' + (sitNova === 'atracados' ? 'atracação' : 'chegada') + '.');
+  }
+  if (mexeu('inicio_operacao') || mexeu('fim_operacao') || mexeu('chegada') || mexeu('saida')) {   /* horários da operação: início ≥ atracação, fim ≥ início, fim ≤ saída */
+    var io = ms_(f('inicio_operacao')), fo = ms_(f('fim_operacao')), at = (sitNova === 'atracados' || sitNova === 'desatracados') ? ms_(f('chegada')) : null, sd = sitNova === 'desatracados' ? ms_(f('saida')) : null;
+    if (io && at && io < at) throw erro('O início da operação não pode ser antes da atracação.');
+    if (io && fo && fo < io) throw erro('O fim da operação não pode ser antes do início.');
+    if (fo && at && fo < at) throw erro('O fim da operação não pode ser antes da atracação.');
+    if (fo && sd && fo > sd) throw erro('O fim da operação não pode ser depois da saída.');
+  }
+  if ((!o || mexeu('navio') || mexeu('imo') || avancando) && sitNova !== 'desatracados') {   /* a mesma embarcação não pode estar duas vezes em andamento */
+    var nn = norm(f('navio')), im = f('imo');
+    d.itens.forEach(function (x) {
+      if ((o && x.id === o.id) || x.sit === 'desatracados') return;
+      if (norm(x.navio) === nn || (im && String(x.imo).trim() === im)) throw erro('Já existe "' + String(x.navio).trim() + '" em andamento (' + SIT_ROT[x.sit] + '). Abra esse registro em vez de criar outro.');
+    });
+  }
+}
+function salvar_(u, reg) {
+  reg = reg || {};
+  if (reg.navio != null) reg.navio = String(reg.navio).replace(/\s+/g, ' ').trim();
+  var sitNova = sitDe(reg.situacao); if (!sitNova) throw erro('Escolha a situação da embarcação.');
+  var d = ler_(), I = d.idx, o = null, sitAtual = null;
+  if (reg.id) {
+    o = d.porId[reg.id]; if (!o) throw erro('Embarcação não encontrada (talvez outra pessoa a tenha excluído). Atualize a página.');
+    if (String(reg.versao || '') !== String(o.reg_alt || '')) throw erro('Esta embarcação foi alterada' + (o.atualizado_por ? ' por ' + o.atualizado_por : '') + ' depois que você abriu o formulário. Feche, abra de novo e refaça a alteração.');
+    sitAtual = o.sit;
+  }
+  var perm = permissao_(u, sitAtual, sitNova); if (!perm.ok) throw erro(perm.motivo);
+  var voltou = !!(sitAtual && ORDEM[sitNova] < ORDEM[sitAtual]);
+  if (voltou && !u.admin && !(sitAtual === 'previstos' && sitNova === 'rascunhos')) throw erro('Só administradores podem voltar uma embarcação para uma etapa anterior.');
+  var atual = o ? paraApi_(o) : {}, mudouSit = !!(sitAtual && sitAtual !== sitNova), trocas = [], mexidos = [];
+  var Ln = null, Lo = o ? linhasDe_(o) : [];
+  if (Object.prototype.hasOwnProperty.call(reg, 'cargas')) {   /* produtos: quem só tem "movimentação" mexe nas toneladas movimentadas, não na estrutura (produto, cliente, operador...) */
+    Ln = normLinhas_(reg.cargas, sitNova === 'desatracados');
+    Ln.forEach(function (l) {   /* lista fechada: produto fora do catálogo só passa se já era daquela embarcação (registro antigo) */
+      if (noCatalogo_(l.p) || Lo.some(function (x) { return x.p === l.p; })) return;
+      var m = nomeProdutoOk_(l.p);
+      throw erro(/Cadastre um produto de cada vez/.test(m) ? '"' + l.p + '" junta mais de um produto. Use "Adicionar produto": cada produto fica em uma linha, com seu operador e seu cliente.' : 'O produto "' + l.p + '" não está na lista. Escolha um da lista ou cadastre o produto novo (um de cada vez).');
+    });
+    var velhosP = [atual.porto_anterior, atual.proximo_porto, atual.origem_destino].concat(Lo.map(function (x) { return x.od; }));   /* lista fechada de portos: o que já era da embarcação continua valendo */
+    Ln.forEach(function (l) { l.od = portosGarantir_(l.od, velhosP); });
+    var velhosO = Lo.map(function (x) { return x.op; }).concat(String(atual.operador || '').split(' / '));   /* lista fechada de operadores: o que já era da embarcação continua valendo */
+    Ln.forEach(function (l) { l.op = operadorGarantir_(l.op, velhosO); });
+    if (sigEstr_(Ln) !== sigEstr_(Lo) && !perm.todos && !perm.set.cargas) throw erro('Você não tem permissão para alterar "Produtos" nesta etapa.');
+    if (sigMov_(Ln) !== sigMov_(Lo) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
+  }
+  TODOS.forEach(function (k) {
+    if (k === 'cargas' || !Object.prototype.hasOwnProperty.call(reg, k)) return;
+    var novo = normCampo_(k, reg[k]), velho = o ? normCampo_(k, atual[k]) : '';
+    if (k === 'operador' && novo !== '' && novo !== velho) { reg[k] = operadorGarantir_(novo, String(atual.operador || '').split(' / ')); novo = normCampo_(k, reg[k]); }
+    if ((k === 'porto_anterior' || k === 'proximo_porto') && novo !== '' && novo !== velho) { reg[k] = portosGarantir_(novo, [velho]); novo = normCampo_(k, reg[k]); }
+    var forcar = mudouSit && (k === 'chegada' || k === 'saida' || k === 'cais' || k === 'ton_movimentada') && novo !== '' && String(o[colDe_(k, sitNova)]) === '';
+    if (novo === velho && !forcar) return;
+    if (!perm.todos && !perm.set[k]) throw erro('Você não tem permissão para alterar "' + ROTULO[k] + '" nesta etapa.');
+    mexidos.push(k);
+    if (novo !== velho) trocas.push(ROTULO[k] + ': ' + (velho || '—') + ' → ' + (novo || '—'));
+  });
+  if (Ln) {   /* colunas antigas (Carga, Modalidade, Operador, Tonelagens, Procedência) calculadas a partir dos produtos: o servidor é quem soma */
+    var Dv = derivarCarga_(Ln, atual); reg.cargas = Ln;
+    Object.keys(Dv).forEach(function (k) { reg[k] = Dv[k]; });
+    ['cargas'].concat(Object.keys(Dv)).forEach(function (k) {
+      var novo, velho;
+      if (k === 'cargas') { novo = sigEstr_(Ln) + sigMov_(Ln); velho = sigEstr_(Lo) + sigMov_(Lo); }
+      else { novo = normCampo_(k, reg[k]); velho = o ? normCampo_(k, atual[k]) : ''; }
+      var forcar = k === 'ton_movimentada' && mudouSit && novo !== '' && String(o[colDe_(k, sitNova)]) === '';
+      if (novo === velho && !forcar) return;
+      if (mexidos.indexOf(k) < 0) mexidos.push(k);
+      if (k === 'cargas') trocas.push('Produtos: ' + resumoLinhas_(Lo) + ' → ' + resumoLinhas_(Ln));
+    });
+  }
+  var f = function (k) { return Object.prototype.hasOwnProperty.call(reg, k) ? String(reg[k] == null ? '' : reg[k]).trim() : String(atual[k] == null ? '' : atual[k]).trim(); };
+  validar_(d, o, sitNova, reg, f, mexidos, !o || (mudouSit && !voltou));
+  if (o && !mexidos.length && !mudouSit) return {ok: true, semMudanca: true};
+  if (mudouSit) trocas.unshift('Situação: ' + SIT[sitAtual] + ' → ' + SIT[sitNova]);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var agora = agora_(), id = o ? o.id : Utilities.getUuid().replace(/-/g, '').slice(0, 12), s = d.sheet;
+    if (o) {
+      var chk = s.getRange(o.r, I.reg_alt + 1).getValue();
+      if (String(chk || '') !== String(o.reg_alt || '')) throw erro('Outra pessoa acabou de alterar esta embarcação. Feche, abra de novo e refaça a alteração.');
+      mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); gravarCelula_(s, o.r, I[ck], ck, paraCelula_(k, reg[k])); });
+      s.getRange(o.r, I.situacao + 1).setValue(SIT[sitNova]);
+      if (mudouSit) s.getRange(o.r, I.aba_origem + 1).setValue(sitNova.toUpperCase());
+      s.getRange(o.r, I.reg_alt + 1).setValue(agora); s.getRange(o.r, I.atualizado_por + 1).setValue(u.nome);
+    } else {
+      var arr = []; for (var i = 0; i < d.n; i++) arr.push('');
+      arr[I.id] = id; arr[I.situacao] = SIT[sitNova]; arr[I.reg_alt] = agora; arr[I.atualizado_por] = u.nome;
+      mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); arr[I[ck]] = paraCelula_(k, reg[k]); });
+      arr[I.aba_origem] = sitNova.toUpperCase();
+      var cL = function (k) { return colLetra_(I[k] + 1); };
+      s.appendRow(arr);
+      var nr = s.getLastRow();
+      s.getRange(nr, I.saldo + 1).setFormula('=IF(AND(ISNUMBER(' + cL('ton_prev') + nr + '),ISNUMBER(' + cL('ton_mov') + nr + ')),' + cL('ton_prev') + nr + '-' + cL('ton_mov') + nr + ',"")');
+      mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); if (DATAS.indexOf(ck) >= 0) s.getRange(nr, I[ck] + 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
+    }
+    marcarAtualizacao_(u, agora);
+    cacheLimpa_();
+    log_(u, o ? 'alterou' : 'cadastrou', id, f('navio'), SIT[sitNova], trocas.join(' | '));
+    return {ok: true, id: id};
+  } finally { lock.releaseLock(); }
+}
+function excluir_(u, b) {
+  var d = ler_(), o = d.porId[b.id]; if (!o) throw erro('Embarcação não encontrada.');
+  var descarte = o.sit === 'rascunhos' && u.etapas.indexOf('previsao') >= 0;
+  if (!u.admin && !descarte) throw erro('Só administradores podem excluir embarcações. Para encerrar uma embarcação, registre a desatracação.');
+  if (String(b.versao || '') !== String(o.reg_alt || '')) throw erro('Esta embarcação foi alterada depois que você abriu a tela. Atualize e tente de novo.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    d.sheet.deleteRow(o.r);
+    marcarAtualizacao_(u);
+    cacheLimpa_();
+    log_(u, 'excluiu', o.id, String(o.navio), SIT[o.sit], '');
+  } finally { lock.releaseLock(); }
+  return {ok: true};
+}
+function salvarAviso_(u, b) {
+  if (!(u.admin || u.etapas.indexOf('previsao') >= 0 || u.etapas.indexOf('atracacao') >= 0)) throw erro('Você não tem permissão para alterar o Comunicado Importante.');
+  var d = ler_(), s = d.sheet, txt = String(b.texto || '').trim(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (d.aviso.r) s.getRange(d.aviso.r, d.idx.situacao + 2).setValue(txt);
+    else { var arr = []; for (var i = 0; i < d.n; i++) arr.push(''); arr[d.idx.situacao] = 'AVISO'; arr[d.idx.situacao + 1] = txt; s.appendRow(arr); }
+    marcarAtualizacao_(u);   /* o Comunicado Importante também atualiza a data */
+    cacheLimpa_();
+    log_(u, 'alterou o Comunicado Importante', '', '', '', txt.slice(0, 300));
+  } finally { lock.releaseLock(); }
+  return {ok: true};
+}
+/* ---------- Acesso rápido (atalhos do rodapé) ----------
+   Ficam na aba LINKS (criada na primeira vez que o administrador salva): Nome | Descrição | Endereço | Etiqueta | Ícone.
+   A ordem das linhas é a ordem na página. Aba vazia ou inexistente = a página usa os atalhos que já vêm no index.html.
+   Tudo é conferido de novo na leitura, porque a aba também pode ser editada à mão: só endereço http(s) e ícone da pasta assets/links. */
+function linkOk_(l) {
+  var url = String(l.url || '').trim(), ic = String(l.icone || '').trim(), nome = txt_(l.nome, 60);
+  if (!nome || !/^https?:\/\/[^\s<>"']+$/i.test(url) || url.length > 500) return null;
+  if (ic && !/^assets\/links\/[a-z0-9_-]+\.(png|svg|webp|jpg)$/i.test(ic)) ic = '';
+  return {nome: nome, desc: txt_(l.desc, 140), url: url, etiqueta: txt_(l.etiqueta, 40), icone: ic};
+}
+function linksLer_() {
+  try {
+    var s = ss_().getSheetByName(ABA_LINKS); if (!s || s.getLastRow() < 2) return [];
+    var out = [];
+    s.getRange(2, 1, s.getLastRow() - 1, 5).getValues().forEach(function (r) {
+      var l = linkOk_({nome: r[0], desc: r[1], url: r[2], etiqueta: r[3], icone: r[4]}); if (l) out.push(l);
+    });
+    return out;
+  } catch (x) { return []; }
+}
+function salvarLinks_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode alterar o Acesso rápido.');
+  var ss = ss_(), s = ss.getSheetByName(ABA_LINKS), lista = [];
+  if (!b.restaurar) {
+    var arr = b.links; if (!Array.isArray(arr) || !arr.length) throw erro('Mantenha pelo menos um atalho (ou use Restaurar padrão).');
+    if (arr.length > 30) throw erro('No máximo 30 atalhos.');
+    arr.forEach(function (x, i) {
+      var l = linkOk_(x || {});
+      if (!l) throw erro('Atalho ' + (i + 1) + ': escreva o nome e um endereço que comece com http:// ou https://.');
+      lista.push(l);
+    });
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (!s) { s = ss.insertSheet(ABA_LINKS); s.appendRow(['Nome', 'Descrição', 'Endereço', 'Etiqueta', 'Ícone']); s.setFrozenRows(1); s.setColumnWidth(3, 360); }
+    if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 5).clearContent();
+    if (lista.length) {
+      var rg = s.getRange(2, 1, lista.length, 5);
+      rg.setNumberFormat('@');   /* tudo como texto: nada que comece com = vira fórmula */
+      rg.setValues(lista.map(function (l) { return [l.nome, l.desc, l.url, l.etiqueta, l.icone]; }));
+    }
+    cacheLimpa_();
+    log_(u, b.restaurar ? 'restaurou o Acesso rápido' : 'alterou o Acesso rápido', '', '', '', b.restaurar ? 'voltou aos atalhos padrão' : lista.length + ' atalhos: ' + lista.map(function (l) { return l.nome; }).join(' | '));
+  } finally { lock.releaseLock(); }
+  return {ok: true, links: lista};
+}
+
+/* ---------- Configurações gerais do porto (aba CONFIG: Chave | Valor) ----------
+   Nome, endereço, contatos, responsável, se o line-up público está liberado, o logotipo e as cores do porto (cor_principal, cor_destaque).
+   Aba ausente = o site usa os valores de js/portos-config.js. O administrador edita pelo site (Configurações);
+   a aba também pode ser editada à mão, porque tudo é conferido de novo na leitura.
+   O logotipo é guardado como imagem em texto (data URI) repartida em linhas logo_0, logo_1... (nada de Drive, nenhuma permissão nova). */
+var CFG_TXT = {nome: 60, endereco: 200, telefones: 120, setor: 120, emails: 160};
+var CFG_RESP = {resp_nome: 80, resp_cargo: 80, resp_email: 120, resp_telefone: 40};
+var LOGO_MAX = 150000, LOGO_PEDACO = 45000;
+function cfgBruto_() {
+  var s = ss_().getSheetByName(ABA_CONFIG), o = {}; if (!s || s.getLastRow() < 2) return o;
+  s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(function (r) { var k = String(r[0] == null ? '' : r[0]).trim(); if (k) o[k] = String(r[1] == null ? '' : r[1]); });
+  return o;
+}
+function cfgLer_() {
+  var b = cfgBruto_(), o = {};
+  Object.keys(CFG_TXT).forEach(function (k) { if (k in b) o[k] = txt_(b[k], CFG_TXT[k]); });
+  if ('resp_nome' in b) o.resp = {nome: txt_(b.resp_nome, 80), cargo: txt_(b.resp_cargo, 80), email: txt_(b.resp_email, 120), telefone: txt_(b.resp_telefone, 40)};
+  o.publico = String(b.publico == null || b.publico === '' ? 'sim' : b.publico).trim().toLowerCase().charAt(0) !== 'n';
+  o.logo_v = b.logo_0 ? txt_(b.logo_v, 30) : '';
+  var cp = String(b.cor_principal == null ? '' : b.cor_principal).trim(), cd = String(b.cor_destaque == null ? '' : b.cor_destaque).trim();
+  if (corOk_(cp) && corOk_(cd) && corContraste_(cp) >= 4.5 && corSobria_(cp, 'p') && corSobria_(cd, 'd')) o.cores = {principal: cp.toUpperCase(), destaque: cd.toUpperCase()};   /* vazio ou inválido = o site usa as cores padrão */
+  return o;
+}
+/* Cores do porto: duas cores (#RRGGBB). A principal precisa aguentar texto branco (cabeçalho e botões): contraste mínimo 4,5. */
+function corOk_(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c || '')); }
+/* Visual premium: só tons suaves e sóbrios (o mesmo limite de js/cores.js). O azul padrão do DockPort é aceito como está. */
+function corSobria_(c, papel) {
+  c = String(c).toUpperCase();
+  if (c === (papel === 'p' ? '#1F5A94' : '#8DB4D3')) return true;
+  var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16) / 255; });
+  var mx = Math.max(v[0], v[1], v[2]), mn = Math.min(v[0], v[1], v[2]), l = (mx + mn) / 2, s = mx === mn ? 0 : (l > 0.5 ? (mx - mn) / (2 - mx - mn) : (mx - mn) / (mx + mn));
+  return papel === 'p' ? (s <= 0.43 && l >= 0.13 && l <= 0.39) : (s <= 0.39 && l >= 0.57 && l <= 0.83);
+}
+function corContraste_(c) {
+  var l = [1, 3, 5].map(function (i) { var v = parseInt(c.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 1.05 / (0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05);
+}
+function logoLer_() {
+  var b = cfgBruto_(), d = '', i = 0;
+  while (('logo_' + i) in b && i < 8) { d += b['logo_' + i]; i++; }
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d) || d.length > LOGO_MAX) return {ok: true, v: '', data: ''};
+  return {ok: true, v: txt_(b.logo_v, 30), data: d};
+}
+function emailOk_(e) { return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(e); }
+function cfgSalvar_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode alterar as configurações do porto.');
+  var v = {};
+  v.nome = txt_(b.nome, CFG_TXT.nome); if (!v.nome) throw erro('Escreva o nome do porto.');
+  v.endereco = txt_(b.endereco, CFG_TXT.endereco); v.telefones = txt_(b.telefones, CFG_TXT.telefones); v.setor = txt_(b.setor, CFG_TXT.setor);
+  v.emails = txt_(b.emails, CFG_TXT.emails);
+  v.emails.split(/[,;\s]+/).forEach(function (e) { if (e && !emailOk_(e)) throw erro('O e-mail "' + e + '" não parece válido.'); });
+  v.resp_nome = txt_(b.resp_nome, 80); v.resp_cargo = txt_(b.resp_cargo, 80); v.resp_email = txt_(b.resp_email, 120); v.resp_telefone = txt_(b.resp_telefone, 40);
+  if (v.resp_email && !emailOk_(v.resp_email)) throw erro('O e-mail do responsável não parece válido.');
+  if (v.resp_telefone && !/^[0-9()+\-.\s]+$/.test(v.resp_telefone)) throw erro('O telefone do responsável deve ter só números, espaços, parênteses, + e -.');
+  v.publico = b.publico ? 'sim' : 'não';
+  if ('cor_principal' in b || 'cor_destaque' in b) {   /* só mexe nas cores se a tela mandou (páginas antigas, sem o campo, não apagam as cores) */
+    var cp = String(b.cor_principal || '').trim().toUpperCase(), cd = String(b.cor_destaque || '').trim().toUpperCase();
+    if (cp || cd) {
+      if (!corOk_(cp) || !corOk_(cd)) throw erro('Escolha as duas cores do porto no formato #RRGGBB.');
+      if (!corSobria_(cp, 'p') || !corSobria_(cd, 'd')) throw erro('Escolha tons suaves e sóbrios: cores muito fortes não combinam com o visual do sistema.');
+      if (corContraste_(cp) < 4.5) throw erro('A cor principal é clara demais: o texto branco do cabeçalho e dos botões ficaria ilegível. Escolha um tom mais escuro.');
+    }
+    v.cor_principal = cp; v.cor_destaque = cd;   /* vazio = volta às cores padrão */
+  }
+  var logo = null;
+  if (b.logo) {
+    logo = String(b.logo);
+    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo)) throw erro('Logotipo inválido. Use uma imagem PNG, JPG ou WebP.');
+    if (logo.length > LOGO_MAX) throw erro('O logotipo ficou grande demais. Escolha uma imagem mais simples ou menor.');
+  }
+  var ss = ss_(), s = ss.getSheetByName(ABA_CONFIG), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var antes = cfgBruto_();
+  try {
+    if (!s) { s = ss.insertSheet(ABA_CONFIG); s.appendRow(['Chave', 'Valor']); s.setFrozenRows(1); s.setColumnWidth(1, 160); s.setColumnWidth(2, 420); }
+    var rows = [], mapa = {};
+    if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(function (r) { var k = String(r[0] == null ? '' : r[0]).trim(); if (k) rows.push([k, String(r[1] == null ? '' : r[1])]); });
+    function reindexa() { mapa = {}; rows.forEach(function (r, i) { mapa[r[0]] = i; }); }
+    function poe(k, val) { if (k in mapa) rows[mapa[k]][1] = val; else { mapa[k] = rows.length; rows.push([k, val]); } }
+    if (logo || b.logo_remover) { rows = rows.filter(function (r) { return r[0].indexOf('logo_') !== 0; }); }
+    reindexa();
+    Object.keys(v).forEach(function (k) { poe(k, v[k]); });
+    if (logo) {
+      for (var i = 0, n = 0; i < logo.length; i += LOGO_PEDACO, n++) poe('logo_' + n, logo.substr(i, LOGO_PEDACO));
+      poe('logo_v', String(Date.now()));
+    }
+    if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 2).clearContent();
+    var rg = s.getRange(2, 1, rows.length, 2); rg.setNumberFormat('@'); rg.setValues(rows);
+    cacheLimpa_();
+    var mud = Object.keys(v).filter(function (k) { return String(antes[k] == null ? '' : antes[k]) !== v[k]; });
+    if (logo) mud.push('logotipo'); if (b.logo_remover) mud.push('logotipo (voltou ao padrão)');
+    log_(u, 'alterou as configurações do porto', '', '', '', mud.length ? 'campos: ' + mud.join(', ') : 'sem mudanças');
+  } finally { lock.releaseLock(); }
+  return {ok: true, cfg: cfgLer_()};
+}
+
+/* ---------- Mapa do porto ----------
+   O desenho é um dado de cada porto, guardado na planilha (nada fixo no código):
+   Aba MAPA (Chave | Valor): 'layout' (JSON), 'layout_v', 'layout_por' e as últimas versões 'hist_1'..'hist_5'.
+   Aba MAPA_IMG (Chave | Valor): a imagem de fundo de cada mapa enviada pelo administrador, em texto (data URI), repartida em <id>_0, <id>_1... + <id>_v.
+   A imagem fica à parte para não pesar a cada leitura da página: só é baixada quando a versão muda.
+   Formato (v2): {v:2, mapas:[{id, nome, w, h, img, imgv, pxm, linhas:[{id, nome, agua, num, cais:[[x,y]..], bercos:[{n, l, cab:[{n,m}], def:[{t,m,o}]}], cortes:[..]}]}]}
+   - Berço = o lugar da embarcação (berço, cabeços e defensas). Linha de atracação = a borda do cais onde os berços ficam em sequência (só geometria).
+   - l = comprimento do berço em metros; cab.m e def.m = posição em metros a partir do começo do berço, no sentido da linha.
+   - num = numeração dos cabeços da linha: 'continua' (o mesmo número não se repete na linha) ou 'berco' (recomeça em cada berço).
+   Sem desenho salvo, o site usa o de fábrica de js/mapa.js (hoje só o do Porto A). O desenho antigo (uma linha só, v1) é convertido na leitura. */
+var ABA_MAPA = 'MAPA', ABA_MAPA_IMG = 'MAPA_IMG', MAPA_JSON_MAX = 40000, MAPA_IMG_MAX = 450000, MAPA_IMG_PEDACO = 45000;
+function kvLer_(aba) {
+  var s = ss_().getSheetByName(aba), o = {}; if (!s || s.getLastRow() < 2) return o;
+  s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(function (r) { var k = String(r[0] == null ? '' : r[0]).trim(); if (k) o[k] = String(r[1] == null ? '' : r[1]); });
+  return o;
+}
+function kvGravar_(aba, o, larguraB) {   /* regrava a aba inteira (cria se não existir); tudo como texto */
+  var ss = ss_(), s = ss.getSheetByName(aba);
+  if (!s) { s = ss.insertSheet(aba); s.appendRow(['Chave', 'Valor']); s.setFrozenRows(1); s.setColumnWidth(1, 160); s.setColumnWidth(2, larguraB || 420); }
+  if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 2).clearContent();
+  var rows = Object.keys(o).map(function (k) { return [k, o[k]]; });
+  if (rows.length) { var rg = s.getRange(2, 1, rows.length, 2); rg.setNumberFormat('@'); rg.setValues(rows); }
+}
+function numM_(v, min, max, padrao) { var n = parseFloat(v); if (!isFinite(n)) return padrao; return Math.min(max, Math.max(min, n)); }
+function idMapa_(v, padrao) { var s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20); return s || padrao; }
+var NOMES_RESERVADOS_ = {CB: 1, E: 1, TA: 1};   /* palavras que o campo Berço da embarcação já usa (a contra bordo, "0 E 1", 00-TA) */
+function bercoNome_(v) {   /* nome de berço: letras, números, ponto, hífen e sublinhado; sem espaço nem barra; número sem zero à esquerda */
+  var n = txt_(v, 12).toUpperCase();
+  if (/^\d+$/.test(n)) n = /^0+$/.test(n) ? '' : String(parseInt(n, 10));
+  if (!/^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) || NOMES_RESERVADOS_[n]) throw erro('O nome de berço "' + txt_(v, 12) + '" não vale. Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).');
+  return n;
+}
+function mapaConverte_(L) {   /* desenho antigo (uma linha só) -> formato v2 */
+  if (L && Array.isArray(L.mapas)) return L;
+  return {v: 2, mapas: [{id: 'm1', nome: 'Mapa do porto', w: L.w, h: L.h, img: L.img, imgv: L.imgv, pxm: L.pxm, linhas: [{id: 'l1', nome: 'Linha 1', agua: L.agua, num: 'continua', cais: L.cais, bercos: L.bercos, cortes: L.cortes}]}]};
+}
+function mapaValida_(L0) {
+  if (!L0 || typeof L0 !== 'object') throw erro('Desenho do mapa inválido.');
+  var L = mapaConverte_(L0);
+  if (!Array.isArray(L.mapas) || !L.mapas.length || L.mapas.length > 8) throw erro('O porto precisa de 1 a 8 mapas.');
+  var ids = {}, vistos = {}, nBercos = 0, mapas = [];
+  L.mapas.forEach(function (m, mi) {
+    m = m || {};
+    var w = Math.round(numM_(m.w, 0, 6000, 0)), h = Math.round(numM_(m.h, 0, 6000, 0));
+    if (w < 100 || h < 100) throw erro('Tamanho do desenho inválido.');
+    var img = String(m.img || '');
+    if (img && img !== 'enviada' && !/^assets\/mapa\/[A-Za-z0-9_.-]+\.(png|jpe?g|webp)$/.test(img)) throw erro('Imagem de fundo inválida.');
+    var id = idMapa_(m.id, 'm' + (mi + 1)); if (ids[id]) throw erro('Há dois mapas com o mesmo código.'); ids[id] = 1;
+    if (!Array.isArray(m.linhas) || !m.linhas.length || m.linhas.length > 12) throw erro('Cada mapa precisa de 1 a 12 linhas de atracação.');
+    var lids = {}, linhas = [];
+    m.linhas.forEach(function (ln, li) {
+      ln = ln || {};
+      var lid = idMapa_(ln.id, 'l' + (li + 1)); if (lids[lid]) lid = lid + '_' + (li + 1); lids[lid] = 1;
+      var nomeL = txt_(ln.nome, 40) || ('Linha ' + (li + 1));
+      if (!Array.isArray(ln.cais) || ln.cais.length < 2 || ln.cais.length > 200) throw erro('Desenhe a linha "' + nomeL + '" com pelo menos 2 pontos.');
+      var cais = ln.cais.map(function (p) {
+        if (!Array.isArray(p) || p.length < 2) throw erro('Ponto de linha inválido.');
+        return [Math.round(numM_(p[0], 0, w, 0) * 10) / 10, Math.round(numM_(p[1], 0, h, 0) * 10) / 10];
+      });
+      var tot = 0; for (var i = 1; i < cais.length; i++) tot += Math.sqrt(Math.pow(cais[i][0] - cais[i - 1][0], 2) + Math.pow(cais[i][1] - cais[i - 1][1], 2));
+      if (tot < 20) throw erro('A linha "' + nomeL + '" está curta demais.');
+      if (!Array.isArray(ln.bercos) || !ln.bercos.length || ln.bercos.length > 80) throw erro('A linha "' + nomeL + '" precisa de 1 a 80 berços.');
+      var num = ln.num === 'berco' ? 'berco' : 'continua', bercos = [];
+      ln.bercos.forEach(function (b) {
+        b = b || {};
+        var n = bercoNome_(b.n), l = numM_(b.l, 0, 3000, 0);
+        if (vistos[n]) throw erro('O berço ' + n + ' aparece duas vezes. Os nomes são únicos no porto inteiro.');
+        if (!(l > 0)) throw erro('Informe o comprimento (em metros) do berço ' + n + '.');
+        vistos[n] = 1; nBercos++;
+        var cab = [], def = [];
+        if (Array.isArray(b.cab)) b.cab.slice(0, 120).forEach(function (c) { c = c || {}; var cn = txt_(c.n, 10); if (cn) cab.push({n: cn, m: Math.round(numM_(c.m, 0, l, 0) * 100) / 100}); });
+        if (Array.isArray(b.def)) b.def.slice(0, 80).forEach(function (d) { d = d || {}; def.push({t: d.t === 'M' ? 'M' : 'F', m: Math.round(numM_(d.m, 0, l, 0) * 100) / 100, o: txt_(d.o, 60)}); });
+        cab.sort(function (x, y) { return x.m - y.m; }); def.sort(function (x, y) { return x.m - y.m; });
+        bercos.push({n: n, l: Math.round(l * 100) / 100, cab: cab, def: def});
+      });
+      var usados = {};   /* numeração: contínua = o mesmo número não se repete na linha; por berço = não se repete dentro do berço */
+      bercos.forEach(function (b) {
+        var loc = {};
+        b.cab.forEach(function (c) {
+          var k = num === 'continua' ? c.n : c.n, tab = num === 'continua' ? usados : loc;
+          if (tab[k]) throw erro('O cabeço ' + c.n + ' aparece duas vezes ' + (num === 'continua' ? 'na linha "' + nomeL + '"' : 'no berço ' + b.n) + '.');
+          tab[k] = 1;
+        });
+      });
+      if (!Array.isArray(ln.cortes) || ln.cortes.length !== bercos.length + 1) throw erro('As divisões dos berços da linha "' + nomeL + '" não conferem com a lista de berços.');
+      var cortes = [];
+      ln.cortes.forEach(function (t, i) {
+        t = numM_(t, 0, 1, -1); if (t < 0) throw erro('Divisão de berço inválida.');
+        if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem da linha "' + nomeL + '".');
+        cortes.push(Math.round(t * 1e6) / 1e6);
+      });
+      linhas.push({id: lid, nome: nomeL, agua: ln.agua === 'd' ? 'd' : 'e', num: num, cais: cais, bercos: bercos, cortes: cortes});
+    });
+    mapas.push({id: id, nome: txt_(m.nome, 40) || ('Mapa ' + (mi + 1)), w: w, h: h, img: img, imgv: txt_(m.imgv, 20), pxm: Math.round(numM_(m.pxm, 0, 100, 0) * 1e4) / 1e4, linhas: linhas});
+  });
+  if (nBercos > 150) throw erro('No máximo 150 berços por porto neste desenho.');
+  var out = {v: 2, mapas: mapas};
+  if (JSON.stringify(out).length > MAPA_JSON_MAX) throw erro('O desenho ficou grande demais (muitos pontos, cabeços ou defensas). Reduza um pouco.');
+  return out;
+}
+function mapaLer_() {
+  try {
+    var b = kvLer_(ABA_MAPA); if (!b.layout) return null;
+    var L = mapaValida_(JSON.parse(b.layout)); return {layout: L, v: txt_(b.layout_v, 20)};
+  } catch (x) { return null; }
+}
+function mapaImgBloco_(b, id) {   /* a imagem de um mapa; também lê o formato antigo (img_0..), que valia para o único mapa m1 */
+  var pre = id + '_', d = '', i = 0;
+  if (!((pre + '0') in b) && id === 'm1' && ('img_0' in b)) pre = 'img_';
+  while (((pre + i) in b) && i < 12) { d += b[pre + i]; i++; }
+  return {data: d, v: pre === 'img_' ? txt_(b.img_v, 20) : txt_(b[id + '_v'], 20), pedacos: i, pre: pre};
+}
+function mapaImgOk_(d) { return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d) && d.length <= MAPA_IMG_MAX; }
+function mapaImgLer_(id) {
+  var r = mapaImgBloco_(kvLer_(ABA_MAPA_IMG), idMapa_(id, 'm1'));
+  if (!mapaImgOk_(r.data)) return {ok: true, v: '', data: ''};
+  return {ok: true, v: r.v, data: r.data};
+}
+function mapaHistorico_(u) {   /* só o administrador: versões anteriores do desenho, da mais nova para a mais antiga */
+  if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
+  var b = kvLer_(ABA_MAPA), out = [];
+  for (var i = 1; i <= 5; i++) {
+    try { var h = JSON.parse(b['hist_' + i] || ''); out.push({em: txt_(h.em, 30), por: txt_(h.por, 80), layout: mapaValida_(h.layout)}); } catch (x) { }
+  }
+  return {ok: true, hist: out, atual: mapaLer_()};
+}
+function mapaSalvar_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
+  var L = mapaValida_(b.layout), imagens = (b.imagens && typeof b.imagens === 'object') ? b.imagens : {};
+  Object.keys(imagens).forEach(function (id) {
+    if (!mapaImgOk_(String(imagens[id]))) throw erro('Imagem inválida ou grande demais. Use PNG, JPG ou WebP menor.');
+  });
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ant = kvLer_(ABA_MAPA), agora = String(Date.now()), ex = kvLer_(ABA_MAPA_IMG), img = {}, mudouImg = false;
+    L.mapas.forEach(function (m) {
+      if (m.img !== 'enviada') { m.imgv = ''; return; }
+      var data = imagens[m.id] ? String(imagens[m.id]) : '';
+      if (data) {
+        for (var i = 0, n = 0; i < data.length; i += MAPA_IMG_PEDACO, n++) img[m.id + '_' + n] = data.substr(i, MAPA_IMG_PEDACO);
+        img[m.id + '_v'] = agora; m.imgv = agora; mudouImg = true;
+      } else {
+        var old = mapaImgBloco_(ex, m.id);
+        if (!mapaImgOk_(old.data)) throw erro('Escolha a imagem de fundo do mapa "' + m.nome + '" antes de salvar.');
+        for (var j = 0; j < old.pedacos; j++) img[m.id + '_' + j] = ex[old.pre + j];
+        img[m.id + '_v'] = old.v || agora; m.imgv = old.v || agora;
+      }
+    });
+    if (mudouImg || Object.keys(img).length || ss_().getSheetByName(ABA_MAPA_IMG)) kvGravar_(ABA_MAPA_IMG, img, 420);
+    var novo = {layout: JSON.stringify(L), layout_v: agora}, hist = [];
+    if (ant.layout) hist.push(JSON.stringify({em: Utilities.formatDate(new Date(+ant.layout_v || Date.now()), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), por: ant.layout_por || '', layout: JSON.parse(ant.layout)}));
+    for (var k = 1; k <= 4; k++) if (ant['hist_' + k]) hist.push(ant['hist_' + k]);
+    hist.forEach(function (h, k) { novo['hist_' + (k + 1)] = h; });
+    novo.layout_por = u.nome;
+    kvGravar_(ABA_MAPA, novo, 600);
+    cacheLimpa_();
+    var nb = 0, nl = 0; L.mapas.forEach(function (m) { nl += m.linhas.length; m.linhas.forEach(function (ln) { nb += ln.bercos.length; }); });
+    log_(u, 'alterou o mapa do porto', '', '', '', L.mapas.length + ' mapa(s), ' + nl + ' linha(s), ' + nb + ' berços' + (mudouImg ? ', imagem de fundo nova' : ''));
+  } finally { lock.releaseLock(); }
+  return {ok: true, mapa: mapaLer_()};
+}
+function mapaPadrao_(u) {   /* volta ao desenho de fábrica do site (some o desenho salvo; as versões ficam no histórico) */
+  if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ant = kvLer_(ABA_MAPA); if (!ant.layout) return {ok: true, mapa: null};
+    var novo = {}, hist = [JSON.stringify({em: Utilities.formatDate(new Date(+ant.layout_v || Date.now()), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), por: ant.layout_por || '', layout: JSON.parse(ant.layout)})];
+    for (var k = 1; k <= 4; k++) if (ant['hist_' + k]) hist.push(ant['hist_' + k]);
+    hist.forEach(function (h, k) { novo['hist_' + (k + 1)] = h; });
+    kvGravar_(ABA_MAPA, novo, 600); cacheLimpa_();
+    log_(u, 'voltou o mapa do porto ao desenho original', '', '', '', '');
+  } finally { lock.releaseLock(); }
+  return {ok: true, mapa: null};
+}
+function historico_(b) {
+  var s = ss_().getSheetByName(ABA_LOG), out = []; if (!s) return {ok: true, itens: out};
+  var v = s.getDataRange().getValues();
+  for (var r = v.length - 1; r >= 1 && out.length < 40; r--) if (String(v[r][3]) === String(b.id)) out.push({em: fmtData(v[r][0]), usuario: String(v[r][1]), acao: String(v[r][2]), resumo: String(v[r][6])});
+  return {ok: true, itens: out};
+}
+function log_(u, acao, id, navio, sit, resumo) {
+  var s = ss_().getSheetByName(ABA_LOG); if (!s) return;
+  s.appendRow([new Date(), u ? u.nome : '', acao, id, navio, sit, String(resumo).slice(0, 1500)]);
+  s.getRange(s.getLastRow(), 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+}
+
+/* ---------- paralisações (Etapa 4): uma linha por paralisação, na aba PARALISACOES ---------- */
+var MOTIVOS_PARAL = ['Chuva', 'Quebra ou falta de equipamento', 'Falta de carga ou de caminhões', 'Aguardando documentação ou liberação', 'Aguardando ordem do armador ou do cliente', 'Troca de turno ou refeição', 'Vento ou condição do mar', 'Falta de mão de obra ou greve', 'Outros'];
+var CAB_PARAL = ['ID', 'ID da embarcação', 'Embarcação', 'Início', 'Fim', 'Duração (min)', 'Motivo', 'Observações', 'Registrado por', 'Registrado em'];
+function abaParal_() {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PARAL);
+  if (!s) { s = ss.insertSheet(ABA_PARAL); s.appendRow(CAB_PARAL); s.setFrozenRows(1); s.setColumnWidth(3, 200); s.setColumnWidth(7, 260); s.setColumnWidth(8, 300); }
+  return s;
+}
+function podeParal_(u) { return u.admin || u.etapas.indexOf('movimentacao') >= 0 || u.etapas.indexOf('desatracacao') >= 0; }
+function linhaParal_(v) {
+  var ini = ms_(fmtData(v[3])), fim = v[4] === '' ? null : ms_(fmtData(v[4]));
+  return {id: String(v[0]), embarcacao_id: String(v[1]), navio: String(v[2]), inicio: fmtData(v[3]), fim: v[4] === '' ? '' : fmtData(v[4]), duracao: ini && fim ? Math.round((fim - ini) / 60000) : '', motivo: String(v[6]), obs: String(v[7]), por: String(v[8])};
+}
+function listarParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para ver as paralisações.');
+  var s = abaParal_(), v = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, CAB_PARAL.length).getValues() : [], out = [];
+  v.forEach(function (x) { if (x[0] !== '' && (!b.id || String(x[1]) === String(b.id))) out.push(linhaParal_(x)); });
+  return {ok: true, itens: out, motivos: MOTIVOS_PARAL};
+}
+function salvarParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para registrar paralisações.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var d = ler_(), o = d.porId[b.embarcacao_id]; if (!o) throw erro('Embarcação não encontrada.');
+    if (o.sit !== 'atracados' && o.sit !== 'desatracados') throw erro('Só dá para registrar paralisação de embarcação atracada ou já desatracada.');
+    var ini = ms_(b.inicio), fim = b.fim ? ms_(b.fim) : null, motivo = String(b.motivo || '').trim(), obs = String(b.obs || '').trim().slice(0, 300);
+    if (!ini) throw erro('Informe quando a paralisação começou.');
+    if (b.fim && !fim) throw erro('Data e hora do fim inválidas.');
+    if (fim && fim < ini) throw erro('O fim da paralisação não pode ser antes do início.');
+    if (MOTIVOS_PARAL.indexOf(motivo) < 0) throw erro('Escolha o motivo da paralisação.');
+    if (motivo === 'Outros' && !obs) throw erro('Em "Outros", descreva o motivo nas observações.');
+    var at = ms_(fmtData(o.atrac)), sd = o.sit === 'desatracados' ? ms_(fmtData(o.desatrac)) : null;
+    if (at && ini < at) throw erro('A paralisação não pode começar antes da atracação.');
+    if (sd && ini > sd) throw erro('A paralisação não pode começar depois da desatracação.');
+    if (sd && fim && fim > sd) throw erro('A paralisação não pode terminar depois da desatracação.');
+    var s = abaParal_(), agora = new Date(), id = String(b.id || ''), row = 0;
+    if (id) {
+      var ids = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 2).getValues() : [];
+      for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id && String(ids[i][1]) === String(o.id)) { row = i + 2; break; }
+      if (!row) throw erro('Paralisação não encontrada.');
+    } else id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    var arr = [id, o.id, String(o.navio).trim(), new Date(ini), fim ? new Date(fim) : '', fim ? Math.round((fim - ini) / 60000) : '', motivo, obs, u.nome, agora];
+    if (row) { var ant = s.getRange(row, 9, 1, 2).getValues()[0]; arr[8] = ant[0] || u.nome; arr[9] = ant[1] || agora; s.getRange(row, 1, 1, arr.length).setValues([arr]); }
+    else { s.appendRow(arr); row = s.getLastRow(); }
+    s.getRange(row, 4, 1, 2).setNumberFormat('dd/MM/yyyy HH:mm'); s.getRange(row, 10).setNumberFormat('dd/MM/yyyy HH:mm');
+    log_(u, b.id ? 'alterou paralisação' : 'registrou paralisação', o.id, o.navio, SIT[o.sit], motivo + ' · ' + fmtData(new Date(ini)) + (fim ? ' a ' + fmtData(new Date(fim)) : ' (em andamento)'));
+    return {ok: true, id: id};
+  } finally { lock.releaseLock(); }
+}
+function excluirParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para excluir paralisações.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = abaParal_(), v = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, CAB_PARAL.length).getValues() : [];
+    for (var i = 0; i < v.length; i++) if (String(v[i][0]) === String(b.id)) {
+      s.deleteRow(i + 2);
+      log_(u, 'excluiu paralisação', v[i][1], v[i][2], '', String(v[i][6]) + ' · ' + fmtData(v[i][3]));
+      return {ok: true};
+    }
+    throw erro('Paralisação não encontrada.');
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- gestão de usuários pelo site (somente administrador) ---------- */
+var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
+function soAdmin_(u) { if (!u.admin) throw erro('Só o administrador pode gerenciar usuários.'); }
+function abaUsu_() {
+  var s = ss_().getSheetByName(ABA_USU); if (!s) throw erro('A aba USUARIOS não existe. Rode antes: Line-up > 1. Preparar a planilha.');
+  if (!String(s.getRange(1, 9).getValue() || '').trim()) s.getRange(1, 9).setValue('Telefone');   /* planilhas antigas ganham a coluna Telefone */
+  return s;
+}
+function paraUsuarioApi_(u) { return {login: u.login, nome: u.nome, cargo: u.cargo, email: u.email, telefone: u.telefone, etapas: u.etapas, admin: u.admin, ativo: u.ativo}; }
+function listarUsuarios_(u) {
+  soAdmin_(u);
+  var all = usuarios_(), out = Object.keys(all).map(function (k) { return paraUsuarioApi_(all[k]); });
+  out.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+  return {ok: true, usuarios: out};
+}
+function etapasTxt_(arr) {
+  var e = ETAPAS_TODAS.filter(function (k) { return (arr || []).indexOf(k) >= 0; });
+  if (e.length === ETAPAS_TODAS.length) return 'todas';
+  return e.map(function (k) { return ETAPA_NOME[k].toLowerCase(); }).join(', ');
+}
+function gravarUsuario_(s, r, o) {
+  var linha = [o.login, o.nome, o.cargo, o.email, etapasTxt_(o.etapas), o.admin ? 'sim' : 'não', o.ativo ? 'sim' : 'não', o.hash, o.telefone];
+  var rg = r ? s.getRange(r, 1, 1, 9) : s.getRange(s.getLastRow() + 1, 1, 1, 9);
+  rg.setNumberFormat('@');   /* texto puro: um telefone começando com "+" não vira fórmula */
+  rg.setValues([linha]);
+}
+function admsAtivos_(all, trocaLogin, troca) {   /* quantos administradores ativos restariam depois da mudança */
+  var n = 0; Object.keys(all).forEach(function (k) {
+    var x = all[k]; if (k === trocaLogin) x = troca;
+    if (x && x.admin && x.ativo) n++;
+  });
+  return n;
+}
+function salvarUsuario_(u, b) {
+  soAdmin_(u);
+  var lg = norm(b.login).replace(/\s+/g, '');
+  if (!/^[a-z0-9._-]{3,30}$/.test(lg)) throw erro('O login precisa ter de 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado (sem espaços nem acentos). Exemplo: maria.souza');
+  var nome = String(b.nome || '').trim().slice(0, 80); if (!nome) throw erro('Escreva o nome da pessoa.');
+  var cargo = String(b.cargo || '').trim().slice(0, 80);
+  var email = String(b.email || '').trim().slice(0, 120); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw erro('O e-mail não parece correto.');
+  var tel = String(b.telefone || '').trim().slice(0, 30); if (tel && !/^[\d\s()+.\-]{8,30}$/.test(tel)) throw erro('O telefone deve ter só números, espaços, parênteses e traço. Exemplo: (00) 90000-0000');
+  var etapas = (b.etapas || []).filter(function (k) { return ETAPAS_TODAS.indexOf(k) >= 0; });
+  var adm = !!b.admin; if (!adm && !etapas.length) throw erro('Marque pelo menos uma etapa ou marque Administrador.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = abaUsu_(), all = usuarios_(), ex = all[lg];
+    if (b.novo && ex) throw erro('Já existe um usuário com o login "' + lg + '". Use Editar na lista.');
+    if (!b.novo && !ex) throw erro('Usuário não encontrado.');
+    var senha = String(b.senha || '');
+    if (b.novo) { if (senha.length < 6) throw erro('A senha provisória precisa ter pelo menos 6 caracteres.'); }
+    var novo = {login: lg, nome: nome, cargo: cargo, email: email, telefone: tel, etapas: etapas, admin: adm, ativo: ex ? ex.ativo : true, hash: ex ? ex.hash : novoHash_(senha)};
+    if (ex && lg === u.login && !adm) throw erro('Você não pode tirar o seu próprio acesso de administrador. Peça a outro administrador.');
+    if (!admsAtivos_(all, lg, novo)) throw erro('O sistema precisa ter pelo menos um administrador ativo.');
+    gravarUsuario_(s, ex ? ex.r : 0, novo);
+    cacheLimpa_();
+    log_(u, b.novo ? 'cadastrou usuário' : 'alterou usuário', '', '', '', lg + ' · ' + nome + ' · etapas: ' + etapasTxt_(etapas) + (adm ? ' · administrador' : ''));
+  } finally { lock.releaseLock(); }
+  return listarUsuarios_(u);
+}
+function senhaUsuario_(u, b) {
+  soAdmin_(u);
+  var lg = norm(b.login), senha = String(b.senha || '');
+  if (senha.length < 6) throw erro('A senha provisória precisa ter pelo menos 6 caracteres.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = abaUsu_(), x = usuarios_()[lg]; if (!x) throw erro('Usuário não encontrado.');
+    s.getRange(x.r, 8).setNumberFormat('@').setValue(novoHash_(senha));
+    log_(u, 'redefiniu a senha de', '', '', '', lg);
+  } finally { lock.releaseLock(); }
+  return {ok: true};
+}
+function ativoUsuario_(u, b) {
+  soAdmin_(u);
+  var lg = norm(b.login), ativo = !!b.ativo;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = abaUsu_(), all = usuarios_(), x = all[lg]; if (!x) throw erro('Usuário não encontrado.');
+    if (!ativo && lg === u.login) throw erro('Você não pode desativar o seu próprio usuário.');
+    var troca = {admin: x.admin, ativo: ativo};
+    if (!admsAtivos_(all, lg, troca)) throw erro('O sistema precisa ter pelo menos um administrador ativo.');
+    s.getRange(x.r, 7).setNumberFormat('@').setValue(ativo ? 'sim' : 'não');
+    cacheLimpa_();
+    log_(u, ativo ? 'ativou usuário' : 'desativou usuário', '', '', '', lg);
+  } finally { lock.releaseLock(); }
+  return listarUsuarios_(u);
+}
+
+/* Data e hora do "Atualizado em" (topo da página) e responsável: gravadas a cada alteração feita pelo site. */
+function marcarAtualizacao_(u, agora) {
+  PropertiesService.getScriptProperties().setProperty('ultimo', JSON.stringify({em: agora || agora_(), login: u.login, nome: u.nome, cargo: u.cargo}));
+}
+/* Gatilho instalável (criado em "Preparar a planilha"): quem edita a aba BANCO direto na planilha também atualiza a data.
+   O responsável não muda (só o site sabe quem é o usuário); muda apenas a data e hora. */
+function aoEditar_(e) {
+  try {
+    if (!e || !e.range || e.range.getSheet().getName() !== ABA) return;
+    var P = PropertiesService.getScriptProperties(), ult = {};
+    try { ult = JSON.parse(P.getProperty('ultimo') || '{}'); } catch (x) { }
+    ult.em = agora_(); P.setProperty('ultimo', JSON.stringify(ult));
+    cacheLimpa_();
+  } catch (err) { }
+}
+function instalarGatilho_() {
+  var ss = ss_(), tem = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'aoEditar_'; });
+  if (!tem) ScriptApp.newTrigger('aoEditar_').forSpreadsheet(ss).onEdit().create();
+}
+
+/* ---------- endereços da página (web app) ---------- */
+/* ---------- CADASTROS (menu do sistema) ----------
+   Cada cadastro é uma aba da planilha (CAD_AREAS, CAD_CLIENTES...), criada na primeira vez que alguém abre o cadastro.
+   Exceção: Produtos usa a aba PRODUTOS que o Line-up já lê (nada duplicado). As colunas de cada cadastro estão aqui, em CAD_:
+   a tela do site se monta sozinha a partir desta lista (para criar um cadastro novo, basta acrescentar um item).
+   Campos: k = chave, h = cabeçalho na planilha, r = rótulo na tela, t = 'num' | 'sel' | 'multi' (várias opções, guardadas separadas por ;) | 'data' (dd/MM/aaaa) | 'area' | 'ativo' | 'sis' (coluna interna, não aparece no formulário), o = opções, l = aparece na lista, req = obrigatório. */
+var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
+function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
+function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
+var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
+var ATIV_OP_ = ['Estiva', 'Capatazia ao costado', 'Capatazia em recinto portuário'];   /* atividades portuárias para as quais o operador é pré-qualificado */
+var CAD_ = {
+  areas: {aba: 'CAD_AREAS', rot: 'Áreas', un: 'área', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 60},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Cais', 'Pátio', 'Armazém', 'Tanque', 'Via de acesso', 'Outra'], l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num', l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome do equipamento', req: 1, l: 1, max: 60},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Outro'], l: 1},
+    {k: 'codigo', h: 'Patrimônio / código', r: 'Patrimônio / código', max: 40, l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
+    {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  bercos: {aba: 'CAD_BERCOS', rot: 'Berços', un: 'berço', cols: sisCols_().concat([
+    {k: 'nome', h: 'Berço', r: 'Berço (ex.: 05 ou 00-TA)', req: 1, l: 1, max: 20},
+    {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
+    {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
+    {k: 'area', h: 'Área', r: 'Área / armazém vizinho', max: 60},
+    {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
+    {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
+    {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1}])},
+  clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
+    {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
+    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  embalagens: {aba: 'CAD_EMBALAGENS', rot: 'Embalagens', un: 'embalagem', semente: [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG'], ['Contêiner', 'CT']], cols: sisCols_().concat([
+    {k: 'nome', h: 'Embalagem', r: 'Nome da embalagem', req: 1, l: 1, max: 40},
+    {k: 'sigla', h: 'Sigla', r: 'Sigla (2 letras)', max: 4, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  produtos: {aba: ABA_PROD, rot: 'Produtos', un: 'produto', semId: 1, semExcluir: 1, cols: [   /* a aba PRODUTOS do Line-up: o nome é a chave */
+    {k: 'nome', h: 'Produto', r: 'Nome do produto', req: 1, l: 1, max: 40},
+    {k: 'tipo', h: 'Tipo padrão', r: 'Tipo de carga padrão', t: 'sel', o: ['GS', 'GL', 'SC', 'BB', 'CG', 'CT'], l: 1},
+    {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
+    {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (Receita Federal)', max: 240, l: 1},
+    {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
+  motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome completo', req: 1, l: 1, max: 80},
+    {k: 'cpf', h: 'CPF', r: 'CPF', max: 20, l: 1},
+    {k: 'cnh', h: 'CNH', r: 'CNH', max: 20},
+    {k: 'cat', h: 'Categoria CNH', r: 'Categoria da CNH', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE']},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
+    {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
+    {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Outro'], l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  agencias: {aba: 'CAD_AGENCIAS', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
+    {k: 'contato', h: 'Contato', r: 'Contato principal', max: 60, l: 1},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
+    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20, l: 1},
+    {k: 'contatos', h: 'Outros contatos', r: 'Outros contatos (nome e telefone)', t: 'area', max: 300}])},
+  operadores: {aba: 'CAD_OPERADORES', rot: 'Operadores', un: 'operador', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Operador portuário', req: 1, l: 1, max: 80},
+    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20},
+    {k: 'contato', h: 'Contato', r: 'Responsável técnico / contato', max: 60},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 40},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos novos: ficam DEPOIS de "Alterado em" para não mudar a posição das colunas da planilha que já existe */
+    {k: 'tipos', h: 'Tipos de carga', r: 'Qualificado para os tipos de carga', t: 'multi', o: TIPOS_CARGA_OP_, l: 1},
+    {k: 'validade', h: 'Validade do certificado', r: 'Vencimento do certificado', t: 'data', l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
+    {k: 'cert', h: 'Certificado nº', r: 'Certificado nº', max: 12, l: 1},
+    {k: 'emissao', h: 'Emissão do certificado', r: 'Emissão do certificado', t: 'data'},
+    {k: 'licenca', h: 'Vencimento da licença ambiental', r: 'Vencimento da licença ambiental', t: 'data'},
+    {k: 'siscomex', h: 'Credenciado no Siscomex', r: 'Credenciado no Siscomex', t: 'sel', o: ['Sim', 'Não']},
+    {k: 'seguro', h: 'Vencimento do seguro', r: 'Vencimento do seguro (apólice)', t: 'data', l: 1},
+    {k: 'ativ', h: 'Atividades portuárias', r: 'Qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_},
+    {k: 'curto', h: 'Nome curto', r: 'Nome curto (é o que aparece nos cards e na tela pública)', max: 30, l: 1}])}
+};
+function cadDef_(ent) { var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
+function cadAba_(ent) {
+  var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba);
+  if (s) {   /* planilha criada numa versão anterior: acrescenta, no fim, as colunas que a definição ganhou depois */
+    if (s.getMaxColumns() < d.cols.length) s.insertColumnsAfter(s.getMaxColumns(), d.cols.length - s.getMaxColumns());
+    var cab = s.getRange(1, 1, 1, d.cols.length).getValues()[0];
+    d.cols.forEach(function (c, j) { if (!cab[j]) s.getRange(1, j + 1).setValue(c.h); });
+    return s;
+  }
+  if (ent === 'produtos') return abaProd_(true);
+  s = ss.insertSheet(d.aba);
+  s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
+  if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
+  return s;
+}
+function cadPodeEditar_(u) { if (!(u.admin || (u.etapas && u.etapas.length))) throw erro('Seu usuário não tem permissão para alterar cadastros. Peça ao administrador.'); }
+function dataBr_(v, rot) {   /* aceita dd/MM/aaaa, aaaa-MM-dd ou uma data da planilha; devolve dd/MM/aaaa (ou vazio) */
+  if (v instanceof Date) return Utilities.formatDate(v, 'America/Sao_Paulo', 'dd/MM/yyyy');
+  var t = String(v == null ? '' : v).trim(); if (!t) return '';
+  var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(t), d, mo, y;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else { m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t); if (!m) throw erro('Data inválida em "' + rot + '". Use dia/mês/ano.'); d = +m[1]; mo = +m[2]; y = +m[3]; }
+  var dt = new Date(y, mo - 1, d); if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) throw erro('Data inválida em "' + rot + '".');
+  return ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2) + '/' + y;
+}
+function cadValor_(c, v) {
+  if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
+  if (c.t === 'ativo') return norm(v) === 'nao' ? 'nao' : 'sim';
+  if (c.t === 'data') return dataBr_(v, c.r);
+  if (c.t === 'multi') {
+    var lista = String(v == null ? '' : v).split(/[;\n]/).map(function (x) { return txt_(x, 60); }).filter(function (x, i, a2) { return x && a2.indexOf(x) === i; });
+    lista.forEach(function (x) { if (c.o.indexOf(x) < 0) throw erro('Opção inválida em "' + c.r + '": ' + x + '.'); });
+    return lista.join('; ');
+  }
+  if (c.t === 'cabecos') {   /* números dos cabeços, NA ORDEM em que ficam no cais (da esquerda para a direita), sem repetir */
+    var L = String(v == null ? '' : v).split(/[\s,;]+/).filter(Boolean), vistos = {};
+    if (L.length > 60) throw erro('Cabeços demais: o máximo é 60 por berço.');
+    return L.map(function (x) {
+      if (!/^\d{1,3}$/.test(x) || +x < 1) throw erro('Cabeço inválido: "' + x + '". Use só números (1, 2, 3...).');
+      var n = String(+x); if (vistos[n]) throw erro('O cabeço ' + n + ' aparece duas vezes na lista.'); vistos[n] = 1; return n;
+    }).join(', ');
+  }
+  if (c.t === 'defensas') {   /* [{t: tipo/modelo, c: F (fixa) ou M (móvel), p: posição ("5" junto ao cabeço 5, "5-6" entre os cabeços 5 e 6, "<1" antes do 1, ">9" depois do 9), o: observação}] */
+    var arr; try { arr = JSON.parse(String(v == null || v === '' ? '[]' : v)); } catch (e) { throw erro('Defensas: formato inválido.'); }
+    if (!Array.isArray(arr)) throw erro('Defensas: formato inválido.');
+    if (arr.length > 40) throw erro('Defensas demais: o máximo é 40 por berço.');
+    var saida = arr.map(function (x) {
+      var t = txt_(x && x.t, 40); if (!t) throw erro('Toda defensa precisa de um tipo ou modelo (ex.: Yokohama).');
+      var pos = String(x && x.p || '').trim(); if (pos && !/^([<>]?\d{1,3}|\d{1,3}-\d{1,3})$/.test(pos)) throw erro('Posição inválida na defensa "' + t + '".');
+      return {t: t, c: x.c === 'M' ? 'M' : 'F', p: pos, o: txt_(x.o, 120)};
+    });
+    return saida.length ? JSON.stringify(saida) : '';
+  }
+  var t = txt_(v, c.max || 80);
+  if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
+  return t;
+}
+function cadItens_(ent) {
+  var d = cadDef_(ent), s = cadAba_(ent), n = s.getLastRow(), out = [];
+  if (n < 2) return out;
+  s.getRange(2, 1, n - 1, d.cols.length).getValues().forEach(function (row, i) {
+    var o = {}; d.cols.forEach(function (c, j) { var v = row[j]; o[c.k] = (c.t === 'num') ? (v === '' ? '' : toNum(v)) : (v instanceof Date ? Utilities.formatDate(v, 'America/Sao_Paulo', c.t === 'data' ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm') : (v == null ? '' : String(v))); });
+    if (d.semId) { if (!o.nome) return; o.id = chavePorto_(o.nome); o.nome = o.nome.toUpperCase(); }
+    else if (!o.id) return;
+    if (o.em && /^\d{4}-\d\d-\d\dT/.test(o.em)) o.em = Utilities.formatDate(new Date(o.em), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    o.ativo = norm(o.ativo) === 'nao' ? 'nao' : 'sim';
+    if (ent === 'produtos') o.tipo = embSigla_(o.tipo);   /* a planilha pode ter "Sacos"; a tela trabalha com a sigla */
+    out.push(o);
+  });
+  out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
+  return out;
+}
+function cadDefApi_(ent) {
+  var d = cadDef_(ent);
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80}; })};
+}
+/* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
+   Cadastro de operadores vazio = não barra (não haveria o que escolher). */
+function opChave_(t) { return norm(t).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+var OPM_ = null;
+function opMapa_() {
+  if (OPM_) return OPM_;
+  OPM_ = {n: 0, m: {}};
+  cadItens_('operadores').forEach(function (o) {   /* vale o nome oficial ou o nome curto; o que fica gravado na embarcação é o nome curto (se houver), para os cards ficarem enxutos */
+    OPM_.n++; if (String(o.ativo || 'sim').toLowerCase() === 'nao') return;
+    var uso = String(o.curto || '').trim() || o.nome; OPM_.m[opChave_(o.nome)] = uso; if (o.curto) OPM_.m[opChave_(o.curto)] = uso;
+  });
+  return OPM_;
+}
+function operadorGarantir_(nome, velhos) {
+  var t = String(nome || '').trim(); if (!t) return t;
+  var M = opMapa_(); if (!M.n) return t;
+  var ch = opChave_(t); if (M.m[ch]) return M.m[ch];
+  if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
+  throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.');
+}
+function cadLista_(u, b) { return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+function cadSalvar_(u, b) {
+  cadPodeEditar_(u);
+  var ent = b.ent, d = cadDef_(ent), r = b.registro || {}, novo = {};
+  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
+  if (ent === 'produtos') {
+    novo.nome = novo.nome.toUpperCase();
+    var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
+    if (novo.ncm && !ncmPrefixos_(novo.ncm).length) throw erro('NCM inválido. Use só números (8 dígitos); vários, separados por vírgula.');
+    novo.grupo = novo.grupo.toUpperCase();
+    if (!r.id) {   /* produto novo: mesma regra da janela da embarcação, só nasce de um NCM da tabela da Receita (8 dígitos) */
+      var cods = String(novo.ncm || '').split(/[\s,;]+/).filter(Boolean);
+      if (!cods.length || cods.some(function (x) { return !ncm8_(x); })) throw erro('Produto novo só pode ser criado a partir de NCM da tabela da Receita Federal (8 dígitos). Busque o NCM no campo abaixo.');
+    }
+    if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
+    novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
+  }
+  if (ent === 'bercos') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste berço (e "entre" só vale para cabeços vizinhos) */
+    var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
+    defs.forEach(function (x) {
+      (String(x.p).match(/\d+/g) || []).forEach(function (n) { if (cabs.indexOf(String(+n)) < 0) throw erro('A defensa "' + x.t + '" está posicionada pelo cabeço ' + n + ', que não está na lista de cabeços deste berço.'); });
+      var m = /^(\d+)-(\d+)$/.exec(x.p); if (m && cabs.indexOf(String(+m[1])) + 1 !== cabs.indexOf(String(+m[2]))) throw erro('A defensa "' + x.t + '" está "entre" os cabeços ' + m[1] + ' e ' + m[2] + ', mas eles não são vizinhos na ordem da lista.');
+    });
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = cadAba_(ent), n = s.getLastRow(), vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], pos = d.cols.map(function (c) { return c.k; });
+    var iId = pos.indexOf('id'), iNome = pos.indexOf('nome'), alvo = -1, chaveNova = chavePorto_(novo.nome);
+    vals.forEach(function (row, i) {
+      var mesmo = d.semId ? chavePorto_(row[iNome]) === String(r.id || '') : (String(row[iId]) === String(r.id || '') && r.id);
+      if (mesmo) alvo = i;
+    });
+    if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    if (ent === 'operadores' && novo.curto) {   /* o nome curto não pode ser igual ao nome (ou nome curto) de outro operador */
+      var iCurto = pos.indexOf('curto'), mc = opChave_(novo.curto);
+      vals.forEach(function (row, i) { if (i === alvo) return; if (opChave_(row[iNome]) === mc || (iCurto >= 0 && opChave_(row[iCurto]) === mc)) throw erro('O nome curto "' + novo.curto + '" já é usado por "' + txt_(row[iNome], 80) + '". Use outro.'); });
+    }
+    if (ent === 'produtos' && novo.ncm) {   /* um NCM pertence a um produto só */
+      var iNcm = pos.indexOf('ncm'), meus = ncmPrefixos_(novo.ncm);
+      vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
+    }
+    var linha = d.cols.map(function (c, j) {
+      if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
+      if (c.k === 'por') return u.nome;
+      if (c.k === 'em') return agora_();
+      return novo[c.k];
+    });
+    if (alvo >= 0) s.getRange(alvo + 2, 1, 1, linha.length).setValues([linha]);
+    else { s.appendRow(linha); }
+    var ult = alvo >= 0 ? alvo + 2 : s.getLastRow();
+    d.cols.forEach(function (c, j) { if (c.t !== 'num') s.getRange(ult, j + 1).setNumberFormat('@'); });   /* texto puro: nada que comece com = vira fórmula */
+    s.getRange(ult, 1, 1, linha.length).setValues([linha]);
+    if (ent === 'produtos') { CAT_ = null; }
+    cacheLimpa_();
+    log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
+  } finally { lock.releaseLock(); }
+  var resp = cadLista_(u, {ent: ent});
+  if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
+  return resp;
+}
+function cadExcluir_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
+  var ent = b.ent, d = cadDef_(ent); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = cadAba_(ent), n = s.getLastRow(), iId = d.cols.map(function (c) { return c.k; }).indexOf('id'), iNome = iId + 1;
+    var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], achou = -1;
+    vals.forEach(function (row, i) { if (String(row[iId]) === String(b.id || '')) achou = i; });
+    if (achou < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    var nome = vals[achou][iNome]; s.deleteRow(achou + 2); cacheLimpa_();
+    log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
+  } finally { lock.releaseLock(); }
+  return cadLista_(u, {ent: ent});
+}
+
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.acao === 'logo') return json(logoLer_());
+    if (e && e.parameter && e.parameter.acao === 'mapa_img') return json(mapaImgLer_(e.parameter.id));   /* imagem de fundo do mapa, lida só quando a versão muda */   /* logotipo do porto (imagem em texto), lido só quando muda */
+    var dias = Math.min(3650, +(e && e.parameter && e.parameter.dias) || 3650), ch = cacheChave_(dias), c = cacheGet_(ch);
+    if (c) return ContentService.createTextOutput(c).setMimeType(ContentService.MimeType.JSON);
+    var txt = JSON.stringify(lista_(true, dias));
+    cachePut_(ch, txt, 30);
+    return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return json({ok: false, erro: String(err.message || err)}); }
+}
+function doPost(e) {
+  var b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json({ok: false, erro: 'Pedido inválido.'}); }
+  try {
+    if (b.acao === 'login') return json(login_(b));
+    var u = auth_(b.token);
+    switch (b.acao) {
+      case 'sessao': var p = perfil_(u); p.ok = true; return json(p);
+      case 'lista': return json(lista_(false, b.dias, u));
+      case 'salvar': return json(salvar_(u, b.registro));
+      case 'excluir': return json(excluir_(u, b));
+      case 'aviso': return json(salvarAviso_(u, b));
+      case 'senha': return json(alterarSenha_(u, b));
+      case 'usuarios': return json(listarUsuarios_(u));
+      case 'usuario_salvar': return json(salvarUsuario_(u, b));
+      case 'usuario_senha': return json(senhaUsuario_(u, b));
+      case 'usuario_ativo': return json(ativoUsuario_(u, b));
+      case 'links_salvar': return json(salvarLinks_(u, b));
+      case 'cfg_salvar': return json(cfgSalvar_(u, b));
+      case 'mapa_ler': return json(mapaHistorico_(u));
+      case 'mapa_salvar': return json(mapaSalvar_(u, b));
+      case 'mapa_padrao': return json(mapaPadrao_(u));
+      case 'produto_novo': return json(produtoNovo_(u, b));
+      case 'porto_novo': return json(portoNovo_(u, b));
+      case 'cad_lista': return json(cadLista_(u, b));
+      case 'cad_salvar': return json(cadSalvar_(u, b));
+      case 'cad_excluir': return json(cadExcluir_(u, b));
+      case 'historico': return json(historico_(b));
+      case 'paral_lista': return json(listarParal_(u, b));
+      case 'paral_salvar': return json(salvarParal_(u, b));
+      case 'paral_excluir': return json(excluirParal_(u, b));
+      case 'sair': CacheService.getScriptCache().remove('tk:' + b.token); return json({ok: true});
+    }
+    return json({ok: false, erro: 'Ação desconhecida.'});
+  } catch (err) { return json({ok: false, erro: String(err.message || err), codigo: err.codigo || ''}); }
+}
+
+/* ---------- menu "Line-up" na planilha (para quem administra) ---------- */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Line-up')
+    .addItem('1. Preparar a planilha (primeira vez)', 'preparar')
+    .addItem('Cadastrar ou editar usuário', 'cadastrarUsuario')
+    .addItem('Redefinir a senha de um usuário', 'redefinirSenha')
+    .addItem('Ativar ou desativar um usuário', 'alternarUsuario')
+    .addToUi();
+}
+function preparar() {
+  var ss = ss_(), ui = SpreadsheetApp.getUi();
+  if (!ss.getSheetByName(ABA_USU)) { var u = ss.insertSheet(ABA_USU); u.appendRow(['Usuário', 'Nome', 'Cargo', 'E-mail', 'Etapas', 'Administrador', 'Ativo', 'Senha (criptografada)', 'Telefone']); u.setFrozenRows(1); }
+  if (!ss.getSheetByName(ABA_LOG)) { var l = ss.insertSheet(ABA_LOG); l.appendRow(['Data/hora', 'Usuário', 'Ação', 'ID', 'Embarcação', 'Situação', 'O que mudou']); l.setFrozenRows(1); }
+  abaParal_();
+  abaProd_(true);   /* catálogo de produtos (lista fechada) */
+  abaPortos_(true);   /* catálogo de portos (lista fechada) */
+  instalarGatilho_();   /* data de atualização também para edições feitas direto na planilha */
+  var d = ler_();
+  var n = Object.keys(usuarios_()).length;
+  ui.alert('Planilha preparada.\n\nColunas conferidas na aba ' + ABA + ' e ' + d.itens.length + ' embarcações com ID.' + (n ? '' : '\n\nAgora cadastre o primeiro usuário (será o administrador).'));
+  if (!n) cadastrarUsuario(true);
+}
+function pergunta_(titulo, texto) {
+  var ui = SpreadsheetApp.getUi(), r = ui.prompt(titulo, texto, ui.ButtonSet.OK_CANCEL);
+  return r.getSelectedButton() === ui.Button.OK ? r.getResponseText().trim() : null;
+}
+function cadastrarUsuario(primeiro) {
+  var ui = SpreadsheetApp.getUi(), s = ss_().getSheetByName(ABA_USU); if (!s) { ui.alert('Rode antes: Line-up > 1. Preparar a planilha.'); return; }
+  var lg = pergunta_('Usuário', 'Login da pessoa (sem espaços, ex.: maria.souza):'); if (!lg) return;
+  var all = usuarios_(), ex = all[norm(lg)];
+  var nome = pergunta_('Nome', 'Nome que aparece no site e no histórico:'); if (!nome) return;
+  var cargo = pergunta_('Cargo', 'Cargo (opcional):'); if (cargo === null) return;
+  var etapas = primeiro ? 'todas' : pergunta_('Etapas', 'Etapas pelas quais esta pessoa é responsável, separadas por vírgula:\nprevisão, ao largo, atracação, movimentação, desatracação\n(ou escreva: todas)'); if (!etapas) return;
+  var adm = primeiro ? 'sim' : (ui.alert('Administrador?', 'Esta pessoa será administradora (pode tudo, inclusive excluir embarcações)?', ui.ButtonSet.YES_NO) === ui.Button.YES ? 'sim' : 'não');
+  var hash = ex ? ex.hash : '';
+  if (!ex || ui.alert('Senha', 'Trocar também a senha desta pessoa?', ui.ButtonSet.YES_NO) === ui.Button.YES) {
+    var senha = pergunta_('Senha provisória', 'Senha provisória (mínimo 6 caracteres). A pessoa pode trocar depois em "Minha senha" no site:'); if (!senha) return;
+    if (senha.length < 6) { ui.alert('A senha precisa ter pelo menos 6 caracteres.'); return; }
+    hash = novoHash_(senha);
+  }
+  var linha = [norm(lg), nome, cargo, ex ? ex.email : '', etapas, adm, ex ? (ex.ativo ? 'sim' : 'não') : 'sim', hash, ex ? ex.telefone : ''];
+  if (ex) s.getRange(ex.r, 1, 1, 9).setValues([linha]); else s.appendRow(linha);
+  ui.alert('Usuário salvo: ' + norm(lg) + '\nEtapas: ' + etapasDe_(etapas).map(function (e) { return ETAPA_NOME[e]; }).join(', '));
+}
+function redefinirSenha() {
+  var ui = SpreadsheetApp.getUi(), lg = pergunta_('Redefinir senha', 'Login da pessoa:'); if (!lg) return;
+  var u = usuarios_()[norm(lg)]; if (!u) { ui.alert('Usuário não encontrado.'); return; }
+  var senha = pergunta_('Nova senha', 'Nova senha provisória (mínimo 6 caracteres):'); if (!senha) return;
+  if (senha.length < 6) { ui.alert('A senha precisa ter pelo menos 6 caracteres.'); return; }
+  ss_().getSheetByName(ABA_USU).getRange(u.r, 8).setValue(novoHash_(senha));
+  ui.alert('Senha redefinida para ' + u.nome + '.');
+}
+function alternarUsuario() {
+  var ui = SpreadsheetApp.getUi(), lg = pergunta_('Ativar ou desativar', 'Login da pessoa:'); if (!lg) return;
+  var u = usuarios_()[norm(lg)]; if (!u) { ui.alert('Usuário não encontrado.'); return; }
+  ss_().getSheetByName(ABA_USU).getRange(u.r, 7).setValue(u.ativo ? 'não' : 'sim');
+  ui.alert(u.nome + (u.ativo ? ' foi DESATIVADO(A) e não consegue mais entrar.' : ' foi ATIVADO(A).'));
+}
+
+/* Cria/atualiza os cabeçalhos de todas as abas de cadastro (inclusive as colunas novas de Operadores e Agências).
+   Uso: no editor do Apps Script escolha prepararCadastros e clique em Executar. Não apaga nem altera dados. */
+function prepararCadastros() {
+  var feitos = Object.keys(CAD_).map(function (k) { var s = cadAba_(k); return CAD_[k].aba + ' (' + s.getLastColumn() + ' colunas)'; });
+  Logger.log(feitos.join('\n')); return feitos.join('; ');
+}
