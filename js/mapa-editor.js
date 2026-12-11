@@ -1,5 +1,6 @@
-/* Editor do mapa do cais (só administrador): imagem de fundo, linha do cais, berços com comprimento em metros e onde cada um fica.
-   Tudo é desenhado em SVG sobre a imagem, em px da imagem (w × h). O resultado é o "desenho" descrito no topo de js/mapa.js. */
+/* Editor do mapa do porto (só administrador).
+   Mapas (cada um com sua imagem e escala) > linhas de atracação (a borda onde os berços ficam em sequência) > berços (nome livre, comprimento em metros).
+   Tudo é desenhado em SVG sobre a imagem, em px da imagem (w × h). O resultado é o desenho v2 descrito no topo de js/mapa.js. */
 function openMapaEditor(){
   if(!(typeof EDIT !== "undefined" && EDIT.on && EDIT.admin)) return;
   post({acao: "mapa_ler"}).then(function(j){ mpeAbrir(j.hist || []); }, function(e){ toast(e.message, true); });
@@ -28,44 +29,54 @@ function mpeImagem(file){   /* imagem escolhida -> reduzida (até 1600 px de lar
   });
 }
 
+
 function mpeAbrir(hist){
   var cp = function(o){ return JSON.parse(JSON.stringify(o)); };
-  var base = MAPA_LAYOUT ? cp(MAPA_LAYOUT) : {v: 1, w: 1600, h: 640, img: "", imgv: "", agua: "e", pxm: 0, cais: [], bercos: [], cortes: []};
-  var S = {L: base, ini: JSON.stringify(base), novaImg: "", href: "", tool: cp(base).cais.length ? "mover" : "tracar", sel: -1, selB: 0, view: {x: 0, y: 0, w: base.w, h: base.h}, esc: [], simOn: true, simM: 180, drag: null};
-  var el = document.createElement("div"); el.className = "mpe"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Editor do mapa do cais");
+  function novaLinha(n){ return {id: "l" + n, nome: "Linha " + n, agua: "e", num: "continua", cais: [], bercos: [], cortes: []}; }
+  function novoMapa(n){ return {id: "m" + n, nome: "Mapa " + n, w: 1600, h: 640, img: "", imgv: "", pxm: 0, linhas: [novaLinha(1)]}; }
+  var base = MAPA_LAYOUT ? cp(MAPA_LAYOUT) : {v: 2, mapas: [Object.assign(novoMapa(1), {nome: "Mapa do porto"})]};
+  var S = {L: base, ini: JSON.stringify(base), imgs: {}, mi: Math.min(MAPA_ATIVO || 0, base.mapas.length - 1), li: 0, tool: "mover", sel: -1, selB: 0, view: null, esc: [], simOn: true, simM: 180, drag: null};
+  var el = document.createElement("div"); el.className = "mpe"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Editor do mapa do porto");
   el.innerHTML =
-    '<div class="mpe-top"><h2>Mapa do cais</h2><span class="mpe-dica" id="mpe-dica"></span><button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar mapa</button></div>' +
+    '<div class="mpe-top"><h2>Mapa do porto</h2><span class="mpe-dica" id="mpe-dica"></span><button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar mapa</button></div>' +
     '<div class="mpe-corpo"><div class="mpe-tela"><div class="mpe-tools">' +
-      '<button class="btn" data-t="mover" type="button">Mover</button><button class="btn" data-t="tracar" type="button">Traçar o cais</button><button class="btn" data-t="escala" type="button">Calibrar escala</button><span class="sp"></span>' +
+      '<button class="btn" data-t="mover" type="button">Mover</button><button class="btn" data-t="tracar" type="button">Traçar a linha</button><button class="btn" data-t="escala" type="button">Calibrar escala</button><span class="sp"></span>' +
       '<button class="btn" id="mpe-zm" type="button" aria-label="Afastar">−</button><button class="btn" id="mpe-zp" type="button" aria-label="Aproximar">+</button><button class="btn" id="mpe-zf" type="button">Ver tudo</button></div>' +
       '<svg class="mpe-svg" id="mpe-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg></div>' +
     '<aside class="mpe-lado">' +
-      '<h3>1. Imagem de fundo</h3><p>Foto de satélite, planta ou desenho do porto. Ela é reduzida automaticamente. Sem imagem, o mapa mostra só a linha do cais.</p>' +
+      '<h3>1. Mapa</h3><p>Um porto pode ter vários mapas (por exemplo, cada margem), cada um com a sua imagem e a sua escala.</p>' +
+      '<div class="linha"><select id="mpe-mapa" aria-label="Mapa"></select></div><div class="linha"><input type="text" id="mpe-mnome" maxlength="40" aria-label="Nome do mapa" placeholder="Nome do mapa"><button class="btn" id="mpe-mnovo" type="button">+ Novo mapa</button><button class="btn dng" id="mpe-mdel" type="button">Remover mapa</button></div>' +
+      '<h3>2. Imagem de fundo</h3><p>Foto de satélite, planta ou desenho. Ela é reduzida automaticamente. Sem imagem, o mapa mostra só as linhas.</p>' +
       '<div class="linha"><button class="btn" id="mpe-img" type="button">Escolher imagem</button><button class="btn ghost" id="mpe-noimg" type="button">Sem imagem</button></div><input type="file" id="mpe-file" accept="image/png,image/jpeg,image/webp" hidden>' +
-      '<h3>2. Linha do cais</h3><p>Use <b>Traçar o cais</b> e clique ao longo da borda, no sentido da numeração dos berços. Depois ajuste arrastando os pontos.</p>' +
+      '<h3>3. Linhas de atracação</h3><p>É a borda do cais onde os berços ficam em sequência. Cada mapa pode ter várias (píeres, margens, trechos separados).</p>' +
+      '<div class="linha"><select id="mpe-linha" aria-label="Linha de atracação"></select></div><div class="linha"><input type="text" id="mpe-lnome" maxlength="40" aria-label="Nome da linha" placeholder="Nome da linha"><button class="btn" id="mpe-lnova" type="button">+ Nova linha</button><button class="btn dng" id="mpe-ldel" type="button">Remover linha</button></div>' +
+      '<p>Use <b>Traçar a linha</b> e clique ao longo da borda, no sentido da numeração dos berços. Depois ajuste arrastando os pontos.</p>' +
       '<p><b>De que lado fica a água?</b> Olhando no sentido do desenho (a seta mostra):</p>' +
       '<label class="r"><input type="radio" name="mpe-ag" value="e"> À esquerda</label><label class="r"><input type="radio" name="mpe-ag" value="d"> À direita</label>' +
-      '<div class="linha"><button class="btn" id="mpe-inv" type="button">Inverter sentido da linha</button><button class="btn" id="mpe-delv" type="button">Apagar ponto</button><button class="btn dng" id="mpe-dell" type="button">Apagar linha</button></div>' +
-      '<h3>3. Escala</h3><div id="mpe-esc"></div>' +
-      '<h3>4. Berços</h3><p>Na ordem do cais, com o comprimento em metros. Depois arraste os losangos <b>◆</b> no mapa para acertar onde cada berço começa e termina. Nomes: só o número (1, 2, 3…) ou 00-TA.</p>' +
+      '<p><b>Numeração dos cabeços nesta linha:</b></p><div class="linha"><select id="mpe-num"><option value="continua">Contínua (o número não se repete na linha)</option><option value="berco">Recomeça em cada berço</option></select></div>' +
+      '<div class="linha"><button class="btn" id="mpe-inv" type="button">Inverter sentido</button><button class="btn" id="mpe-delv" type="button">Apagar ponto</button><button class="btn dng" id="mpe-dell" type="button">Apagar pontos da linha</button></div>' +
+      '<h3>4. Escala deste mapa</h3><div id="mpe-esc"></div>' +
+      '<h3>5. Berços desta linha</h3><p>Na ordem da linha, com o comprimento em metros. Depois arraste os losangos <b>◆</b> no mapa para acertar onde cada berço começa e termina. Nome: letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA). O nome é único no porto todo.</p>' +
       '<div id="mpe-bl"></div><div class="linha"><button class="btn" id="mpe-add" type="button">+ Adicionar berço</button><button class="btn" id="mpe-prop" type="button">Distribuir proporcionalmente</button><button class="btn" id="mpe-dpx" type="button">Distribuir pela escala</button></div><p id="mpe-tot"></p>' +
-      '<h3>5. Conferir com uma embarcação</h3><p>Desenha no berço selecionado uma embarcação do tamanho informado, para ver se cabe.</p>' +
+      '<h3>6. Conferir com uma embarcação</h3><p>Desenha no berço selecionado uma embarcação do tamanho informado, para ver se cabe.</p>' +
       '<div class="linha"><label>Comprimento (m) <input type="number" id="mpe-sim" min="10" max="500" value="180" style="width:90px"></label><label class="r"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div>' +
       '<h3>Versões e original</h3><div class="linha" id="mpe-hv"></div>' +
       '<div class="mpe-msg" id="mpe-msg" role="status"></div></aside></div>';
   document.body.appendChild(el); document.body.classList.add("mpe-on");
   var $ = function(s){ return el.querySelector(s); }, svg = $("#mpe-svg");
+  var MP = function(){ return S.L.mapas[S.mi]; }, LN = function(){ return MP().linhas[S.li]; };
   function msg(t, ruim){ var m = $("#mpe-msg"); m.textContent = t || ""; m.className = "mpe-msg" + (ruim ? " bad" : ""); }
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmt(n, d){ return Number(n).toLocaleString("pt-BR", {maximumFractionDigits: d == null ? 1 : d}); }
+  function r1(x){ return Math.round(x*10)/10; }
 
-  /* ---- geometria da linha do cais ---- */
+  /* ---- geometria da linha selecionada ---- */
   function arcs(c){ var a = [0]; for(var i = 1; i < c.length; i++) a[i] = a[i-1] + Math.hypot(c[i][0]-c[i-1][0], c[i][1]-c[i-1][1]); return a; }
-  function total(){ var a = arcs(S.L.cais); return a.length ? a[a.length-1] : 0; }
-  function ptAt(t, c, a){ c = c || S.L.cais; a = a || arcs(c); var tot = a[a.length-1], s = Math.max(0, Math.min(1, t)) * tot, i = 1; while(i < a.length-1 && s > a[i]) i++;
+  function total(ln){ ln = ln || LN(); var a = arcs(ln.cais); return a.length ? a[a.length-1] : 0; }
+  function ptAt(t, c, a){ c = c || LN().cais; a = a || arcs(c); var tot = a[a.length-1], s = Math.max(0, Math.min(1, t)) * tot, i = 1; while(i < a.length-1 && s > a[i]) i++;
     var d = a[i] - a[i-1], f = d ? Math.max(0, Math.min(1, (s - a[i-1]) / d)) : 0; return [c[i-1][0] + (c[i][0]-c[i-1][0])*f, c[i-1][1] + (c[i][1]-c[i-1][1])*f]; }
-  function perto(p){   /* ponto da linha mais próximo de p: {t, d, seg, q} */
-    var c = S.L.cais, a = arcs(c), tot = a[a.length-1], best = null;
+  function perto(p, c){   /* ponto da linha mais próximo de p: {t, d, seg, q} */
+    c = c || LN().cais; var a = arcs(c), tot = a[a.length-1], best = null;
     for(var i = 1; i < c.length; i++){
       var dx = c[i][0]-c[i-1][0], dy = c[i][1]-c[i-1][1], l2 = dx*dx + dy*dy, f = l2 ? Math.max(0, Math.min(1, ((p[0]-c[i-1][0])*dx + (p[1]-c[i-1][1])*dy) / l2)) : 0;
       var q = [c[i-1][0] + dx*f, c[i-1][1] + dy*f], d = Math.hypot(p[0]-q[0], p[1]-q[1]);
@@ -73,49 +84,50 @@ function mpeAbrir(hist){
     }
     return best;
   }
-  function trecho(t0, t1){ var c = S.L.cais, a = arcs(c), tot = a[a.length-1], pts = [ptAt(t0, c, a)]; for(var i = 1; i < c.length-1; i++) if(a[i] > t0*tot && a[i] < t1*tot) pts.push(c[i]); pts.push(ptAt(t1, c, a)); return pts; }
-  function dirEm(t){ var d = 0.004, p0 = ptAt(Math.max(0, t-d)), p1 = ptAt(Math.min(1, t+d)), dx = p1[0]-p0[0], dy = p1[1]-p0[1], n = Math.hypot(dx, dy) || 1; return {ux: dx/n, uy: dy/n}; }
-  function normalAgua(u){ return S.L.agua === "d" ? [-u.uy, u.ux] : [u.uy, -u.ux]; }
+  function trecho(ln, t0, t1){ var c = ln.cais, a = arcs(c), tot = a[a.length-1], pts = [ptAt(t0, c, a)]; for(var i = 1; i < c.length-1; i++) if(a[i] > t0*tot && a[i] < t1*tot) pts.push(c[i]); pts.push(ptAt(t1, c, a)); return pts; }
+  function dirEm(ln, t){ var c = ln.cais, a = arcs(c), d = 0.004, p0 = ptAt(Math.max(0, t-d), c, a), p1 = ptAt(Math.min(1, t+d), c, a), dx = p1[0]-p0[0], dy = p1[1]-p0[1], n = Math.hypot(dx, dy) || 1; return {ux: dx/n, uy: dy/n}; }
+  function normalAgua(ln, u){ return ln.agua === "d" ? [-u.uy, u.ux] : [u.uy, -u.ux]; }
+  function pts(c){ return c.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "); }
 
   /* ---- desenho ---- */
   function px(){ var m = svg.getScreenCTM(); return m && m.a ? 1/m.a : 1; }
   function pintar(){
-    var L = S.L, v = S.view, h = "";
+    var M = MP(), N = LN(), v = S.view; if(!v) return; var h = "";
     svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].join(" "));
-    var u = px();
+    var u = px(), href = (S.imgs[M.id] || {}).href;
     h += '<defs><pattern id="mpe-grade" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#C9D6E3" stroke-width="1"/></pattern></defs>';
-    h += '<rect x="0" y="0" width="' + L.w + '" height="' + L.h + '" fill="' + (S.href ? "#fff" : "#EAF1F7") + '"/>';
-    if(S.href) h += '<image href="' + esc(S.href) + '" x="0" y="0" width="' + L.w + '" height="' + L.h + '" preserveAspectRatio="none"/>'; else h += '<rect x="0" y="0" width="' + L.w + '" height="' + L.h + '" fill="url(#mpe-grade)"/>';
-    h += '<rect x="0" y="0" width="' + L.w + '" height="' + L.h + '" fill="none" stroke="#7F97B0" stroke-width="' + (1.5*u) + '"/>';
-    var c = L.cais, a = arcs(c), tot = a.length ? a[a.length-1] : 0, n = L.bercos.length;
-    if(c.length >= 2 && n){
-      L.bercos.forEach(function(b, i){
-        var pts = trecho(L.cortes[i], L.cortes[i+1]), sel = i === S.selB;
-        h += '<polyline points="' + pts.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ") + '" fill="none" stroke="' + (sel ? "#D98200" : (i % 2 ? "#2A74B8" : "#12446D")) + '" stroke-opacity="' + (sel ? 0.8 : 0.55) + '" stroke-width="' + ((sel ? 15 : 11)*u) + '" stroke-linecap="butt" pointer-events="none"/>';
+    h += '<rect x="0" y="0" width="' + M.w + '" height="' + M.h + '" fill="' + (href ? "#fff" : "#EAF1F7") + '"/>';
+    if(href) h += '<image href="' + esc(href) + '" x="0" y="0" width="' + M.w + '" height="' + M.h + '" preserveAspectRatio="none"/>'; else h += '<rect x="0" y="0" width="' + M.w + '" height="' + M.h + '" fill="url(#mpe-grade)"/>';
+    h += '<rect x="0" y="0" width="' + M.w + '" height="' + M.h + '" fill="none" stroke="#7F97B0" stroke-width="' + (1.5*u) + '"/>';
+    M.linhas.forEach(function(ln, li){   /* todas as linhas do mapa; a selecionada é a editável */
+      var sel = li === S.li, c = ln.cais, n = ln.bercos.length; if(c.length < 2) return;
+      if(n) ln.bercos.forEach(function(b, i){
+        var pp = trecho(ln, ln.cortes[i], ln.cortes[i+1]), sb = sel && i === S.selB;
+        h += '<polyline points="' + pts(pp) + '" fill="none" stroke="' + (sb ? "#D98200" : (i % 2 ? "#2A74B8" : "#12446D")) + '" stroke-opacity="' + (sel ? (sb ? 0.8 : 0.55) : 0.3) + '" stroke-width="' + ((sb ? 15 : 11)*u) + '" stroke-linecap="butt" pointer-events="none"/>';
       });
-    }
-    if(c.length >= 2){
-      h += '<polyline points="' + c.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ") + '" fill="none" stroke="#0B2D50" stroke-width="' + (2.5*u) + '" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>';
-      var passo = 70*u, nn = Math.min(90, Math.floor(tot / passo));   /* marcas do lado da água */
-      for(var i = 1; i <= nn; i++){ var t = (i*passo) / tot, p = ptAt(t), d = dirEm(t), q = normalAgua(d); h += '<line x1="' + (p[0] + q[0]*9*u).toFixed(1) + '" y1="' + (p[1] + q[1]*9*u).toFixed(1) + '" x2="' + (p[0] + q[0]*19*u).toFixed(1) + '" y2="' + (p[1] + q[1]*19*u).toFixed(1) + '" stroke="#2A74B8" stroke-width="' + (2*u) + '" stroke-opacity=".75" stroke-linecap="round" pointer-events="none"/>'; }
-      var ps = ptAt(0.03), ds = dirEm(0.03), as = 12*u; h += '<polygon points="' + [[ps[0] + ds.ux*as, ps[1] + ds.uy*as], [ps[0] - ds.ux*as*0.6 - ds.uy*as*0.6, ps[1] - ds.uy*as*0.6 + ds.ux*as*0.6], [ps[0] - ds.ux*as*0.6 + ds.uy*as*0.6, ps[1] - ds.uy*as*0.6 - ds.ux*as*0.6]].map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ") + '" fill="#0B2D50" pointer-events="none"/>';
-    }
-    if(c.length >= 2 && n){   /* nomes dos berços (clicar seleciona) */
-      L.bercos.forEach(function(b, i){
-        var tm = (L.cortes[i] + L.cortes[i+1]) / 2, p = ptAt(tm), d = dirEm(tm), q = normalAgua(d), cx = p[0] - q[0]*24*u, cy = p[1] - q[1]*24*u, tx = b.n.length < 2 ? "0" + b.n : b.n, w = (tx.length*8 + 16)*u, sel = i === S.selB;
-        h += '<g data-k="b" data-i="' + i + '" style="cursor:pointer"><rect data-k="b" data-i="' + i + '" x="' + (cx - w/2).toFixed(1) + '" y="' + (cy - 10*u).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (20*u) + '" rx="' + (10*u) + '" fill="' + (sel ? "#D98200" : "#fff") + '" stroke="' + (sel ? "#9A5B00" : "#1F5A94") + '" stroke-width="' + u + '"/><text data-k="b" data-i="' + i + '" x="' + cx.toFixed(1) + '" y="' + (cy + 0.5*u).toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="' + (12.5*u) + '" font-weight="700" fill="' + (sel ? "#fff" : "#1F5A94") + '" font-family="Montserrat,Arial,sans-serif">' + esc(tx) + '</text></g>';
+      h += '<polyline data-k="ln" data-i="' + li + '" points="' + pts(c) + '" fill="none" stroke="#0B2D50" stroke-opacity="' + (sel ? 1 : 0.5) + '" stroke-width="' + ((sel ? 2.5 : 2)*u) + '" stroke-linejoin="round" stroke-linecap="round"' + (sel ? ' pointer-events="none"' : ' style="cursor:pointer" pointer-events="stroke"') + '/>';
+      if(!sel) h += '<polyline data-k="ln" data-i="' + li + '" points="' + pts(c) + '" fill="none" stroke="transparent" stroke-width="' + (16*u) + '" style="cursor:pointer"/>';
+      var a = arcs(c), tot = a[a.length-1], passo = 70*u, nn = Math.min(90, Math.floor(tot / passo));   /* marcas do lado da água */
+      for(var i = 1; i <= nn; i++){ var t = (i*passo) / tot, p = ptAt(t, c, a), d = dirEm(ln, t), q = normalAgua(ln, d); h += '<line x1="' + (p[0] + q[0]*9*u).toFixed(1) + '" y1="' + (p[1] + q[1]*9*u).toFixed(1) + '" x2="' + (p[0] + q[0]*19*u).toFixed(1) + '" y2="' + (p[1] + q[1]*19*u).toFixed(1) + '" stroke="#2A74B8" stroke-width="' + (2*u) + '" stroke-opacity="' + (sel ? 0.75 : 0.35) + '" stroke-linecap="round" pointer-events="none"/>'; }
+      var ps = ptAt(0.03, c, a), ds = dirEm(ln, 0.03), as = 12*u;
+      h += '<polygon points="' + pts([[ps[0] + ds.ux*as, ps[1] + ds.uy*as], [ps[0] - ds.ux*as*0.6 - ds.uy*as*0.6, ps[1] - ds.uy*as*0.6 + ds.ux*as*0.6], [ps[0] - ds.ux*as*0.6 + ds.uy*as*0.6, ps[1] - ds.uy*as*0.6 - ds.ux*as*0.6]]) + '" fill="#0B2D50" fill-opacity="' + (sel ? 1 : 0.5) + '" pointer-events="none"/>';
+      if(n) ln.bercos.forEach(function(b, i){   /* nomes dos berços (clicar seleciona) */
+        var tm = (ln.cortes[i] + ln.cortes[i+1]) / 2, p = ptAt(tm, c, a), d = dirEm(ln, tm), q = normalAgua(ln, d), cx = p[0] - q[0]*24*u, cy = p[1] - q[1]*24*u, tx = b.n.length < 2 ? "0" + b.n : b.n, w = (tx.length*8 + 16)*u, sb = sel && i === S.selB;
+        h += '<g data-k="b" data-l="' + li + '" data-i="' + i + '" style="cursor:pointer" opacity="' + (sel ? 1 : 0.6) + '"><rect data-k="b" data-l="' + li + '" data-i="' + i + '" x="' + (cx - w/2).toFixed(1) + '" y="' + (cy - 10*u).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (20*u) + '" rx="' + (10*u) + '" fill="' + (sb ? "#D98200" : "#fff") + '" stroke="' + (sb ? "#9A5B00" : "#1F5A94") + '" stroke-width="' + u + '"/><text data-k="b" data-l="' + li + '" data-i="' + i + '" x="' + cx.toFixed(1) + '" y="' + (cy + 0.5*u).toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="' + (12.5*u) + '" font-weight="700" fill="' + (sb ? "#fff" : "#1F5A94") + '" font-family="Montserrat,Arial,sans-serif">' + esc(tx) + '</text></g>';
       });
-    }
-    if(S.simOn && c.length >= 2 && n && L.bercos[S.selB]){   /* embarcação de teste no berço selecionado */
-      var b = L.bercos[S.selB], t0 = L.cortes[S.selB], t1 = L.cortes[S.selB+1], sc = (t1 - t0) * tot / b.l, len = S.simM * sc, th = Math.max(len*0.22, 6*u), tm = (t0 + t1)/2, p = ptAt(tm), d = dirEm(tm), q = normalAgua(d);
+    });
+    var c = N.cais, n = N.bercos.length, tot = total();
+    if(S.simOn && c.length >= 2 && n && N.bercos[S.selB]){   /* embarcação de teste no berço selecionado */
+      var b = N.bercos[S.selB], t0 = N.cortes[S.selB], t1 = N.cortes[S.selB+1], sc = (t1 - t0) * tot / b.l, len = S.simM * sc, th = Math.max(len*0.22, 6*u), tm = (t0 + t1)/2, p = ptAt(tm), d = dirEm(N, tm), q = normalAgua(N, d);
       var cx = p[0] + q[0]*(th/2 + 3*u), cy = p[1] + q[1]*(th/2 + 3*u), ang = Math.atan2(d.uy, d.ux)*180/Math.PI, cabe = S.simM <= b.l + 1e-6;
       h += '<rect x="' + (cx - len/2).toFixed(1) + '" y="' + (cy - th/2).toFixed(1) + '" width="' + len.toFixed(1) + '" height="' + th.toFixed(1) + '" rx="' + (th/2).toFixed(1) + '" transform="rotate(' + ang.toFixed(2) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')" fill="' + (cabe ? "rgba(30,140,80,.45)" : "rgba(200,40,40,.45)") + '" stroke="' + (cabe ? "#1E8C50" : "#C82828") + '" stroke-width="' + (1.5*u) + '" pointer-events="none"/>';
     }
-    if(L.pxm > 0){ var bx = 30*u + v.x, by = v.y + v.h - 26*u, lm = L.pxm*100; h += '<g pointer-events="none"><line x1="' + bx + '" y1="' + by + '" x2="' + (bx + lm) + '" y2="' + by + '" stroke="#0B2D50" stroke-width="' + (3*u) + '"/><line x1="' + bx + '" y1="' + (by - 5*u) + '" x2="' + bx + '" y2="' + (by + 5*u) + '" stroke="#0B2D50" stroke-width="' + (2*u) + '"/><line x1="' + (bx + lm) + '" y1="' + (by - 5*u) + '" x2="' + (bx + lm) + '" y2="' + (by + 5*u) + '" stroke="#0B2D50" stroke-width="' + (2*u) + '"/><text x="' + (bx + lm/2) + '" y="' + (by - 8*u) + '" text-anchor="middle" font-size="' + (12*u) + '" font-weight="700" fill="#0B2D50" font-family="Montserrat,Arial,sans-serif">100 m</text></g>'; }
+    if(M.pxm > 0){ var bx = 30*u + v.x, by = v.y + v.h - 26*u, lm = M.pxm*100, L2 = function(x1, y1, x2, y2, w){ return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#0B2D50" stroke-width="' + (w*u) + '"/>'; };
+      h += '<g pointer-events="none">' + L2(bx, by, bx + lm, by, 3) + L2(bx, by - 5*u, bx, by + 5*u, 2) + L2(bx + lm, by - 5*u, bx + lm, by + 5*u, 2) + '<text x="' + (bx + lm/2) + '" y="' + (by - 8*u) + '" text-anchor="middle" font-size="' + (12*u) + '" font-weight="700" fill="#0B2D50" font-family="Montserrat,Arial,sans-serif">100 m</text></g>'; }
     S.esc.forEach(function(p){ h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (6*u) + '" fill="#C82828" stroke="#fff" stroke-width="' + (2*u) + '" pointer-events="none"/>'; });
     if(S.esc.length === 2) h += '<line x1="' + S.esc[0][0] + '" y1="' + S.esc[0][1] + '" x2="' + S.esc[1][0] + '" y2="' + S.esc[1][1] + '" stroke="#C82828" stroke-width="' + (2.5*u) + '" stroke-dasharray="' + (6*u) + " " + (4*u) + '" pointer-events="none"/>';
     if(c.length && S.tool !== "escala"){
-      if(n) for(var j = 0; j <= n; j++){ var pc = ptAt(L.cortes[j]), r = 9*u; h += '<polygon data-k="c" data-i="' + j + '" points="' + [[pc[0], pc[1]-r], [pc[0]+r, pc[1]], [pc[0], pc[1]+r], [pc[0]-r, pc[1]]].map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ") + '" fill="#fff" stroke="#D98200" stroke-width="' + (2.2*u) + '" style="cursor:ew-resize"/><circle data-k="c" data-i="' + j + '" cx="' + pc[0].toFixed(1) + '" cy="' + pc[1].toFixed(1) + '" r="' + (16*u) + '" fill="transparent" style="cursor:ew-resize"/>'; }
+      if(n) for(var j = 0; j <= n; j++){ var pc = ptAt(N.cortes[j]), r = 9*u; h += '<polygon data-k="c" data-i="' + j + '" points="' + pts([[pc[0], pc[1]-r], [pc[0]+r, pc[1]], [pc[0], pc[1]+r], [pc[0]-r, pc[1]]]) + '" fill="#fff" stroke="#D98200" stroke-width="' + (2.2*u) + '" style="cursor:ew-resize"/><circle data-k="c" data-i="' + j + '" cx="' + pc[0].toFixed(1) + '" cy="' + pc[1].toFixed(1) + '" r="' + (16*u) + '" fill="transparent" style="cursor:ew-resize"/>'; }
       c.forEach(function(q, i){ h += '<circle data-k="v" data-i="' + i + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (6.5*u) + '" fill="' + (i === S.sel ? "#D98200" : "#fff") + '" stroke="#0B2D50" stroke-width="' + (2*u) + '"/><circle data-k="v" data-i="' + i + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (15*u) + '" fill="transparent" style="cursor:move"/>'; });
       h += '<text x="' + (c[0][0] + 10*u) + '" y="' + (c[0][1] - 10*u) + '" font-size="' + (11*u) + '" font-weight="700" fill="#0B2D50" font-family="Montserrat,Arial,sans-serif" pointer-events="none">início</text>';
     }
@@ -123,72 +135,87 @@ function mpeAbrir(hist){
     svg.setAttribute("class", "mpe-svg" + (S.tool === "tracar" ? " tracando" : S.tool === "escala" ? " calibrando" : ""));
   }
   function ponto(e){ var q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; var m = svg.getScreenCTM(); if(!m) return [0, 0]; var r = q.matrixTransform(m.inverse()); return [r.x, r.y]; }
-  var DICAS = {mover: "Arraste os pontos ou os losangos. Arraste o fundo para mover a vista; a roda do mouse amplia.", tracar: "Clique ao longo da borda do cais, no sentido da numeração dos berços. Clique sobre a linha para inserir um ponto.", escala: "Clique em dois pontos cuja distância real você conhece, como as pontas de um berço."};
-  function ferramenta(t){ S.tool = t; S.esc = t === "escala" ? [] : S.esc; Array.prototype.forEach.call(el.querySelectorAll("[data-t]"), function(b){ b.classList.toggle("on", b.getAttribute("data-t") === t); }); $("#mpe-dica").textContent = DICAS[t]; escPintar(); pintar(); }
+  var DICAS = {mover: "Arraste os pontos ou os losangos. Clique noutra linha para selecioná-la. Arraste o fundo para mover a vista; a roda do mouse amplia.", tracar: "Clique ao longo da borda do cais, no sentido da numeração dos berços. Clique sobre a linha para inserir um ponto.", escala: "Clique em dois pontos cuja distância real você conhece, como as pontas de um berço."};
+  function ferramenta(t){ S.tool = t; if(t === "escala") S.esc = []; Array.prototype.forEach.call(el.querySelectorAll("[data-t]"), function(b){ b.classList.toggle("on", b.getAttribute("data-t") === t); }); $("#mpe-dica").textContent = DICAS[t]; escPintar(); pintar(); }
 
   /* ---- escala ---- */
   function escPintar(){
-    var L = S.L, b = $("#mpe-esc"), h = "";
-    if(L.pxm > 0) h += '<p>Escala atual: <b>100 m = ' + fmt(L.pxm*100, 0) + ' px</b> no desenho' + (total() ? '. A linha do cais tem cerca de <b>' + fmt(total()/L.pxm, 0) + ' m</b>.' : '.') + '</p>'; else h += '<p>Ainda sem escala. Calibrar permite conferir se o desenho bate com os comprimentos dos berços.</p>';
+    var M = MP(), b = $("#mpe-esc"), h = "", tot = total();
+    if(M.pxm > 0) h += '<p>Escala atual: <b>100 m = ' + fmt(M.pxm*100, 0) + ' px</b> no desenho' + (tot ? '. A linha selecionada tem cerca de <b>' + fmt(tot/M.pxm, 0) + ' m</b>.' : '.') + '</p>'; else h += '<p>Ainda sem escala. Calibrar permite conferir se o desenho bate com os comprimentos dos berços.</p>';
     if(S.tool === "escala" && S.esc.length === 2){ var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); h += '<div class="linha"><label>Distância real (m) <input type="number" id="mpe-dm" min="1" step="any" style="width:100px"></label><button class="btn pri" id="mpe-aesc" type="button">Aplicar</button></div><small>Os dois pontos estão a ' + fmt(dpx, 0) + ' px.</small>'; }
-    else h += '<div class="linha"><button class="btn" data-t="escala" type="button">Calibrar escala</button>' + (L.pxm > 0 ? '<button class="btn ghost" id="mpe-lesc" type="button">Limpar escala</button>' : "") + '</div>';
+    else h += '<div class="linha"><button class="btn" data-t="escala" type="button">Calibrar escala</button>' + (M.pxm > 0 ? '<button class="btn ghost" id="mpe-lesc" type="button">Limpar escala</button>' : "") + '</div>';
     b.innerHTML = h;
   }
 
-  /* ---- berços ---- */
-  function distProp(){ var L = S.L, tot = L.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), cum = 0; L.cortes = []; if(!L.bercos.length) return; L.cortes.push(0); L.bercos.forEach(function(b){ cum += (+b.l || 0); L.cortes.push(tot ? cum/tot : 1); }); for(var i = 1; i < L.cortes.length; i++) if(L.cortes[i] <= L.cortes[i-1]) L.cortes[i] = Math.min(1, L.cortes[i-1] + 0.001); }
+  /* ---- berços da linha ---- */
+  function distProp(){ var N = LN(), tt = N.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), cum = 0; N.cortes = []; if(!N.bercos.length) return; N.cortes.push(0); N.bercos.forEach(function(b){ cum += (+b.l || 0); N.cortes.push(tt ? cum/tt : 1); }); for(var i = 1; i < N.cortes.length; i++) if(N.cortes[i] <= N.cortes[i-1]) N.cortes[i] = Math.min(1, N.cortes[i-1] + 0.001); }
   function distEscala(){
-    var L = S.L, tot = total(); if(!(L.pxm > 0) || !tot) return false;
-    var cum = 0, cs = [0]; L.bercos.forEach(function(b){ cum += (+b.l || 0) * L.pxm; cs.push(cum / tot); });
-    if(cs[cs.length-1] > 1.0001){ return false; }
-    L.cortes = cs; return true;
+    var M = MP(), N = LN(), tot = total(); if(!(M.pxm > 0) || !tot) return false;
+    var cum = 0, cs = [0]; N.bercos.forEach(function(b){ cum += (+b.l || 0) * M.pxm; cs.push(cum / tot); });
+    if(cs[cs.length-1] > 1.0001) return false;
+    N.cortes = cs; return true;
   }
   function info(i){
-    var L = S.L, b = L.bercos[i], tot = total(); if(!tot || L.cortes.length < L.bercos.length + 1) return "";
-    var sc = (L.cortes[i+1] - L.cortes[i]) * tot / (+b.l || 1);
-    if(!(L.pxm > 0)) return "Ocupa " + fmt((L.cortes[i+1] - L.cortes[i])*100, 1) + "% da linha do cais.";
-    var r = sc / L.pxm; if(r < 0.85) return "⚠ O desenho está " + fmt((1-r)*100, 0) + "% mais curto que a metragem.";
+    var M = MP(), N = LN(), b = N.bercos[i], tot = total(); if(!tot || N.cortes.length < N.bercos.length + 1) return "";
+    var sc = (N.cortes[i+1] - N.cortes[i]) * tot / (+b.l || 1);
+    if(!(M.pxm > 0)) return "Ocupa " + fmt((N.cortes[i+1] - N.cortes[i])*100, 1) + "% da linha.";
+    var r = sc / M.pxm; if(r < 0.85) return "⚠ O desenho está " + fmt((1-r)*100, 0) + "% mais curto que a metragem.";
     if(r > 1.15) return "⚠ O desenho está " + fmt((r-1)*100, 0) + "% mais longo que a metragem."; return "✓ Confere com a escala.";
   }
   function listaB(){
-    var L = S.L;
-    $("#mpe-bl").innerHTML = L.bercos.map(function(b, i){
-      return '<div class="mpe-b' + (i === S.selB ? " sel" : "") + '" data-i="' + i + '"><input type="text" data-f="n" maxlength="12" value="' + esc(b.n) + '" aria-label="Nome do berço ' + (i+1) + '" placeholder="Nº">' +
+    var N = LN();
+    $("#mpe-bl").innerHTML = N.bercos.map(function(b, i){
+      var t = info(i);
+      return '<div class="mpe-b' + (i === S.selB ? " sel" : "") + '" data-i="' + i + '"><input type="text" data-f="n" maxlength="12" value="' + esc(b.n) + '" aria-label="Nome do berço ' + (i+1) + '" placeholder="Nome">' +
         '<label style="display:flex;gap:6px;align-items:center"><input type="number" data-f="l" min="1" step="any" value="' + esc(b.l) + '" aria-label="Comprimento do berço ' + esc(b.n) + ' em metros"> m</label>' +
-        '<span class="bt"><button type="button" data-a="up" title="Subir"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-a="dn" title="Descer"' + (i === L.bercos.length-1 ? " disabled" : "") + '>↓</button><button type="button" data-a="del" title="Remover">✕</button></span>' +
-        '<span class="mpe-inf' + (/^⚠/.test(info(i)) ? " av" : "") + '" data-info="' + i + '">' + esc(info(i)) + '</span></div>';
-    }).join("") || '<p>Nenhum berço ainda. Clique em “+ Adicionar berço”.</p>';
+        '<span class="bt"><button type="button" data-a="up" title="Subir"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-a="dn" title="Descer"' + (i === N.bercos.length-1 ? " disabled" : "") + '>↓</button><button type="button" data-a="del" title="Remover">✕</button></span>' +
+        '<span class="mpe-inf' + (/^⚠/.test(t) ? " av" : "") + '" data-info="' + i + '">' + esc(t) + '</span></div>';
+    }).join("") || '<p>Nenhum berço nesta linha ainda. Clique em “+ Adicionar berço”.</p>';
     totPintar();
   }
   function totPintar(){
-    var L = S.L, soma = L.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), t = $("#mpe-tot");
-    t.textContent = L.bercos.length ? "Soma dos berços: " + fmt(soma, 1) + " m" + (L.pxm > 0 && total() ? ". Linha do cais pela escala: " + fmt(total()/L.pxm, 0) + " m." : ".") : "";
+    var M = MP(), N = LN(), soma = N.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), t = $("#mpe-tot");
+    t.textContent = N.bercos.length ? "Soma dos berços: " + fmt(soma, 1) + " m" + (M.pxm > 0 && total() ? ". Linha pela escala: " + fmt(total()/M.pxm, 0) + " m." : ".") : "";
   }
   function atualizaInfos(){ Array.prototype.forEach.call(el.querySelectorAll("[data-info]"), function(s){ var t = info(+s.getAttribute("data-info")); s.textContent = t; s.className = "mpe-inf" + (/^⚠/.test(t) ? " av" : ""); }); totPintar(); }
-  function proximoNome(){ var m = 0; S.L.bercos.forEach(function(b){ if(/^\d+$/.test(b.n)) m = Math.max(m, +b.n); }); return String(m + 1); }
+  function proximoNome(){ var m = 0; S.L.mapas.forEach(function(mp){ mp.linhas.forEach(function(ln){ ln.bercos.forEach(function(b){ if(/^\d+$/.test(b.n)) m = Math.max(m, +b.n); }); }); }); return String(m + 1); }
+
+  /* ---- mapas e linhas (seletores) ---- */
+  function seletores(){
+    var M = MP(), N = LN();
+    $("#mpe-mapa").innerHTML = S.L.mapas.map(function(m, i){ return '<option value="' + i + '"' + (i === S.mi ? " selected" : "") + '>' + esc(m.nome) + '</option>'; }).join("");
+    $("#mpe-mnome").value = M.nome;
+    $("#mpe-linha").innerHTML = M.linhas.map(function(l, i){ return '<option value="' + i + '"' + (i === S.li ? " selected" : "") + '>' + esc(l.nome) + ' (' + l.bercos.length + ' berços)</option>'; }).join("");
+    $("#mpe-lnome").value = N.nome; $("#mpe-num").value = N.num;
+    el.querySelector('input[name="mpe-ag"][value="' + N.agua + '"]').checked = true;
+  }
+  function trocar(mi, li){ S.mi = mi; S.li = Math.max(0, Math.min(li, MP().linhas.length-1)); S.selB = 0; S.sel = -1; S.esc = []; S.drag = null; }
+  function tudo(){ var M = MP(); S.view = {x: 0, y: 0, w: M.w, h: M.h}; pintar(); }
+  function tudoCompleto(){ seletores(); listaB(); escPintar(); tudo(); }
+  function carregaImagem(m){ mapaImagem(m, function(src){ S.imgs[m.id] = S.imgs[m.id] || {}; S.imgs[m.id].href = src; if(MP() === m) pintar(); }); }
 
   /* ---- zoom / vista ---- */
   function ver(f, cx, cy){
-    var L = S.L, v = S.view, w = Math.max(L.w/12, Math.min(L.w*1.6, v.w / f)), k = w / v.w; cx = cx == null ? v.x + v.w/2 : cx; cy = cy == null ? v.y + v.h/2 : cy;
+    var M = MP(), v = S.view, w = Math.max(M.w/12, Math.min(M.w*1.6, v.w / f)), k = w / v.w; cx = cx == null ? v.x + v.w/2 : cx; cy = cy == null ? v.y + v.h/2 : cy;
     v.x = cx - (cx - v.x)*k; v.y = cy - (cy - v.y)*k; v.w = w; v.h = v.h*k; pintar();
   }
-  function tudo(){ S.view = {x: 0, y: 0, w: S.L.w, h: S.L.h}; pintar(); }
 
   /* ---- interação no desenho ---- */
   function addPonto(p){
-    var L = S.L, c = L.cais;
-    if(c.length >= 2){ var n = perto(p); if(n.d < 12*px()){ c.splice(n.seg + 1, 0, [Math.round(n.q[0]*10)/10, Math.round(n.q[1]*10)/10]); S.sel = n.seg + 1; escPintar(); atualizaInfos(); return; } }
-    var antes = total(), cortesPx = L.cortes.map(function(t){ return t * antes; });
-    c.push([Math.round(Math.max(0, Math.min(L.w, p[0]))*10)/10, Math.round(Math.max(0, Math.min(L.h, p[1]))*10)/10]);
-    var depois = total(); if(antes > 0 && depois > 0) L.cortes = cortesPx.map(function(x){ return x / depois; });   /* os berços ficam onde estavam; só a linha cresce */
+    var M = MP(), N = LN(), c = N.cais;
+    if(c.length >= 2){ var n = perto(p); if(n.d < 12*px()){ c.splice(n.seg + 1, 0, [r1(n.q[0]), r1(n.q[1])]); S.sel = n.seg + 1; escPintar(); atualizaInfos(); return; } }
+    var antes = total(), cortesPx = N.cortes.map(function(t){ return t * antes; });
+    c.push([r1(Math.max(0, Math.min(M.w, p[0]))), r1(Math.max(0, Math.min(M.h, p[1])))]);
+    var depois = total(); if(antes > 0 && depois > 0) N.cortes = cortesPx.map(function(x){ return x / depois; });   /* os berços ficam onde estavam; só a linha cresce */
     S.sel = c.length - 1; escPintar(); atualizaInfos();
   }
   svg.addEventListener("pointerdown", function(e){
     if(e.button > 0) return;
-    var t = e.target, k = t.getAttribute && t.getAttribute("data-k"), p = ponto(e);
+    var t = e.target, k = t.getAttribute && t.getAttribute("data-k"), p = ponto(e), M = MP();
+    if(k === "ln"){ var li = +t.getAttribute("data-i"); if(li !== S.li && S.tool !== "escala"){ S.li = li; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); return; } k = null; }
+    if(k === "b"){ var lb = +t.getAttribute("data-l"); if(lb !== S.li){ S.li = lb; seletores(); escPintar(); } S.selB = +t.getAttribute("data-i"); listaB(); pintar(); return; }
     if(k === "v"){ S.sel = +t.getAttribute("data-i"); S.drag = {t: "v", i: S.sel}; }
     else if(k === "c"){ S.drag = {t: "c", i: +t.getAttribute("data-i")}; }
-    else if(k === "b"){ S.selB = +t.getAttribute("data-i"); listaB(); pintar(); return; }
     else if(S.tool === "tracar"){ addPonto(p); pintar(); return; }
     else if(S.tool === "escala"){ if(S.esc.length >= 2) S.esc = []; S.esc.push(p); escPintar(); pintar(); return; }
     else { S.sel = -1; S.drag = {t: "pan", x: e.clientX, y: e.clientY, vx: S.view.x, vy: S.view.y, u: px()}; }
@@ -196,11 +223,11 @@ function mpeAbrir(hist){
     pintar();
   });
   svg.addEventListener("pointermove", function(e){
-    var d = S.drag; if(!d) return; var L = S.L;
+    var d = S.drag; if(!d) return; var M = MP(), N = LN();
     if(d.t === "pan"){ S.view.x = d.vx - (e.clientX - d.x)*d.u; S.view.y = d.vy - (e.clientY - d.y)*d.u; pintar(); return; }
     var p = ponto(e);
-    if(d.t === "v"){ L.cais[d.i] = [Math.round(Math.max(0, Math.min(L.w, p[0]))*10)/10, Math.round(Math.max(0, Math.min(L.h, p[1]))*10)/10]; }
-    else if(d.t === "c"){ var n = perto(p), lo = d.i > 0 ? L.cortes[d.i-1] + 0.002 : 0, hi = d.i < L.cortes.length-1 ? L.cortes[d.i+1] - 0.002 : 1; L.cortes[d.i] = Math.max(lo, Math.min(hi, n.t)); }
+    if(d.t === "v"){ N.cais[d.i] = [r1(Math.max(0, Math.min(M.w, p[0]))), r1(Math.max(0, Math.min(M.h, p[1])))]; }
+    else if(d.t === "c"){ var n = perto(p), lo = d.i > 0 ? N.cortes[d.i-1] + 0.002 : 0, hi = d.i < N.cortes.length-1 ? N.cortes[d.i+1] - 0.002 : 1; N.cortes[d.i] = Math.max(lo, Math.min(hi, n.t)); }
     atualizaInfos(); pintar();
   });
   function solta(e){ S.drag = null; try{ svg.releasePointerCapture(e.pointerId); }catch(x){} }
@@ -211,24 +238,28 @@ function mpeAbrir(hist){
   el.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button") : null; if(!b) return;
     var t = b.getAttribute("data-t"); if(t){ ferramenta(t); return; }
-    var L = S.L, id = b.id, row = b.closest(".mpe-b");
+    var M = MP(), N = LN(), id = b.id, row = b.closest(".mpe-b");
     if(row && b.getAttribute("data-a")){
       var i = +row.getAttribute("data-i"), a = b.getAttribute("data-a");
-      if(a === "up" && i > 0){ L.bercos.splice(i-1, 0, L.bercos.splice(i, 1)[0]); S.selB = i-1; }
-      else if(a === "dn" && i < L.bercos.length-1){ L.bercos.splice(i+1, 0, L.bercos.splice(i, 1)[0]); S.selB = i+1; }
-      else if(a === "del"){ L.bercos.splice(i, 1); S.selB = Math.max(0, Math.min(S.selB, L.bercos.length-1)); }
+      if(a === "up" && i > 0){ N.bercos.splice(i-1, 0, N.bercos.splice(i, 1)[0]); S.selB = i-1; }
+      else if(a === "dn" && i < N.bercos.length-1){ N.bercos.splice(i+1, 0, N.bercos.splice(i, 1)[0]); S.selB = i+1; }
+      else if(a === "del"){ N.bercos.splice(i, 1); S.selB = Math.max(0, Math.min(S.selB, N.bercos.length-1)); }
       distProp(); listaB(); pintar(); msg("As divisões voltaram à distribuição proporcional. Ajuste arrastando os losangos."); return;
     }
-    if(id === "mpe-add"){ if(L.bercos.length >= 60){ msg("No máximo 60 berços.", true); return; } L.bercos.push({n: proximoNome(), l: 150}); S.selB = L.bercos.length-1; distProp(); listaB(); pintar(); msg("Berço adicionado. As divisões voltaram à distribuição proporcional."); }
+    if(id === "mpe-add"){ if(N.bercos.length >= 80){ msg("No máximo 80 berços por linha.", true); return; } N.bercos.push({n: proximoNome(), l: 150, cab: [], def: []}); S.selB = N.bercos.length-1; distProp(); listaB(); seletores(); pintar(); msg("Berço adicionado. As divisões voltaram à distribuição proporcional."); }
     else if(id === "mpe-prop"){ distProp(); listaB(); pintar(); msg("Berços distribuídos de forma proporcional ao comprimento, ao longo de toda a linha."); }
-    else if(id === "mpe-dpx"){ if(!(L.pxm > 0)){ msg("Calibre a escala primeiro (passo 3).", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início da linha."); } else msg("Pela escala, os berços não cabem na linha desenhada. Estenda a linha do cais ou use a distribuição proporcional.", true); }
-    else if(id === "mpe-inv"){ if(L.cais.length < 2) return; L.cais.reverse(); L.bercos.reverse(); L.cortes = L.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, L.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido da linha invertido; a ordem dos berços acompanhou."); }
-    else if(id === "mpe-delv"){ if(S.sel < 0){ msg("Clique num ponto da linha para selecioná-lo.", true); return; } if(L.cais.length <= 2){ msg("A linha precisa de pelo menos 2 pontos.", true); return; } L.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
-    else if(id === "mpe-dell"){ if(!L.cais.length || !confirm("Apagar a linha do cais inteira? Os berços continuam na lista.")) return; L.cais = []; S.sel = -1; ferramenta("tracar"); escPintar(); }
-    else if(id === "mpe-aesc"){ var m = parseFloat(String($("#mpe-dm").value).replace(",", ".")); if(!(m > 0)){ msg("Informe a distância real em metros.", true); return; } var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); L.pxm = Math.round(dpx/m*1e4)/1e4; S.esc = []; ferramenta("mover"); listaB(); msg("Escala definida: 100 m = " + fmt(L.pxm*100, 0) + " px."); }
-    else if(id === "mpe-lesc"){ L.pxm = 0; escPintar(); listaB(); pintar(); }
+    else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro (passo 4).", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início da linha."); } else msg("Pela escala, os berços não cabem na linha desenhada. Estenda a linha ou use a distribuição proporcional.", true); }
+    else if(id === "mpe-inv"){ if(N.cais.length < 2) return; N.cais.reverse(); N.bercos.reverse(); N.bercos.forEach(function(x){ var L = +x.l || 0; (x.cab || []).forEach(function(c){ c.m = Math.max(0, L - c.m); }); (x.def || []).forEach(function(d){ d.m = Math.max(0, L - d.m); }); x.cab && x.cab.reverse(); x.def && x.def.reverse(); }); N.cortes = N.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, N.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido da linha invertido; a ordem dos berços acompanhou."); }
+    else if(id === "mpe-delv"){ if(S.sel < 0){ msg("Clique num ponto da linha para selecioná-lo.", true); return; } if(N.cais.length <= 2){ msg("A linha precisa de pelo menos 2 pontos.", true); return; } N.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
+    else if(id === "mpe-dell"){ if(!N.cais.length || !confirm("Apagar todos os pontos desta linha? Os berços continuam na lista.")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
+    else if(id === "mpe-aesc"){ var m = parseFloat(String($("#mpe-dm").value).replace(",", ".")); if(!(m > 0)){ msg("Informe a distância real em metros.", true); return; } var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); M.pxm = Math.round(dpx/m*1e4)/1e4; S.esc = []; ferramenta("mover"); listaB(); msg("Escala definida: 100 m = " + fmt(M.pxm*100, 0) + " px."); }
+    else if(id === "mpe-lesc"){ M.pxm = 0; escPintar(); listaB(); pintar(); }
     else if(id === "mpe-img"){ $("#mpe-file").click(); }
-    else if(id === "mpe-noimg"){ L.img = ""; S.novaImg = ""; S.href = ""; pintar(); msg("Sem imagem de fundo."); }
+    else if(id === "mpe-noimg"){ M.img = ""; (S.imgs[M.id] = S.imgs[M.id] || {}).novo = ""; S.imgs[M.id].href = ""; pintar(); msg("Sem imagem de fundo neste mapa."); }
+    else if(id === "mpe-mnovo"){ if(S.L.mapas.length >= 8){ msg("No máximo 8 mapas.", true); return; } var k = S.L.mapas.length + 1; while(S.L.mapas.some(function(x){ return x.id === "m" + k; })) k++; var nm = novoMapa(k); S.L.mapas.push(nm); trocar(S.L.mapas.length-1, 0); tudoCompleto(); ferramenta("tracar"); msg("Mapa novo. Escolha a imagem, trace a linha e cadastre os berços."); }
+    else if(id === "mpe-mdel"){ if(S.L.mapas.length <= 1){ msg("O porto precisa de pelo menos um mapa.", true); return; } if(!confirm("Remover o mapa \"" + M.nome + "\" com todas as suas linhas e berços?")) return; S.L.mapas.splice(S.mi, 1); trocar(Math.max(0, S.mi-1), 0); tudoCompleto(); ferramenta("mover"); }
+    else if(id === "mpe-lnova"){ if(M.linhas.length >= 12){ msg("No máximo 12 linhas por mapa.", true); return; } var q = M.linhas.length + 1; while(M.linhas.some(function(x){ return x.id === "l" + q; })) q++; M.linhas.push(novaLinha(q)); S.li = M.linhas.length-1; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); ferramenta("tracar"); msg("Linha nova. Clique no mapa para traçá-la e depois cadastre os berços."); }
+    else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos uma linha.", true); return; } if(!confirm("Remover a linha \"" + N.nome + "\" e os seus berços?")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
     else if(id === "mpe-zp") ver(1.3); else if(id === "mpe-zm") ver(1/1.3); else if(id === "mpe-zf") tudo();
     else if(id === "mpe-x") fechar(false);
     else if(id === "mpe-ok") salvar();
@@ -236,19 +267,28 @@ function mpeAbrir(hist){
     else if(id === "mpe-hist") carregarVersao();
   });
   el.addEventListener("input", function(e){
-    var t = e.target, row = t.closest ? t.closest(".mpe-b") : null, L = S.L;
-    if(row){ var i = +row.getAttribute("data-i"), f = t.getAttribute("data-f"); if(f === "n") L.bercos[i].n = t.value.trim().toUpperCase(); else if(f === "l"){ L.bercos[i].l = parseFloat(String(t.value).replace(",", ".")) || 0; atualizaInfos(); } S.selB = i; pintar(); return; }
+    var t = e.target, row = t.closest ? t.closest(".mpe-b") : null, M = MP(), N = LN();
+    if(row){ var i = +row.getAttribute("data-i"), f = t.getAttribute("data-f"); if(f === "n") N.bercos[i].n = t.value.trim().toUpperCase(); else if(f === "l"){ N.bercos[i].l = parseFloat(String(t.value).replace(",", ".")) || 0; atualizaInfos(); } S.selB = i; pintar(); return; }
     if(t.id === "mpe-sim"){ S.simM = parseFloat(t.value) || 0; pintar(); }
     else if(t.id === "mpe-simon"){ S.simOn = t.checked; pintar(); }
-    else if(t.name === "mpe-ag"){ L.agua = t.value; pintar(); }
+    else if(t.name === "mpe-ag"){ N.agua = t.value; pintar(); }
+    else if(t.id === "mpe-num"){ N.num = t.value; }
+    else if(t.id === "mpe-mnome"){ M.nome = t.value; var o = $("#mpe-mapa").options[S.mi]; if(o) o.textContent = t.value || "Mapa"; }
+    else if(t.id === "mpe-lnome"){ N.nome = t.value; var o2 = $("#mpe-linha").options[S.li]; if(o2) o2.textContent = (t.value || "Linha") + " (" + N.bercos.length + " berços)"; }
+  });
+  el.addEventListener("change", function(e){
+    var t = e.target;
+    if(t.id === "mpe-mapa"){ trocar(+t.value, 0); tudoCompleto(); }
+    else if(t.id === "mpe-linha"){ S.li = +t.value; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
   });
   el.addEventListener("focusin", function(e){ var row = e.target.closest ? e.target.closest(".mpe-b") : null; if(row){ var i = +row.getAttribute("data-i"); if(i !== S.selB){ S.selB = i; Array.prototype.forEach.call(el.querySelectorAll(".mpe-b"), function(r){ r.classList.toggle("sel", +r.getAttribute("data-i") === i); }); pintar(); } } });
   $("#mpe-file").onchange = function(){
     var f = this.files && this.files[0]; if(!f) return; msg("Preparando a imagem…"); var inp = this;
     mpeImagem(f).then(function(r){
-      var L = S.L, fx = r.w / L.w, fy = r.h / L.h;
-      L.cais = L.cais.map(function(q){ return [Math.round(q[0]*fx*10)/10, Math.round(q[1]*fy*10)/10]; }); if(L.pxm > 0) L.pxm = Math.round(L.pxm*fx*1e4)/1e4;
-      L.w = r.w; L.h = r.h; L.img = "enviada"; S.novaImg = r.data; S.href = r.data; S.view = {x: 0, y: 0, w: L.w, h: L.h};
+      var M = MP(), fx = r.w / M.w, fy = r.h / M.h;
+      M.linhas.forEach(function(ln){ ln.cais = ln.cais.map(function(q){ return [r1(q[0]*fx), r1(q[1]*fy)]; }); });
+      if(M.pxm > 0) M.pxm = Math.round(M.pxm*fx*1e4)/1e4;
+      M.w = r.w; M.h = r.h; M.img = "enviada"; S.imgs[M.id] = {novo: r.data, href: r.data}; S.view = {x: 0, y: 0, w: M.w, h: M.h};
       msg("Imagem pronta (" + r.w + " × " + r.h + " px). Ela só vale depois de salvar."); listaB(); escPintar(); pintar();
     }, function(er){ msg(er.message, true); });
     inp.value = "";
@@ -258,16 +298,16 @@ function mpeAbrir(hist){
   function histPintar(){
     var h = "";
     if(hist.length) h += '<select id="mpe-hs" style="max-width:100%">' + hist.map(function(x, i){ return '<option value="' + i + '">' + esc(x.em + (x.por ? " — " + x.por : "")) + '</option>'; }).join("") + '</select><button class="btn" id="mpe-hist" type="button">Carregar no editor</button>';
-    else h += '<small>Ainda não há versões anteriores. A cada salvamento, a versão anterior fica guardada (as 5 últimas). A imagem de fundo não entra nesse histórico.</small>';
+    else h += '<small>Ainda não há versões anteriores. A cada salvamento, a versão anterior fica guardada (as 5 últimas). As imagens de fundo não entram nesse histórico.</small>';
     h += '<button class="btn ghost" id="mpe-orig" type="button">' + (MAPA_PADRAO[PORTO.id] ? "Voltar ao desenho original" : "Remover o mapa deste porto") + '</button>';
     $("#mpe-hv").innerHTML = h;
   }
   function carregarVersao(){
-    var x = hist[+$("#mpe-hs").value]; if(!x) return; var L = S.L, o = x.layout, fx = L.w / o.w, fy = L.h / o.h;
-    L.cais = o.cais.map(function(q){ return [Math.round(q[0]*fx*10)/10, Math.round(q[1]*fy*10)/10]; }); L.bercos = o.bercos.map(function(b){ return {n: b.n, l: b.l}; }); L.cortes = o.cortes.slice(); L.agua = o.agua; L.pxm = o.pxm ? Math.round(o.pxm*fx*1e4)/1e4 : 0; S.selB = 0; S.sel = -1;
-    el.querySelector('input[name="mpe-ag"][value="' + L.agua + '"]').checked = true; listaB(); escPintar(); pintar(); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar.");
+    var x = hist[+$("#mpe-hs").value]; if(!x) return;
+    if(mudou() && !confirm("Trocar o desenho do editor por essa versão? As alterações feitas agora serão perdidas.")) return;
+    S.L = cp(x.layout); S.imgs = {}; S.L.mapas.forEach(carregaImagem); trocar(0, 0); tudoCompleto(); ferramenta("mover"); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar.");
   }
-  function mudou(){ return JSON.stringify(S.L) !== S.ini || !!S.novaImg; }
+  function mudou(){ return JSON.stringify(S.L) !== S.ini || Object.keys(S.imgs).some(function(k){ return S.imgs[k].novo; }); }
   function fechar(forca){
     if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return;
     document.removeEventListener("keydown", tecla); window.removeEventListener("resize", pintar); el.remove(); document.body.classList.remove("mpe-on");
@@ -277,36 +317,38 @@ function mpeAbrir(hist){
     if(!confirm(fab ? "Voltar ao desenho original do site? O desenho salvo deixa de valer (a versão fica no histórico)." : "Remover o mapa deste porto? A seção do mapa deixa de aparecer na página.")) return;
     post({acao: "mapa_padrao"}).then(function(){ mapaAplicar(null); fechar(true); toast(fab ? "Desenho original restaurado." : "Mapa removido."); }, function(er){ msg(er.message, true); });
   }
+  function nomeOk(n){ n = String(n || "").trim().toUpperCase(); if(/^\d+$/.test(n)) n = /^0+$/.test(n) ? "" : String(parseInt(n, 10)); return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && !/^(CB|E|TA)$/.test(n) ? n : ""; }
   function salvar(){
-    var L = S.L, c = L.cais;
-    if(c.length < 2){ msg("Trace a linha do cais com pelo menos 2 pontos.", true); return; }
-    if(!L.bercos.length){ msg("Cadastre pelo menos um berço.", true); return; }
-    var vistos = {};
-    for(var i = 0; i < L.bercos.length; i++){
-      var b = L.bercos[i], n = String(b.n || "").trim().toUpperCase(); if(/^\d{1,3}$/.test(n)) n = String(parseInt(n, 10));
-      if(!(n === "00-TA" || /^[1-9]\d{0,2}$/.test(n))){ msg("O nome do berço " + (i+1) + " não vale. Use só o número (1, 2, 3…) ou 00-TA.", true); return; }
-      if(vistos[n]){ msg("O berço " + n + " aparece duas vezes.", true); return; } vistos[n] = 1; b.n = n;
-      if(!(+b.l > 0)){ msg("Informe o comprimento (em metros) do berço " + n + ".", true); return; }
-    }
-    var corpo = {acao: "mapa_salvar", layout: JSON.parse(JSON.stringify(L))}; corpo.layout.img = String(corpo.layout.img || "").replace(/\?.*$/, "");
-    if(L.img === "enviada" && S.novaImg) corpo.imagem = S.novaImg;
+    var vistos = {}, L = S.L;
+    for(var mi = 0; mi < L.mapas.length; mi++){ var M = L.mapas[mi];
+      for(var li = 0; li < M.linhas.length; li++){ var N = M.linhas[li], rot = '"' + N.nome + '" (' + M.nome + ')';
+        if(N.cais.length < 2){ trocar(mi, li); tudoCompleto(); msg("Trace a linha " + rot + " com pelo menos 2 pontos.", true); return; }
+        if(!N.bercos.length){ trocar(mi, li); tudoCompleto(); msg("Cadastre pelo menos um berço na linha " + rot + ".", true); return; }
+        for(var i = 0; i < N.bercos.length; i++){ var b = N.bercos[i], n = nomeOk(b.n);
+          if(!n){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O nome do berço " + (i+1) + " da linha " + rot + " não vale. Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).", true); return; }
+          if(vistos[n]){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O berço " + n + " aparece duas vezes. Os nomes são únicos no porto todo.", true); return; } vistos[n] = 1; b.n = n;
+          if(!(+b.l > 0)){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("Informe o comprimento (em metros) do berço " + n + ".", true); return; } }
+      } }
+    var corpo = {acao: "mapa_salvar", layout: cp(L), imagens: {}};
+    corpo.layout.mapas.forEach(function(m){ m.img = String(m.img || "").replace(/\?.*$/, ""); var im = S.imgs[m.id]; if(m.img === "enviada" && im && im.novo) corpo.imagens[m.id] = im.novo; });
     var bt = $("#mpe-ok"); bt.disabled = true; msg("Salvando…");
     post(corpo).then(function(j){
       var m = j.mapa;
-      if(S.novaImg && m && m.layout){ try{ localStorage.setItem("dp_mapaimg_" + PORTO.id, JSON.stringify({v: m.layout.imgv, data: S.novaImg})); }catch(x){} }
+      if(m && m.layout) m.layout.mapas.forEach(function(mp){ var im = S.imgs[mp.id]; if(mp.img === "enviada" && im && im.novo){ try{ localStorage.setItem("dp_mapaimg_" + PORTO.id + "_" + mp.id, JSON.stringify({v: mp.imgv, data: im.novo})); }catch(x){} } });
       mapaAplicar(m); fechar(true); toast("Mapa salvo.");
     }, function(er){ bt.disabled = false; msg(er.message, true); });
   }
   function tecla(e){
     if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if(e.key === "Escape"){ e.preventDefault(); fechar(false); }
-    else if((e.key === "Delete" || e.key === "Backspace") && S.sel >= 0 && S.L.cais.length > 2){ e.preventDefault(); S.L.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
+    else if((e.key === "Delete" || e.key === "Backspace") && S.sel >= 0 && LN().cais.length > 2){ e.preventDefault(); LN().cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
   }
   document.addEventListener("keydown", tecla); window.addEventListener("resize", pintar);
 
   /* ---- partida ---- */
-  if(S.L.cortes.length !== S.L.bercos.length + 1) distProp();
-  el.querySelector('input[name="mpe-ag"][value="' + S.L.agua + '"]').checked = true;
-  mapaImagem(S.L, function(src){ S.href = src; pintar(); });
-  histPintar(); listaB(); escPintar(); ferramenta(S.tool); tudo();
+  S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(ln.cortes.length !== ln.bercos.length + 1){ var keep = S.li; S.mi = S.L.mapas.indexOf(m); S.li = m.linhas.indexOf(ln); distProp(); S.li = keep; } }); });
+  S.mi = Math.max(0, Math.min(S.mi, S.L.mapas.length - 1)); S.li = 0;
+  S.L.mapas.forEach(carregaImagem);
+  S.tool = LN().cais.length ? "mover" : "tracar";
+  histPintar(); tudoCompleto(); ferramenta(S.tool);
 }

@@ -53,7 +53,7 @@ function fvals(s, k){
   if(k === "caract"){ var cs = []; linhasDe(s).forEach(function(l){ l.e.forEach(function(i){ var n = EMBS[i][0] + " (" + EMBS[i][1] + ")"; if(cs.indexOf(n) < 0) cs.push(n); }); }); return cs; }
   return s[k] ? [s[k]] : [];
 }
-function caisN(l){ var k = caisKeys(l)[0]; return k === undefined ? 99 : (k === "00-TA" ? 0 : parseInt(k, 10)); }   /* 00-TA vale 0 (primeiro); 1 a 9 em ordem; o que não for berço vai para o fim */
+function caisN(l){ var k = caisKeys(l)[0]; return k === undefined ? 99999 : BERCOS.indexOf(k); }   /* 00-TA vale 0 (primeiro); 1 a 9 em ordem; o que não for berço vai para o fim */
 function fopts(id, k){
   var m = {}, out = [];
   listOf(id).forEach(function(s){

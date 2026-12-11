@@ -14,7 +14,7 @@ var PORTOS_SISTEMA = {
     setor: "Coordenadoria de Operações do Porto A",
     emails: "operacoes@dockport.example",
     responsavel: {nome: "Responsável Demo", cargo: "Coordenador de Operações", email: "responsavel@dockport.example", telefone: ""},
-    mapa: true,                                   /* mostra o desenho do cais (só existe o do Porto A) */
+    extras: ["MARINA"],                            /* locais que não são berço, para o campo Berço da embarcação */
     bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
   },
   b: {
@@ -26,7 +26,7 @@ var PORTOS_SISTEMA = {
     setor: "Coordenadoria de Operações do Porto B",
     emails: "operacoes.b@dockport.example",
     responsavel: {nome: "Responsável Demo B", cargo: "Coordenador de Operações", email: "responsavel.b@dockport.example", telefone: ""},
-    mapa: false,
+    extras: [],
     bercos: ["1", "2", "3", "4"]                  /* ← ajuste aos berços reais do Porto B */
   }
 };

@@ -630,7 +630,7 @@ function campoHtml(f, rec, ctx){
     c = '<select id="'+id+'">'+ob.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0] === v ? " selected" : "")+'>'+esc(x[1])+'</option>'; }).join("")+'</select>';
   } else if(t === "cais"){
     var outros = listOf("atracados").filter(function(x){ return x.id !== ctx.id && !ehCB(x.cais); }), cbOn = ehCB(v), vb = caisBase(v), kb = caisKeys(vb)[0],
-      mesmo = outros.filter(function(x){ return kb && caisKeys(x.cais).indexOf(kb) >= 0; }), cbv = rec.contra_bordo_de || (cbOn && mesmo.length === 1 ? mesmo[0].navio : ""), oc = ocupacao(ctx.id), op = ["", "00-TA"]; for(var i = 1; i <= 9; i++) op.push(String(i)); op.push("MARINA"); if(vb && op.indexOf(vb) < 0) op.push(vb);
+      mesmo = outros.filter(function(x){ return kb && caisKeys(x.cais).indexOf(kb) >= 0; }), cbv = rec.contra_bordo_de || (cbOn && mesmo.length === 1 ? mesmo[0].navio : ""), oc = ocupacao(ctx.id), op = [""].concat(BERCOS, PORTO.extras || []);   /* os berços do desenho do porto, na ordem dele, e locais fora de berço (ex.: MARINA) */ if(vb && op.indexOf(vb) < 0) op.push(vb);
     c = '<select id="'+id+'">'+op.map(function(x){
       var nome = x ? ((isNaN(x) && x !== "00-TA") ? x : "Berço " + x) : "Sem berço", kk = caisKeys(x)[0], oc2 = (ctx.ocupados && kk && oc[kk]) ? " · ocupado: " + oc[kk][0] : "";
       return '<option value="'+esc(x)+'"'+(x === vb ? " selected" : "")+'>'+esc(nome + oc2)+'</option>'; }).join("")+'</select>' +

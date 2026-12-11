@@ -629,11 +629,16 @@ function trocarAba(id){
 var BERCOS = PORTO.bercos;
 function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outra embarcação, no berço 7 */
 function caisBase(c){ return String(c == null ? "" : c).replace(/\s*\/\s*CB\s*$/i, "").trim(); }
-function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> ["7"]; "MARINA" -> [] */
+function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> ["7"]; "5-6" -> ["5","6"]; "T-37" -> ["T-37"]; "MARINA" -> []. Vale o que for berço do desenho do porto (BERCOS). */
   var out = [];
-  (String(c == null ? "" : c).toUpperCase().match(/00-TA|TA|\d+/g) || []).forEach(function(t){
-    var k = (t === "00-TA" || t === "TA" || /^0+$/.test(t)) ? "00-TA" : String(parseInt(t, 10));
-    if(BERCOS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
+  function tenta(t){
+    var k = (t === "TA" || /^0+$/.test(t)) ? "00-TA" : (/^\d+$/.test(t) ? String(parseInt(t, 10)) : t);
+    if(BERCOS.indexOf(k) < 0) return false;
+    if(out.indexOf(k) < 0) out.push(k); return true;
+  }
+  String(c == null ? "" : c).toUpperCase().split(/[^A-Z0-9._-]+/).forEach(function(t){
+    if(!t || tenta(t)) return;
+    if(t.indexOf("-") > 0) t.split("-").forEach(function(p){ if(p) tenta(p); });   /* "5-6": os dois berços */
   });
   return out;
 }

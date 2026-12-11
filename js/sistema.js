@@ -12,7 +12,7 @@ var SIS = (function(){
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do cais","Desenho do cais, berços e escala (administrador)", function(){ return !!EDIT.admin; }],["clientes","Clientes","Donos das cargas"],
+      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do porto","Mapas, linhas de atracação e berços (administrador)", function(){ return !!EDIT.admin; }],["clientes","Clientes","Donos das cargas"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Placas e transportadoras"],
       ["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
