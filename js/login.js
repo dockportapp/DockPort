@@ -70,5 +70,5 @@ var GATE = (function(){
   try{ temToken = !!sessionStorage.getItem("lu_t_" + PORTO.id); }catch(e){}
     if(publico && !temToken) fechar(true);
   else{ pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
-  return {abrir: abrir, fechar: fechar, livre: livre, aviso: aviso};
+  return {nomes: pintarPortos, abrir: abrir, fechar: fechar, livre: livre, aviso: aviso};
 })();

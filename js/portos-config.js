@@ -10,11 +10,11 @@ var PORTOS_SISTEMA = {
     logoPadrao: "assets/logo/logo.png",
     sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
     api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
-    endereco: "Av. do Cais, 100 — Porto A — CEP: 00000-000",
-    telefones: "(00) 0000-0000",
-    setor: "Coordenadoria de Operações do Porto A",
-    emails: "operacoes@dockport.example",
-    responsavel: {nome: "Responsável Demo", cargo: "Coordenador de Operações", email: "responsavel@dockport.example", telefone: ""},
+    endereco: "Praça Comunidade Luso-Brasileira, 70, Bairro do Recife, Recife/PE — CEP: 50030-280",
+    telefones: "(81) 3183-1919",
+    setor: "COOPE — Coordenadoria de Operações do Porto do Recife",
+    emails: "operacoes@portodorecife.pe.gov.br",
+    responsavel: {nome: "Pedro Guarines", cargo: "Coordenador de Operações", email: "pedro.guarines@portodorecife.pe.gov.br", telefone: ""},
     extras: ["MARINA"],                            /* locais que não são berço, para o campo Berço da embarcação */
     bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
   },
@@ -33,6 +33,9 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
+Object.keys(PORTOS_SISTEMA).forEach(function(k){   /* nome que o administrador deu ao porto em Configurações, guardado neste aparelho: a lista de portos do login mostra o nome certo mesmo antes de o servidor responder */
+  try{ var n = localStorage.getItem("dp_nome_" + k); if(n) PORTOS_SISTEMA[k].nome = n; }catch(e){}
+});
 Object.keys(PORTOS_SISTEMA).forEach(function(k){ PORTOS_SISTEMA[k].logo = PORTOS_SISTEMA[k].logoPadrao; });   /* cada porto abre com o seu logo; o logotipo enviado em Configurações (js/config.js) passa na frente */
 
 /* Qual porto está valendo: ?porto=b na URL > último da sessão > último usado > padrão. */

@@ -7,7 +7,7 @@ function cfgEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, functi
 function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do arquivo; campo apagado na planilha fica vazio */
   if(!c) return;
   CFG_ATUAL = c;
-  if(c.nome) PORTO.nome = c.nome;
+  if(c.nome){ PORTO.nome = c.nome; try{ localStorage.setItem("dp_nome_" + PORTO.id, c.nome); }catch(e){} }
   ["endereco", "telefones", "setor", "emails"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
   if(typeof CONFIG !== "undefined"){
@@ -36,6 +36,7 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
       CFG_ASSINA = ass; cfgNoPorto(c);
       try{ localStorage.setItem("dp_cfg_" + PORTO.id, ass); }catch(e){}
       if(typeof PORTO_TEXTOS === "function") PORTO_TEXTOS();
+      if(window.GATE) GATE.nomes();   /* o login mostra o nome e o link novos */
       cfgLogo(c.logo_v);
       if(typeof renderSheetPorto === "function") renderSheetPorto();
       if(typeof renderRodape === "function") renderRodape();
@@ -49,7 +50,7 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
   if(CFG_LOGO_PADRAO !== "assets/logo/logo.png") cfgLogoPor(CFG_LOGO_PADRAO);   /* porto com logo próprio (ex.: Porto B) já abre com ele */
   var t = null; try{ t = localStorage.getItem("dp_cfg_" + PORTO.id); }catch(e){}
   if(!t) return;
-  try{ var c = JSON.parse(t); CFG_ASSINA = t; cfgNoPorto(c); if(typeof PORTO_TEXTOS === "function") PORTO_TEXTOS(); cfgLogo(c.logo_v); }catch(e){}
+  try{ var c = JSON.parse(t); CFG_ASSINA = t; cfgNoPorto(c); if(typeof PORTO_TEXTOS === "function") PORTO_TEXTOS(); if(window.GATE) GATE.nomes(); cfgLogo(c.logo_v); }catch(e){}
 })();
 
 /* Imagem escolhida -> reduzida (até 320 px) e convertida no navegador, para caber na planilha */
