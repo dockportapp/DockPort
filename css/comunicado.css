@@ -17,13 +17,13 @@
 .comu-orn i{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(163,18,42,.55))}
 .comu-orn i:last-child{background:linear-gradient(270deg,transparent,rgba(163,18,42,.55))}
 .comu-orn b{flex:none;width:7px;height:7px;transform:rotate(45deg);background:#C8102E;border-radius:1px}
-.comu-body{padding:16px 30px 8px;overflow-y:auto;font-size:18px;line-height:1.58;font-weight:700;text-align:center;color:#17263A;white-space:pre-line;overflow-wrap:anywhere}
+.comu-body{padding:16px 30px 8px;overflow-y:auto;font-size:18px;line-height:1.58;font-weight:700;text-align:center;color:var(--c-17263a,#17263A);white-space:pre-line;overflow-wrap:anywhere}
 .comu-foot{flex:none;padding:18px 28px 28px}
-.comu-ok{display:block;width:100%;min-height:54px;border:0;border-radius:15px;background:linear-gradient(180deg,#1A5C97 0%,#0F3E6B 55%,#0A2D50 100%);color:#fff;font:700 16px var(--f-body,inherit);letter-spacing:.04em;cursor:pointer;
+.comu-ok{display:block;width:100%;min-height:54px;border:0;border-radius:15px;background:linear-gradient(180deg,var(--c-1a5c97,#1A5C97) 0%,var(--c-0f3e6b,#0F3E6B) 55%,var(--c-0a2d50,#0A2D50) 100%);color:#fff;font:700 16px var(--f-body,inherit);letter-spacing:.04em;cursor:pointer;
   box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 -2px 0 rgba(0,0,0,.18) inset,0 10px 22px rgba(10,45,80,.38);transition:transform .15s ease,filter .15s ease}
 .comu-ok:hover{filter:brightness(1.1)}
 .comu-ok:active{transform:translateY(1px) scale(.992)}
-.comu-ok:focus-visible{outline:3px solid rgba(26,92,151,.45);outline-offset:3px}
+.comu-ok:focus-visible{outline:3px solid rgba(var(--blue-rgb,26,92,151),.45);outline-offset:3px}
 @keyframes comuPisca{0%,100%{opacity:1}50%{opacity:.3}}
 @keyframes comuHalo{0%,100%{box-shadow:0 0 0 7px rgba(200,16,46,.10),0 0 0 14px rgba(200,16,46,.05),0 10px 24px rgba(143,16,34,.45),0 2px 0 rgba(255,255,255,.35) inset}50%{box-shadow:0 0 0 11px rgba(200,16,46,.16),0 0 0 22px rgba(200,16,46,.06),0 10px 24px rgba(143,16,34,.45),0 2px 0 rgba(255,255,255,.35) inset}}
 @media (max-width:700px){

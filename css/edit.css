@@ -323,7 +323,7 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 .cp .cp-chip{display:inline-flex;flex-direction:row;align-items:center;gap:6px;width:auto;margin:0;padding:4px 5px 4px 13px;border-radius:999px;background:var(--blue-soft);border:1px solid #C9D9EA;color:var(--blue);font:700 14px/1.2 var(--f-body);white-space:nowrap}
 .cp .cp-chip.cp-sem-t{padding:4px 13px;background:var(--track);border-color:var(--line);color:var(--ink)}
 .cp .cp-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0;border-radius:50%;cursor:pointer;font:700 16px/1 var(--f-body);color:var(--blue)}
-.cp .cp-x:hover,.cp .cp-x:focus-visible{background:#fff;outline:0;box-shadow:0 0 0 2px rgba(31,90,148,.25)}
+.cp .cp-x:hover,.cp .cp-x:focus-visible{background:#fff;outline:0;box-shadow:0 0 0 2px rgba(var(--blue-rgb,31,90,148),.25)}
 .cp .cp-vazio{display:inline;font:400 13px/1.3 var(--f-body);color:var(--muted)}
 .cp .cp-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
 .cp .cp-sug:empty{display:none}
@@ -380,10 +380,10 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 @media (max-width:640px){.pl-f .fg{grid-template-columns:1fr}.pi{flex-direction:column;align-items:flex-start}}
 
 /* Janelas de edição: fundo azulado da paleta do sistema, para os assuntos (cartões brancos) se destacarem */
-dialog{background:linear-gradient(180deg,#D9E5F1 0%,#CBDAEA 100%);border:1px solid #B7CBE0;box-shadow:0 30px 70px -20px rgba(10,35,62,.55),0 2px 6px rgba(10,35,62,.18)}
+dialog{background:linear-gradient(180deg,#D9E5F1 0%,#CBDAEA 100%);border:1px solid var(--c-b7cbe0,#B7CBE0);box-shadow:0 30px 70px -20px rgba(10,35,62,.55),0 2px 6px rgba(10,35,62,.18)}
 dialog::backdrop{background:rgba(8,26,46,.68);backdrop-filter:blur(2px)}
 dialog h2{color:var(--head)}
-dialog .fcard{background:var(--surface);border:1px solid #B3C8DD;border-left:3px solid var(--blue);box-shadow:0 1px 2px rgba(17,45,75,.08),0 8px 20px -12px rgba(17,45,75,.35)}
+dialog .fcard{background:var(--surface);border:1px solid var(--c-b3c8dd,#B3C8DD);border-left:3px solid var(--blue);box-shadow:0 1px 2px rgba(17,45,75,.08),0 8px 20px -12px rgba(17,45,75,.35)}
 dialog .fcard>summary{background:linear-gradient(180deg,#F6F9FC,#EAF1F8)}
 dialog .fcard>summary:hover{background:linear-gradient(180deg,#EEF4FA,#DFEAF5)}
 dialog .fcard[open]>summary{border-bottom:1px solid #C9D9E8}
@@ -393,23 +393,23 @@ dialog .fcard:has(label.err){border-left-color:var(--danger)}
 dialog .hi,dialog .pi{background:#EEF3F9}
 dialog input,dialog select,dialog textarea{background:#F5F8FC;border-color:#C3D3E4}
 dialog input:focus,dialog select:focus,dialog textarea:focus{background:#fff}
-dialog.wide:has(.scroller) .scroller{background:linear-gradient(180deg,#CFDDEC,#C2D4E7);border-top:1px solid #B3C8DD}
+dialog.wide:has(.scroller) .scroller{background:linear-gradient(180deg,#CFDDEC,#C2D4E7);border-top:1px solid var(--c-b3c8dd,#B3C8DD)}
 dialog .ln-r,dialog .cg-r{background:#EEF3F9;border-color:#C3D3E4}
 dialog .seg2 button{background:#F5F8FC;border-color:#C3D3E4}
 dialog .seg2 button[aria-pressed="true"],dialog .seg2 button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 
 /* Janela "Editar embarcação" (PC): três faixas bem distintas — cabeçalho escuro (título + etapas), barra de abas e área de assuntos numerados */
 @media (min-width:701px){
-  dialog.wide:has(.scroller) .dh{padding:22px 32px 20px;background:linear-gradient(135deg,#0C3459 0%,#12446D 55%,#1F5A94 100%);color:#fff;border-bottom:1px solid #0A2A48}
+  dialog.wide:has(.scroller) .dh{padding:22px 32px 20px;background:linear-gradient(135deg,var(--c-0c3459,#0C3459) 0%,var(--c-12446d,#12446D) 55%,var(--c-1f5a94,#1F5A94) 100%);color:#fff;border-bottom:1px solid var(--c-0a2a48,#0A2A48)}
   dialog.wide:has(.scroller) .dh h2{color:#fff;letter-spacing:.2px}
   dialog.wide:has(.scroller) .dh .dsub{color:var(--head-muted);margin:2px 0 0}
   dialog.wide:has(.scroller) .dh .nota{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
   dialog.wide:has(.scroller) .dh .steps{margin:16px 0 0;gap:6px}
-  dialog.wide:has(.scroller) .dh .steps li{padding:8px 6px;font-size:12.5px;border-radius:999px;background:rgba(255,255,255,.10);color:#B9CDE2;border:1px solid rgba(255,255,255,.14)}
+  dialog.wide:has(.scroller) .dh .steps li{padding:8px 6px;font-size:12.5px;border-radius:999px;background:rgba(255,255,255,.10);color:var(--c-b9cde2,#B9CDE2);border:1px solid rgba(255,255,255,.14)}
   dialog.wide:has(.scroller) .dh .steps li.ok{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
   dialog.wide:has(.scroller) .dh .steps li.cur{background:#fff;color:var(--head);border-color:#fff;box-shadow:0 4px 12px -4px rgba(0,0,0,.45)}
   dialog.wide:has(.scroller) .tabs2{margin:0;padding:12px 32px 0;gap:6px;background:#E9F0F7;border-bottom:1px solid #A9C0D6;box-shadow:inset 0 6px 8px -8px rgba(10,35,62,.35)}
-  dialog.wide:has(.scroller) .t2{margin-bottom:-1px;padding:11px 22px;border:1px solid #B3C8DD;border-bottom:0;border-radius:10px 10px 0 0;background:#D6E3F0;color:#47617B;font-weight:600;font-size:14.5px}
+  dialog.wide:has(.scroller) .t2{margin-bottom:-1px;padding:11px 22px;border:1px solid var(--c-b3c8dd,#B3C8DD);border-bottom:0;border-radius:10px 10px 0 0;background:#D6E3F0;color:#47617B;font-weight:600;font-size:14.5px}
   dialog.wide:has(.scroller) .t2:hover{background:#E2ECF6;color:var(--head)}
   dialog.wide:has(.scroller) .t2[aria-selected="true"]{background:#CFDDEC;color:var(--head);font-weight:700;border-top:3px solid var(--blue);padding-top:9px;border-bottom:0}
   dialog.wide:has(.scroller) .scroller{counter-reset:sec;padding-top:8px;border-top:1px solid #A9C0D6}

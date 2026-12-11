@@ -24,13 +24,13 @@
   html{scroll-padding-top:calc(var(--hdr-h,64px) + 86px)}
   main.wrap{padding-top:84px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
   .warn{position:sticky;top:var(--top-h,58px);z-index:55}
-  /* Cabeçalho + menu de situações = UM bloco azul-marinho (mesma cor-base #0E3A60). Os brilhos do cabeçalho morrem antes da base, para não haver emenda. */
+  /* Cabeçalho + menu de situações = UM bloco azul-marinho (mesma cor-base var(--c-0e3a60,#0E3A60)). Os brilhos do cabeçalho morrem antes da base, para não haver emenda. */
   .top{
     position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
     background:
       radial-gradient(ellipse 320px 50px at 0% 0%,rgba(86,160,216,.42),rgba(86,160,216,0)),
       radial-gradient(ellipse 260px 46px at 100% 0%,rgba(70,140,200,.30),rgba(70,140,200,0)),
-      #0E3A60;
+      var(--c-0e3a60,#0E3A60);
     box-shadow:none
   }
   /* linha fina que divide o cabeçalho do menu de situações */
@@ -73,7 +73,7 @@
   .ms-logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 18px -10px rgba(17,45,75,.4)}
   .ms-logo img{height:34px;width:auto}
   .ms-eyebrow{margin:0 0 2px;font:700 10px/1.2 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-  .ms-head h2{margin:0;font:700 18px/1.15 var(--f-display);letter-spacing:-.01em;color:#12385B}
+  .ms-head h2{margin:0;font:700 18px/1.15 var(--f-display);letter-spacing:-.01em;color:var(--c-12385b,#12385B)}
   .ms-sub{margin:12px 2px 2px;font-size:12.5px;line-height:1.4;color:var(--muted)}
   .ms-card{margin-top:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(17,45,75,.04),0 14px 26px -20px rgba(17,45,75,.3)}
   .ms-lab{display:block;font:700 9.5px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -81,7 +81,7 @@
   .ms-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue)}
   .ms-val{display:block;margin-top:3px;font:500 17px/1.2 var(--f-mono);color:var(--ink)}
   .ms-person{display:flex;align-items:center;gap:12px;margin-top:10px}
-  .ms-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#14507F,#0A2A47);color:#fff;font:700 14px var(--f-display);letter-spacing:.04em;box-shadow:0 6px 14px -6px rgba(10,42,71,.6)}
+  .ms-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--c-14507f,#14507F),var(--c-0a2a47,#0A2A47));color:#fff;font:700 14px var(--f-display);letter-spacing:.04em;box-shadow:0 6px 14px -6px rgba(10,42,71,.6)}
   .ms-person b{display:block;font-size:15px;line-height:1.25;color:var(--ink)}
   .ms-person span:not(.ms-av){display:block;margin-top:1px;font-size:12.5px;line-height:1.3;color:var(--muted)}
   .ms-links{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -102,14 +102,14 @@
     --dock-pad:8px;
     position:fixed;z-index:50;margin:0;padding:var(--dock-pad);
     left:0;right:0;top:calc(var(--hdr-h,64px) - 6px);bottom:auto;
-    border:0;border-radius:0 0 24px 24px;background:#0E3A60;
+    border:0;border-radius:0 0 24px 24px;background:var(--c-0e3a60,#0E3A60);
     -webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:0 16px 26px -18px rgba(5,20,36,.65)
   }
   .folder .tabs::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;pointer-events:none;opacity:.75;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
   .folder .tab-ind{border-radius:15px;background-color:#fff;background-image:none;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
   .folder .tab,.folder .tab:hover{color:rgba(255,255,255,.86)}
-  .folder .tab[aria-selected="true"],.folder .tab[aria-selected="true"]:hover{color:#0E3A60}
+  .folder .tab[aria-selected="true"],.folder .tab[aria-selected="true"]:hover{color:var(--c-0e3a60,#0E3A60)}
   .folder .tab:not([aria-selected="true"]):hover{background:transparent}
   .folder .tab:focus-visible{outline:2px solid #fff;outline-offset:-3px}
   .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:15px;text-align:center}
@@ -126,7 +126,7 @@
   .list>.row:not(.head):active{transform:scale(.992)}
   .list>.row .c-berth{border-radius:12px}
   .folder-body .tools{margin-top:10px}
-  .list .c-berth{background:#F2F5F9;color:#1F3249}
+  .list .c-berth{background:#F2F5F9;color:var(--c-1f3249,#1F3249)}
   .list .c-berth small{color:#6A7888}
 
   /* ---------- Barra do editor: quem está logado, "Nova embarcação" em destaque e os atalhos ---------- */
@@ -149,7 +149,7 @@
   .search{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:12px;background:transparent;box-shadow:none;font-size:16px;color:transparent;caret-color:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .search::placeholder{color:transparent}
   .search:focus{box-shadow:none;border-color:transparent}
-  .tools-row.busca-on .searchbox{flex:1 1 100%;width:auto;color:var(--muted);box-shadow:0 0 0 4px rgba(31,90,148,.12);border-color:var(--blue)}
+  .tools-row.busca-on .searchbox{flex:1 1 100%;width:auto;color:var(--muted);box-shadow:0 0 0 4px rgba(var(--blue-rgb,31,90,148),.12);border-color:var(--blue)}
   .tools-row.busca-on .searchbox svg{left:14px;transform:translateY(-50%)}
   .tools-row.busca-on .search{position:static;padding:0 46px 0 42px;color:var(--ink);caret-color:auto;cursor:text;border-radius:12px}
   .tools-row.busca-on .search::placeholder{color:var(--muted)}

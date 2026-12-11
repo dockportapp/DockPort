@@ -72,7 +72,7 @@ footer .lk-card{text-decoration:none}
   .lk-card:hover::after{transform:translateX(330%) skewX(-18deg);transition:transform .9s var(--ease)}
   .lk-card:hover .lk-ic{background:rgba(8,32,56,.62);border-color:rgba(255,255,255,.26)}
   .lk-card:hover .lk-logo{opacity:1;transform:scale(1.04)}
-  .lk-card:hover .lk-go{transform:translate(2px,-2px);background:#fff;color:#0E3254}
+  .lk-card:hover .lk-go{transform:translate(2px,-2px);background:#fff;color:var(--c-0e3254,#0E3254)}
 }
 .lk-card:active{transform:translateY(-1px) scale(.992)}
 .lk-card:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -141,7 +141,7 @@ footer .lk-card{text-decoration:none}
   border:1px solid rgba(255,255,255,.28);background:rgba(8,32,56,.72);color:#fff;
   box-shadow:0 4px 10px -4px rgba(2,12,24,.7);transition:background .2s,color .2s,transform .2s;
 }
-.lk-ed:hover,.lk-ed:focus-visible{background:#fff;color:#0E3254;transform:scale(1.08)}
+.lk-ed:hover,.lk-ed:focus-visible{background:#fff;color:var(--c-0e3254,#0E3254);transform:scale(1.08)}
 .lk-ed:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (min-width:1180px){.lk-ed{top:auto;bottom:8px;right:8px}}   /* no cartão em pé, a seta ocupa o canto de cima */
 .lk-edit-btn{
@@ -149,6 +149,6 @@ footer .lk-card{text-decoration:none}
   border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:600 12px/1 var(--f-body);letter-spacing:.02em;
   transition:background .2s,color .2s;
 }
-.lk-edit-btn:hover,.lk-edit-btn:focus-visible{background:#fff;color:#0E3254}
+.lk-edit-btn:hover,.lk-edit-btn:focus-visible{background:#fff;color:var(--c-0e3254,#0E3254)}
 .lk-edit-btn[hidden]{display:none}
 @media print{.lk-ed,.lk-edit-btn{display:none}}

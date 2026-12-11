@@ -24,7 +24,7 @@ body.mpe-on{overflow:hidden}
 .mpe-lado label.r{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:3px 0;cursor:pointer}
 .mpe-lado input[type=number],.mpe-lado input[type=text],.mpe-lado select{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 14px var(--f-body);background:var(--surface);color:var(--ink)}
 .mpe-b{display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--surface)}
-.mpe-b.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(31,90,148,.16)}
+.mpe-b.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(var(--blue-rgb,31,90,148),.16)}
 .mpe-b input{width:100%;min-width:0}
 .mpe-b .bt{display:flex;gap:3px}
 .mpe-b .bt button{min-width:30px;min-height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--ink)}

@@ -9,16 +9,16 @@
 
 /* ---------- Tons sóbrios de cada etapa ---------- */
 .folder{
-  --c:#1E3F66; --c-rgb:30,64,104;                  /* atracados: azul-marinho (padrão) */
+  --c:var(--c-1e3f66,#1E3F66); --c-rgb:30,64,104;                  /* atracados: azul-marinho (padrão) */
   --tab-ink:#8791A0; --tab-ink-h:#586578;          /* abas inativas: cinza */
   --dock-pad:6px;
   --line-2:#E6EBF0;
   margin-top:20px;
 }
 .folder[data-t="previstos"]{--c:#52769B;--c-rgb:82,118,155}      /* azul-aço */
-.folder[data-t="fundeados"]{--c:#385B82;--c-rgb:56,91,130}        /* azul intermediário (entre previstos e atracados) */
-.folder[data-t="atracados"]{--c:#1E3F66;--c-rgb:30,64,104}       /* marinho */
-.folder[data-t="desatracados"]{--c:#122A48;--c-rgb:18,42,72}      /* azul-noite (mais escuro que atracados) */
+.folder[data-t="fundeados"]{--c:var(--c-385b82,#385B82);--c-rgb:56,91,130}        /* azul intermediário (entre previstos e atracados) */
+.folder[data-t="atracados"]{--c:var(--c-1e3f66,#1E3F66);--c-rgb:30,64,104}       /* marinho */
+.folder[data-t="desatracados"]{--c:var(--c-122a48,#122A48);--c-rgb:18,42,72}      /* azul-noite (mais escuro que atracados) */
 .folder[data-t="rascunhos"]{--c:#6F7A88;--c-rgb:111,122,136}     /* cinza-ardósia (só para quem edita) */
 
 /* ---------- Barra de abas ---------- */
@@ -112,8 +112,8 @@
 /* ---------- Lista neutra: a cor da etapa só entra na barra de progresso ---------- */
 .folder .list{border-color:#E9EEF3;box-shadow:0 1px 2px rgba(17,45,75,.04)}
 .folder .row.head{background:#F6F8FB;color:#6A7888}
-.folder .berth-n{color:#1F3249}
-.folder .ship{color:#1B2C42}
+.folder .berth-n{color:var(--c-1f3249,#1F3249)}
+.folder .ship{color:var(--c-1b2c42,#1B2C42)}
 .folder .bar i{background:linear-gradient(90deg,rgba(var(--c-rgb),.72),var(--c))}
 .folder .seg button[aria-pressed="true"]{color:var(--ink)}
 .folder .seg button{display:inline-grid;place-items:center}

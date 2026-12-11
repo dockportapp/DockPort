@@ -26,8 +26,8 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 .gt-dock{display:flex;justify-content:center;margin:0 0 14px}
 .gt-dock img{display:block;width:auto;height:auto;max-width:min(240px,72%);max-height:108px;object-fit:contain}
 .gt-tit{display:flex;align-items:center;gap:14px;margin:0 0 24px}
-.gt-tit::before,.gt-tit::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(31,90,148,.28))}
-.gt-tit::after{background:linear-gradient(270deg,transparent,rgba(31,90,148,.28))}
+.gt-tit::before,.gt-tit::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--blue-rgb,31,90,148),.28))}
+.gt-tit::after{background:linear-gradient(270deg,transparent,rgba(var(--blue-rgb,31,90,148),.28))}
 .gt-tit h1{margin:0;flex:none;font:700 clamp(13px,3.8vw,15px)/1.2 var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--blue);text-align:center}
 
 /* campo Porto: o logo do porto escolhido fica dentro do campo, junto ao nome (troca com a lista de portos) */
@@ -42,7 +42,7 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 .gt-f>span:first-child{display:block;margin-bottom:6px;font:600 13px var(--f-body);color:var(--muted)}
 .gt-f input,.gt-f select{width:100%;min-height:46px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:500 15px var(--f-body);transition:border-color .15s,box-shadow .15s}
 .gt-f input:hover,.gt-f select:hover{border-color:var(--sun)}
-.gt-f input:focus,.gt-f select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,90,148,.16)}
+.gt-f input:focus,.gt-f select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(var(--blue-rgb,31,90,148),.16)}
 .gt-f select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231F5A94' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 14px center}
@@ -59,8 +59,8 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 
 /* botão principal: azul, igual aos botões das janelas do sistema */
 .gt-go{position:relative;overflow:hidden;width:100%;min-height:48px;border:0;border-radius:10px;cursor:pointer;color:#fff;font:700 15px var(--f-body);
-  background:linear-gradient(135deg,#1B5189 0%,#2A74B8 100%);
-  box-shadow:0 12px 22px -14px rgba(27,81,137,.9),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .2s,filter .2s,box-shadow .2s}
+  background:linear-gradient(135deg,var(--c-1b5189,#1B5189) 0%,var(--c-2a74b8,#2A74B8) 100%);
+  box-shadow:0 12px 22px -14px rgba(var(--blue-dk-rgb,27,81,137),.9),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .2s,filter .2s,box-shadow .2s}
 .gt-go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.34) 50%,transparent 65%);transform:translateX(-130%);transition:transform .75s var(--ease);pointer-events:none}
 .gt-go:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07)}
 .gt-go:hover:not(:disabled)::after{transform:translateX(130%)}
@@ -68,7 +68,7 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 .gt-go:disabled{opacity:.6;cursor:not-allowed}
 .gt-lineup{display:block;margin:12px 0 0;padding:11px 12px;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--blue);font:600 14px var(--f-body);transition:border-color .15s,background .15s}
 .gt-lineup:hover{border-color:var(--sun);background:var(--blue-soft)}
-.gt-lineup:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,90,148,.16)}
+.gt-lineup:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(var(--blue-rgb,31,90,148),.16)}
 .gt-rod{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.gate,.gate *{animation:none !important;transition:none !important}}
