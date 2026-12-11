@@ -5,7 +5,7 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 ## Como funciona com dois portos
 - **Cada porto tem a sua planilha e o seu Apps Script.** Usuários, senhas, embarcações e cadastros de um porto não aparecem no outro.
 - O site é um só. A tela de login pede o **porto** (lista), o **usuário** e a **senha**. Link direto: `?porto=a` ou `?porto=b`.
-- A tela de login não tem atalho para o line-up. O line-up público só abre por link direto: `?porto=b&publico=1`.
+- A tela de login tem um link direto para o line-up público do porto selecionado (`?porto=b&publico=1`); ele muda junto com a lista de portos.
 - O servidor devolve o porto a que pertence (`PORTO_ID` em `Code.gs`) e o site recusa o login se não for o porto escolhido. Isso evita gravar no banco errado se alguém colar a URL trocada.
 
 ## Instalar o Porto A
@@ -21,7 +21,7 @@ Sistema de acompanhamento de movimentação de embarcações. Dados e identidade
 
 ## Logo de cada porto
 - Cada porto tem um logo padrão em `js/portos-config.js` (`logoPadrao`): Porto A usa `assets/logo/logo.png`; Porto B usa `assets/logo/logo-b.png`. Um porto novo ganha o seu arquivo e a sua linha `logoPadrao`.
-- O logo vale no cabeçalho, no menu do sistema, na ficha de manobra e na **tela de login**, que mostra o logo e o nome do porto selecionado (ao trocar a lista de portos, o logo muda na hora).
+- O logo vale no cabeçalho, no menu do sistema, na ficha de manobra e na **tela de login**, que mostra o logo e o nome do porto selecionado (só o logo; ao trocar a lista de portos, o logo e o link do line-up mudam na hora).
 - O logotipo enviado pelo administrador em Configurações continua passando na frente do padrão; "Usar o logotipo padrão" volta ao logo do próprio porto.
 - O porto aberto fica sempre escrito no endereço (`?porto=a`). O cadeado do line-up abre o login já no mesmo porto.
 
