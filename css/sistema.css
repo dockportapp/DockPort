@@ -18,7 +18,7 @@ body.sis-on{overflow:hidden}
 .sis-sec svg{flex:none;width:21px;height:21px;opacity:.9}
 .sis-sec .cv{margin-left:auto;width:16px;height:16px;transition:transform .25s var(--ease);opacity:.7}
 .sis-sec:hover{background:rgba(255,255,255,.08)}
-.sis-sec[aria-expanded="true"]{background:rgba(255,255,255,.12)}
+.sis-sec[aria-expanded="true"],.sis-sec.atual{background:rgba(255,255,255,.12)}
 .sis-sec[aria-expanded="true"] .cv{transform:rotate(90deg)}
 .sis-sub{display:none;flex-direction:column;gap:1px;margin:2px 0 6px 22px;padding-left:14px;border-left:1px solid rgba(255,255,255,.18)}
 .sis-sub.on{display:flex}
