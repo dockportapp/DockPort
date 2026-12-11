@@ -935,12 +935,17 @@ function cfgSalvar_(u, b) {
   return {ok: true, cfg: cfgLer_()};
 }
 
-/* ---------- Mapa do cais (Etapa 2A) ----------
-   Aba MAPA (Chave | Valor): 'layout' (JSON do desenho: linha do cais, berços, divisões, escala), 'layout_v' e as últimas versões 'hist_1'..'hist_5'.
-   Aba MAPA_IMG (Chave | Valor): a imagem de fundo enviada pelo administrador, em texto (data URI) repartida em img_0, img_1... + img_v.
-   A imagem fica numa aba à parte para não pesar a cada leitura da página: ela só é baixada quando a versão muda.
-   Sem aba MAPA, o site usa o desenho de fábrica que vem em js/mapa.js (hoje só o do Porto A). Tudo é conferido de novo na leitura. */
-var ABA_MAPA = 'MAPA', ABA_MAPA_IMG = 'MAPA_IMG', MAPA_JSON_MAX = 30000, MAPA_IMG_MAX = 450000, MAPA_IMG_PEDACO = 45000;
+/* ---------- Mapa do porto ----------
+   O desenho é um dado de cada porto, guardado na planilha (nada fixo no código):
+   Aba MAPA (Chave | Valor): 'layout' (JSON), 'layout_v', 'layout_por' e as últimas versões 'hist_1'..'hist_5'.
+   Aba MAPA_IMG (Chave | Valor): a imagem de fundo de cada mapa enviada pelo administrador, em texto (data URI), repartida em <id>_0, <id>_1... + <id>_v.
+   A imagem fica à parte para não pesar a cada leitura da página: só é baixada quando a versão muda.
+   Formato (v2): {v:2, mapas:[{id, nome, w, h, img, imgv, pxm, linhas:[{id, nome, agua, num, cais:[[x,y]..], bercos:[{n, l, cab:[{n,m}], def:[{t,m,o}]}], cortes:[..]}]}]}
+   - Berço = o lugar da embarcação (berço, cabeços e defensas). Linha de atracação = a borda do cais onde os berços ficam em sequência (só geometria).
+   - l = comprimento do berço em metros; cab.m e def.m = posição em metros a partir do começo do berço, no sentido da linha.
+   - num = numeração dos cabeços da linha: 'continua' (o mesmo número não se repete na linha) ou 'berco' (recomeça em cada berço).
+   Sem desenho salvo, o site usa o de fábrica de js/mapa.js (hoje só o do Porto A). O desenho antigo (uma linha só, v1) é convertido na leitura. */
+var ABA_MAPA = 'MAPA', ABA_MAPA_IMG = 'MAPA_IMG', MAPA_JSON_MAX = 40000, MAPA_IMG_MAX = 450000, MAPA_IMG_PEDACO = 45000;
 function kvLer_(aba) {
   var s = ss_().getSheetByName(aba), o = {}; if (!s || s.getLastRow() < 2) return o;
   s.getRange(2, 1, s.getLastRow() - 1, 2).getValues().forEach(function (r) { var k = String(r[0] == null ? '' : r[0]).trim(); if (k) o[k] = String(r[1] == null ? '' : r[1]); });
@@ -954,39 +959,80 @@ function kvGravar_(aba, o, larguraB) {   /* regrava a aba inteira (cria se não 
   if (rows.length) { var rg = s.getRange(2, 1, rows.length, 2); rg.setNumberFormat('@'); rg.setValues(rows); }
 }
 function numM_(v, min, max, padrao) { var n = parseFloat(v); if (!isFinite(n)) return padrao; return Math.min(max, Math.max(min, n)); }
-function mapaValida_(L) {
-  if (!L || typeof L !== 'object') throw erro('Desenho do mapa inválido.');
-  var w = Math.round(numM_(L.w, 0, 6000, 0)), h = Math.round(numM_(L.h, 0, 6000, 0));
-  if (w < 100 || h < 100) throw erro('Tamanho do desenho inválido.');
-  var img = String(L.img || '');
-  if (img && img !== 'enviada' && !/^assets\/mapa\/[A-Za-z0-9_.-]+\.(png|jpe?g|webp)$/.test(img)) throw erro('Imagem de fundo inválida.');
-  var cais = [];
-  if (!Array.isArray(L.cais) || L.cais.length < 2 || L.cais.length > 200) throw erro('Desenhe a linha do cais com pelo menos 2 pontos.');
-  L.cais.forEach(function (p) {
-    if (!Array.isArray(p) || p.length < 2) throw erro('Ponto do cais inválido.');
-    cais.push([Math.round(numM_(p[0], 0, w, 0) * 10) / 10, Math.round(numM_(p[1], 0, h, 0) * 10) / 10]);
+function idMapa_(v, padrao) { var s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20); return s || padrao; }
+var NOMES_RESERVADOS_ = {CB: 1, E: 1, TA: 1};   /* palavras que o campo Berço da embarcação já usa (a contra bordo, "0 E 1", 00-TA) */
+function bercoNome_(v) {   /* nome de berço: letras, números, ponto, hífen e sublinhado; sem espaço nem barra; número sem zero à esquerda */
+  var n = txt_(v, 12).toUpperCase();
+  if (/^\d+$/.test(n)) n = /^0+$/.test(n) ? '' : String(parseInt(n, 10));
+  if (!/^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) || NOMES_RESERVADOS_[n]) throw erro('O nome de berço "' + txt_(v, 12) + '" não vale. Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).');
+  return n;
+}
+function mapaConverte_(L) {   /* desenho antigo (uma linha só) -> formato v2 */
+  if (L && Array.isArray(L.mapas)) return L;
+  return {v: 2, mapas: [{id: 'm1', nome: 'Mapa do porto', w: L.w, h: L.h, img: L.img, imgv: L.imgv, pxm: L.pxm, linhas: [{id: 'l1', nome: 'Linha 1', agua: L.agua, num: 'continua', cais: L.cais, bercos: L.bercos, cortes: L.cortes}]}]};
+}
+function mapaValida_(L0) {
+  if (!L0 || typeof L0 !== 'object') throw erro('Desenho do mapa inválido.');
+  var L = mapaConverte_(L0);
+  if (!Array.isArray(L.mapas) || !L.mapas.length || L.mapas.length > 8) throw erro('O porto precisa de 1 a 8 mapas.');
+  var ids = {}, vistos = {}, nBercos = 0, mapas = [];
+  L.mapas.forEach(function (m, mi) {
+    m = m || {};
+    var w = Math.round(numM_(m.w, 0, 6000, 0)), h = Math.round(numM_(m.h, 0, 6000, 0));
+    if (w < 100 || h < 100) throw erro('Tamanho do desenho inválido.');
+    var img = String(m.img || '');
+    if (img && img !== 'enviada' && !/^assets\/mapa\/[A-Za-z0-9_.-]+\.(png|jpe?g|webp)$/.test(img)) throw erro('Imagem de fundo inválida.');
+    var id = idMapa_(m.id, 'm' + (mi + 1)); if (ids[id]) throw erro('Há dois mapas com o mesmo código.'); ids[id] = 1;
+    if (!Array.isArray(m.linhas) || !m.linhas.length || m.linhas.length > 12) throw erro('Cada mapa precisa de 1 a 12 linhas de atracação.');
+    var lids = {}, linhas = [];
+    m.linhas.forEach(function (ln, li) {
+      ln = ln || {};
+      var lid = idMapa_(ln.id, 'l' + (li + 1)); if (lids[lid]) lid = lid + '_' + (li + 1); lids[lid] = 1;
+      var nomeL = txt_(ln.nome, 40) || ('Linha ' + (li + 1));
+      if (!Array.isArray(ln.cais) || ln.cais.length < 2 || ln.cais.length > 200) throw erro('Desenhe a linha "' + nomeL + '" com pelo menos 2 pontos.');
+      var cais = ln.cais.map(function (p) {
+        if (!Array.isArray(p) || p.length < 2) throw erro('Ponto de linha inválido.');
+        return [Math.round(numM_(p[0], 0, w, 0) * 10) / 10, Math.round(numM_(p[1], 0, h, 0) * 10) / 10];
+      });
+      var tot = 0; for (var i = 1; i < cais.length; i++) tot += Math.sqrt(Math.pow(cais[i][0] - cais[i - 1][0], 2) + Math.pow(cais[i][1] - cais[i - 1][1], 2));
+      if (tot < 20) throw erro('A linha "' + nomeL + '" está curta demais.');
+      if (!Array.isArray(ln.bercos) || !ln.bercos.length || ln.bercos.length > 80) throw erro('A linha "' + nomeL + '" precisa de 1 a 80 berços.');
+      var num = ln.num === 'berco' ? 'berco' : 'continua', bercos = [];
+      ln.bercos.forEach(function (b) {
+        b = b || {};
+        var n = bercoNome_(b.n), l = numM_(b.l, 0, 3000, 0);
+        if (vistos[n]) throw erro('O berço ' + n + ' aparece duas vezes. Os nomes são únicos no porto inteiro.');
+        if (!(l > 0)) throw erro('Informe o comprimento (em metros) do berço ' + n + '.');
+        vistos[n] = 1; nBercos++;
+        var cab = [], def = [];
+        if (Array.isArray(b.cab)) b.cab.slice(0, 120).forEach(function (c) { c = c || {}; var cn = txt_(c.n, 10); if (cn) cab.push({n: cn, m: Math.round(numM_(c.m, 0, l, 0) * 100) / 100}); });
+        if (Array.isArray(b.def)) b.def.slice(0, 80).forEach(function (d) { d = d || {}; def.push({t: d.t === 'M' ? 'M' : 'F', m: Math.round(numM_(d.m, 0, l, 0) * 100) / 100, o: txt_(d.o, 60)}); });
+        cab.sort(function (x, y) { return x.m - y.m; }); def.sort(function (x, y) { return x.m - y.m; });
+        bercos.push({n: n, l: Math.round(l * 100) / 100, cab: cab, def: def});
+      });
+      var usados = {};   /* numeração: contínua = o mesmo número não se repete na linha; por berço = não se repete dentro do berço */
+      bercos.forEach(function (b) {
+        var loc = {};
+        b.cab.forEach(function (c) {
+          var k = num === 'continua' ? c.n : c.n, tab = num === 'continua' ? usados : loc;
+          if (tab[k]) throw erro('O cabeço ' + c.n + ' aparece duas vezes ' + (num === 'continua' ? 'na linha "' + nomeL + '"' : 'no berço ' + b.n) + '.');
+          tab[k] = 1;
+        });
+      });
+      if (!Array.isArray(ln.cortes) || ln.cortes.length !== bercos.length + 1) throw erro('As divisões dos berços da linha "' + nomeL + '" não conferem com a lista de berços.');
+      var cortes = [];
+      ln.cortes.forEach(function (t, i) {
+        t = numM_(t, 0, 1, -1); if (t < 0) throw erro('Divisão de berço inválida.');
+        if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem da linha "' + nomeL + '".');
+        cortes.push(Math.round(t * 1e6) / 1e6);
+      });
+      linhas.push({id: lid, nome: nomeL, agua: ln.agua === 'd' ? 'd' : 'e', num: num, cais: cais, bercos: bercos, cortes: cortes});
+    });
+    mapas.push({id: id, nome: txt_(m.nome, 40) || ('Mapa ' + (mi + 1)), w: w, h: h, img: img, imgv: txt_(m.imgv, 20), pxm: Math.round(numM_(m.pxm, 0, 100, 0) * 1e4) / 1e4, linhas: linhas});
   });
-  var tot = 0; for (var i = 1; i < cais.length; i++) tot += Math.sqrt(Math.pow(cais[i][0] - cais[i - 1][0], 2) + Math.pow(cais[i][1] - cais[i - 1][1], 2));
-  if (tot < 20) throw erro('A linha do cais está curta demais.');
-  if (!Array.isArray(L.bercos) || !L.bercos.length || L.bercos.length > 60) throw erro('Cadastre de 1 a 60 berços.');
-  var nomes = {}, bercos = [];
-  L.bercos.forEach(function (b) {
-    var n = txt_(b && b.n, 12).toUpperCase(), l = numM_(b && b.l, 0, 3000, 0);
-    if (/^\d{1,3}$/.test(n)) n = String(parseInt(n, 10));
-    if (!(n === '00-TA' || /^[1-9]\d{0,2}$/.test(n))) throw erro('O nome do berço "' + txt_(b && b.n, 12) + '" não vale. Use só o número (1, 2, 3...) ou 00-TA.');
-    if (nomes[n]) throw erro('O berço ' + n + ' aparece duas vezes.');
-    if (!(l > 0)) throw erro('Informe o comprimento (em metros) do berço ' + n + '.');
-    nomes[n] = 1; bercos.push({n: n, l: Math.round(l * 100) / 100});
-  });
-  if (!Array.isArray(L.cortes) || L.cortes.length !== bercos.length + 1) throw erro('As divisões dos berços não conferem com a lista de berços.');
-  var cortes = [];
-  L.cortes.forEach(function (t, i) {
-    t = numM_(t, 0, 1, -1); if (t < 0) throw erro('Divisão de berço inválida.');
-    if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem do cais.');
-    cortes.push(Math.round(t * 1e6) / 1e6);
-  });
-  var out = {v: 1, w: w, h: h, img: img, imgv: txt_(L.imgv, 20), agua: L.agua === 'd' ? 'd' : 'e', pxm: Math.round(numM_(L.pxm, 0, 100, 0) * 1e4) / 1e4, cais: cais, bercos: bercos, cortes: cortes};
-  if (JSON.stringify(out).length > MAPA_JSON_MAX) throw erro('O desenho ficou grande demais (pontos demais na linha do cais).');
+  if (nBercos > 150) throw erro('No máximo 150 berços por porto neste desenho.');
+  var out = {v: 2, mapas: mapas};
+  if (JSON.stringify(out).length > MAPA_JSON_MAX) throw erro('O desenho ficou grande demais (muitos pontos, cabeços ou defensas). Reduza um pouco.');
   return out;
 }
 function mapaLer_() {
@@ -995,11 +1041,17 @@ function mapaLer_() {
     var L = mapaValida_(JSON.parse(b.layout)); return {layout: L, v: txt_(b.layout_v, 20)};
   } catch (x) { return null; }
 }
-function mapaImgLer_() {
-  var b = kvLer_(ABA_MAPA_IMG), d = '', i = 0;
-  while (('img_' + i) in b && i < 12) { d += b['img_' + i]; i++; }
-  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d) || d.length > MAPA_IMG_MAX) return {ok: true, v: '', data: ''};
-  return {ok: true, v: txt_(b.img_v, 20), data: d};
+function mapaImgBloco_(b, id) {   /* a imagem de um mapa; também lê o formato antigo (img_0..), que valia para o único mapa m1 */
+  var pre = id + '_', d = '', i = 0;
+  if (!((pre + '0') in b) && id === 'm1' && ('img_0' in b)) pre = 'img_';
+  while (((pre + i) in b) && i < 12) { d += b[pre + i]; i++; }
+  return {data: d, v: pre === 'img_' ? txt_(b.img_v, 20) : txt_(b[id + '_v'], 20), pedacos: i, pre: pre};
+}
+function mapaImgOk_(d) { return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d) && d.length <= MAPA_IMG_MAX; }
+function mapaImgLer_(id) {
+  var r = mapaImgBloco_(kvLer_(ABA_MAPA_IMG), idMapa_(id, 'm1'));
+  if (!mapaImgOk_(r.data)) return {ok: true, v: '', data: ''};
+  return {ok: true, v: r.v, data: r.data};
 }
 function mapaHistorico_(u) {   /* só o administrador: versões anteriores do desenho, da mais nova para a mais antiga */
   if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
@@ -1011,34 +1063,36 @@ function mapaHistorico_(u) {   /* só o administrador: versões anteriores do de
 }
 function mapaSalvar_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
-  var L = mapaValida_(b.layout), imagem = b.imagem ? String(b.imagem) : '';
-  if (imagem) {
-    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(imagem)) throw erro('Imagem inválida. Use PNG, JPG ou WebP.');
-    if (imagem.length > MAPA_IMG_MAX) throw erro('A imagem ficou grande demais. Use uma imagem menor ou mais simples.');
-  }
+  var L = mapaValida_(b.layout), imagens = (b.imagens && typeof b.imagens === 'object') ? b.imagens : {};
+  Object.keys(imagens).forEach(function (id) {
+    if (!mapaImgOk_(String(imagens[id]))) throw erro('Imagem inválida ou grande demais. Use PNG, JPG ou WebP menor.');
+  });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var ant = kvLer_(ABA_MAPA), agora = String(Date.now());
-    if (L.img === 'enviada') {
-      if (imagem) {
-        var o = {img_v: agora};
-        for (var i = 0, n = 0; i < imagem.length; i += MAPA_IMG_PEDACO, n++) o['img_' + n] = imagem.substr(i, MAPA_IMG_PEDACO);
-        kvGravar_(ABA_MAPA_IMG, o, 420); L.imgv = agora;
+    var ant = kvLer_(ABA_MAPA), agora = String(Date.now()), ex = kvLer_(ABA_MAPA_IMG), img = {}, mudouImg = false;
+    L.mapas.forEach(function (m) {
+      if (m.img !== 'enviada') { m.imgv = ''; return; }
+      var data = imagens[m.id] ? String(imagens[m.id]) : '';
+      if (data) {
+        for (var i = 0, n = 0; i < data.length; i += MAPA_IMG_PEDACO, n++) img[m.id + '_' + n] = data.substr(i, MAPA_IMG_PEDACO);
+        img[m.id + '_v'] = agora; m.imgv = agora; mudouImg = true;
       } else {
-        var ex = kvLer_(ABA_MAPA_IMG);
-        if (!ex.img_0) throw erro('Escolha a imagem de fundo antes de salvar.');
-        L.imgv = txt_(ex.img_v, 20);
+        var old = mapaImgBloco_(ex, m.id);
+        if (!mapaImgOk_(old.data)) throw erro('Escolha a imagem de fundo do mapa "' + m.nome + '" antes de salvar.');
+        for (var j = 0; j < old.pedacos; j++) img[m.id + '_' + j] = ex[old.pre + j];
+        img[m.id + '_v'] = old.v || agora; m.imgv = old.v || agora;
       }
-    } else if (ss_().getSheetByName(ABA_MAPA_IMG)) { kvGravar_(ABA_MAPA_IMG, {}, 420); L.imgv = ''; }
-    var novo = {layout: JSON.stringify(L), layout_v: agora};
-    var hist = [];
+    });
+    if (mudouImg || Object.keys(img).length || ss_().getSheetByName(ABA_MAPA_IMG)) kvGravar_(ABA_MAPA_IMG, img, 420);
+    var novo = {layout: JSON.stringify(L), layout_v: agora}, hist = [];
     if (ant.layout) hist.push(JSON.stringify({em: Utilities.formatDate(new Date(+ant.layout_v || Date.now()), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), por: ant.layout_por || '', layout: JSON.parse(ant.layout)}));
     for (var k = 1; k <= 4; k++) if (ant['hist_' + k]) hist.push(ant['hist_' + k]);
     hist.forEach(function (h, k) { novo['hist_' + (k + 1)] = h; });
     novo.layout_por = u.nome;
     kvGravar_(ABA_MAPA, novo, 600);
     cacheLimpa_();
-    log_(u, 'alterou o mapa do cais', '', '', '', L.bercos.length + ' berços, ' + L.cais.length + ' pontos na linha do cais' + (imagem ? ', imagem de fundo nova' : ''));
+    var nb = 0, nl = 0; L.mapas.forEach(function (m) { nl += m.linhas.length; m.linhas.forEach(function (ln) { nb += ln.bercos.length; }); });
+    log_(u, 'alterou o mapa do porto', '', '', '', L.mapas.length + ' mapa(s), ' + nl + ' linha(s), ' + nb + ' berços' + (mudouImg ? ', imagem de fundo nova' : ''));
   } finally { lock.releaseLock(); }
   return {ok: true, mapa: mapaLer_()};
 }
@@ -1051,7 +1105,7 @@ function mapaPadrao_(u) {   /* volta ao desenho de fábrica do site (some o dese
     for (var k = 1; k <= 4; k++) if (ant['hist_' + k]) hist.push(ant['hist_' + k]);
     hist.forEach(function (h, k) { novo['hist_' + (k + 1)] = h; });
     kvGravar_(ABA_MAPA, novo, 600); cacheLimpa_();
-    log_(u, 'voltou o mapa do cais ao desenho original', '', '', '', '');
+    log_(u, 'voltou o mapa do porto ao desenho original', '', '', '', '');
   } finally { lock.releaseLock(); }
   return {ok: true, mapa: null};
 }
@@ -1506,7 +1560,7 @@ function cadExcluir_(u, b) {
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.acao === 'logo') return json(logoLer_());
-    if (e && e.parameter && e.parameter.acao === 'mapa_img') return json(mapaImgLer_());   /* imagem de fundo do mapa, lida só quando a versão muda */   /* logotipo do porto (imagem em texto), lido só quando muda */
+    if (e && e.parameter && e.parameter.acao === 'mapa_img') return json(mapaImgLer_(e.parameter.id));   /* imagem de fundo do mapa, lida só quando a versão muda */   /* logotipo do porto (imagem em texto), lido só quando muda */
     var dias = Math.min(3650, +(e && e.parameter && e.parameter.dias) || 3650), ch = cacheChave_(dias), c = cacheGet_(ch);
     if (c) return ContentService.createTextOutput(c).setMimeType(ContentService.MimeType.JSON);
     var txt = JSON.stringify(lista_(true, dias));
