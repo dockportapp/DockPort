@@ -20,21 +20,22 @@ body.gate-on > *:not(.gate):not(#agua):not(script):not(link):not(style){visibili
 
 /* faixa azul com friso claro, igual à que fecha o cabeçalho do line-up */
 .gt-faixa{height:12px;background:var(--head);border-bottom:4px solid var(--sun)}
-.gt-corpo{padding:24px 26px 22px}
+.gt-corpo{padding:26px 26px 22px}
 
-/* marca: logotipo | linha | título, como no cabeçalho */
-.gt-marca{display:flex;align-items:center;gap:16px;margin-bottom:22px}
-/* espaço do logo do porto escolhido: troca junto com a lista de portos */
-.gt-logo{display:flex;align-items:center;justify-content:center;flex:none}
-.gt-logo-img{display:grid;place-items:center;width:76px;height:76px}
-.gt-logo-img img{display:block;width:76px;height:76px;object-fit:contain;transition:opacity .15s ease}
-.gt-logo-img img.troca{opacity:0}
-/* marca do sistema: logo vertical do DockPort (com o nome), centralizado no topo do cartão */
-.gt-dock{display:flex;justify-content:center;margin:0 0 20px}
-.gt-dock img{display:block;width:auto;height:auto;max-width:min(240px,72%);max-height:104px;object-fit:contain}
-.gt-tit{padding-left:16px;border-left:2px solid var(--line);min-width:0}
-.gt-tit h1{margin:0;font:700 clamp(20px,5.4vw,24px)/1.1 var(--f-display);color:var(--blue);text-wrap:balance}
-.gt-tit p{margin:4px 0 0;font:500 13.5px/1.35 var(--f-body);color:var(--muted)}
+/* marca do sistema: logo vertical do DockPort (com o nome), centralizado no topo do cartão, e o título logo abaixo */
+.gt-dock{display:flex;justify-content:center;margin:0 0 14px}
+.gt-dock img{display:block;width:auto;height:auto;max-width:min(240px,72%);max-height:108px;object-fit:contain}
+.gt-tit{display:flex;align-items:center;gap:14px;margin:0 0 24px}
+.gt-tit::before,.gt-tit::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(31,90,148,.28))}
+.gt-tit::after{background:linear-gradient(270deg,transparent,rgba(31,90,148,.28))}
+.gt-tit h1{margin:0;flex:none;font:700 clamp(13px,3.8vw,15px)/1.2 var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--blue);text-align:center}
+
+/* campo Porto: o logo do porto escolhido fica dentro do campo, junto ao nome (troca com a lista de portos) */
+.gt-sel{position:relative;display:block}
+.gt-logo{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;pointer-events:none}
+.gt-logo img{display:block;width:38px;height:38px;object-fit:contain;border-radius:9px;box-shadow:0 1px 3px rgba(17,45,75,.22);transition:opacity .15s ease}
+.gt-logo img.troca{opacity:0}
+.gt-f .gt-sel select{min-height:56px;padding-left:60px;font-weight:600;color:var(--blue)}
 
 /* campos */
 .gt-f{display:block;margin-bottom:14px}
