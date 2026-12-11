@@ -34,13 +34,13 @@ Menu lateral > **Configurações**. O administrador de cada porto altera, sem me
 - `api` e `sheetId` continuam em `js/portos-config.js`: o site precisa deles para achar a planilha de cada porto.
 - Cada alteração fica registrada na aba LOG.
 
-## Mapa do cais (administrador)
-Menu lateral > **Mapa do cais**. O administrador monta o mapa do porto sem mexer em código:
-1. **Imagem de fundo** (satélite, planta ou desenho; reduzida no navegador) ou **sem imagem**, só com a linha do cais.
-2. **Linha do cais**: clicar ao longo da borda, no sentido da numeração dos berços, e dizer de que lado fica a água.
-3. **Escala** (opcional): clicar em dois pontos de distância conhecida. Serve para conferir se o desenho bate com os comprimentos dos berços.
-4. **Berços**: nome (número ou 00-TA) e comprimento em metros; arrastar os losangos para acertar onde cada berço começa e termina.
-5. **Conferir com uma embarcação** de X metros no berço selecionado.
-- O desenho fica na aba **MAPA** da planilha (com as 5 últimas versões) e a imagem na aba **MAPA_IMG**. Sem desenho salvo, vale o de fábrica de `js/mapa.js` (hoje só o do Porto A).
-- Os berços do desenho passam a ser os berços válidos do porto (campo Cais das embarcações).
-- Cabeços e defensas continuam em Cadastros > Berços (a posição em metros vem na etapa 2B).
+## Mapa do porto (administrador)
+Menu lateral > Cadastros > **Mapa do porto**. O administrador monta o mapa do porto sem mexer em código.
+- **Berço** é onde a embarcação fica (berço, cabeços e defensas). **Cais** é a operação em terra (operador portuário, equipamentos, carga e descarga) e continua em Cadastros > Áreas.
+- Um porto pode ter **vários mapas** (por exemplo, uma margem cada), com abas na página. Cada mapa tem imagem de fundo (ou nenhuma) e escala própria.
+- Cada mapa tem uma ou mais **linhas de atracação**: a borda do cais onde os berços ficam em sequência. Cada linha tem o lado da água e a **numeração dos cabeços** (contínua na linha, ou recomeçando em cada berço).
+- **Berços:** nome livre (letras, números, ponto e hífen, sem espaço: 5, T-37, 00-TA), único no porto todo, com o comprimento em metros. Arraste os losangos no mapa para acertar onde cada um começa e termina.
+- **Escala** (opcional): clique em dois pontos de distância conhecida. O editor avisa quando o desenho de um berço não bate com a metragem. Há também uma embarcação de teste.
+- O desenho fica na aba **MAPA** da planilha (com as 5 últimas versões) e as imagens na aba **MAPA_IMG**. Sem desenho salvo, vale o de fábrica de `js/mapa.js` (hoje só o do Porto A).
+- Os berços do desenho são os berços válidos do porto (campo Berço das embarcações, filtros e ordenação).
+- Cabeços e defensas em metros (posição de cada um dentro do berço) entram na próxima etapa. O formato do desenho já os comporta.
