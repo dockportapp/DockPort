@@ -1349,7 +1349,18 @@ var CAD_ = {
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
     {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
     {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [])},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos que só valem para certos tipos (tp): depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe.
+       Operador portuário e Agência de navegação passaram a ser tipos de Empresas (antes eram os cadastros Operadores e Agências). */
+    {k: 'tcarga', h: 'Tipos de carga', r: 'Operador: qualificado para os tipos de carga', t: 'multi', o: TIPOS_CARGA_OP_, tp: ['Operador portuário']},
+    {k: 'cert', h: 'Certificado nº', r: 'Operador: certificado nº', max: 12, tp: ['Operador portuário']},
+    {k: 'emissao', h: 'Emissão do certificado', r: 'Operador: emissão do certificado', t: 'data', tp: ['Operador portuário']},
+    {k: 'validade', h: 'Validade do certificado', r: 'Operador: vencimento do certificado', t: 'data', tp: ['Operador portuário']},
+    {k: 'licenca', h: 'Vencimento da licença ambiental', r: 'Operador: vencimento da licença ambiental', t: 'data', tp: ['Operador portuário']},
+    {k: 'seguro', h: 'Vencimento do seguro', r: 'Operador: vencimento do seguro (apólice)', t: 'data', tp: ['Operador portuário']},
+    {k: 'siscomex', h: 'Credenciado no Siscomex', r: 'Operador: credenciado no Siscomex', t: 'sel', o: SEL_SN_, tp: ['Operador portuário']},
+    {k: 'ativ', h: 'Atividades portuárias', r: 'Operador: qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_, tp: ['Operador portuário']},
+    {k: 'contatos', h: 'Outros contatos', r: 'Agência: outros contatos (nome e telefone)', t: 'area', max: 300, tp: ['Agência de navegação']}])},
   /* ÁREAS: baseado nas áreas do PDZ do porto (código, m², alfandegamento, zona primária e contrato).
      Campos com se: ['campo', 'Valor'] só aparecem (e só ficam gravados) quando aquele campo tem aquele valor; fim: 1 = vai para o fim do formulário.
      As colunas novas ficam DEPOIS de fimCols_(), para não mudar a posição das colunas da planilha que já existe. */
@@ -1403,7 +1414,7 @@ var CAD_ = {
     {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
     {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
-  clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
+  clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
     {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
@@ -1435,7 +1446,7 @@ var CAD_ = {
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
-  agencias: {aba: 'CAD_AGENCIAS', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
+  agencias: {aba: 'CAD_AGENCIAS', legado: 'Agência de navegação', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
     {k: 'contato', h: 'Contato', r: 'Contato principal', max: 60, l: 1},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
@@ -1444,7 +1455,7 @@ var CAD_ = {
     /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
     {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20, l: 1},
     {k: 'contatos', h: 'Outros contatos', r: 'Outros contatos (nome e telefone)', t: 'area', max: 300}])},
-  operadores: {aba: 'CAD_OPERADORES', rot: 'Operadores', un: 'operador', cols: sisCols_().concat([
+  operadores: {aba: 'CAD_OPERADORES', legado: 'Operador portuário', rot: 'Operadores', un: 'operador', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Operador portuário', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20},
     {k: 'contato', h: 'Contato', r: 'Responsável técnico / contato', max: 60},
@@ -1557,7 +1568,14 @@ function cadValor_(c, v) {
   return t;
 }
 function cadItens_(ent) {
-  var d = cadDef_(ent), s = cadAba_(ent), n = s.getLastRow(), out = [];
+  ent = entNorm_(ent);
+  if (ent === 'operadores') return operadoresDeEmpresas_();   /* Operadores não tem mais aba: são as Empresas do tipo "Operador portuário" */
+  if (ent === 'empresas') empresasMigrar_();
+  var d = cadDef_(ent), s = cadAba_(ent);
+  return cadLerLinhas_(ent, d, s);
+}
+function cadLerLinhas_(ent, d, s) {
+  var n = s.getLastRow(), out = [];
   if (n < 2) return out;
   s.getRange(2, 1, n - 1, d.cols.length).getValues().forEach(function (row, i) {
     var o = {}; d.cols.forEach(function (c, j) { var v = row[j]; o[c.k] = (c.t === 'num') ? (v === '' ? '' : toNum(v)) : (v instanceof Date ? Utilities.formatDate(v, 'America/Sao_Paulo', c.t === 'data' ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm') : (v == null ? '' : String(v))); });
@@ -1571,6 +1589,59 @@ function cadItens_(ent) {
   out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
   return out;
 }
+function tiposDe_(o) { return String(o.tipos || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
+/* Operadores = Empresas com o tipo "Operador portuário", no formato que o line-up já usa (tipos = tipos de carga). */
+function operadoresDeEmpresas_() {
+  return cadItens_('empresas').filter(function (e) { return tiposDe_(e).indexOf('Operador portuário') >= 0; }).map(function (e) {
+    var o = {}; Object.keys(e).forEach(function (k) { o[k] = e[k]; });
+    o.tipos = e.tcarga || '';   /* no cadastro antigo "tipos" eram os tipos de carga */
+    return o;
+  });
+}
+/* Migração única: o que estava em CAD_OPERADORES, CAD_AGENCIAS e CAD_CLIENTES passa para CAD_EMPRESAS, com o tipo certo.
+   Se a empresa já existe (mesmo nome, nome curto ou CNPJ), só ganha o tipo e os campos que estavam vazios. As abas antigas ficam intactas (reserva). */
+function empresasMigrar_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('emp_unif') === '1') return;
+  var lock = LockService.getScriptLock(), tem = lock.tryLock(15000);
+  if (!tem) return;   /* outra gravação em andamento (ou este mesmo pedido já segura o bloqueio): tenta de novo na próxima leitura */
+  try {
+    if (props.getProperty('emp_unif') === '1') return;
+    var ss = ss_(), de = CAD_.empresas, se = cadAba_('empresas'), pos = de.cols.map(function (c) { return c.k; });
+    var atuais = cadLerLinhas_('empresas', de, se), idx = {}, nGrav = 0;
+    function digitos(t) { return String(t || '').replace(/\D/g, ''); }
+    function chaves(o) { var k = []; if (o.nome) k.push('n:' + opChave_(o.nome)); if (o.curto) k.push('n:' + opChave_(o.curto)); if (digitos(o.doc).length >= 11) k.push('d:' + digitos(o.doc)); return k; }
+    atuais.forEach(function (o, i) { chaves(o).forEach(function (k) { if (!(k in idx)) idx[k] = i; }); });
+    ['operadores', 'agencias', 'clientes'].forEach(function (ent) {
+      var dl = CAD_[ent], sl = ss.getSheetByName(dl.aba); if (!sl) return;
+      cadLerLinhas_(ent, dl, sl).forEach(function (l) {
+        var n = {};   /* campos do cadastro antigo -> campos de Empresas */
+        ['nome', 'doc', 'contato', 'tel', 'email', 'end', 'obs', 'curto', 'cert', 'emissao', 'validade', 'licenca', 'seguro', 'siscomex', 'ativ', 'contatos', 'ativo'].forEach(function (k) { if (l[k] != null && l[k] !== '' && pos.indexOf(k) >= 0) n[k] = l[k]; });
+        if (ent === 'operadores' && l.tipos) n.tcarga = l.tipos;
+        var chs = chaves(l), achou = -1; chs.forEach(function (k) { if (achou < 0 && k in idx) achou = idx[k]; });
+        if (achou >= 0) {   /* já existe em Empresas: acrescenta o tipo e completa o que estava vazio */
+          var e = atuais[achou], ts = tiposDe_(e); if (ts.indexOf(dl.legado) < 0) ts.push(dl.legado); e.tipos = ts.join('; ');
+          Object.keys(n).forEach(function (k) { if (k !== 'ativo' && (e[k] == null || e[k] === '')) e[k] = n[k]; });
+          e.__mudou = 1; return;
+        }
+        var novo = {id: 'c' + Utilities.getUuid().slice(0, 8), tipos: dl.legado, ativo: l.ativo === 'nao' ? 'nao' : 'sim', por: 'migração', em: agora_(), __novo: 1};
+        Object.keys(n).forEach(function (k) { novo[k] = n[k]; });
+        atuais.push(novo); chaves(novo).forEach(function (k) { if (!(k in idx)) idx[k] = atuais.length - 1; });
+      });
+    });
+    atuais.forEach(function (e) {
+      if (!e.__mudou && !e.__novo) return;
+      var linha = de.cols.map(function (c) { return c.k === 'em' && e.__mudou ? agora_() : (e[c.k] == null ? '' : e[c.k]); });
+      var r;
+      if (e.__novo) { r = se.getLastRow() + 1; } else { r = 0; var ids = se.getRange(2, 1, Math.max(1, se.getLastRow() - 1), 1).getValues(); for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(e.id)) { r = i + 2; break; } }
+      if (!r) return;
+      var rg = se.getRange(r, 1, 1, linha.length); rg.setNumberFormat('@'); rg.setValues([linha]); nGrav++;
+    });
+    props.setProperty('emp_unif', '1'); cacheLimpa_();
+    Logger.log('Empresas unificadas: ' + nGrav + ' registro(s) gravado(s) em CAD_EMPRESAS.');
+  } finally { lock.releaseLock(); }
+}
+function migrarEmpresas() { PropertiesService.getScriptProperties().deleteProperty('emp_unif'); empresasMigrar_(); }   /* só se precisar refazer: no editor do Apps Script, escolha migrarEmpresas e clique em Executar (não duplica: junta pelo nome ou CNPJ) */
 function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indicado (só na tela); os demais seguem a ordem da planilha */
   var base = cols.filter(function (c) { return !c.apos; });
   cols.filter(function (c) { return c.apos; }).forEach(function (e) {
@@ -1632,16 +1703,18 @@ function operadorGarantir_(nome, velhos) {
   var M = opMapa_(); if (!M.n) return t;
   var ch = opChave_(t); if (M.m[ch]) return M.m[ch];
   if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
-  throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.');
+  throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Empresas (tipo Operador portuário).');
 }
 function cadLista_(u, b) { b.ent = entNorm_(b.ent); return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
+  if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Cadastre em Cadastros > Empresas, marcando o tipo "' + d.legado + '".');
   d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
   });
+  d.cols.forEach(function (c) { if (c.tp) { var tm2 = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (!c.tp.some(function (t) { return tm2.indexOf(t) >= 0; })) novo[c.k] = ''; } });   /* campo de tipo específico: se o tipo não está marcado, não grava o que ficou escondido */
   d.cols.forEach(function (c) { if (c.se && novo[c.se[0]] !== c.se[1]) novo[c.k] = ''; });   /* campo condicional (se): se a condição não vale, não grava o que ficou escondido */
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
@@ -1683,7 +1756,7 @@ function cadSalvar_(u, b) {
         });
       });
     }
-    if (ent === 'operadores' && novo.curto) {   /* o nome curto não pode ser igual ao nome (ou nome curto) de outro operador */
+    if (ent === 'empresas' && novo.curto && String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }).indexOf('Operador portuário') >= 0) {   /* o nome curto não pode ser igual ao nome (ou nome curto) de outro operador */
       var iCurto = pos.indexOf('curto'), mc = opChave_(novo.curto);
       vals.forEach(function (row, i) { if (i === alvo) return; if (opChave_(row[iNome]) === mc || (iCurto >= 0 && opChave_(row[iCurto]) === mc)) throw erro('O nome curto "' + novo.curto + '" já é usado por "' + txt_(row[iNome], 80) + '". Use outro.'); });
     }
@@ -1724,7 +1797,7 @@ function cadSalvar_(u, b) {
 }
 function cadExcluir_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
-  var ent = entNorm_(b.ent), d = cadDef_(ent); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
+  var ent = entNorm_(b.ent), d = cadDef_(ent); if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Exclua em Cadastros > Empresas.'); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var s = cadAba_(ent), n = s.getLastRow(), iId = d.cols.map(function (c) { return c.k; }).indexOf('id'), iNome = iId + 1;
@@ -1848,6 +1921,7 @@ function alternarUsuario() {
 /* Cria/atualiza os cabeçalhos de todas as abas de cadastro (inclusive as colunas novas de Operadores e Agências).
    Uso: no editor do Apps Script escolha prepararCadastros e clique em Executar. Não apaga nem altera dados. */
 function prepararCadastros() {
-  var feitos = Object.keys(CAD_).map(function (k) { var s = cadAba_(k); return CAD_[k].aba + ' (' + s.getLastColumn() + ' colunas)'; });
+  var feitos = Object.keys(CAD_).filter(function (k) { return !CAD_[k].legado; }).map(function (k) { var s = cadAba_(k); return CAD_[k].aba + ' (' + s.getLastColumn() + ' colunas)'; });
+  empresasMigrar_();   /* traz Operadores, Agências e Clientes antigos para Empresas (uma vez só) */
   Logger.log(feitos.join('\n')); return feitos.join('; ');
 }
