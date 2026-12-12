@@ -1369,7 +1369,7 @@ var CAD_ = {
     {k: 'arr', h: 'Possui contrato', r: 'Possui contrato (arrendada ou cedida)', t: 'sel', o: SEL_SN_},
     {k: 'tcont', h: 'Tipo de contrato', r: 'Tipo de contrato', t: 'sel', o: ['Arrendamento', 'Contrato de transição', 'Cessão onerosa de uso', 'Cessão não onerosa'], se: ['arr', 'Sim']},
     {k: 'ncont', h: 'Número do contrato', r: 'Número do contrato', max: 30, se: ['arr', 'Sim']},
-    {k: 'arrend', h: 'Arrendatária / cessionária', r: 'Arrendatária / cessionária', max: 120, se: ['arr', 'Sim']},
+    {k: 'arrend', h: 'Arrendatária / cessionária', r: 'Arrendatária / cessionária', max: 120, ref: 'empresas', se: ['arr', 'Sim']},
     {k: 'cnpj', h: 'CNPJ', r: 'CNPJ da arrendatária / cessionária', max: 20, se: ['arr', 'Sim']},
     {k: 'venc', h: 'Vencimento do contrato', r: 'Vencimento do contrato', t: 'data', se: ['arr', 'Sim']}])},
   equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
@@ -1388,7 +1388,7 @@ var CAD_ = {
     {k: 'nome', h: 'Cais', r: 'Cais (ex.: Cais 1 ou Cais de Granéis)', req: 1, l: 1, max: 40},
     {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento total do cais (m)', t: 'num', l: 1},
     {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
-    {k: 'area', h: 'Retroárea vinculada', r: 'Retroárea vinculada', max: 60},
+    {k: 'area', h: 'Retroárea vinculada', r: 'Retroárea vinculada', max: 100, ref: 'areas', semTipo: 'Cais'},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
     /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
@@ -1419,14 +1419,14 @@ var CAD_ = {
     {k: 'cnh', h: 'CNH', r: 'CNH', max: 20},
     {k: 'cat', h: 'Categoria CNH', r: 'Categoria da CNH', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE']},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
-    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
     {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Outro'], l: 1},
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
-    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   agencias: {aba: 'CAD_AGENCIAS', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
@@ -1564,7 +1564,19 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
+}
+/* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
+function refOpcoes_(c) {
+  return cadItens_(c.ref).filter(function (o) { return o.ativo !== 'nao' && !(c.semTipo && o.tipo === c.semTipo) && o.nome; }).map(function (o) { return String(o.nome); });
+}
+/* Devolve o nome oficial. O valor que o registro já tinha (texto livre antigo ou item depois desativado) continua aceito. */
+function refValor_(c, v, antigo) {
+  if (!v) return '';
+  var ch = chavePorto_(v), achou = refOpcoes_(c).filter(function (n) { return chavePorto_(n) === ch; })[0];
+  if (achou) return achou;
+  if (chavePorto_(antigo) === ch) return v;
+  throw erro('"' + v + '" não está em Cadastros > ' + CAD_[c.ref].rot + ' (ou está inativo). Em "' + c.r + '", escolha um item da lista.');
 }
 /* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
    Cadastro de operadores vazio = não barra (não haveria o que escolher). */
@@ -1642,6 +1654,7 @@ function cadSalvar_(u, b) {
       var iNcm = pos.indexOf('ncm'), meus = ncmPrefixos_(novo.ncm);
       vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
     }
+    d.cols.forEach(function (c, j) { if (c.ref) novo[c.k] = refValor_(c, novo[c.k], alvo >= 0 ? String(vals[alvo][j]) : ''); });
     var linha = d.cols.map(function (c, j) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
       if (c.k === 'por') return u.nome;
