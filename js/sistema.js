@@ -14,7 +14,7 @@ var SIS = (function(){
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: infraestrutura, cargas, empresas e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["bercos","Berços","Comprimento, calado, cabeços de amarração e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
+      ["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["bercos","Berços","Comprimento, calado, cabeços de amarração e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
       ["produtos","Produtos","Lista usada no Line-up (com NCM)"],["embalagens","Embalagens","Granel, sacos, big bags…"],
       ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
@@ -407,9 +407,9 @@ var SIS = (function(){
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"')+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
-      var h = campoForm(c);   /* campo com tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados */
-      return c.tp && h ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h;
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
+      var h = campoForm(c);   /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
+      return h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h;
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
     if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
@@ -422,6 +422,10 @@ var SIS = (function(){
     var berco = ent === "bercos" ? bercoWidgets(dg, rec0, ro, j.itens) : null;
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
+    if(dg.querySelector("[data-se]")){   /* campos condicionais: aparecem conforme o valor de outro campo (ex.: contrato só se "Possui contrato" = Sim) */
+      var vse = function(){ Array.prototype.forEach.call(dg.querySelectorAll("[data-se]"), function(w){ var p = w.getAttribute("data-se").split("="), ct = dg.querySelector('[data-k="'+p[0]+'"]'); w.hidden = !ct || ct.value !== p[1]; }); };
+      dg.addEventListener("change", vse); vse();
+    }
     if(dg.querySelector("[data-tp]")){   /* mostra/esconde os campos específicos de cada tipo conforme as marcações */
       var gt = dg.querySelector('[data-km="tipos"]'), mostra = function(){ var t = tiposMarcados(); Array.prototype.forEach.call(dg.querySelectorAll("[data-tp]"), function(w){ w.hidden = !w.getAttribute("data-tp").split("|").some(function(x){ return t.indexOf(x) >= 0; }); }); };
       if(gt) gt.addEventListener("change", mostra); mostra();
