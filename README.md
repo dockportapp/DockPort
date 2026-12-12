@@ -66,7 +66,7 @@ Abas e quem as cria:
 | `LINKS` | Acesso rápido | automática |
 | `CONFIG` | Chave/Valor: nome, endereço, telefones, setor, e-mails, responsável, logo, `publico`, `cor_principal`, `cor_destaque` | automática (ao salvar em Configurações) |
 | `MAPA`, `MAPA_IMG` | Mapa do porto | automática |
-| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_CAIS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES`, `CAD_EMPRESAS` | Cadastros | automática na primeira abertura de cada cadastro |
+| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_CAIS`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_EMPRESAS` (as antigas `CAD_CLIENTES`, `CAD_AGENCIAS` e `CAD_OPERADORES` ficam só como reserva, ver "Empresas" abaixo) | Cadastros | automática na primeira abertura de cada cadastro |
 
 **Regras de ouro**
 - Não renomeie nem apague abas, nem mexa nos cabeçalhos das abas automáticas.
@@ -90,7 +90,7 @@ Abas e quem as cria:
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
 - **Mapa do porto**: desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços.
-- **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
+- **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro único: cada empresa tem um ou mais tipos, como Agência de navegação, Operador portuário e Cliente) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
 
@@ -168,3 +168,19 @@ Regenere só quando houver nova tabela oficial:
 | Alterou o site e nada mudou | Cache do navegador: aumente o `?v=` em `index.html` e use Ctrl+F5. |
 | Alterou o `.gs` e nada mudou | Faltou publicar **nova versão** da implantação. |
 | Line-up público não aparece | `publico` desligado em Configurações, ou implantação sem acesso "Qualquer pessoa". |
+
+
+---
+
+## 8. Empresas: cadastro único (agências, operadores e clientes)
+
+Antes havia quatro botões no menu (Empresas, Clientes, Agências, Operadores). Agora existe só **Cadastros > Empresas**. Cada empresa marca **um ou mais tipos** (uma agência também pode ser operadora). Na tela há atalhos de categoria (Todas · Agências · Operadores · Clientes) e o filtro por tipo.
+
+- Ao marcar **Operador portuário** aparecem os campos de qualificação (tipos de carga, certificado, licença ambiental, seguro, Siscomex, atividades). O Line-up continua conferindo o operador digitado na embarcação com esse cadastro (a lista fechada vem das empresas desse tipo).
+- Ao marcar **Agência de navegação** aparece o campo "outros contatos".
+- **Migração (automática, uma vez)**: na primeira leitura de Empresas depois de atualizar o `Code.gs`, tudo o que estava em `CAD_OPERADORES`, `CAD_AGENCIAS` e `CAD_CLIENTES` é copiado para `CAD_EMPRESAS` com o tipo certo. Se a empresa já existe (mesmo nome, nome curto ou CNPJ), ela só ganha o tipo e os campos que estavam vazios. As abas antigas **não são apagadas** (ficam de reserva) e não recebem mais gravações. Para refazer a migração, rode `migrarEmpresas` no editor do Apps Script (não duplica).
+- Depois de conferir os dados, o administrador pode esconder ou apagar as abas antigas da planilha.
+
+## 9. Logo do porto
+
+O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressão e a ficha usam o **logo do porto**, nesta ordem: logo enviado em **Configurações** (guardado na planilha) → `logoPadrao` do porto em `js/portos-config.js` → só se não houver nenhum, o logo do DockPort. O logo é buscado já na abertura da página, e o espaço fica invisível até ele chegar (o logo do DockPort não "pisca" mais).
