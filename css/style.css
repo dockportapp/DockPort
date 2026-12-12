@@ -758,3 +758,7 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 /* Só do celular (ver mobile.css): texto "Filtrar/Imprimir" no botão e ✕ da busca. No computador ficam escondidos. */
 .btn-f-t,.search-x{display:none}
 .search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+
+/* logo do porto: enquanto não chega (cache, arquivo ou planilha), o espaço fica reservado e invisível; nunca aparece o logo do DockPort por engano */
+img[data-logo-pend]{visibility:hidden}
+.logo img[data-logo-pend]{min-width:64px}

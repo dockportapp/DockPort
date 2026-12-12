@@ -191,3 +191,9 @@ dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
 .ber-d>select,.ber-d>input{width:100%;min-width:0}
 @media (max-width:700px){.ber-d{grid-template-columns:minmax(0,1fr) auto;padding-bottom:10px;border-bottom:1px dashed #DCE3EC}.ber-d>select,.ber-d>input{grid-column:1}.ber-d .x{grid-column:2;grid-row:1}}
 .ber-nova{justify-self:start}
+
+/* Empresas: atalhos de categoria (agências, operadores, clientes) */
+.cd-chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 14px}
+.cd-chp{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;min-height:36px}
+.cd-chp:hover{border-color:var(--c-1f5a94,#1F5A94)}
+.cd-chp[aria-pressed="true"]{background:var(--c-1f5a94,#1F5A94);border-color:var(--c-1f5a94,#1F5A94);color:#fff}
