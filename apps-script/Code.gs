@@ -179,6 +179,8 @@ function catalogo_(criar) {   /* [{nome, tipo}] dos produtos ativos; sem a aba, 
   CAT_ = out;
   return out;
 }
+/* produto -> grupo (só os que têm grupo). Vai também para a página pública: o Line-up mostra o nome do grupo no lugar dos produtos. */
+function gruposProdutos_() { var m = {}; catalogo_(false).forEach(function (c) { if (c.grupo) m[c.nome] = c.grupo; }); return m; }
 function noCatalogo_(nome) { return catalogo_(false).some(function (c) { return c.nome === nome; }); }
 /* Nome de produto: um produto só, sem embalagem no nome. Devolve o motivo da recusa ou '' se estiver bom. */
 function nomeProdutoOk_(nome) {
@@ -493,7 +495,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
 }
 /* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
    cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
