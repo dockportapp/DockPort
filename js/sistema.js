@@ -13,12 +13,14 @@ var SIS = (function(){
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
-    {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do porto","Mapas, linhas de atracação e berços (administrador)", function(){ return !!EDIT.admin; }],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
+    {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: infraestrutura, cargas, empresas e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["bercos","Berços","Comprimento, calado, cabeços de amarração e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
       ["produtos","Produtos","Lista usada no Line-up (com NCM)"],["embalagens","Embalagens","Granel, sacos, big bags…"],
       ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
-      grp:{areas:"Infraestrutura",bercos:"Infraestrutura",mapa:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
+      grp:{areas:"Infraestrutura",bercos:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
+    {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
+      ["editor","Editor do mapa","Organiza os dados cadastrados: berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
@@ -37,6 +39,7 @@ var SIS = (function(){
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
+  function secoes(){ return SECOES.filter(function(s){ return !s.ver || s.ver(); }); }
   function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
   function memo(v){ try{ sessionStorage.setItem("lu_sis_"+PORTO.id, v); }catch(x){} }
   function visiveis(x){ return x.itens.filter(function(i){ return !i[3] || i[3](); }); }
@@ -75,7 +78,7 @@ var SIS = (function(){
     pintarMenu();
   }
   function pintarMenu(){
-    el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + SECOES.map(function(s){
+    el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + secoes().map(function(s){
       var its = visiveis(s), ult = "";
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
         (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
@@ -111,7 +114,8 @@ var SIS = (function(){
       setTimeout(function(){ if(i === "nova") abrirNovo(); else openAviso(); }, 60);
       return;
     }
-    if(s === "cadastros" && i === "mapa"){ el.root.classList.remove("open"); if(typeof openMapaEditor === "function") openMapaEditor(); return; }   /* o editor abre em tela cheia por cima */
+    if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
+    if(s === "mapa" && i === "editor"){ if(!EDIT.admin) return; el.root.classList.remove("open"); if(typeof openMapaEditor === "function") openMapaEditor(); return; }   /* o editor abre em tela cheia por cima */
     if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
@@ -139,7 +143,7 @@ var SIS = (function(){
   function ligarTiles(){ Array.prototype.forEach.call(el.in.querySelectorAll(".sis-tile[data-s]"), function(b){ b.onclick = function(){ ir(b.getAttribute("data-s"), b.getAttribute("data-i") || ""); }; }); }
   function inicio(){
     titulo("Início", true);
-    el.in.innerHTML = '<p class="sis-lead">Olá, <b>'+esc(EDIT.nome)+'</b>. Escolha uma área do sistema.</p>' + tiles(SECOES.map(function(s){ return {s:s.id, nome:s.nome, desc:s.desc, ic:s.ic}; }));
+    el.in.innerHTML = '<p class="sis-lead">Olá, <b>'+esc(EDIT.nome)+'</b>. Escolha uma área do sistema.</p>' + tiles(secoes().map(function(s){ return {s:s.id, nome:s.nome, desc:s.desc, ic:s.ic}; }));
     ligarTiles();
   }
   function construcao(nome){
@@ -197,15 +201,15 @@ var SIS = (function(){
   }
   function cadTela(ent){
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
-    var tcol = ent === "empresas" ? d.cols.filter(function(c){ return c.k === "tipos"; })[0] : null;   /* Empresas: filtro por tipo ao lado da busca */
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo de empresa"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
+    var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
-      (ent === "bercos" || ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
+      (ent === "bercos" ? '<p class="cd-note">Os cabeços de amarração e as defensas são cadastrados aqui, dentro de cada berço. Este cadastro é a base do Mapa do porto, mas ainda não alimenta o mapa nem a janela do Line-up.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
       st.busca = q.value; var t = norm2(q.value);
       var tpf = tcol && $("cd-tp") ? $("cd-tp").value : "";
-      var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o.tipos || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
+      var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o[tcol.k] || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
       $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
       $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : "Nenhum "+esc(d.un)+" cadastrado ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ Novo” para começar." : ""))+'</div>' :
         '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
