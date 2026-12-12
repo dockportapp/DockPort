@@ -1,6 +1,6 @@
 /* =====================================================================================
    MENU DO SISTEMA (js/sistema.js)
-   Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Armazenagem, Relatórios e Sobre.
+   Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Pré-Gate, Portão Principal, Balança, Acostagem, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
    · Tudo do modo edição vive aqui dentro. Operacional > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
      "Nova embarcação" e "Comunicado Importante" são itens do mesmo menu; Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
@@ -35,7 +35,11 @@ var SIS = (function(){
       ["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],
       ["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]]).concat(ec(["Balança - Repesagem de Container",
       "Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
-    {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas"])},
+    {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos","Fila e Triagem","Conferência de Documentos","Liberação para o Portão"])},
+    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos","Autorização de Saída","Saída de Veículos","Veículos no Terminal"])},
+    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos e cargas, repesagem e tickets.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:ec(["Pesagem","Repesagem de Container","Reimpressão de Ticket","Relatório de Pesagem"])},
+    {id:"acostagem", nome:"Acostagem", desc:"Acompanhamento da embarcação no costado durante a operação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:ec(["Atracação e Desatracação","Operação no Costado","Equipamentos no Costado","Acompanhamento da Operação"])},
+    {id:"armazens", nome:"Armazéns", desc:"Armazém Geral (visão de todos) e o espaço de cada armazém, com seu gestor.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"])},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
@@ -140,7 +144,7 @@ var SIS = (function(){
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
     if(!(s === "operacional" && i === "lineup")){ lineupDevolve(); el.root.classList.remove("lu"); }
     var x = sec(s);
-    if(!s) return inicio();
+    if(!s || !x) return inicio();   /* seção antiga guardada na memória da sessão */
     if(s === "operacional" && i === "lineup") return lineup();
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i) return cadastro(i);
