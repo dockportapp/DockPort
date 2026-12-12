@@ -1,9 +1,14 @@
 /* Editor do mapa do porto (só administrador).
    Mapas (cada um com sua imagem e escala) > CAIS (a borda onde os berços ficam em sequência; no código ainda se chama "linha") > BERÇOS do cais (nome, comprimento em metros).
    Tudo é desenhado em SVG sobre a imagem, em px da imagem (w × h). O resultado é o desenho v2 descrito no topo de js/mapa.js. */
-function openMapaEditor(){
+/* host (opcional): elemento onde o editor é montado, dentro do menu do sistema (sistema.js). Sem host, abre em tela cheia sobre a página.
+   cb("salvo" | "cancelar"): avisa o sistema quando o editor fecha. ativo(): diz se a tela do editor ainda é a que está aberta (a pessoa pode ter trocado de tela enquanto carregava). */
+function openMapaEditor(host, cb, ativo){
   if(!(typeof EDIT !== "undefined" && EDIT.on && EDIT.admin)) return;
-  post({acao: "mapa_ler"}).then(function(j){ mpeAbrir(j.hist || []); }, function(e){ toast(e.message, true); });
+  post({acao: "mapa_ler"}).then(function(j){
+    if(typeof ativo === "function" && !ativo()) return;
+    mpeAbrir(j.hist || [], host, cb);
+  }, function(e){ toast(e.message, true); if(host) host.innerHTML = '<p class="sis-lead">Não foi possível abrir o editor do mapa.</p>'; });
 }
 function mpeImagem(file){   /* imagem escolhida -> reduzida (até 1600 px de largura) e convertida no navegador, para caber na planilha */
   return new Promise(function(ok, ruim){
@@ -30,13 +35,13 @@ function mpeImagem(file){   /* imagem escolhida -> reduzida (até 1600 px de lar
 }
 
 
-function mpeAbrir(hist){
+function mpeAbrir(hist, host, cb){
   var cp = function(o){ return JSON.parse(JSON.stringify(o)); };
   function novaLinha(n){ return {id: "l" + n, nome: "Cais " + n, agua: "e", num: "continua", cais: [], bercos: [], cortes: []}; }
   function novoMapa(n){ return {id: "m" + n, nome: "Mapa " + n, w: 1600, h: 640, img: "", imgv: "", pxm: 0, linhas: [novaLinha(1)]}; }
   var base = MAPA_LAYOUT ? cp(MAPA_LAYOUT) : {v: 2, mapas: [Object.assign(novoMapa(1), {nome: "Mapa do porto"})]};
   var S = {L: base, ini: JSON.stringify(base), imgs: {}, mi: Math.min(MAPA_ATIVO || 0, base.mapas.length - 1), li: 0, tool: "mover", sel: -1, selB: 0, view: null, esc: [], simOn: true, simM: 180, drag: null};
-  var el = document.createElement("div"); el.className = "mpe"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Editor do mapa do porto");
+  var el = document.createElement("div"); el.className = host ? "mpe mpe-in" : "mpe"; el.setAttribute("role", host ? "region" : "dialog"); if(!host) el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Editor do mapa do porto");
   el.innerHTML =
     '<div class="mpe-top"><h2>Mapa do porto</h2><span class="mpe-dica" id="mpe-dica"></span><button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar mapa</button></div>' +
     '<div class="mpe-corpo"><div class="mpe-tela"><div class="mpe-tools">' +
@@ -62,7 +67,8 @@ function mpeAbrir(hist){
       '<div class="linha"><label>Comprimento (m) <input type="number" id="mpe-sim" min="10" max="500" value="180" style="width:90px"></label><label class="r"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div>' +
       '<h3>Versões e original</h3><div class="linha" id="mpe-hv"></div>' +
       '<div class="mpe-msg" id="mpe-msg" role="status"></div></aside></div>';
-  document.body.appendChild(el); document.body.classList.add("mpe-on");
+  if(host){ host.innerHTML = ""; host.appendChild(el); } else { document.body.appendChild(el); document.body.classList.add("mpe-on"); }
+  window.MPE = {sair: function(forca){ if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return false; fechar(true); return true; }};
   (function(){ var dl = el.querySelector("#mpe-dl-cais"); if(!dl || typeof CAIS_PUB === "undefined") return; dl.innerHTML = CAIS_PUB.map(function(c){ return '<option value="' + String(c.n).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]; }) + '">'; }).join(""); })();   /* sugere os nomes de Cadastros > Cais */
   var $ = function(s){ return el.querySelector(s); }, svg = $("#mpe-svg");
   var MP = function(){ return S.L.mapas[S.mi]; }, LN = function(){ return MP().linhas[S.li]; };
@@ -262,7 +268,7 @@ function mpeAbrir(hist){
     else if(id === "mpe-lnova"){ if(M.linhas.length >= 12){ msg("No máximo 12 cais por mapa.", true); return; } var q = M.linhas.length + 1; while(M.linhas.some(function(x){ return x.id === "l" + q; })) q++; M.linhas.push(novaLinha(q)); S.li = M.linhas.length-1; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); ferramenta("tracar"); msg("Cais novo. Clique no mapa para traçá-lo e depois cadastre os berços."); }
     else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos um cais.", true); return; } if(!confirm("Remover o cais \"" + N.nome + "\" e os seus berços?")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
     else if(id === "mpe-zp") ver(1.3); else if(id === "mpe-zm") ver(1/1.3); else if(id === "mpe-zf") tudo();
-    else if(id === "mpe-x") fechar(false);
+    else if(id === "mpe-x") fechar(false, "cancelar");
     else if(id === "mpe-ok") salvar();
     else if(id === "mpe-orig") voltarOriginal();
     else if(id === "mpe-hist") carregarVersao();
@@ -309,14 +315,16 @@ function mpeAbrir(hist){
     S.L = cp(x.layout); S.imgs = {}; S.L.mapas.forEach(carregaImagem); trocar(0, 0); tudoCompleto(); ferramenta("mover"); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar.");
   }
   function mudou(){ return JSON.stringify(S.L) !== S.ini || Object.keys(S.imgs).some(function(k){ return S.imgs[k].novo; }); }
-  function fechar(forca){
+  function fechar(forca, motivo){
     if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return;
     document.removeEventListener("keydown", tecla); window.removeEventListener("resize", pintar); el.remove(); document.body.classList.remove("mpe-on");
+    window.MPE = null;
+    if(motivo && typeof cb === "function") cb(motivo);   /* sem motivo = o sistema é quem está trocando de tela */
   }
   function voltarOriginal(){
     var fab = !!MAPA_PADRAO[PORTO.id];
     if(!confirm(fab ? "Voltar ao desenho original do site? O desenho salvo deixa de valer (a versão fica no histórico)." : "Remover o mapa deste porto? A seção do mapa deixa de aparecer na página.")) return;
-    post({acao: "mapa_padrao"}).then(function(){ mapaAplicar(null); fechar(true); toast(fab ? "Desenho original restaurado." : "Mapa removido."); }, function(er){ msg(er.message, true); });
+    post({acao: "mapa_padrao"}).then(function(){ mapaAplicar(null); fechar(true, "salvo"); toast(fab ? "Desenho original restaurado." : "Mapa removido."); }, function(er){ msg(er.message, true); });
   }
   function nomeOk(n){ n = String(n || "").trim().toUpperCase(); if(/^\d+$/.test(n)) n = /^0+$/.test(n) ? "" : String(parseInt(n, 10)); return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && !/^(CB|E|TA)$/.test(n) ? n : ""; }
   function salvar(){
@@ -336,12 +344,12 @@ function mpeAbrir(hist){
     post(corpo).then(function(j){
       var m = j.mapa;
       if(m && m.layout) m.layout.mapas.forEach(function(mp){ var im = S.imgs[mp.id]; if(mp.img === "enviada" && im && im.novo){ try{ localStorage.setItem("dp_mapaimg_" + PORTO.id + "_" + mp.id, JSON.stringify({v: mp.imgv, data: im.novo})); }catch(x){} } });
-      mapaAplicar(m); fechar(true); toast("Mapa salvo.");
+      mapaAplicar(m); fechar(true, "salvo"); toast("Mapa salvo.");
     }, function(er){ bt.disabled = false; msg(er.message, true); });
   }
   function tecla(e){
     if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if(e.key === "Escape"){ e.preventDefault(); fechar(false); }
+    if(e.key === "Escape"){ e.preventDefault(); fechar(false, "cancelar"); }
     else if((e.key === "Delete" || e.key === "Backspace") && S.sel >= 0 && LN().cais.length > 2){ e.preventDefault(); LN().cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
   }
   document.addEventListener("keydown", tecla); window.addEventListener("resize", pintar);
