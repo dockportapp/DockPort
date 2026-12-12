@@ -17,15 +17,24 @@ var SIS = (function(){
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],
       ["berco","Berços","Berços de atracação (depois são vinculados a um cais)"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],
-      ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
-      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",berco:"Infraestrutura",equipamentos:"Infraestrutura",areas:"Infraestrutura",cais:"Infraestrutura",motoristas:"Logística",veiculos:"Logística"}},
+      ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"],
+      ["tiposcontainer","Tipos de contêiner","Tipo, tamanho, tara e códigos ANTAQ e ISO"],["tiposdocumento","Tipos de documento","Conhecimentos, DTA, notas fiscais e demais documentos"],
+      ["tiposocorrencia","Tipos de ocorrência","Avarias, faltas e outras ocorrências"],["gates","Portarias / Gates","Portões de entrada e saída de veículos"]],
+      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",berco:"Infraestrutura",equipamentos:"Infraestrutura",areas:"Infraestrutura",cais:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposcontainer:"Cargas",gates:"Infraestrutura",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
-      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]].concat(ec(["Documental Portuário","Registro de Entrada","Registro de Saída","Autorizar Saída","Trânsito no Terminal","Operação Marítima",
-      "Balança - Pesagem","Balança - Repesagem de Container","Reimpressão de Ticket de Pesagem","Relatório de Pesagem","Relatório de Pesagem de Terceiros",
+      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]].concat([
+      ["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"],
+      ["mv-pesagem","Balança · Pesagem","1ª e 2ª pesagem dos veículos no terminal"],
+      ["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],
+      ["mv-saida","Registro de Saída","Saída de veículos pela portaria"],
+      ["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"],
+      ["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],
+      ["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],
+      ["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]]).concat(ec(["Balança - Repesagem de Container",
       "Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
     {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Registro de DTA","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas"])},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
@@ -35,10 +44,14 @@ var SIS = (function(){
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
+  (function(){   /* painel do Operacional em blocos: o que já funciona e o que ainda está em construção */
+    var o = SECOES.filter(function(x){ return x.id === "operacional"; })[0]; o.grp = {};
+    o.itens.forEach(function(i){ o.grp[i[0]] = /^mv-/.test(i[0]) ? "Portaria e balança" : /^ec-/.test(i[0]) ? "Contêineres e inspeção (em construção)" : "Embarcações"; });
+  })();
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
-  var FEM = {empresas:1, areas:1, embalagens:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
+  var FEM = {empresas:1, areas:1, embalagens:1, gates:1, movimentos:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
   function gn(ent){ return FEM[ent] ? ["Nova", "Nenhuma", "cadastrada"] : ["Novo", "Nenhum", "cadastrado"]; }
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function secoes(){ return SECOES.filter(function(s){ return !s.ver || s.ver(); }); }
@@ -133,6 +146,7 @@ var SIS = (function(){
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
+    if(s === "operacional" && /^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
     secao(x);
@@ -183,6 +197,7 @@ var SIS = (function(){
 
   /* ---------- cadastros ---------- */
   function fmtNum(v){ return v === "" || v == null ? "" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
+  function dhIso(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(br || ""); return m ? m[3]+"-"+m[2]+"-"+m[1]+"T"+m[4]+":"+m[5] : ""; }   /* dd/MM/aaaa HH:mm -> campo datetime-local */
   function dIso(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(br || ""); return m ? m[3]+"-"+m[2]+"-"+m[1] : ""; }
   function validade(br){   /* situação do certificado: vencido, vence em até 60 dias, ou em dia */
     var iso = dIso(br); if(!iso) return {t:"Sem data", c:"off"};
@@ -455,7 +470,7 @@ var SIS = (function(){
       }
     };
   }
-  function form(ent, id){
+  function form(ent, id, foco){
     if(ent === "produtos") return formProduto(ent, id);
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
@@ -463,6 +478,9 @@ var SIS = (function(){
     function campoForm(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
+      if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
+      if(c.ro) return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(fmtNum(v))+'" disabled></label>';   /* calculado pelo servidor */
+      if(c.t === "datahora") return '<label><span>'+esc(c.r)+'</span><input type="datetime-local" data-k="'+c.k+'" value="'+esc(dhIso(v))+'"'+(ro ? " disabled" : "")+'></label>';
       if(c.t === "cabmod") return "";   /* aparece dentro do bloco de cabeços */
       if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos" || c.t === "prods") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
       if(c.t === "multi"){
@@ -475,9 +493,12 @@ var SIS = (function(){
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"'+(c.ph ? ' placeholder="'+esc(c.ph)+'"' : ""))+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
+    var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
     var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
-      var h = campoForm(c);   /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
-      return h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h;
+      var h = campoForm(c), sh = "";
+      if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
+      /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
+      return sh + (h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h);
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : gn(ent)[0])+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
     if(ent === "empresas"){   /* nome curto sugerido a partir do nome oficial (editável) quando a empresa é Operador portuário */
@@ -488,6 +509,7 @@ var SIS = (function(){
         ni.addEventListener("blur", function(){ if(ehOp() && ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
+    if(foco){ var hs = dg.querySelector('[data-sec="'+foco+'"]'); if(hs) setTimeout(function(){ hs.scrollIntoView({block:"start"}); }, 40); }   /* abre já na seção da etapa (Pesagem, Saída...) */
     var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
@@ -503,7 +525,7 @@ var SIS = (function(){
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
-    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); }
+    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); else if(window.PORT && PORT.ativa(st.item)) PORT.atualiza(r); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), tm = tiposMarcados(), falta = d.cols.filter(function(c){ return c.req && tpOk(c, tm) && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
@@ -547,5 +569,6 @@ var SIS = (function(){
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
     document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
-  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup};
+  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
+    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
 })();
