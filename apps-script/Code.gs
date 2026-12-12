@@ -1374,7 +1374,7 @@ var CAD_ = {
     {k: 'venc', h: 'Vencimento do contrato', r: 'Vencimento do contrato', t: 'data', se: ['arr', 'Sim']}])},
   equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome do equipamento', req: 1, l: 1, max: 60},
-    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Outro'], l: 1},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Defensa fixa', 'Defensa móvel', 'Cabeço de amarração', 'Outro'], l: 1},
     {k: 'codigo', h: 'Patrimônio / código', r: 'Patrimônio / código', max: 40, l: 1},
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
@@ -1395,7 +1395,8 @@ var CAD_ = {
     {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
     {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1},
     {k: 'bercos', h: 'Berços', r: 'Berços', t: 'bercos', l: 1, apos: 'nome'},
-    {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', ph: 'Ex.: Descarga de granéis sólidos (trigo, milho, cevada, etc.)', max: 160, l: 1, apos: 'area'}])},
+    {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', ph: 'Ex.: Descarga de granéis sólidos (trigo, milho, cevada, etc.)', max: 160, l: 1, apos: 'area'},
+    {k: 'cabmod', h: 'Modelo de cabeço', r: 'Modelo de cabeço', t: 'cabmod', max: 100, ref: 'equipamentos', soTipo: 'Cabeço de amarração'}])},
   clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1526,7 +1527,7 @@ function cadValor_(c, v) {
     if (!Array.isArray(arr)) throw erro('Defensas: formato inválido.');
     if (arr.length > 40) throw erro('Defensas demais: o máximo é 40 por cais.');
     var saida = arr.map(function (x) {
-      var t = txt_(x && x.t, 40); if (!t) throw erro('Toda defensa precisa de um tipo ou modelo (ex.: Yokohama).');
+      var t = txt_(x && x.t, 60); if (!t) throw erro('Toda defensa precisa de um tipo ou modelo (ex.: Yokohama).');
       var pos = String(x && x.p || '').trim(); if (pos && !/^([<>]?\d{1,3}|\d{1,3}-\d{1,3})$/.test(pos)) throw erro('Posição inválida na defensa "' + t + '".');
       return {t: t, c: x.c === 'M' ? 'M' : 'F', p: pos, o: txt_(x.o, 120)};
     });
@@ -1564,11 +1565,11 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
-  return cadItens_(c.ref).filter(function (o) { return o.ativo !== 'nao' && !(c.semTipo && o.tipo === c.semTipo) && o.nome; }).map(function (o) { return String(o.nome); });
+  return cadItens_(c.ref).filter(function (o) { return o.ativo !== 'nao' && !(c.semTipo && o.tipo === c.semTipo) && !(c.soTipo && o.tipo !== c.soTipo) && o.nome; }).map(function (o) { return String(o.nome); });
 }
 /* Devolve o nome oficial. O valor que o registro já tinha (texto livre antigo ou item depois desativado) continua aceito. */
 function refValor_(c, v, antigo) {
@@ -1577,6 +1578,22 @@ function refValor_(c, v, antigo) {
   if (achou) return achou;
   if (chavePorto_(antigo) === ch) return v;
   throw erro('"' + v + '" não está em Cadastros > ' + CAD_[c.ref].rot + ' (ou está inativo). Em "' + c.r + '", escolha um item da lista.');
+}
+/* Defensas: só as cadastradas em Equipamentos (tipo Defensa fixa ou Defensa móvel). c = F (fixa) ou M (móvel), conforme o tipo. */
+function defOpcoes_() {
+  return cadItens_('equipamentos').filter(function (o) { return o.ativo !== 'nao' && /^Defensa /.test(o.tipo) && o.nome; }).map(function (o) { return {n: String(o.nome), c: o.tipo === 'Defensa móvel' ? 'M' : 'F'}; });
+}
+/* Confere as defensas do cais; as que o cais já tinha (texto antigo) continuam aceitas. */
+function defValidar_(json, antigo) {
+  if (!json) return '';
+  var op = defOpcoes_(), velhas = [];
+  try { velhas = JSON.parse(antigo || '[]').map(function (x) { return chavePorto_(x.t); }); } catch (e) {}
+  return JSON.stringify(JSON.parse(json).map(function (x) {
+    var ch = chavePorto_(x.t), a = op.filter(function (o) { return chavePorto_(o.n) === ch; })[0];
+    if (a) { x.t = a.n; x.c = a.c; }
+    else if (velhas.indexOf(ch) < 0) throw erro('A defensa "' + x.t + '" não está em Cadastros > Equipamentos (tipo Defensa fixa ou Defensa móvel).');
+    return x;
+  }));
 }
 /* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
    Cadastro de operadores vazio = não barra (não haveria o que escolher). */
@@ -1655,6 +1672,7 @@ function cadSalvar_(u, b) {
       vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
     }
     d.cols.forEach(function (c, j) { if (c.ref) novo[c.k] = refValor_(c, novo[c.k], alvo >= 0 ? String(vals[alvo][j]) : ''); });
+    if (ent === 'cais') { var iDef = pos.indexOf('defensas'); novo.defensas = defValidar_(novo.defensas, alvo >= 0 ? String(vals[alvo][iDef]) : ''); }
     var linha = d.cols.map(function (c, j) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
       if (c.k === 'por') return u.nome;
