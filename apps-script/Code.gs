@@ -1397,6 +1397,12 @@ var CAD_ = {
     {k: 'bercos', h: 'Berços', r: 'Berços', t: 'bercos', l: 1, apos: 'nome'},
     {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', t: 'prods', max: 1000, ref: 'produtos', l: 1, apos: 'area'},
     {k: 'cabmod', h: 'Modelo de cabeço', r: 'Modelo de cabeço', t: 'cabmod', max: 100, ref: 'equipamentos', soTipo: 'Cabeço de amarração'}])},
+  /* BERÇOS: cadastro dos berços; o cais só aceita os que estão aqui. A chave do cadastro é 'berco' ('bercos' é o nome antigo de Cais). */
+  berco: {aba: 'CAD_BERCO', rot: 'Berços', un: 'berço', cols: sisCols_().concat([
+    {k: 'nome', h: 'Berço', r: 'Nome do berço (ex.: 5, T-37, 00-TA)', req: 1, l: 1, max: 12},
+    {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
+    {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1474,7 +1480,20 @@ function cadAba_(ent) {
   s = ss.insertSheet(d.aba);
   s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
   if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
+  if (ent === 'berco') cadSemeiaBercos_(s, d);
   return s;
+}
+/* Ao criar a aba de berços, traz os que já estavam digitados nos cais. */
+function cadSemeiaBercos_(s, d) {
+  var vistos = {};
+  cadItens_('cais').forEach(function (cais) {
+    String(cais.bercos || '').split(/[\s,;]+/).filter(Boolean).forEach(function (n) {
+      if (vistos[n]) return; vistos[n] = 1;
+      var o = {id: 'c' + Utilities.getUuid().slice(0, 8), nome: n, ativo: 'sim', por: 'sistema', em: agora_()};
+      var r = s.getLastRow() + 1, rg = s.getRange(r, 1, 1, d.cols.length);
+      rg.setNumberFormat('@'); rg.setValues([d.cols.map(function (c) { return o[c.k] || ''; })]);
+    });
+  });
 }
 /* Migração única CAD_BERCOS -> CAD_CAIS: troca os títulos "Berço" e "Área" e põe, em cada linha antiga, o nome dela na coluna "Berços"
    (antes cada linha ERA um berço). Depois o administrador renomeia o cais e junta os berços que pertencem ao mesmo cais. */
@@ -1565,7 +1584,7 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
@@ -1636,6 +1655,7 @@ function cadSalvar_(u, b) {
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
     novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
   }
+  if (ent === 'berco') novo.nome = bercoNome_(novo.nome);
   if (ent === 'cais') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste cais (e "entre" só vale para cabeços vizinhos) */
     var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
     defs.forEach(function (x) {
@@ -1677,6 +1697,11 @@ function cadSalvar_(u, b) {
       var antes = antigo.split(';').map(function (x) { return chavePorto_(x); });   /* vários produtos, separados por ; */
       novo[c.k] = String(novo[c.k]).split(';').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return antes.indexOf(chavePorto_(x)) >= 0 ? x : refValor_(c, x, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('; ');
     });
+    if (ent === 'berco' && alvo >= 0 && chavePorto_(vals[alvo][iNome]) !== chaveNova) throw erro('O nome de um berço não pode ser trocado: os cais e as embarcações usam o nome. Desative este e cadastre o novo.');
+    if (ent === 'cais' && novo.bercos) {   /* só berços cadastrados e ativos; os que este cais já tinha continuam */
+      var cadastrados = refOpcoes_({ref: 'berco'}), jaTinha = alvo >= 0 ? String(vals[alvo][pos.indexOf('bercos')]).split(/[\s,;]+/) : [];
+      novo.bercos.split(', ').forEach(function (n) { if (cadastrados.indexOf(n) < 0 && jaTinha.indexOf(n) < 0) throw erro('O berço ' + n + ' não está em Cadastros > Berços (ou está inativo).'); });
+    }
     if (ent === 'cais') { var iDef = pos.indexOf('defensas'); novo.defensas = defValidar_(novo.defensas, alvo >= 0 ? String(vals[alvo][iDef]) : ''); }
     var linha = d.cols.map(function (c, j) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
@@ -1706,7 +1731,9 @@ function cadExcluir_(u, b) {
     var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], achou = -1;
     vals.forEach(function (row, i) { if (String(row[iId]) === String(b.id || '')) achou = i; });
     if (achou < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
-    var nome = vals[achou][iNome]; s.deleteRow(achou + 2); cacheLimpa_();
+    var nome = vals[achou][iNome];
+    if (ent === 'berco') cadItens_('cais').forEach(function (cais) { if (String(cais.bercos || '').split(/[\s,;]+/).indexOf(String(nome)) >= 0) throw erro('O berço ' + nome + ' está no cais \"' + cais.nome + '\". Tire-o do cais antes de excluir.'); });
+    s.deleteRow(achou + 2); cacheLimpa_();
     log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
   } finally { lock.releaseLock(); }
   return cadLista_(u, {ent: ent});
