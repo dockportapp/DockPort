@@ -1,10 +1,16 @@
-/* Mapa ampliado: ao tocar numa embarcação do mapa, abre uma janela com o berço visto de cima e em vetor (sempre nítido):
+/* Mapa ampliado: ao tocar numa embarcação do mapa, abre uma janela com o cais/berço visto de cima e em vetor (sempre nítido):
    cabeços numerados na ordem do cais, defensas (fixas ou móveis) e a embarcação encostada.
    Quem está logado também vê as espias (amarração) ligadas aos cabeços registrados na atracação.
-   Os cabeços e as defensas vêm de Cadastros > Berços (públicos); a amarração da embarcação continua só para quem está logado. */
-var BERCOS_PUB = {};
+   Cais (pai) e berço (filho): a embarcação atraca num BERÇO; o cais dele vem de Cadastros > Cais (lista "b" de cada cais).
+   Os cabeços e as defensas pertencem ao cais (públicos); a amarração da embarcação continua só para quem está logado. */
+var CAIS_PUB = [], CAIS_DO_BERCO = {};
 function bercoKey(n){ n = String(n == null ? "" : n).toUpperCase().trim(); return /^\d+$/.test(n) ? String(parseInt(n, 10)) : n; }
-function bercosAplicar(lista){ BERCOS_PUB = {}; (lista || []).forEach(function(b){ BERCOS_PUB[bercoKey(b.n)] = b; }); }
+function caisAplicar(lista){   /* chamado a cada leitura do servidor (j.cais) */
+  CAIS_PUB = []; CAIS_DO_BERCO = {};
+  (lista || []).forEach(function(c){ CAIS_PUB.push(c); (c.b || []).forEach(function(b){ CAIS_DO_BERCO[bercoKey(b)] = c; }); });
+}
+function caisDoBerco(k){ return CAIS_DO_BERCO[bercoKey(caisBase(k))] || null; }   /* o cais (cadastro) a que o berço pertence, ou null */
+function caisNomeDe(k){ var c = caisDoBerco(k); return c ? String(c.n) : ""; }
 (function(){
   var NAVY = "#1B3A6B", LARANJA = "#D98200", el = null, ultimoFoco = null;
   function posTxt(p){
@@ -15,10 +21,10 @@ function bercosAplicar(lista){ BERCOS_PUB = {}; (lista || []).forEach(function(b
     if((m = /^(\d+)$/.exec(p))) return "Junto ao cabeço " + m[1];
     return "";
   }
-  function dadosBerco(s){   /* cabeços e defensas dos berços que a embarcação ocupa, da esquerda para a direita (oeste -> leste) */
-    var ks = caisKeys(s.cais).slice().sort(function(a, b){ return GEO[b].a - GEO[a].a; }), c = [], d = [], L = 0, ach = 0;
-    ks.forEach(function(k){ var b = BERCOS_PUB[k]; if(!b) return; ach++; (b.c || []).forEach(function(x){ if(c.indexOf(x) < 0) c.push(x); }); d = d.concat(b.d || []); L += parseFloat(b.l) || 0; });
-    return {ks:ks, c:c, d:d, L:L, ok:ach > 0};
+  function dadosBerco(s){   /* cabeços e defensas do(s) cais dos berços que a embarcação ocupa, da esquerda para a direita (oeste -> leste); cada cais conta uma vez só */
+    var ks = caisKeys(s.cais).slice().sort(function(a, b){ return (GEO[b] ? GEO[b].a : 0) - (GEO[a] ? GEO[a].a : 0); }), c = [], d = [], L = 0, ach = 0, vistos = [], nomes = [];
+    ks.forEach(function(k){ var b = caisDoBerco(k); if(!b || vistos.indexOf(b) >= 0) return; vistos.push(b); nomes.push(String(b.n)); ach++; (b.c || []).forEach(function(x){ if(c.indexOf(x) < 0) c.push(x); }); d = d.concat(b.d || []); L += parseFloat(b.l) || 0; });
+    return {ks:ks, c:c, d:d, L:L, ok:ach > 0, cais:nomes};
   }
   function desenho(s, B, bordo){
     var c = B.c, n = c.length, sp = 54, pad = 46, W = Math.max(340, pad*2 + Math.max(0, n - 1)*sp), H = 236, YQ = 152, X = {}, i;
@@ -66,8 +72,8 @@ function bercosAplicar(lista){ BERCOS_PUB = {}; (lista || []).forEach(function(b
     c.forEach(function(num){ var x = X[num], hit = usados.indexOf(num) >= 0;
       g += '<circle cx="' + x.toFixed(1) + '" cy="' + (YQ + 44) + '" r="9" fill="#fff" stroke="' + NAVY + '" stroke-width="' + (hit ? 2.4 : 1.7) + '"/><circle cx="' + x.toFixed(1) + '" cy="' + (YQ + 44) + '" r="3.1" fill="' + NAVY + '"/>' +
            '<rect x="' + (x - 11).toFixed(1) + '" y="' + (YQ + 58) + '" width="22" height="13" rx="3" fill="#fff" stroke="' + NAVY + '" stroke-width="1"/><text x="' + x.toFixed(1) + '" y="' + (YQ + 68) + '" text-anchor="middle" ' + rot + ' font-size="9.6" font-weight="700" fill="#0b2a5b">' + esc(num) + '</text>'; });
-    g += '<text x="8" y="' + (H - 8) + '" ' + rot + ' font-size="6.4" font-weight="700" letter-spacing="1.5" fill="#51657E">CAIS · BERÇO ' + esc(String(s.cais).toUpperCase().replace(/\s*\/\s*CB$/i, "")) + '</text>';
-    return {svg:'<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Berço ' + esc(s.cais) + ' visto de cima, com cabeços e defensas">' + g + '</svg>', W:W, centro:(x0 + x1)/2, espias:usados.length};
+    g += '<text x="8" y="' + (H - 8) + '" ' + rot + ' font-size="6.4" font-weight="700" letter-spacing="1.5" fill="#51657E">' + (B.cais.length ? "CAIS " + esc(B.cais.join(" / ").toUpperCase()) + " · " : "CAIS · ") + 'BERÇO ' + esc(String(s.cais).toUpperCase().replace(/\s*\/\s*CB$/i, "")) + '</text>';
+    return {svg:'<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + (B.cais.length ? "Cais " + esc(B.cais.join(" / ")) + ", berço " : "Berço ") + esc(s.cais) + ' visto de cima, com cabeços e defensas">' + g + '</svg>', W:W, centro:(x0 + x1)/2, espias:usados.length};
   }
   function monta(){
     if(el) return; el = document.createElement("div"); el.id = "mz"; el.hidden = true;
@@ -80,17 +86,17 @@ function bercosAplicar(lista){ BERCOS_PUB = {}; (lista || []).forEach(function(b
   function abre(s, botao){
     monta(); ultimoFoco = botao || null;
     var B = dadosBerco(s), bd = mapaBordo(s), bdTxt = bd === "BE" ? "Boreste ao cais" : bd === "BB" ? "Bombordo ao cais" : "", cb = ehCB(s.cais) ? "A contra bordo" + (cbHost(s) ? " de " + cbHost(s) : "") : "", html, des = null;
-    var cab = '<div class="mz-h"><div><div class="mz-eye">Berço ' + esc(String(s.cais).replace(/\s*\/\s*CB$/i, "")) + (bdTxt ? " · " + bdTxt : "") + '</div><h3 id="mz-t">' + esc(s.navio) + '</h3>' + (cb ? '<div class="mz-sub">' + esc(cb) + '</div>' : "") + '</div><button type="button" class="mz-x" aria-label="Fechar">✕</button></div>';
+    var cab = '<div class="mz-h"><div><div class="mz-eye">' + (B.cais.length ? "Cais " + esc(B.cais.join(" / ")) + " · " : "") + 'Berço ' + esc(String(s.cais).replace(/\s*\/\s*CB$/i, "")) + (bdTxt ? " · " + bdTxt : "") + '</div><h3 id="mz-t">' + esc(s.navio) + '</h3>' + (cb ? '<div class="mz-sub">' + esc(cb) + '</div>' : "") + '</div><button type="button" class="mz-x" aria-label="Fechar">✕</button></div>';
     if(B.ok && B.c.length){
       des = desenho(s, B, bd);
       var fx = B.d.filter(function(d){ return d.c !== "M"; }).length, mv = B.d.length - fx;
       html = cab + '<div class="mz-sc" id="mz-sc">' + des.svg + '</div>' +
         '<ul class="mz-leg"><li><i class="lc"></i>Cabeço</li><li><i class="lf"></i>Defensa fixa</li><li><i class="lm"></i>Defensa móvel</li>' + (des.espias ? '<li><i class="le"></i>Espia (amarração)</li>' : "") + '</ul>' +
         (B.d.length ? '<div class="mz-t2">Defensas <small>' + (fx ? fx + (fx === 1 ? " fixa" : " fixas") : "") + (fx && mv ? " · " : "") + (mv ? mv + (mv === 1 ? " móvel" : " móveis") : "") + '</small></div><ul class="mz-def">' + B.d.map(function(d, k){
-          var mvl = d.c === "M"; return '<li class="' + (mvl ? "m" : "") + '"><span class="mz-n">' + (k + 1) + '</span><div><b>' + esc(d.t) + '</b> <em>' + (mvl ? "Móvel" : "Fixa") + '</em><small>' + esc([posTxt(d.p), d.o].filter(Boolean).join(" · ")) + '</small></div></li>'; }).join("") + '</ul>' : '<p class="mz-v">Nenhuma defensa cadastrada neste berço.</p>') +
+          var mvl = d.c === "M"; return '<li class="' + (mvl ? "m" : "") + '"><span class="mz-n">' + (k + 1) + '</span><div><b>' + esc(d.t) + '</b> <em>' + (mvl ? "Móvel" : "Fixa") + '</em><small>' + esc([posTxt(d.p), d.o].filter(Boolean).join(" · ")) + '</small></div></li>'; }).join("") + '</ul>' : '<p class="mz-v">Nenhuma defensa cadastrada neste cais.</p>') +
         (des.espias ? "" : '<p class="mz-v">A posição da embarcação no cais é aproximada.</p>');
     } else {
-      html = cab + '<p class="mz-v">Os cabeços e as defensas deste berço ainda não foram cadastrados.</p>';
+      html = cab + '<p class="mz-v">' + (B.ok ? "Os cabeços e as defensas deste cais ainda não foram cadastrados." : "Este berço ainda não está ligado a nenhum cais cadastrado, ou o cais ainda não tem cabeços e defensas.") + '</p>';
     }
     el.innerHTML = '<div class="mz-card" tabindex="-1">' + html + '<div class="mz-f"><button type="button" class="mz-ok mz-x">Fechar</button></div></div>';
     el.hidden = false; document.body.classList.add("mz-on"); void el.offsetWidth; el.classList.add("on");

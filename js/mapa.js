@@ -1,9 +1,10 @@
-/* Mapa do porto: marca cada embarcação atracada, encostada na linha de atracação e alinhada com ela, na posição do seu berço.
+/* Mapa do porto: marca cada embarcação atracada, encostada no cais (borda desenhada) e alinhada com ele, na posição do seu berço.
    Carrega ANTES do app.js; renderMapa() é chamada pelo renderBerths() do app.js.
    O desenho é um DADO de cada porto (planilha, aba MAPA; editado em Cadastros > Mapa do porto) e chega em j.mapa. Sem desenho salvo, vale o de fábrica abaixo.
-   Formato (v2): mapas[] (cada um com imagem, tamanho em px, escala) > linhas[] (borda onde os berços ficam em sequência: pontos em px da imagem,
-   lado da água, numeração dos cabeços) > bercos[] (nome, comprimento em metros, cabeços e defensas em metros) + cortes[] (frações 0..1 do comprimento da linha onde cada berço começa/termina).
-   Berço = onde a embarcação fica (berço, cabeços, defensas). O desenho v1 (uma linha só) é convertido por mapaV2(). */
+   Formato (v2): mapas[] (cada um com imagem, tamanho em px, escala) > linhas[] (CADA LINHA É UM CAIS: a borda onde os berços ficam em sequência: pontos em px da imagem,
+   lado da água, numeração dos cabeços) > bercos[] (os berços do cais: nome, comprimento em metros, cabeços e defensas em metros) + cortes[] (frações 0..1 do comprimento do cais onde cada berço começa/termina).
+   Cais = pai; berço = filho = onde a embarcação fica. Os nomes dos campos salvos (linhas, bercos) não mudaram, para o desenho já salvo continuar valendo.
+   O desenho v1 (um cais só) é convertido por mapaV2(). */
 var MAPA = {W:1050, H:390, K:1050/2057};   /* tela do mapa (1050 de largura) e fator px do desenho -> tela, do mapa que está aberto */
 var MAPAS = [], LINHAS = [], GEO = {}, MAPA_LAYOUT = null, MAPA_ASSINA = "", MAPA_ATIVO = 0;
 var MAPA_PADRAO = {   /* desenhos de fábrica, por porto (formato v1 ou v2) */
@@ -12,7 +13,7 @@ var MAPA_PADRAO = {   /* desenhos de fábrica, por porto (formato v1 ou v2) */
 function mapaV2(L){   /* v1 (uma linha) -> v2 */
   if(!L || L.mapas) return L || null;
   return {v:2, mapas:[{id:"m1", nome:"Mapa do porto", w:L.w, h:L.h, img:L.img, imgv:L.imgv || "", pxm:L.pxm || 0,
-    linhas:[{id:"l1", nome:"Linha 1", agua:L.agua || "e", num:"continua", cais:L.cais, bercos:L.bercos, cortes:L.cortes}]}]};
+    linhas:[{id:"l1", nome:"Cais 1", agua:L.agua || "e", num:"continua", cais:L.cais, bercos:L.bercos, cortes:L.cortes}]}]};
 }
 function mapaTem(){ return !!MAPA_LAYOUT; }
 function mapaAtivar(i){   /* qual mapa está na tela; ajusta o fator de escala da tela */
@@ -174,7 +175,7 @@ function renderMapa(){
     /* O desenho vem com a proa para o oeste (sentido do cais). Boreste atracado: a proa fica nesse sentido. Bombordo atracado: espelha, proa para o leste. */
     var bd = mapaBordo(s), cb = cbHost(s), cbTxt = ehCB(s.cais) ? "a contra bordo" + (cb ? " de " + cb : " de outra embarcação") : "";
     var bdTxt = bd === "BE" ? "Boreste" : bd === "BB" ? "Bombordo" : "";
-    var info = "Berço " + s.cais + (bdTxt ? " · " + bdTxt : "");
+    var cn = typeof caisNomeDe === "function" ? caisNomeDe(s.cais) : "", info = (cn ? "Cais " + cn + " · " : "") + "Berço " + s.cais + (bdTxt ? " · " + bdTxt : "");
     return '<button type="button" class="navmap ' + cls + (fx > 0.85 ? " r" : fx < 0.12 ? " l" : "") + '" style="left:' + (fx*100).toFixed(2) + '%;top:' + (d.y/MAPA.H*100).toFixed(2) + '%;width:' + (d.w/MAPA.W*100).toFixed(2) +
       '%' + (d.rot ? ';--giro:' + d.rot + 'deg' : '') + (bd === "BB" ? ';--esp:-1' : '') + '" aria-label="' + esc(s.navio + ", " + info + (cbTxt ? ", " + cbTxt : "")) + '">' + mapaSvg(d.kind) + '<span>' + esc(s.navio) + '<small>' + esc(info) + '</small>' + (cbTxt ? '<small>' + esc(cbTxt) + '</small>' : '') + '</span></button>';
   }).join("");

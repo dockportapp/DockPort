@@ -324,7 +324,7 @@ function refreshApi(){
     if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
     if(typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(j.portos);   /* lista fechada de portos */
     if(typeof mapaAplicar === "function") mapaAplicar(j.mapa);   /* desenho do cais (imagem, linha, berços) */
-    if(typeof bercosAplicar === "function") bercosAplicar(j.bercos);   /* cabeços e defensas de cada berço (mapa ampliado) */
+    if(typeof caisAplicar === "function") caisAplicar(j.cais);   /* cais cadastrados: seus berços, cabeços e defensas (mapa ampliado) */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;
     (j.navios || []).forEach(function(r){
       var sit = SITS.filter(function(x){ return x[1] === r.situacao; })[0]; if(!sit) return;
@@ -631,9 +631,18 @@ function campoHtml(f, rec, ctx){
   } else if(t === "cais"){
     var outros = listOf("atracados").filter(function(x){ return x.id !== ctx.id && !ehCB(x.cais); }), cbOn = ehCB(v), vb = caisBase(v), kb = caisKeys(vb)[0],
       mesmo = outros.filter(function(x){ return kb && caisKeys(x.cais).indexOf(kb) >= 0; }), cbv = rec.contra_bordo_de || (cbOn && mesmo.length === 1 ? mesmo[0].navio : ""), oc = ocupacao(ctx.id), op = [""].concat(BERCOS, PORTO.extras || []);   /* os berços do desenho do porto, na ordem dele, e locais fora de berço (ex.: MARINA) */ if(vb && op.indexOf(vb) < 0) op.push(vb);
-    c = '<select id="'+id+'">'+op.map(function(x){
+    function opcaoBerco(x){
       var nome = x ? ((isNaN(x) && x !== "00-TA") ? x : "Berço " + x) : "Sem berço", kk = caisKeys(x)[0], oc2 = (ctx.ocupados && kk && oc[kk]) ? " · ocupado: " + oc[kk][0] : "";
-      return '<option value="'+esc(x)+'"'+(x === vb ? " selected" : "")+'>'+esc(nome + oc2)+'</option>'; }).join("")+'</select>' +
+      return '<option value="'+esc(x)+'"'+(x === vb ? " selected" : "")+'>'+esc(nome + oc2)+'</option>'; }
+    var grupos = [], semCais = [], gi = {};   /* os berços agrupados pelo cais (pai) a que pertencem; o que não está no cadastro de cais fica solto, sem grupo */
+    op.forEach(function(x){
+      var cn = x && typeof caisNomeDe === "function" ? caisNomeDe(x) : "";
+      if(!cn){ semCais.push(x); return; }
+      if(gi[cn] == null){ gi[cn] = grupos.length; grupos.push({n:cn, l:[]}); }
+      grupos[gi[cn]].l.push(x);
+    });
+    var optsB = grupos.length ? semCais.filter(function(x){ return !x; }).map(opcaoBerco).join("") + grupos.map(function(g){ return '<optgroup label="Cais '+esc(g.n)+'">'+g.l.map(opcaoBerco).join("")+'</optgroup>'; }).join("") + (semCais.filter(function(x){ return x; }).length ? '<optgroup label="Sem cais cadastrado">'+semCais.filter(function(x){ return x; }).map(opcaoBerco).join("")+'</optgroup>' : "") : op.map(opcaoBerco).join("");
+    c = '<select id="'+id+'">'+optsB+'</select>' +
       '<span class="cbk"><input type="checkbox" id="'+id+'_cb"'+(cbOn ? " checked" : "")+'> <em>A contra bordo de outra embarcação (/CB)</em></span>' +
       '<span class="cbde" id="'+id+'_cbde_w"'+(cbOn ? "" : " hidden")+'><input id="'+id+'_cbde" list="dl_cbde" autocomplete="off" maxlength="60" placeholder="De qual embarcação? (nome da embarcação)" value="'+esc(cbv)+'"><small id="'+id+'_cbde_h"></small></span><datalist id="dl_cbde">'+mesmo.map(function(x){ return '<option value="'+esc(x.navio)+'">'; }).join("")+'</datalist>';
   } else if(t === "linhas"){

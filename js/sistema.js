@@ -14,13 +14,13 @@ var SIS = (function(){
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: infraestrutura, cargas, empresas e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["bercos","Berços","Comprimento, calado, cabeços de amarração e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
+      ["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
       ["produtos","Produtos","Lista usada no Line-up (com NCM)"],["embalagens","Embalagens","Granel, sacos, big bags…"],
       ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
-      grp:{areas:"Infraestrutura",bercos:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
+      grp:{areas:"Infraestrutura",cais:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
-      ["editor","Editor do mapa","Organiza os dados cadastrados: berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
+      ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
@@ -195,6 +195,8 @@ var SIS = (function(){
     if(c.t === "num") return fmtNum(v);
     if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
     if(c.t === "cabecos"){ var cs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return cs0.length ? '<span class="cd-tags">'+cs0.slice(0, 4).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(cs0.length > 4 ? '<span class="cd-tag">+'+(cs0.length - 4)+'</span>' : "")+'</span>' : "—"; }
+    if(c.t === "bercos"){ var bs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return bs0.length ? '<span class="cd-tags">'+bs0.slice(0, 6).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(bs0.length > 6 ? '<span class="cd-tag">+'+(bs0.length - 6)+'</span>' : "")+'</span>' : "—"; }
+    if(st.item === "cais" && c.k === "vocacao") return v ? '<span class="cd-voc" title="'+esc(v)+'">'+esc(v)+'</span>' : "—";
     if(c.t === "defensas"){ var ds0 = []; try{ ds0 = JSON.parse(v || "[]"); }catch(e){} var mv0 = ds0.filter(function(x){ return x.c === "M"; }).length; return ds0.length ? ds0.length + (ds0.length === 1 ? " defensa" : " defensas") + (mv0 ? " · " + mv0 + (mv0 === 1 ? " móvel" : " móveis") : "") : "—"; }
     if(st.item === "produtos" && c.k === "ncm"){
       var cs = codigos(v); if(!cs.length) return '<span class="cd-chip warn">Sem NCM</span>';
@@ -218,7 +220,7 @@ var SIS = (function(){
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
-      (ent === "bercos" ? '<p class="cd-note">Os cabeços de amarração e as defensas são cadastrados aqui, dentro de cada berço. Este cadastro é a base do Mapa do porto, mas ainda não alimenta o mapa nem a janela do Line-up.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
+      (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Os cabeços de amarração e as defensas ficam no cais. Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
       st.busca = q.value; var t = norm2(q.value);
@@ -320,14 +322,26 @@ var SIS = (function(){
     }
     var r = w.join(" "); return r.length > 30 ? r.slice(0, 30).replace(/\s+\S*$/, "") || r.slice(0, 30) : r;
   }
-  /* ---------- Berço: cabeços na ordem do cais + defensas (fixa ou móvel, e onde estão) ---------- */
-  function bercoWidgets(dg, r0, ro, bercos){
+  /* ---------- Cais: berços do cais + cabeços na ordem do cais + defensas (fixa ou móvel, e onde estão) ---------- */
+  function caisWidgets(dg, r0, ro, caisTodos){
     var CAB = [], DEF = [], seen = {};
     String(r0.cabecos || "").split(/[\s,;]+/).forEach(function(x){ if(/^\d+$/.test(x) && +x > 0 && !seen[+x]){ seen[+x] = 1; CAB.push(String(+x)); } });
     try{ var a0 = JSON.parse(r0.defensas || "[]"); if(Array.isArray(a0)) DEF = a0.map(function(x){ return {t:String(x.t || ""), c:x.c === "M" ? "M" : "F", p:String(x.p || ""), o:String(x.o || "")}; }); }catch(e){}
+    var BER = [], bb = dg.querySelector('[data-bw="bercos"]');
+    String(r0.bercos || "").split(/[\s,;]+/).forEach(function(x){ if(x && BER.indexOf(x) < 0) BER.push(x); });
     var bc = dg.querySelector('[data-bw="cabecos"]'), bd = dg.querySelector('[data-bw="defensas"]'), msg = function(t){ say("cd-msg", t || "", !!t); };
     var tipos = {"Yokohama":1, "Cilíndrica":1, "Cônica":1, "Pneumática":1, "Arco":1, "Painel":1, "Roda":1};
-    (bercos || []).forEach(function(b){ try{ JSON.parse(b.defensas || "[]").forEach(function(x){ if(x.t) tipos[x.t] = 1; }); }catch(e){} });
+    (caisTodos || []).forEach(function(b){ try{ JSON.parse(b.defensas || "[]").forEach(function(x){ if(x.t) tipos[x.t] = 1; }); }catch(e){} });
+    var donos = {};   /* berço -> cais a que já pertence (os outros cais); um berço só pode estar em um cais */
+    (caisTodos || []).forEach(function(o){ if(r0.id && o.id === r0.id) return; String(o.bercos || "").split(/[\s,;]+/).forEach(function(x){ if(x) donos[x] = o.nome; }); });
+    function bercoNorm(t){ t = String(t || "").trim().toUpperCase(); return /^\d+$/.test(t) ? (/^0+$/.test(t) ? "" : String(parseInt(t, 10))) : t; }   /* 05 -> 5 */
+    function bercoOk(n){ return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && ["CB", "E", "TA"].indexOf(n) < 0; }
+    function pintaBer(){
+      var h = BER.length ? BER.map(function(b, i){
+        return '<div class="ber-r"><span class="ber-o">'+(i + 1)+'º</span><b>Berço '+esc(b)+'</b>'+(ro ? "" : '<span class="ber-a"><button type="button" data-bu="'+i+'" aria-label="Subir"'+(i ? "" : " disabled")+'>↑</button><button type="button" data-bd="'+i+'" aria-label="Descer"'+(i < BER.length - 1 ? "" : " disabled")+'>↓</button><button type="button" class="x" data-bx="'+i+'" aria-label="Remover berço '+esc(b)+'">✕</button></span>')+'</div>';
+      }).join("") : '<div class="ber-v">Nenhum berço neste cais ainda.</div>';
+      bb.innerHTML = '<div class="ber-t">Berços <small>do cais, na ordem em que ficam</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bb-in" placeholder="Ex.: 7  ou  1, 2, 3  ou  00-TA" autocomplete="off" aria-label="Berço a adicionar"><button type="button" class="btn" id="bb-ad">Adicionar</button></div><div class="ber-h">É o nome do berço onde a embarcação atraca (o mesmo usado no Line-up e no Mapa do porto). Cada berço pertence a um cais só.</div>');
+    }
     function opcoes(){   /* posições possíveis, na ordem em que aparecem no cais */
       var L = []; if(!CAB.length) return L;
       L.push({v:"<" + CAB[0], t:"Antes do cabeço " + CAB[0]});
@@ -358,8 +372,30 @@ var SIS = (function(){
       var ord = {}; opcoes().forEach(function(o, k){ ord[o.v] = k; });
       DEF = DEF.map(function(d, k){ return {d:d, k:k, r:ord[d.p] == null ? 9999 : ord[d.p]}; }).sort(function(a, b){ return a.r - b.r || a.k - b.k; }).map(function(x){ return x.d; });
     }
-    ordenaDef(); pintaCab(); pintaDef();
+    ordenaDef(); pintaBer(); pintaCab(); pintaDef();
     if(ro) return {ler:function(){ return {}; }, valida:function(){ return ""; }};
+    function adicionarBer(){
+      var inp = bb.querySelector("#bb-in"), novos = [], rep = [], ruim = [], outro = [];
+      inp.value.split(/[\s,;]+/).filter(Boolean).forEach(function(t){
+        var n = bercoNorm(t); if(!bercoOk(n)){ ruim.push(t); return; }
+        if(BER.indexOf(n) >= 0 || novos.indexOf(n) >= 0){ rep.push(n); return; }
+        if(donos[n]){ outro.push(n + ' (cais "' + donos[n] + '")'); return; }
+        novos.push(n);
+      });
+      if(ruim.length){ msg('Berço inválido: "' + ruim.join('", "') + '". Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).'); return; }
+      if(outro.length){ msg("Já pertence a outro cais: " + outro.join(", ") + ". Um berço só pode estar em um cais."); return; }
+      if(!novos.length){ msg(rep.length ? "O berço " + rep.join(", ") + " já está na lista." : "Digite o nome do berço."); return; }
+      if(BER.length + novos.length > 40){ msg("O máximo é 40 berços por cais."); return; }
+      BER = BER.concat(novos); msg(rep.length ? "Já estavam na lista: " + rep.join(", ") + "." : ""); pintaBer(); bb.querySelector("#bb-in").focus();
+    }
+    bb.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.id === "bb-ad"){ adicionarBer(); return; }
+      var i;
+      if(b.hasAttribute("data-bu") || b.hasAttribute("data-bd")){ i = +(b.getAttribute("data-bu") != null ? b.getAttribute("data-bu") : b.getAttribute("data-bd")); var j2 = b.hasAttribute("data-bu") ? i - 1 : i + 1; if(j2 >= 0 && j2 < BER.length){ var t2 = BER[i]; BER[i] = BER[j2]; BER[j2] = t2; msg(""); pintaBer(); } return; }
+      if(b.hasAttribute("data-bx")){ BER.splice(+b.getAttribute("data-bx"), 1); msg(""); pintaBer(); }
+    };
+    bb.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "bb-in"){ e.preventDefault(); adicionarBer(); } });
     function adicionar(){
       var inp = bc.querySelector("#bc-in"), tx = inp.value.replace(/(\d+)\s*(?:-|–|—|a|até)\s*(\d+)/gi, "$1-$2"), novos = [], rep = [];
       tx.split(/[,;\s]+/).filter(Boolean).forEach(function(t){
@@ -372,7 +408,7 @@ var SIS = (function(){
       });
       if(!novos){ msg("Cabeço inválido. Use só números, por exemplo 7, 1-12 ou 3, 4, 5."); return; }
       if(!novos.length){ msg(rep.length ? "Cabeço " + rep.join(", ") + " já está na lista." : "Digite o número do cabeço."); return; }
-      if(CAB.length + novos.length > 60){ msg("O máximo é 60 cabeços por berço."); return; }
+      if(CAB.length + novos.length > 60){ msg("O máximo é 60 cabeços por cais."); return; }
       CAB = CAB.concat(novos); msg(rep.length ? "Já estavam na lista: " + rep.join(", ") + "." : ""); pintaCab(); pintaDef(); bc.querySelector("#bc-in").focus();
     }
     bc.onclick = function(e){
@@ -399,7 +435,7 @@ var SIS = (function(){
       valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Toda defensa precisa de um tipo ou modelo (ex.: Yokohama)."; return ""; },
       ler:function(){
         ordenaDef(); var L = DEF.map(function(d){ return {d:d}; });
-        return {cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
+        return {bercos:BER.join(", "), cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
       }
     };
   }
@@ -410,15 +446,15 @@ var SIS = (function(){
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
-      var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" ? " w" : "";
-      if(c.t === "cabecos" || c.t === "defensas") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
+      var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
+      if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
       if(c.t === "multi"){
         var sel = String(v).split(";").map(function(t){ return t.trim(); });
         return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
       }
       var inp = c.t === "data" ? '<input type="date" data-k="'+c.k+'" value="'+esc(dIso(v))+'"'+(ro ? " disabled" : "")+'>' : c.t === "sel" ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+c.o.map(function(o){ return '<option'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' :
         c.t === "area" ? '<textarea class="cd-ta" data-k="'+c.k+'" maxlength="'+c.max+'"'+(ro ? " disabled" : "")+'>'+esc(v)+'</textarea>' :
-        '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"')+(ro ? " disabled" : "")+' autocomplete="off">';
+        '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"'+(c.ph ? ' placeholder="'+esc(c.ph)+'"' : ""))+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
     var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
@@ -433,7 +469,7 @@ var SIS = (function(){
         ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
-    var berco = ent === "bercos" ? bercoWidgets(dg, rec0, ro, j.itens) : null;
+    var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens) : null;
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
     if(dg.querySelector("[data-se]")){   /* campos condicionais: aparecem conforme o valor de outro campo (ex.: contrato só se "Possui contrato" = Sim) */

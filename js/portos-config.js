@@ -25,7 +25,7 @@ var PORTOS_SISTEMA = {
     emails: "operacoes@portodorecife.pe.gov.br",
     responsavel: {nome: "Pedro Guarines", cargo: "Coordenador de Operações", email: "pedro.guarines@portodorecife.pe.gov.br", telefone: ""},
     extras: ["MARINA"],                            /* locais que não são berço, para o campo Berço da embarcação */
-    bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]   /* berços de fábrica (filhos de um cais); valem até o desenho do Mapa do porto trazer os dele. O cais de cada berço vem de Cadastros > Cais */
   },
   b: {
     id: "b", slug: "porto-b", sigla: "B", ativo: false, nome: "Porto B",   /* MODELO desligado */
@@ -38,7 +38,7 @@ var PORTOS_SISTEMA = {
     emails: "operacoes.b@dockport.example",
     responsavel: {nome: "Responsável Demo B", cargo: "Coordenador de Operações", email: "responsavel.b@dockport.example", telefone: ""},
     extras: [],
-    bercos: ["1", "2", "3", "4"]                  /* ← ajuste aos berços reais do Porto B */
+    bercos: ["1", "2", "3", "4"]                  /* ← ajuste aos berços reais do Porto B (cada berço pertence a um cais, em Cadastros > Cais) */
   }
 };
 var PORTO_PADRAO = "a";

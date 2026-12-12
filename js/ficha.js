@@ -18,6 +18,7 @@ function fchCroqui(cabecos, bordo, berco){
     .sort(function(a, b){ return a - b; }).slice(0, 12).map(String);
   var n = Math.max(4, nums.length), i, W = 400, H = 144;
   var bb = String(bordo || "").toLowerCase();
+  var cn = berco && typeof caisNomeDe === "function" ? caisNomeDe(berco) : "";   /* nome do cais (pai) a que o berço pertence, se cadastrado */
   var flip = bb.indexOf("bomb") === 0, sabe = flip || bb.indexOf("bore") === 0;
   function X(x){ return flip ? W - x : x; }
   var YQ = 102, YF = 86, YC = 112;                      /* borda do cais, costado da embarcação (lado do cais), centro dos cabeços */
@@ -89,7 +90,7 @@ function fchCroqui(cabecos, bordo, berco){
          '<text x="' + X(290).toFixed(1) + '" y="26" text-anchor="middle" ' + rot + ' font-size="7.2" font-weight="700" letter-spacing="1.8" fill="' + navy + '">PROA</text>' +
          '<path d="M' + X(311).toFixed(1) + ' 22.8 l' + (flip ? '-' : '') + '8 -3.6 v7.2 z" fill="' + navy + '"/>';
   }
-  g += '<text x="8" y="141" ' + rot + ' font-size="6.2" font-weight="700" letter-spacing="1.5" fill="#51657E">CAIS' + (berco ? ' · BERÇO ' + esc(String(berco).toUpperCase()) : '') + (sabe ? ' · ' + (flip ? 'BOMBORDO' : 'BORESTE') + ' AO CAIS' : '') + '</text>';
+  g += '<text x="8" y="141" ' + rot + ' font-size="6.2" font-weight="700" letter-spacing="1.5" fill="#51657E">CAIS' + (cn ? ' ' + esc(cn.toUpperCase()) : '') + (berco ? ' · BERÇO ' + esc(String(berco).toUpperCase()) : '') + (sabe ? ' · ' + (flip ? 'BOMBORDO' : 'BORESTE') + ' AO CAIS' : '') + '</text>';
   g += '<text x="392" y="141" text-anchor="end" ' + rot + ' font-size="5.6" font-weight="700" letter-spacing="1" fill="#51657E">CABEÇOS</text>';
   g += '<g ' + rot + ' font-size="5.8" fill="#51657E" font-weight="700" letter-spacing=".5">' +
        '<line x1="8" y1="11" x2="26" y2="11" stroke="' + navy + '" stroke-width="1.2"/><text x="31" y="13">LANÇANTES / TRAVESES</text>' +
