@@ -33,7 +33,7 @@ index.html              página única (carrega os css/js com ?v=AAAAMMDDx)
 apps-script/Code.gs     servidor (colado no Apps Script da planilha — NÃO roda pelo GitHub)
 css/                    estilos (style, sistema, login, config, mobile, edit*, mapa*, ...)
 js/
-  portos-config.js      cadastro dos portos (api, slug, logo, berços, ativo, cores)
+  portos-config.js      cadastro dos portos (api, slug, logo, berços de fábrica, ativo, cores)
   app.js                configurações gerais e leitura do line-up
   login.js              tela de login e escolha do porto
   sistema.js            menu (Cadastros, Operacional, Relatórios...) e telas internas
@@ -66,7 +66,7 @@ Abas e quem as cria:
 | `LINKS` | Acesso rápido | automática |
 | `CONFIG` | Chave/Valor: nome, endereço, telefones, setor, e-mails, responsável, logo, `publico`, `cor_principal`, `cor_destaque` | automática (ao salvar em Configurações) |
 | `MAPA`, `MAPA_IMG` | Mapa do porto | automática |
-| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_BERCOS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES`, `CAD_EMPRESAS` | Cadastros | automática na primeira abertura de cada cadastro |
+| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_CAIS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES`, `CAD_EMPRESAS` | Cadastros | automática na primeira abertura de cada cadastro |
 
 **Regras de ouro**
 - Não renomeie nem apague abas, nem mexa nos cabeçalhos das abas automáticas.
@@ -89,10 +89,19 @@ Abas e quem as cria:
 
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
-- **Mapa do porto**: editar e posicionar embarcações nos berços.
-- **Cadastros** (em 4 grupos): Infraestrutura (áreas, berços com cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
+- **Mapa do porto**: desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços.
+- **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
+
+### Cais e berços (modelo)
+**Cais é o pai e Berço é o filho**: um cais tem vários berços; cada berço pertence a **um** cais só (o nome do berço é único no porto). A embarcação atraca num **berço** (o campo "Berço" do Line-up e as colunas `Cais Atracado` / `Previsão de Cais` da aba `BANCO` não mudaram); o sistema descobre o cais pelo cadastro e mostra "Cais X · Berço N" no zoom do mapa, no rótulo do mapa, no croqui da ficha e no seletor de berço da embarcação (agrupado por cais).
+
+Cadastros > **Cais** (aba `CAD_CAIS`) guarda, por cais: **Cais** (nome), **Berços** (lista), Comprimento total, Calado máximo, **Retroárea vinculada** (antes "Área / armazém vizinho"), **Vocação principal** (ex.: "Descarga de granéis sólidos (trigo, milho, cevada, etc.)"), Situação, Observações, **Cabeços** (na ordem do cais) e **Defensas**. Cabeços e defensas ficam no cais, não no berço.
+
+No **Mapa do porto**, cada "linha" do desenho agora é um **Cais** (com os berços dentro). A estrutura salva do mapa (`linhas`, `bercos`) não mudou: nada do desenho existente se perde. Use no mapa o mesmo nome do cadastro.
+
+**Migração (automática, uma vez)**: se a planilha ainda tem a aba `CAD_BERCOS`, ela é renomeada para `CAD_CAIS` na primeira leitura ou abertura do cadastro. Os dados ficam; os títulos "Berço" e "Área" viram "Cais" e "Retroárea vinculada"; as colunas "Berços" e "Vocação principal" são acrescentadas no fim; e cada linha antiga recebe o próprio nome na coluna "Berços", para o zoom continuar funcionando. **Depois, o administrador deve renomear cada cais e juntar os berços que pertencem ao mesmo cais** (e preencher a vocação e a retroárea).
 
 ### Cores
 O administrador escolhe duas cores (principal e destaque) por paleta pronta ou código hex. Por serem de visual premium, cores fortes são **suavizadas automaticamente** (limites em `js/cores.js` e conferidos de novo no servidor, `corSobria_` em `Code.gs`). Sem escolha, vale o azul padrão `#1F5A94` / `#8DB4D3`.
@@ -134,8 +143,8 @@ O link usa o `slug` do porto: `?porto=recife`. O `id` interno (`a`) nunca muda; 
 
 1. Copie a planilha **modelo limpa** (estrutura pronta, só o usuário administrador; **nunca** copie a de produção, que traz dados e usuários reais).
 2. No Apps Script da cópia: cole `Code.gs`, troque `PORTO_ID` (ex.: `'B'`), *Preparar a planilha*, implante e copie a URL.
-3. Em `js/portos-config.js`: preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos`) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
-4. Mapa: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, monte o dele pelo *Mapa do porto*.
+3. Em `js/portos-config.js`: preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos` de fábrica) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
+4. Mapa e cais: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, monte o dele pelo *Mapa do porto* e cadastre os cais (com seus berços) em *Cadastros > Cais*.
 5. Se mudar a estrutura do sistema (nova coluna/aba), repita a mudança na planilha modelo.
 
 ---
