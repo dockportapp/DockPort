@@ -1336,7 +1336,11 @@ function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
 var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
 var ATIV_OP_ = ['Estiva', 'Capatazia ao costado', 'Capatazia em recinto portuário'];   /* atividades portuárias para as quais o operador é pré-qualificado */
-var TIPOS_EMPRESA_ = ['Resíduos sólidos e/ou oleosos', 'Abastecimento de água', 'Abastecimento de combustível', 'Controle de pragas', 'Arrendatário', 'Agência de navegação', 'Operador portuário', 'Órgão interveniente', 'Prestador de serviços', 'Cliente', 'Transportadora'];   /* tipos do cadastro geral de Empresas (acrescente aqui para ampliar a lista) */
+var TIPOS_EMPRESA_ = ['Resíduos sólidos e/ou oleosos', 'Abastecimento de água', 'Abastecimento de combustível', 'Controle de pragas', 'Arrendatário', 'Agência de navegação', 'Armador', 'Operador portuário', 'Órgão interveniente', 'Prestador de serviços', 'Cliente', 'Transportadora'];   /* tipos do cadastro geral de Empresas (acrescente aqui para ampliar a lista) */
+var TAM_CONT_ = ["20'", "40'", "40' HC", "45'", 'Outro'];   /* tamanhos de contêiner */
+var TIPOS_DOC_ = ['Transporte', 'Fiscal', 'Aduaneiro', 'Operacional', 'Outro'];   /* grupos de tipos de documento */
+var TIPOS_GATE_ = ['Entrada', 'Saída', 'Entrada e saída'];
+var SIT_MOV_ = ['Autorizada', 'Não autorizada'];   /* autorização de saída do veículo */
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
@@ -1362,7 +1366,10 @@ var CAD_ = {
     {k: 'seguro', h: 'Vencimento do seguro', r: 'Operador: vencimento do seguro (apólice)', t: 'data', tp: ['Operador portuário']},
     {k: 'siscomex', h: 'Credenciado no Siscomex', r: 'Operador: credenciado no Siscomex', t: 'sel', o: SEL_SN_, tp: ['Operador portuário']},
     {k: 'ativ', h: 'Atividades portuárias', r: 'Operador: qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_, tp: ['Operador portuário']},
-    {k: 'contatos', h: 'Outros contatos', r: 'Agência: outros contatos (nome e telefone)', t: 'area', max: 300, tp: ['Agência de navegação']}])},
+    {k: 'contatos', h: 'Outros contatos', r: 'Agência: outros contatos (nome e telefone)', t: 'area', max: 300, tp: ['Agência de navegação']},
+    /* vieram da tela de Transportadoras do sistema antigo */
+    {k: 'natureza', h: 'Natureza', r: 'Natureza do cadastro', t: 'sel', o: ['Jurídica', 'Física', 'Internacional']},
+    {k: 'ie', h: 'Inscrição estadual', r: 'Inscrição estadual', max: 20}])},
   /* ÁREAS: baseado nas áreas do PDZ do porto (código, m², alfandegamento, zona primária e contrato).
      Campos com se: ['campo', 'Valor'] só aparecem (e só ficam gravados) quando aquele campo tem aquele valor; fim: 1 = vai para o fim do formulário.
      As colunas novas ficam DEPOIS de fimCols_(), para não mudar a posição das colunas da planilha que já existe. */
@@ -1416,6 +1423,78 @@ var CAD_ = {
     {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
     {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  /* ---- Cadastros trazidos do sistema antigo (telas CD00xx) ---- */
+  /* TIPOS DE CONTÊINER (antigo CD0017): cada linha é um tipo + tamanho (a tara e o código ISO mudam com o tamanho). "Código CCT (ISO)" virou "Código ISO".
+     semente2 = linhas criadas quando a aba nasce (tipos padrão ISO 6346; a tara e o código ANTAQ ficam para o porto preencher). */
+  tiposcontainer: {aba: 'CAD_TIPOS_CONTAINER', rot: 'Tipos de contêiner', un: 'tipo de contêiner', semente2: [
+    {nome: 'Dry 20 pés', tam: "20'", iso: '22G1'}, {nome: 'Dry 40 pés', tam: "40'", iso: '42G1'}, {nome: 'Dry 40 pés HC', tam: "40' HC", iso: '45G1'},
+    {nome: 'Reefer 20 pés', tam: "20'", iso: '22R1'}, {nome: 'Reefer 40 pés HC', tam: "40' HC", iso: '45R1'},
+    {nome: 'Open Top 20 pés', tam: "20'", iso: '22U1'}, {nome: 'Open Top 40 pés', tam: "40'", iso: '42U1'}, {nome: 'Tanque 20 pés', tam: "20'", iso: '22T1'}], cols: sisCols_().concat([
+    {k: 'nome', h: 'Tipo de contêiner', r: 'Tipo de contêiner (ex.: Dry 20 pés, Reefer 40 pés HC)', req: 1, l: 1, max: 60},
+    {k: 'tam', h: 'Tamanho', r: 'Tamanho', t: 'sel', o: TAM_CONT_, l: 1},
+    {k: 'tara', h: 'Tara (kg)', r: 'Tara (kg)', t: 'num', l: 1},
+    {k: 'abrev', h: 'Abreviatura', r: 'Abreviatura', max: 10, l: 1},
+    {k: 'antaq', h: 'Código ANTAQ', r: 'Código ANTAQ', max: 20, l: 1},
+    {k: 'iso', h: 'Código ISO', r: 'Código ISO / CCT (ex.: 22G1, 45G1)', max: 10, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  /* TIPOS DE DOCUMENTO (antigo CD0019): "Inativo" do sistema antigo = desmarcar "Cadastro ativo". */
+  tiposdocumento: {aba: 'CAD_TIPOS_DOCUMENTO', rot: 'Tipos de documento', un: 'tipo de documento', semente2: [
+    {nome: 'Conhecimento de embarque (BL)', abrev: 'BL', tipo: 'Transporte'}, {nome: 'Conhecimento de embarque house (BL house)', abrev: 'BLH', tipo: 'Transporte'},
+    {nome: 'DTA - Declaração de trânsito aduaneiro', abrev: 'DTA', tipo: 'Aduaneiro'}, {nome: 'DI - Declaração de importação', abrev: 'DI', tipo: 'Aduaneiro'},
+    {nome: 'DUIMP - Declaração única de importação', abrev: 'DUIMP', tipo: 'Aduaneiro'}, {nome: 'DU-E - Declaração única de exportação', abrev: 'DUE', tipo: 'Aduaneiro'},
+    {nome: 'Nota fiscal eletrônica (NF-e)', abrev: 'NF-e', tipo: 'Fiscal'}, {nome: 'Conhecimento de transporte eletrônico (CT-e)', abrev: 'CT-e', tipo: 'Transporte'},
+    {nome: 'Manifesto eletrônico de documentos fiscais (MDF-e)', abrev: 'MDF-e', tipo: 'Transporte'}], cols: sisCols_().concat([
+    {k: 'nome', h: 'Descrição', r: 'Descrição do documento', req: 1, l: 1, max: 100},
+    {k: 'abrev', h: 'Abreviatura', r: 'Abreviatura', max: 12, l: 1},
+    {k: 'tipo', h: 'Tipo de documento', r: 'Tipo de documento', t: 'sel', o: TIPOS_DOC_, l: 1},
+    {k: 'cct', h: 'Código CCT', r: 'Código CCT', max: 20, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  /* TIPOS DE OCORRÊNCIA (antigo CD0005): o título é o nome; a abreviatura é um código curto livre. */
+  tiposocorrencia: {aba: 'CAD_TIPOS_OCORRENCIA', rot: 'Tipos de ocorrência', un: 'tipo de ocorrência', cols: sisCols_().concat([
+    {k: 'nome', h: 'Título', r: 'Título da ocorrência', req: 1, l: 1, max: 80},
+    {k: 'abrev', h: 'Abreviatura', r: 'Abreviatura', max: 10, l: 1},
+    {k: 'desc', h: 'Descrição', r: 'Descrição', t: 'area', max: 500},
+    {k: 'cct', h: 'Descrição CCT', r: 'Descrição CCT', max: 120, l: 1}], fimCols_())},
+  /* PORTARIAS / GATES (campo "Gate" do antigo Registro de Saída): onde os veículos entram e saem. */
+  gates: {aba: 'CAD_GATES', rot: 'Portarias / Gates', un: 'portaria', cols: sisCols_().concat([
+    {k: 'nome', h: 'Portaria', r: 'Nome da portaria / gate (ex.: Portão principal)', req: 1, l: 1, max: 60},
+    {k: 'tipo', h: 'Tipo', r: 'Uso', t: 'sel', o: TIPOS_GATE_, l: 1},
+    {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  /* MOVIMENTO DE VEÍCULOS (portaria e balança; antigos OP0001, OP0002, OP0003, OP0004, OP0010, OP0035, OP0037).
+     Uma linha = uma passagem de veículo pelo terminal: Entrada -> 1ª pesagem -> 2ª pesagem -> Autorização de saída -> Saída.
+     O número da entrada (nome) é automático. sec = título da seção no formulário; ro = só leitura (calculado pelo servidor, ver movAntes_).
+     Recebimento: 1ª pesagem = veículo cheio (bruto), 2ª = vazio (tara). Retirada: 1ª = vazio, 2ª = cheio. Líquido = diferença entre as duas.
+     Não é cadastro: aparece em Operacional (js/portaria.js) e não tem "Cadastro ativo" (só administrador exclui). */
+  movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
+    {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], req: 1, l: 1, sec: 'Entrada'},
+    {k: 'transp', h: 'Transportadora', r: 'Transportadora', max: 120, ref: 'empresas', soTipo: 'Transportadora', l: 1, sec: 'Entrada'},
+    {k: 'motorista', h: 'Motorista', r: 'Motorista', max: 80, sec: 'Entrada'},
+    {k: 'placa', h: 'Placa', r: 'Placa do veículo', req: 1, l: 1, max: 12, sec: 'Entrada'},
+    {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, sec: 'Entrada'},
+    {k: 'operador', h: 'Operador portuário', r: 'Operador portuário', max: 120, ref: 'empresas', soTipo: 'Operador portuário', sec: 'Entrada'},
+    {k: 'cliente', h: 'Cliente', r: 'Cliente', max: 120, ref: 'empresas', soTipo: 'Cliente', sec: 'Entrada'},
+    {k: 'produto', h: 'Produto', r: 'Produto / mercadoria', max: 80, ref: 'produtos', sec: 'Entrada'},
+    {k: 'solicit', h: 'Solicitação', r: 'Solicitação / nº da ordem', max: 30, sec: 'Entrada'},
+    {k: 'gate_ent', h: 'Portaria de entrada', r: 'Portaria de entrada', max: 60, ref: 'gates', sec: 'Entrada'},
+    {k: 'ent_em', h: 'Entrada em', r: 'Data e hora da entrada', t: 'datahora', sec: 'Entrada'},
+    {k: 'bal1', h: 'Balança 1ª pesagem', r: 'Balança da 1ª pesagem', max: 60, ref: 'equipamentos', soTipo: 'Balança', sec: 'Pesagem'},
+    {k: 'peso1', h: '1ª pesagem (kg)', r: '1ª pesagem (kg): Recebimento = veículo cheio · Retirada = vazio', t: 'num', sec: 'Pesagem'},
+    {k: 'pes1_em', h: '1ª pesagem em', r: 'Data e hora da 1ª pesagem', t: 'datahora', sec: 'Pesagem'},
+    {k: 'bal2', h: 'Balança 2ª pesagem', r: 'Balança da 2ª pesagem', max: 60, ref: 'equipamentos', soTipo: 'Balança', sec: 'Pesagem'},
+    {k: 'peso2', h: '2ª pesagem (kg)', r: '2ª pesagem (kg): Recebimento = veículo vazio · Retirada = cheio', t: 'num', sec: 'Pesagem'},
+    {k: 'pes2_em', h: '2ª pesagem em', r: 'Data e hora da 2ª pesagem', t: 'datahora', sec: 'Pesagem'},
+    {k: 'liquido', h: 'Peso líquido (kg)', r: 'Peso líquido (kg): calculado', t: 'num', ro: 1, sec: 'Pesagem'},
+    {k: 'aut', h: 'Autorização de saída', r: 'Autorização de saída', t: 'sel', o: SIT_MOV_, sec: 'Autorização de saída'},
+    {k: 'conf', h: 'Conferente', r: 'Conferente do operador portuário', max: 80, sec: 'Autorização de saída'},
+    {k: 'aut_em', h: 'Autorizada em', r: 'Data e hora da autorização', t: 'datahora', sec: 'Autorização de saída'},
+    {k: 'gate_sai', h: 'Portaria de saída', r: 'Portaria de saída', max: 60, ref: 'gates', sec: 'Saída'},
+    {k: 'sai_em', h: 'Saída em', r: 'Data e hora da saída', t: 'datahora', sec: 'Saída'},
+    {k: 'oog_gate', h: 'OOG gate', r: 'Dimensões impedem a saída pelo gate (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
+    {k: 'oog_bal', h: 'OOG balança', r: 'Dimensões impedem a pesagem na balança (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300, sec: 'Observações'},
+    {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1444,7 +1523,7 @@ var CAD_ = {
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
-    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Outro'], l: 1},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'], l: 1},
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
@@ -1493,6 +1572,10 @@ function cadAba_(ent) {
   s = ss.insertSheet(d.aba);
   s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
   if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
+  if (d.semente2) d.semente2.forEach(function (x) {   /* linhas iniciais por nome de campo (k), qualquer cadastro */
+    var o = {id: 'c' + Utilities.getUuid().slice(0, 8), ativo: 'sim', por: 'sistema', em: agora_()}; Object.keys(x).forEach(function (k) { o[k] = x[k]; });
+    s.appendRow(d.cols.map(function (c) { return o[c.k] === undefined ? '' : o[c.k]; }));
+  });
   if (ent === 'berco') cadSemeiaBercos_(s, d);
   return s;
 }
@@ -1532,6 +1615,43 @@ function dataBr_(v, rot) {   /* aceita dd/MM/aaaa, aaaa-MM-dd ou uma data da pla
   var dt = new Date(y, mo - 1, d); if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) throw erro('Data inválida em "' + rot + '".');
   return ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2) + '/' + y;
 }
+/* Data e hora: aceita aaaa-MM-ddTHH:mm (campo do navegador), dd/MM/aaaa HH:mm ou uma data da planilha; devolve dd/MM/aaaa HH:mm (ou vazio). */
+function dataHoraBr_(v, rot) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  var t = String(v == null ? '' : v).trim(); if (!t) return '';
+  var m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(t), y, mo, d, h, mi;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; h = +m[4]; mi = +m[5]; }
+  else { m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d\d)/.exec(t); if (!m) throw erro('Data e hora inválidas em "' + rot + '". Use dia/mês/ano e hora:minuto.'); d = +m[1]; mo = +m[2]; y = +m[3]; h = +m[4]; mi = +m[5]; }
+  var dt = new Date(y, mo - 1, d, h, mi);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || h > 23 || mi > 59) throw erro('Data e hora inválidas em "' + rot + '".');
+  return ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2) + '/' + y + ' ' + ('0' + h).slice(-2) + ':' + ('0' + mi).slice(-2);
+}
+function dhData_(s) { var m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(String(s || '')); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null; }
+function agoraBr_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'); }
+/* Regras do Movimento de veículos, aplicadas ao salvar (dentro do lock). velha = linha atual da planilha (null se for entrada nova). */
+function movAntes_(novo, velha, pos, vals) {
+  var iNome = pos.indexOf('nome');
+  if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
+  else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
+  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, '');
+  var agora = agoraBr_();
+  if (!velha && !novo.ent_em) novo.ent_em = agora;
+  [['peso1', '1ª pesagem'], ['peso2', '2ª pesagem']].forEach(function (p) {
+    var v = novo[p[0]]; if (v === '') return;
+    if (v < 0 || v > 200000) throw erro('Peso inválido na ' + p[1] + '. Informe em quilos (0 a 200.000).');
+  });
+  if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
+  if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
+  if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');
+  novo.liquido = novo.peso1 !== '' && novo.peso2 !== '' ? Math.round(Math.abs(novo.peso1 - novo.peso2) * 1000) / 1000 : '';
+  if (novo.aut === 'Autorizada') { if (!novo.aut_em) novo.aut_em = agora; } else novo.aut_em = '';
+  if (novo.gate_sai && !novo.sai_em) novo.sai_em = agora;   /* escolher a portaria de saída é registrar a saída */
+  if (novo.sai_em && novo.aut !== 'Autorizada') throw erro('A saída só pode ser registrada depois da autorização de saída.');
+  var ent = dhData_(novo.ent_em);
+  [['pes1_em', 'a 1ª pesagem'], ['pes2_em', 'a 2ª pesagem'], ['aut_em', 'a autorização'], ['sai_em', 'a saída']].forEach(function (p) {
+    var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data de ' + p[1] + ' não pode ser antes da entrada.');
+  });
+}
 function cadValor_(c, v) {
   if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
   if (c.t === 'ativo') return norm(v) === 'nao' ? 'nao' : 'sim';
@@ -1565,6 +1685,8 @@ function cadValor_(c, v) {
     });
     return saida.length ? JSON.stringify(saida) : '';
   }
+  if (c.t === 'seq') return '';   /* número automático: quem atribui é o servidor (movAntes_) */
+  if (c.t === 'datahora') return dataHoraBr_(v, c.r);
   var t = txt_(v, c.max || 80);
   if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
   return t;
@@ -1657,11 +1779,17 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : ''}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
-  return cadItens_(c.ref).filter(function (o) { return o.ativo !== 'nao' && !(c.semTipo && o.tipo === c.semTipo) && !(c.soTipo && o.tipo !== c.soTipo) && o.nome; }).map(function (o) { return String(o.nome); });
+  return cadItens_(c.ref).filter(function (o) {
+    if (o.ativo === 'nao' || !o.nome) return false;
+    if (c.semTipo && o.tipo === c.semTipo) return false;
+    /* soTipo: vale o campo "tipo" (equipamentos, áreas) ou qualquer um dos "tipos" marcados (empresas) */
+    if (c.soTipo && o.tipo !== c.soTipo && String(o.tipos || '').split(';').map(function (x) { return x.trim(); }).indexOf(c.soTipo) < 0) return false;
+    return true;
+  }).map(function (o) { return String(o.nome); });
 }
 /* Devolve o nome oficial. O valor que o registro já tinha (texto livre antigo ou item depois desativado) continua aceito. */
 function refValor_(c, v, antigo) {
@@ -1747,6 +1875,7 @@ function cadSalvar_(u, b) {
       if (mesmo) alvo = i;
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals); chaveNova = chavePorto_(novo.nome); }
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
     if (ent === 'cais' && novo.bercos) {   /* o berço é filho de UM cais só: o nome não pode estar na lista de outro cais */
       var iBer = pos.indexOf('bercos'), meusB = novo.bercos.split(', ');
