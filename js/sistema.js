@@ -323,23 +323,27 @@ var SIS = (function(){
     var r = w.join(" "); return r.length > 30 ? r.slice(0, 30).replace(/\s+\S*$/, "") || r.slice(0, 30) : r;
   }
   /* ---------- Cais: berços do cais + cabeços na ordem do cais + defensas (fixa ou móvel, e onde estão) ---------- */
-  function caisWidgets(dg, r0, ro, caisTodos){
+  function caisWidgets(dg, r0, ro, caisTodos, cols){
     var CAB = [], DEF = [], seen = {};
     String(r0.cabecos || "").split(/[\s,;]+/).forEach(function(x){ if(/^\d+$/.test(x) && +x > 0 && !seen[+x]){ seen[+x] = 1; CAB.push(String(+x)); } });
     try{ var a0 = JSON.parse(r0.defensas || "[]"); if(Array.isArray(a0)) DEF = a0.map(function(x){ return {t:String(x.t || ""), c:x.c === "M" ? "M" : "F", p:String(x.p || ""), o:String(x.o || "")}; }); }catch(e){}
     var BER = [], bb = dg.querySelector('[data-bw="bercos"]');
     String(r0.bercos || "").split(/[\s,;]+/).forEach(function(x){ if(x && BER.indexOf(x) < 0) BER.push(x); });
     var bc = dg.querySelector('[data-bw="cabecos"]'), bd = dg.querySelector('[data-bw="defensas"]'), msg = function(t){ say("cd-msg", t || "", !!t); };
-    var tipos = {"Yokohama":1, "Cilíndrica":1, "Cônica":1, "Pneumática":1, "Arco":1, "Painel":1, "Roda":1};
-    (caisTodos || []).forEach(function(b){ try{ JSON.parse(b.defensas || "[]").forEach(function(x){ if(x.t) tipos[x.t] = 1; }); }catch(e){} });
+    var col = function(k){ return (cols || []).filter(function(c){ return c.k === k; })[0] || {}; };
+    var DOP = col("defensas").op || [], MOP = col("cabmod").op || [], cabmod = r0.cabmod || "";   /* só o que está em Cadastros > Equipamentos */
+    function opts(lista, v, vazio){
+      return '<option value="">'+vazio+'</option>'+(v && lista.indexOf(v) < 0 ? '<option value="'+esc(v)+'" selected>'+esc(v)+' (fora do cadastro)</option>' : "")+lista.map(function(n){ return '<option value="'+esc(n)+'"'+(n === v ? " selected" : "")+'>'+esc(n)+'</option>'; }).join("");
+    }
+    function chip(txt, i, total, p, nome){
+      return '<span class="ber-r"><b>'+esc(txt)+'</b>'+(ro ? "" : '<button type="button" data-'+p+'u="'+i+'" aria-label="Mover '+esc(nome)+' para antes"'+(i ? "" : " disabled")+'>‹</button><button type="button" data-'+p+'d="'+i+'" aria-label="Mover '+esc(nome)+' para depois"'+(i < total - 1 ? "" : " disabled")+'>›</button><button type="button" class="x" data-'+p+'x="'+i+'" aria-label="Remover '+esc(nome)+'">✕</button>')+'</span>';
+    }
     var donos = {};   /* berço -> cais a que já pertence (os outros cais); um berço só pode estar em um cais */
     (caisTodos || []).forEach(function(o){ if(r0.id && o.id === r0.id) return; String(o.bercos || "").split(/[\s,;]+/).forEach(function(x){ if(x) donos[x] = o.nome; }); });
     function bercoNorm(t){ t = String(t || "").trim().toUpperCase(); return /^\d+$/.test(t) ? (/^0+$/.test(t) ? "" : String(parseInt(t, 10))) : t; }   /* 05 -> 5 */
     function bercoOk(n){ return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && ["CB", "E", "TA"].indexOf(n) < 0; }
     function pintaBer(){
-      var h = BER.length ? BER.map(function(b, i){
-        return '<div class="ber-r"><span class="ber-o">'+(i + 1)+'º</span><b>Berço '+esc(b)+'</b>'+(ro ? "" : '<span class="ber-a"><button type="button" data-bu="'+i+'" aria-label="Subir"'+(i ? "" : " disabled")+'>↑</button><button type="button" data-bd="'+i+'" aria-label="Descer"'+(i < BER.length - 1 ? "" : " disabled")+'>↓</button><button type="button" class="x" data-bx="'+i+'" aria-label="Remover berço '+esc(b)+'">✕</button></span>')+'</div>';
-      }).join("") : '<div class="ber-v">Nenhum berço neste cais ainda.</div>';
+      var h = BER.length ? '<div class="ber-l">'+BER.map(function(b, i){ return chip(b, i, BER.length, "b", "berço " + b); }).join("")+'</div>' : '<div class="ber-v">Nenhum berço neste cais ainda.</div>';
       bb.innerHTML = '<div class="ber-t">Berços <small>do cais, na ordem em que ficam</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bb-in" placeholder="Ex.: 7  ou  1, 2, 3  ou  00-TA" autocomplete="off" aria-label="Berço a adicionar"><button type="button" class="btn" id="bb-ad">Adicionar</button></div><div class="ber-h">É o nome do berço onde a embarcação atraca (o mesmo usado no Line-up e no Mapa do porto). Cada berço pertence a um cais só.</div>');
     }
     function opcoes(){   /* posições possíveis, na ordem em que aparecem no cais */
@@ -352,21 +356,21 @@ var SIS = (function(){
     function rotPos(p){ var o = opcoes().filter(function(x){ return x.v === p; })[0]; return o ? o.t : ""; }
     function usaCabeco(c){ return DEF.filter(function(d){ return (d.p.match(/\d+/g) || []).indexOf(c) >= 0; }); }
     function pintaCab(){
-      var h = CAB.length ? CAB.map(function(c, i){
-        return '<div class="ber-r"><span class="ber-o">'+(i + 1)+'º</span><b>Cabeço '+esc(c)+'</b>'+(ro ? "" : '<span class="ber-a"><button type="button" data-cu="'+i+'" aria-label="Subir"'+(i ? "" : " disabled")+'>↑</button><button type="button" data-cd="'+i+'" aria-label="Descer"'+(i < CAB.length - 1 ? "" : " disabled")+'>↓</button><button type="button" class="x" data-cx="'+i+'" aria-label="Remover cabeço '+esc(c)+'">✕</button></span>')+'</div>';
-      }).join("") : '<div class="ber-v">Nenhum cabeço cadastrado ainda.</div>';
-      bc.innerHTML = '<div class="ber-t">Cabeços <small>na ordem em que ficam no cais</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bc-in" inputmode="numeric" placeholder="Ex.: 7  ou  1-12" autocomplete="off" aria-label="Cabeço a adicionar"><button type="button" class="btn" id="bc-ad">Adicionar</button></div><div class="ber-h">Um número, vários separados por vírgula, ou uma faixa (1-12). Entram no fim da fila; ajuste com as setas.</div>');
+      var h = CAB.length ? '<div class="ber-l">'+CAB.map(function(c, i){ return chip(c, i, CAB.length, "c", "cabeço " + c); }).join("")+'</div>' : '<div class="ber-v">Nenhum cabeço cadastrado ainda.</div>';
+      var mod = '<label class="ber-mod"><span>Modelo de cabeço</span><select id="bc-mod"'+(ro ? " disabled" : "")+'>'+opts(MOP, cabmod, "—")+'</select>'+(MOP.length || ro ? "" : '<small>Nenhum ainda: cadastre em Equipamentos, tipo “Cabeço de amarração”.</small>')+'</label>';
+      bc.innerHTML = '<div class="ber-t">Cabeços <small>na ordem em que ficam no cais</small></div>'+mod+h+(ro ? "" : '<div class="ber-add"><input id="bc-in" inputmode="numeric" placeholder="Número ou faixa: 7  ou  1-12" autocomplete="off" aria-label="Cabeço a adicionar"><button type="button" class="btn" id="bc-ad">Adicionar</button></div>');
     }
     function pintaDef(){
       var op = opcoes(), fx = DEF.filter(function(d){ return d.c === "F"; }).length, mv = DEF.length - fx;
       var h = DEF.length ? DEF.map(function(d, i){
-        var sel = '<option value="">'+(CAB.length ? "Escolha a posição" : "Cadastre os cabeços primeiro")+'</option>'+op.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.v === d.p ? " selected" : "")+'>'+esc(o.t)+'</option>'; }).join("")+(d.p && !rotPos(d.p) ? '<option value="'+esc(d.p)+'" selected>Posição antiga ('+esc(d.p)+')</option>' : "");
-        return '<div class="ber-d'+(d.c === "M" ? " mv" : "")+'"><div class="ber-d1"><input class="df-t" data-i="'+i+'" list="dl_defensa" maxlength="40" placeholder="Tipo ou modelo (ex.: Yokohama)" value="'+esc(d.t)+'"'+(ro ? " disabled" : "")+' autocomplete="off">'+(ro ? "" : '<button type="button" class="x" data-dx="'+i+'" aria-label="Remover defensa">✕</button>')+'</div>'+
-          '<div class="ber-seg" role="group" aria-label="Categoria"><button type="button" data-dc="F" data-i="'+i+'" class="'+(d.c === "F" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Fixa</button><button type="button" data-dc="M" data-i="'+i+'" class="'+(d.c === "M" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Móvel</button></div>'+
-          '<label><span>'+(d.c === "M" ? "Posição atual ou habitual" : "Posição")+'</span><select class="df-p" data-i="'+i+'"'+(ro || !CAB.length ? " disabled" : "")+'>'+sel+'</select></label>'+
-          '<label><span>Observação</span><input class="df-o" data-i="'+i+'" maxlength="120" placeholder="'+(d.c === "M" ? "Ex.: é movida de acordo com o navio" : "Opcional")+'" value="'+esc(d.o)+'"'+(ro ? " disabled" : "")+' autocomplete="off"></label></div>';
-      }).join("") : '<div class="ber-v">Nenhuma defensa cadastrada ainda.</div>';
-      bd.innerHTML = '<div class="ber-t">Defensas <small>'+(DEF.length ? fx + (fx === 1 ? " fixa" : " fixas") + " · " + mv + (mv === 1 ? " móvel" : " móveis") : "fixas ou móveis, e onde estão")+'</small></div>'+h+(ro ? "" : '<button type="button" class="btn ber-nova" id="df-ad">+ Adicionar defensa</button>')+'<datalist id="dl_defensa">'+Object.keys(tipos).sort().map(function(t){ return '<option value="'+esc(t)+'">'; }).join("")+'</datalist>';
+        var sel = '<option value="">'+(CAB.length ? "Posição" : "Cadastre os cabeços primeiro")+'</option>'+op.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.v === d.p ? " selected" : "")+'>'+esc(o.t)+'</option>'; }).join("")+(d.p && !rotPos(d.p) ? '<option value="'+esc(d.p)+'" selected>Posição antiga ('+esc(d.p)+')</option>' : "");
+        var dis = ro ? " disabled" : "";
+        return '<div class="ber-d"><select class="df-t" data-i="'+i+'" aria-label="Defensa"'+dis+'>'+opts(DOP.map(function(x){ return x.n; }), d.t, "Escolha a defensa")+'</select>'+
+          '<select class="df-p" data-i="'+i+'" aria-label="Posição"'+(ro || !CAB.length ? " disabled" : "")+'>'+sel+'</select>'+
+          '<input class="df-o" data-i="'+i+'" maxlength="120" placeholder="Observação (opcional)" aria-label="Observação" value="'+esc(d.o)+'"'+dis+' autocomplete="off">'+
+          (ro ? "" : '<button type="button" class="x" data-dx="'+i+'" aria-label="Remover defensa">✕</button>')+'</div>';
+      }).join("") : '<div class="ber-v">Nenhuma defensa neste cais ainda.</div>';
+      bd.innerHTML = '<div class="ber-t">Defensas <small>'+(DEF.length ? fx + (fx === 1 ? " fixa" : " fixas") + " · " + mv + (mv === 1 ? " móvel" : " móveis") : "")+'</small></div>'+h+(ro ? "" : DOP.length ? '<button type="button" class="btn ber-nova" id="df-ad">+ Adicionar defensa</button>' : '<div class="ber-h">Para adicionar, cadastre antes em Equipamentos, tipo “Defensa fixa” ou “Defensa móvel”.</div>');
     }
     function ordenaDef(){   /* defensas na ordem do cais; sem posição, no fim */
       var ord = {}; opcoes().forEach(function(o, k){ ord[o.v] = k; });
@@ -427,15 +431,19 @@ var SIS = (function(){
       var b = e.target.closest("button"); if(!b) return;
       if(b.id === "df-ad"){ DEF.push({t:"", c:"F", p:"", o:""}); pintaDef(); var ins = bd.querySelectorAll(".df-t"); ins[ins.length - 1].focus(); return; }
       if(b.hasAttribute("data-dx")){ DEF.splice(+b.getAttribute("data-dx"), 1); pintaDef(); return; }
-      if(b.hasAttribute("data-dc")){ DEF[+b.getAttribute("data-i")].c = b.getAttribute("data-dc"); pintaDef(); }
     };
-    bd.oninput = function(e){ var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; if(el.classList.contains("df-t")) DEF[+i].t = el.value; else if(el.classList.contains("df-o")) DEF[+i].o = el.value; };
-    bd.onchange = function(e){ var el = e.target; if(el.classList.contains("df-p")) DEF[+el.getAttribute("data-i")].p = el.value; };
+    bd.oninput = function(e){ var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; if(el.classList.contains("df-o")) DEF[+i].o = el.value; };
+    bd.onchange = function(e){
+      var el = e.target, i = +el.getAttribute("data-i");
+      if(el.classList.contains("df-p")) DEF[i].p = el.value;
+      else if(el.classList.contains("df-t")){ DEF[i].t = el.value; var a = DOP.filter(function(x){ return x.n === el.value; })[0]; if(a) DEF[i].c = a.c; pintaDef(); }
+    };
+    bc.addEventListener("change", function(e){ if(e.target.id === "bc-mod") cabmod = e.target.value; });
     return {
-      valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Toda defensa precisa de um tipo ou modelo (ex.: Yokohama)."; return ""; },
+      valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Escolha a defensa em todas as linhas (ou remova a linha)."; return ""; },
       ler:function(){
         ordenaDef(); var L = DEF.map(function(d){ return {d:d}; });
-        return {bercos:BER.join(", "), cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
+        return {cabmod:cabmod, bercos:BER.join(", "), cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
       }
     };
   }
@@ -447,6 +455,7 @@ var SIS = (function(){
     function campoForm(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
+      if(c.t === "cabmod") return "";   /* aparece dentro do bloco de cabeços */
       if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
       if(c.t === "multi"){
         var sel = String(v).split(";").map(function(t){ return t.trim(); });
@@ -470,7 +479,7 @@ var SIS = (function(){
         ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
-    var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens) : null;
+    var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
     if(dg.querySelector("[data-se]")){   /* campos condicionais: aparecem conforme o valor de outro campo (ex.: contrato só se "Possui contrato" = Sim) */
