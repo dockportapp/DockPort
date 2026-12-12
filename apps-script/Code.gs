@@ -479,7 +479,7 @@ function colDe_(k, sit) {   /* campo da página + situação -> coluna da planil
 }
 function lista_(publico, dias, u) {
   var cfg = cfgLer_();
-  if (publico && cfg.publico === false) return {ok: true, porto: PORTO_ID, desativado: true, cfg: cfg, navios: [], links: [], bercos: []};   /* line-up público desligado nas configurações */
+  if (publico && cfg.publico === false) return {ok: true, porto: PORTO_ID, desativado: true, cfg: cfg, navios: [], links: [], cais: []};   /* line-up público desligado nas configurações */
   var verRasc = !publico && u && (u.admin || u.etapas.indexOf('previsao') >= 0);   /* rascunho nunca vai para o público */
   var d = ler_(), ult = {}; try { ult = JSON.parse(PropertiesService.getScriptProperties().getProperty('ultimo') || '{}'); } catch (x) { }
   var lim = Date.now() - Math.max(1, Math.min(3650, +dias || 3650)) * 864e5, navios = [], ultAlt = 0;
@@ -493,25 +493,28 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), bercos: bercosPublicos_(), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
 }
-/* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
-/* Estrutura física dos berços, PÚBLICA: cabeços (na ordem do cais) e defensas (fixas ou móveis) cadastrados em Cadastros > Berços.
-   Não cria a aba se ela não existir (a leitura pública não escreve nada na planilha). */
-function bercosPublicos_() {
+/* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
+   cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
+   A embarcação atraca num BERÇO; a tela descobre o cais a partir da lista "b" de cada cais.
+   A leitura pública não cria aba nenhuma. Única escrita possível: se só existir a aba antiga CAD_BERCOS, ela é RENOMEADA para CAD_CAIS (migração única, sem perder dados; ver cadAba_). */
+function caisPublicos_() {
   var out = [];
   try {
-    if (!ss_().getSheetByName(cadDef_('bercos').aba)) return out;
-    cadItens_('bercos').forEach(function (o) {
+    var dc = cadDef_('cais'), ss = ss_();
+    if (!ss.getSheetByName(dc.aba) && !ss.getSheetByName(dc.abaAnt)) return out;
+    cadItens_('cais').forEach(function (o) {
       if (o.ativo === 'nao') return;
-      var c = String(o.cabecos || '').split(/[\s,;]+/).filter(Boolean), d = [];
+      var b = String(o.bercos || '').split(/[\s,;]+/).filter(Boolean), c = String(o.cabecos || '').split(/[\s,;]+/).filter(Boolean), d = [];
       try { d = o.defensas ? JSON.parse(o.defensas) : []; } catch (e) { d = []; }
-      if (!c.length && !d.length) return;
-      out.push({n: String(o.nome), l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; })});
+      if (!b.length && !c.length && !d.length) return;
+      out.push({n: String(o.nome), b: b, l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; }), r: String(o.area || ''), v: String(o.vocacao || '')});
     });
   } catch (e) { }
   return out;
 }
+/* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
 function responsavel_(ult) {
   if (!ult || !ult.nome) return null;
   var all = usuarios_(), u = ult.login ? all[ult.login] : null;
@@ -967,9 +970,11 @@ function cfgSalvar_(u, b) {
    Aba MAPA_IMG (Chave | Valor): a imagem de fundo de cada mapa enviada pelo administrador, em texto (data URI), repartida em <id>_0, <id>_1... + <id>_v.
    A imagem fica à parte para não pesar a cada leitura da página: só é baixada quando a versão muda.
    Formato (v2): {v:2, mapas:[{id, nome, w, h, img, imgv, pxm, linhas:[{id, nome, agua, num, cais:[[x,y]..], bercos:[{n, l, cab:[{n,m}], def:[{t,m,o}]}], cortes:[..]}]}]}
-   - Berço = o lugar da embarcação (berço, cabeços e defensas). Linha de atracação = a borda do cais onde os berços ficam em sequência (só geometria).
+   - CAIS (pai) e BERÇO (filho): na tela do editor, cada item de "linhas" é um CAIS (nome = nome do cais; "cais" = os pontos do desenho da borda dele) e
+     "bercos" são os berços desse cais, em sequência. Berço = o lugar da embarcação. Os nomes dos campos salvos (linhas, cais, bercos) não mudaram,
+     para o desenho já salvo continuar valendo. O nome do cais deve ser o mesmo de Cadastros > Cais.
    - l = comprimento do berço em metros; cab.m e def.m = posição em metros a partir do começo do berço, no sentido da linha.
-   - num = numeração dos cabeços da linha: 'continua' (o mesmo número não se repete na linha) ou 'berco' (recomeça em cada berço).
+   - num = numeração dos cabeços do cais: 'continua' (o mesmo número não se repete no cais) ou 'berco' (recomeça em cada berço).
    Sem desenho salvo, o site usa o de fábrica de js/mapa.js (hoje só o do Porto A). O desenho antigo (uma linha só, v1) é convertido na leitura. */
 var ABA_MAPA = 'MAPA', ABA_MAPA_IMG = 'MAPA_IMG', MAPA_JSON_MAX = 40000, MAPA_IMG_MAX = 450000, MAPA_IMG_PEDACO = 45000;
 function kvLer_(aba) {
@@ -995,7 +1000,7 @@ function bercoNome_(v) {   /* nome de berço: letras, números, ponto, hífen e 
 }
 function mapaConverte_(L) {   /* desenho antigo (uma linha só) -> formato v2 */
   if (L && Array.isArray(L.mapas)) return L;
-  return {v: 2, mapas: [{id: 'm1', nome: 'Mapa do porto', w: L.w, h: L.h, img: L.img, imgv: L.imgv, pxm: L.pxm, linhas: [{id: 'l1', nome: 'Linha 1', agua: L.agua, num: 'continua', cais: L.cais, bercos: L.bercos, cortes: L.cortes}]}]};
+  return {v: 2, mapas: [{id: 'm1', nome: 'Mapa do porto', w: L.w, h: L.h, img: L.img, imgv: L.imgv, pxm: L.pxm, linhas: [{id: 'l1', nome: 'Cais 1', agua: L.agua, num: 'continua', cais: L.cais, bercos: L.bercos, cortes: L.cortes}]}]};
 }
 function mapaValida_(L0) {
   if (!L0 || typeof L0 !== 'object') throw erro('Desenho do mapa inválido.');
@@ -1009,20 +1014,20 @@ function mapaValida_(L0) {
     var img = String(m.img || '');
     if (img && img !== 'enviada' && !/^assets\/mapa\/[A-Za-z0-9_.-]+\.(png|jpe?g|webp)$/.test(img)) throw erro('Imagem de fundo inválida.');
     var id = idMapa_(m.id, 'm' + (mi + 1)); if (ids[id]) throw erro('Há dois mapas com o mesmo código.'); ids[id] = 1;
-    if (!Array.isArray(m.linhas) || !m.linhas.length || m.linhas.length > 12) throw erro('Cada mapa precisa de 1 a 12 linhas de atracação.');
+    if (!Array.isArray(m.linhas) || !m.linhas.length || m.linhas.length > 12) throw erro('Cada mapa precisa de 1 a 12 cais.');
     var lids = {}, linhas = [];
     m.linhas.forEach(function (ln, li) {
       ln = ln || {};
       var lid = idMapa_(ln.id, 'l' + (li + 1)); if (lids[lid]) lid = lid + '_' + (li + 1); lids[lid] = 1;
-      var nomeL = txt_(ln.nome, 40) || ('Linha ' + (li + 1));
-      if (!Array.isArray(ln.cais) || ln.cais.length < 2 || ln.cais.length > 200) throw erro('Desenhe a linha "' + nomeL + '" com pelo menos 2 pontos.');
+      var nomeL = txt_(ln.nome, 40) || ('Cais ' + (li + 1));
+      if (!Array.isArray(ln.cais) || ln.cais.length < 2 || ln.cais.length > 200) throw erro('Desenhe o cais "' + nomeL + '" com pelo menos 2 pontos.');
       var cais = ln.cais.map(function (p) {
         if (!Array.isArray(p) || p.length < 2) throw erro('Ponto de linha inválido.');
         return [Math.round(numM_(p[0], 0, w, 0) * 10) / 10, Math.round(numM_(p[1], 0, h, 0) * 10) / 10];
       });
       var tot = 0; for (var i = 1; i < cais.length; i++) tot += Math.sqrt(Math.pow(cais[i][0] - cais[i - 1][0], 2) + Math.pow(cais[i][1] - cais[i - 1][1], 2));
-      if (tot < 20) throw erro('A linha "' + nomeL + '" está curta demais.');
-      if (!Array.isArray(ln.bercos) || !ln.bercos.length || ln.bercos.length > 80) throw erro('A linha "' + nomeL + '" precisa de 1 a 80 berços.');
+      if (tot < 20) throw erro('O cais "' + nomeL + '" está curto demais.');
+      if (!Array.isArray(ln.bercos) || !ln.bercos.length || ln.bercos.length > 80) throw erro('O cais "' + nomeL + '" precisa de 1 a 80 berços.');
       var num = ln.num === 'berco' ? 'berco' : 'continua', bercos = [];
       ln.bercos.forEach(function (b) {
         b = b || {};
@@ -1041,15 +1046,15 @@ function mapaValida_(L0) {
         var loc = {};
         b.cab.forEach(function (c) {
           var k = num === 'continua' ? c.n : c.n, tab = num === 'continua' ? usados : loc;
-          if (tab[k]) throw erro('O cabeço ' + c.n + ' aparece duas vezes ' + (num === 'continua' ? 'na linha "' + nomeL + '"' : 'no berço ' + b.n) + '.');
+          if (tab[k]) throw erro('O cabeço ' + c.n + ' aparece duas vezes ' + (num === 'continua' ? 'no cais "' + nomeL + '"' : 'no berço ' + b.n) + '.');
           tab[k] = 1;
         });
       });
-      if (!Array.isArray(ln.cortes) || ln.cortes.length !== bercos.length + 1) throw erro('As divisões dos berços da linha "' + nomeL + '" não conferem com a lista de berços.');
+      if (!Array.isArray(ln.cortes) || ln.cortes.length !== bercos.length + 1) throw erro('As divisões dos berços do cais "' + nomeL + '" não conferem com a lista de berços.');
       var cortes = [];
       ln.cortes.forEach(function (t, i) {
         t = numM_(t, 0, 1, -1); if (t < 0) throw erro('Divisão de berço inválida.');
-        if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem da linha "' + nomeL + '".');
+        if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem do cais "' + nomeL + '".');
         cortes.push(Math.round(t * 1e6) / 1e6);
       });
       linhas.push({id: lid, nome: nomeL, agua: ln.agua === 'd' ? 'd' : 'e', num: num, cais: cais, bercos: bercos, cortes: cortes});
@@ -1118,7 +1123,7 @@ function mapaSalvar_(u, b) {
     kvGravar_(ABA_MAPA, novo, 600);
     cacheLimpa_();
     var nb = 0, nl = 0; L.mapas.forEach(function (m) { nl += m.linhas.length; m.linhas.forEach(function (ln) { nb += ln.bercos.length; }); });
-    log_(u, 'alterou o mapa do porto', '', '', '', L.mapas.length + ' mapa(s), ' + nl + ' linha(s), ' + nb + ' berços' + (mudouImg ? ', imagem de fundo nova' : ''));
+    log_(u, 'alterou o mapa do porto', '', '', '', L.mapas.length + ' mapa(s), ' + nl + ' cais, ' + nb + ' berços' + (mudouImg ? ', imagem de fundo nova' : ''));
   } finally { lock.releaseLock(); }
   return {ok: true, mapa: mapaLer_()};
 }
@@ -1374,16 +1379,23 @@ var CAD_ = {
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
-  bercos: {aba: 'CAD_BERCOS', rot: 'Berços', un: 'berço', cols: sisCols_().concat([
-    {k: 'nome', h: 'Berço', r: 'Berço (ex.: 05 ou 00-TA)', req: 1, l: 1, max: 20},
-    {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
+  /* CAIS (pai) e BERÇOS (filhos): um cais tem vários berços; cada berço pertence a um cais só (o nome do berço é único no porto).
+     A embarcação atraca num berço. Cabeços e defensas ficam no cais (a "ordem no cais" vale para o cais inteiro).
+     Antes esta aba era CAD_BERCOS (uma linha por berço): na primeira abertura ela é renomeada (abaAnt), os títulos são trocados e cada linha antiga
+     passa a ter o próprio nome na coluna "Berços", para nada deixar de funcionar; depois o administrador agrupa os berços em cada cais.
+     apos = onde o campo aparece no formulário e na lista (depois de qual campo); na planilha ele fica no fim, para não mudar a posição das colunas existentes. */
+  cais: {aba: 'CAD_CAIS', abaAnt: 'CAD_BERCOS', rot: 'Cais', un: 'cais', cols: sisCols_().concat([
+    {k: 'nome', h: 'Cais', r: 'Cais (ex.: Cais 1 ou Cais de Granéis)', req: 1, l: 1, max: 40},
+    {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento total do cais (m)', t: 'num', l: 1},
     {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
-    {k: 'area', h: 'Área', r: 'Área / armazém vizinho', max: 60},
+    {k: 'area', h: 'Retroárea vinculada', r: 'Retroárea vinculada', max: 60},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
     /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
     {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
-    {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1}])},
+    {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1},
+    {k: 'bercos', h: 'Berços', r: 'Berços', t: 'bercos', l: 1, apos: 'nome'},
+    {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', ph: 'Ex.: Descarga de granéis sólidos (trigo, milho, cevada, etc.)', max: 160, l: 1, apos: 'area'}])},
   clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1444,13 +1456,17 @@ var CAD_ = {
     {k: 'ativ', h: 'Atividades portuárias', r: 'Qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_},
     {k: 'curto', h: 'Nome curto', r: 'Nome curto (é o que aparece nos cards e na tela pública)', max: 30, l: 1}])}
 };
-function cadDef_(ent) { var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
+function entNorm_(ent) { return ent === 'bercos' ? 'cais' : ent; }   /* nome antigo do cadastro (telas ainda não atualizadas) */
+function cadDef_(ent) { ent = entNorm_(ent); var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
 function cadAba_(ent) {
-  var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba);
+  ent = entNorm_(ent);
+  var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba), migrou = false;
+  if (!s && d.abaAnt) { var ant = ss.getSheetByName(d.abaAnt); if (ant) { ant.setName(d.aba); s = ant; migrou = true; } }   /* aba com o nome antigo: renomeia (os dados ficam) */
   if (s) {   /* planilha criada numa versão anterior: acrescenta, no fim, as colunas que a definição ganhou depois */
     if (s.getMaxColumns() < d.cols.length) s.insertColumnsAfter(s.getMaxColumns(), d.cols.length - s.getMaxColumns());
     var cab = s.getRange(1, 1, 1, d.cols.length).getValues()[0];
     d.cols.forEach(function (c, j) { if (!cab[j]) s.getRange(1, j + 1).setValue(c.h); });
+    if (migrou && ent === 'cais') cadMigraCais_(s, d);
     return s;
   }
   if (ent === 'produtos') return abaProd_(true);
@@ -1458,6 +1474,20 @@ function cadAba_(ent) {
   s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
   if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
   return s;
+}
+/* Migração única CAD_BERCOS -> CAD_CAIS: troca os títulos "Berço" e "Área" e põe, em cada linha antiga, o nome dela na coluna "Berços"
+   (antes cada linha ERA um berço). Depois o administrador renomeia o cais e junta os berços que pertencem ao mesmo cais. */
+function cadMigraCais_(s, d) {
+  var pos = d.cols.map(function (c) { return c.k; }), iN = pos.indexOf('nome'), iA = pos.indexOf('area'), iB = pos.indexOf('bercos');
+  s.getRange(1, iN + 1).setValue(d.cols[iN].h); s.getRange(1, iA + 1).setValue(d.cols[iA].h);
+  var n = s.getLastRow(); if (n < 2) return;
+  var nomes = s.getRange(2, iN + 1, n - 1, 1).getValues(), bercos = s.getRange(2, iB + 1, n - 1, 1).getValues();
+  var novos = bercos.map(function (b, i) {
+    var atual = String(b[0] == null ? '' : b[0]).trim(), nome = String(nomes[i][0] == null ? '' : nomes[i][0]).trim();
+    if (atual || !nome) return [atual];
+    try { return [bercoNome_(nome)]; } catch (e) { return ['']; }
+  });
+  var rg = s.getRange(2, iB + 1, n - 1, 1); rg.setNumberFormat('@'); rg.setValues(novos);
 }
 function cadPodeEditar_(u) { if (!(u.admin || (u.etapas && u.etapas.length))) throw erro('Seu usuário não tem permissão para alterar cadastros. Peça ao administrador.'); }
 function dataBr_(v, rot) {   /* aceita dd/MM/aaaa, aaaa-MM-dd ou uma data da planilha; devolve dd/MM/aaaa (ou vazio) */
@@ -1478,9 +1508,14 @@ function cadValor_(c, v) {
     lista.forEach(function (x) { if (c.o.indexOf(x) < 0) throw erro('Opção inválida em "' + c.r + '": ' + x + '.'); });
     return lista.join('; ');
   }
+  if (c.t === 'bercos') {   /* nomes dos berços do cais (ex.: 1, 2, 00-TA), sem repetir; cada nome vale para o porto inteiro (ver cadSalvar_) */
+    var LB = String(v == null ? '' : v).split(/[\s,;]+/).filter(Boolean), vb = {};
+    if (LB.length > 40) throw erro('Berços demais: o máximo é 40 por cais.');
+    return LB.map(function (x) { var n = bercoNome_(x); if (vb[n]) throw erro('O berço ' + n + ' aparece duas vezes na lista.'); vb[n] = 1; return n; }).join(', ');
+  }
   if (c.t === 'cabecos') {   /* números dos cabeços, NA ORDEM em que ficam no cais (da esquerda para a direita), sem repetir */
     var L = String(v == null ? '' : v).split(/[\s,;]+/).filter(Boolean), vistos = {};
-    if (L.length > 60) throw erro('Cabeços demais: o máximo é 60 por berço.');
+    if (L.length > 60) throw erro('Cabeços demais: o máximo é 60 por cais.');
     return L.map(function (x) {
       if (!/^\d{1,3}$/.test(x) || +x < 1) throw erro('Cabeço inválido: "' + x + '". Use só números (1, 2, 3...).');
       var n = String(+x); if (vistos[n]) throw erro('O cabeço ' + n + ' aparece duas vezes na lista.'); vistos[n] = 1; return n;
@@ -1489,7 +1524,7 @@ function cadValor_(c, v) {
   if (c.t === 'defensas') {   /* [{t: tipo/modelo, c: F (fixa) ou M (móvel), p: posição ("5" junto ao cabeço 5, "5-6" entre os cabeços 5 e 6, "<1" antes do 1, ">9" depois do 9), o: observação}] */
     var arr; try { arr = JSON.parse(String(v == null || v === '' ? '[]' : v)); } catch (e) { throw erro('Defensas: formato inválido.'); }
     if (!Array.isArray(arr)) throw erro('Defensas: formato inválido.');
-    if (arr.length > 40) throw erro('Defensas demais: o máximo é 40 por berço.');
+    if (arr.length > 40) throw erro('Defensas demais: o máximo é 40 por cais.');
     var saida = arr.map(function (x) {
       var t = txt_(x && x.t, 40); if (!t) throw erro('Toda defensa precisa de um tipo ou modelo (ex.: Yokohama).');
       var pos = String(x && x.p || '').trim(); if (pos && !/^([<>]?\d{1,3}|\d{1,3}-\d{1,3})$/.test(pos)) throw erro('Posição inválida na defensa "' + t + '".');
@@ -1516,9 +1551,20 @@ function cadItens_(ent) {
   out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
   return out;
 }
+function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indicado (só na tela); os demais seguem a ordem da planilha */
+  var base = cols.filter(function (c) { return !c.apos; });
+  cols.filter(function (c) { return c.apos; }).forEach(function (e) {
+    var i = -1; base.forEach(function (c, j) { if (c.k === e.apos) i = j; });
+    if (i < 0) { base.push(e); return; }
+    var j2 = i + 1; while (j2 < base.length && base[j2].apos === e.apos) j2++;
+    base.splice(j2, 0, e);
+  });
+  return base;
+}
 function cadDefApi_(ent) {
+  ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, tp: c.tp || null, se: c.se || null, fim: !!c.fim}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim}; })};
 }
 /* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
    Cadastro de operadores vazio = não barra (não haveria o que escolher). */
@@ -1540,10 +1586,10 @@ function operadorGarantir_(nome, velhos) {
   if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
   throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.');
 }
-function cadLista_(u, b) { return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+function cadLista_(u, b) { b.ent = entNorm_(b.ent); return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
-  var ent = b.ent, d = cadDef_(ent), r = b.registro || {}, novo = {};
+  var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
   d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
@@ -1561,10 +1607,10 @@ function cadSalvar_(u, b) {
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
     novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
   }
-  if (ent === 'bercos') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste berço (e "entre" só vale para cabeços vizinhos) */
+  if (ent === 'cais') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste cais (e "entre" só vale para cabeços vizinhos) */
     var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
     defs.forEach(function (x) {
-      (String(x.p).match(/\d+/g) || []).forEach(function (n) { if (cabs.indexOf(String(+n)) < 0) throw erro('A defensa "' + x.t + '" está posicionada pelo cabeço ' + n + ', que não está na lista de cabeços deste berço.'); });
+      (String(x.p).match(/\d+/g) || []).forEach(function (n) { if (cabs.indexOf(String(+n)) < 0) throw erro('A defensa "' + x.t + '" está posicionada pelo cabeço ' + n + ', que não está na lista de cabeços deste cais.'); });
       var m = /^(\d+)-(\d+)$/.exec(x.p); if (m && cabs.indexOf(String(+m[1])) + 1 !== cabs.indexOf(String(+m[2]))) throw erro('A defensa "' + x.t + '" está "entre" os cabeços ' + m[1] + ' e ' + m[2] + ', mas eles não são vizinhos na ordem da lista.');
     });
   }
@@ -1578,6 +1624,16 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    if (ent === 'cais' && novo.bercos) {   /* o berço é filho de UM cais só: o nome não pode estar na lista de outro cais */
+      var iBer = pos.indexOf('bercos'), meusB = novo.bercos.split(', ');
+      vals.forEach(function (row, i) {
+        if (i === alvo) return;
+        String(row[iBer] == null ? '' : row[iBer]).split(/[\s,;]+/).filter(Boolean).forEach(function (x) {
+          var kx = /^\d+$/.test(x) ? String(parseInt(x, 10)) : x.toUpperCase();
+          if (meusB.indexOf(kx) >= 0) throw erro('O berço ' + kx + ' já pertence ao cais "' + txt_(row[iNome], 80) + '". Um berço só pode estar em um cais.');
+        });
+      });
+    }
     if (ent === 'operadores' && novo.curto) {   /* o nome curto não pode ser igual ao nome (ou nome curto) de outro operador */
       var iCurto = pos.indexOf('curto'), mc = opChave_(novo.curto);
       vals.forEach(function (row, i) { if (i === alvo) return; if (opChave_(row[iNome]) === mc || (iCurto >= 0 && opChave_(row[iCurto]) === mc)) throw erro('O nome curto "' + novo.curto + '" já é usado por "' + txt_(row[iNome], 80) + '". Use outro.'); });
@@ -1607,7 +1663,7 @@ function cadSalvar_(u, b) {
 }
 function cadExcluir_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
-  var ent = b.ent, d = cadDef_(ent); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
+  var ent = entNorm_(b.ent), d = cadDef_(ent); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var s = cadAba_(ent), n = s.getLastRow(), iId = d.cols.map(function (c) { return c.k; }).indexOf('id'), iNome = iId + 1;
