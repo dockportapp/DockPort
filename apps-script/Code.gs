@@ -1425,11 +1425,11 @@ var CAD_ = {
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   /* ---- Cadastros trazidos do sistema antigo (telas CD00xx) ---- */
   /* TIPOS DE CONTÊINER (antigo CD0017): cada linha é um tipo + tamanho (a tara e o código ISO mudam com o tamanho). "Código CCT (ISO)" virou "Código ISO".
-     semente2 = linhas criadas quando a aba nasce (tipos padrão ISO 6346; a tara e o código ANTAQ ficam para o porto preencher). */
+     semente2 = linhas criadas quando a aba nasce (tipos padrão ISO 6346 com abreviatura; a tara e o código ANTAQ ficam para o porto preencher). */
   tiposcontainer: {aba: 'CAD_TIPOS_CONTAINER', rot: 'Tipos de contêiner', un: 'tipo de contêiner', semente2: [
-    {nome: 'Dry 20 pés', tam: "20'", iso: '22G1'}, {nome: 'Dry 40 pés', tam: "40'", iso: '42G1'}, {nome: 'Dry 40 pés HC', tam: "40' HC", iso: '45G1'},
-    {nome: 'Reefer 20 pés', tam: "20'", iso: '22R1'}, {nome: 'Reefer 40 pés HC', tam: "40' HC", iso: '45R1'},
-    {nome: 'Open Top 20 pés', tam: "20'", iso: '22U1'}, {nome: 'Open Top 40 pés', tam: "40'", iso: '42U1'}, {nome: 'Tanque 20 pés', tam: "20'", iso: '22T1'}], cols: sisCols_().concat([
+    {nome: 'Dry 20 pés', tam: "20'", abrev: '20DC', iso: '22G1'}, {nome: 'Dry 40 pés', tam: "40'", abrev: '40DC', iso: '42G1'}, {nome: 'Dry 40 pés HC', tam: "40' HC", abrev: '40HC', iso: '45G1'},
+    {nome: 'Reefer 20 pés', tam: "20'", abrev: '20RF', iso: '22R1'}, {nome: 'Reefer 40 pés HC', tam: "40' HC", abrev: '40RH', iso: '45R1'},
+    {nome: 'Open Top 20 pés', tam: "20'", abrev: '20OT', iso: '22U1'}, {nome: 'Open Top 40 pés', tam: "40'", abrev: '40OT', iso: '42U1'}, {nome: 'Tanque 20 pés', tam: "20'", abrev: '20TK', iso: '22T1'}], cols: sisCols_().concat([
     {k: 'nome', h: 'Tipo de contêiner', r: 'Tipo de contêiner (ex.: Dry 20 pés, Reefer 40 pés HC)', req: 1, l: 1, max: 60},
     {k: 'tam', h: 'Tamanho', r: 'Tamanho', t: 'sel', o: TAM_CONT_, l: 1},
     {k: 'tara', h: 'Tara (kg)', r: 'Tara (kg)', t: 'num', l: 1},
