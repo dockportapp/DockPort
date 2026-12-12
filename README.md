@@ -66,7 +66,7 @@ Abas e quem as cria:
 | `LINKS` | Acesso rápido | automática |
 | `CONFIG` | Chave/Valor: nome, endereço, telefones, setor, e-mails, responsável, logo, `publico`, `cor_principal`, `cor_destaque` | automática (ao salvar em Configurações) |
 | `MAPA`, `MAPA_IMG` | Mapa do porto | automática |
-| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_BERCOS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES` | Cadastros | automática na primeira abertura de cada cadastro |
+| `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_BERCOS`, `CAD_CLIENTES`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_AGENCIAS`, `CAD_OPERADORES`, `CAD_EMPRESAS` | Cadastros | automática na primeira abertura de cada cadastro |
 
 **Regras de ouro**
 - Não renomeie nem apague abas, nem mexa nos cabeçalhos das abas automáticas.
@@ -90,7 +90,7 @@ Abas e quem as cria:
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
 - **Mapa do porto**: editar e posicionar embarcações nos berços.
-- **Cadastros**: áreas, equipamentos, berços, clientes, embalagens, produtos, motoristas, veículos, agências, operadores.
+- **Cadastros** (em 4 grupos): Infraestrutura (áreas, berços, mapa do porto, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos).
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
 
