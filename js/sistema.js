@@ -38,6 +38,8 @@ var SIS = (function(){
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
+  var FEM = {empresas:1, areas:1, embalagens:1, agencias:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
+  function gn(ent){ return FEM[ent] ? ["Nova", "Nenhuma", "cadastrada"] : ["Novo", "Nenhum", "cadastrado"]; }
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function secoes(){ return SECOES.filter(function(s){ return !s.ver || s.ver(); }); }
   function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
@@ -109,25 +111,37 @@ var SIS = (function(){
   /* ---------- navegação ---------- */
   function ir(s, i){
     if(!EDIT.on) return;
+    if(window.MPE){   /* editor do mapa aberto: clicar nele de novo não faz nada; ir para outra tela pergunta antes de descartar alterações */
+      if(s === "mapa" && i === "editor"){ el.root.classList.remove("open"); return; }
+      if(!window.MPE.sair()) return;
+    }
     if(s === "operacional" && (i === "nova" || i === "aviso")){   /* ações: mostram o Line-up por trás e abrem a janela */
       ir("operacional", "lineup");
       setTimeout(function(){ if(i === "nova") abrirNovo(); else openAviso(); }, 60);
       return;
     }
     if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
-    if(s === "mapa" && i === "editor"){ if(!EDIT.admin) return; el.root.classList.remove("open"); if(typeof openMapaEditor === "function") openMapaEditor(); return; }   /* o editor abre em tela cheia por cima */
+    if(s === "mapa" && i === "editor" && !EDIT.admin) return;
     if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
+    el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
     if(!(s === "operacional" && i === "lineup")){ lineupDevolve(); el.root.classList.remove("lu"); }
     var x = sec(s);
     if(!s) return inicio();
     if(s === "operacional" && i === "lineup") return lineup();
+    if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
     secao(x);
+  }
+  function mapaTela(){   /* o editor do mapa abre dentro do sistema, com o menu lateral */
+    titulo("Mapa do porto", false);
+    el.in.innerHTML = '<p class="sis-lead">Abrindo o editor do mapa…</p>';
+    if(typeof openMapaEditor !== "function"){ el.in.innerHTML = '<p class="sis-lead">O editor do mapa não está disponível.</p>'; return; }
+    openMapaEditor(el.in, function(m){ if(m === "salvo") ir("mapa", "editor"); else if(m === "cancelar") ir("", ""); }, function(){ return st.sec === "mapa" && st.item === "editor"; });
   }
   function lineup(){
     titulo("Line-up de embarcações", false);
@@ -202,7 +216,7 @@ var SIS = (function(){
   function cadTela(ent){
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "bercos" ? '<p class="cd-note">Os cabeços de amarração e as defensas são cadastrados aqui, dentro de cada berço. Este cadastro é a base do Mapa do porto, mas ainda não alimenta o mapa nem a janela do Line-up.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
@@ -211,7 +225,7 @@ var SIS = (function(){
       var tpf = tcol && $("cd-tp") ? $("cd-tp").value : "";
       var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o[tcol.k] || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
       $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : "Nenhum "+esc(d.un)+" cadastrado ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ Novo” para começar." : ""))+'</div>' :
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : gn(ent)[1]+" "+esc(d.un)+" "+gn(ent)[2]+" ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ "+gn(ent)[0]+"” para começar." : ""))+'</div>' :
         '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
           return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+'<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>'; }).join("")+'</tbody></table>';
     }
@@ -411,7 +425,7 @@ var SIS = (function(){
       var h = campoForm(c);   /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
       return h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h;
     }).join("");
-    var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
+    var dg = dlg('<h2>'+(rec ? "Editar" : gn(ent)[0])+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
     if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
       var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]');
       if(ni && ci && !ci.disabled){
@@ -473,7 +487,8 @@ var SIS = (function(){
   function saiu(){
     lineupDevolve();
     if(!montado){ return; }
-    el.root.hidden = true; el.root.classList.remove("open", "lu"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
+    if(window.MPE) window.MPE.sair(true);
+    el.root.hidden = true; el.root.classList.remove("open", "lu", "mp"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
     document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
