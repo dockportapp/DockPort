@@ -1324,6 +1324,7 @@ function instalarGatilho_() {
    a tela do site se monta sozinha a partir desta lista (para criar um cadastro novo, basta acrescentar um item).
    Campos: k = chave, h = cabeçalho na planilha, r = rótulo na tela, t = 'num' | 'sel' | 'multi' (várias opções, guardadas separadas por ;) | 'data' (dd/MM/aaaa) | 'area' | 'ativo' | 'sis' (coluna interna, não aparece no formulário), o = opções, l = aparece na lista, req = obrigatório. */
 var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
+var SEL_SN_ = ['Sim', 'Não'];
 function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
 var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
@@ -1344,11 +1345,28 @@ var CAD_ = {
     {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
     {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [])},
+  /* ÁREAS: baseado nas áreas do PDZ do porto (código, m², alfandegamento, zona primária e contrato).
+     Campos com se: ['campo', 'Valor'] só aparecem (e só ficam gravados) quando aquele campo tem aquele valor; fim: 1 = vai para o fim do formulário.
+     As colunas novas ficam DEPOIS de fimCols_(), para não mudar a posição das colunas da planilha que já existe. */
   areas: {aba: 'CAD_AREAS', rot: 'Áreas', un: 'área', cols: sisCols_().concat([
-    {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 60},
-    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Cais', 'Pátio', 'Armazém', 'Tanque', 'Via de acesso', 'Outra'], l: 1},
-    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num', l: 1},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+    {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 100},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo principal', t: 'sel', o: ['Cais', 'Pátio', 'Armazém', 'Terminal', 'Silo', 'Tanque', 'Estacionamento', 'Oficina', 'Órgão público', 'Área descoberta', 'Lazer', 'Via de acesso', 'Outra'], l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300, fim: 1}], fimCols_(), [
+    {k: 'cod', h: 'Código PDZ', r: 'Código PDZ da área', max: 12, l: 1},
+    {k: 'm2', h: 'Área (m²)', r: 'Área (m²)', t: 'num', l: 1},
+    {k: 'afeta', h: 'Classificação no PDZ', r: 'Classificação no PDZ', t: 'sel', o: ['Afeta operações portuárias', 'Não afeta operações portuárias', 'Não identificada']},
+    {k: 'disp', h: 'Disponível operacionalmente', r: 'Disponível operacionalmente', t: 'sel', o: SEL_SN_},
+    {k: 'zp', h: 'Zona primária', r: 'Zona primária', t: 'sel', o: SEL_SN_},
+    {k: 'alf', h: 'Alfandegada', r: 'Área alfandegada', t: 'sel', o: SEL_SN_, l: 1},
+    {k: 'siscomex', h: 'Código SISCOMEX', r: 'Código SISCOMEX do alfandegamento', max: 20, se: ['alf', 'Sim']},
+    {k: 'vigalf', h: 'Vigência do ato de alfandegamento', r: 'Vigência do ato declaratório do alfandegamento', t: 'data', se: ['alf', 'Sim']},
+    {k: 'arr', h: 'Possui contrato', r: 'Possui contrato (arrendada ou cedida)', t: 'sel', o: SEL_SN_},
+    {k: 'tcont', h: 'Tipo de contrato', r: 'Tipo de contrato', t: 'sel', o: ['Arrendamento', 'Contrato de transição', 'Cessão onerosa de uso', 'Cessão não onerosa'], se: ['arr', 'Sim']},
+    {k: 'ncont', h: 'Número do contrato', r: 'Número do contrato', max: 30, se: ['arr', 'Sim']},
+    {k: 'arrend', h: 'Arrendatária / cessionária', r: 'Arrendatária / cessionária', max: 120, se: ['arr', 'Sim']},
+    {k: 'cnpj', h: 'CNPJ', r: 'CNPJ da arrendatária / cessionária', max: 20, se: ['arr', 'Sim']},
+    {k: 'venc', h: 'Vencimento do contrato', r: 'Vencimento do contrato', t: 'data', se: ['arr', 'Sim']}])},
   equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome do equipamento', req: 1, l: 1, max: 60},
     {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Outro'], l: 1},
@@ -1500,7 +1518,7 @@ function cadItens_(ent) {
 }
 function cadDefApi_(ent) {
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, tp: c.tp || null}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, tp: c.tp || null, se: c.se || null, fim: !!c.fim}; })};
 }
 /* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
    Cadastro de operadores vazio = não barra (não haveria o que escolher). */
@@ -1530,6 +1548,7 @@ function cadSalvar_(u, b) {
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
   });
+  d.cols.forEach(function (c) { if (c.se && novo[c.se[0]] !== c.se[1]) novo[c.k] = ''; });   /* campo condicional (se): se a condição não vale, não grava o que ficou escondido */
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
     var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
