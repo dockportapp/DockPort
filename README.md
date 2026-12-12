@@ -90,7 +90,7 @@ Abas e quem as cria:
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
 - **Mapa do porto**: editar e posicionar embarcações nos berços.
-- **Cadastros** (em 4 grupos): Infraestrutura (áreas, berços, mapa do porto, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos).
+- **Cadastros** (em 4 grupos): Infraestrutura (áreas, berços com cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro geral com tipos, clientes, agências, operadores) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
 
