@@ -23,6 +23,8 @@ body.sis-on{overflow:hidden}
 .sis-sub{display:none;flex-direction:column;gap:1px;margin:2px 0 6px 22px;padding-left:14px;border-left:1px solid rgba(255,255,255,.18)}
 .sis-sub.on{display:flex}
 .sis-it{appearance:none;border:0;background:transparent;color:var(--head-muted);text-align:left;padding:9px 12px;border-radius:8px;font:500 14px var(--f-body);cursor:pointer;min-height:40px}
+.sis-gr{margin:12px 0 2px 12px;font:700 10.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--head-muted);opacity:.65}
+.sis-gr:first-child{margin-top:4px}
 .sis-it:hover{background:rgba(255,255,255,.08);color:#fff}
 .sis-it[aria-current="page"]{background:#fff;color:var(--c-12446d,#12446D);font-weight:700}
 .sis-user{border-top:1px solid rgba(255,255,255,.12);padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
@@ -64,6 +66,7 @@ body.sis-on{overflow:hidden}
 /* ---------- cadastros ---------- */
 .cd-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .cd-top .q{flex:1 1 240px;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 14px;font:inherit;font-size:16px;min-height:46px}
+.cd-top .cd-tp{flex:0 1 230px;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px}
 .cd-top .n{color:var(--muted);font-size:13px;white-space:nowrap}
 .cd-top .btn{white-space:nowrap}
 .cd-tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--sh-1)}
@@ -98,6 +101,11 @@ fieldset.cd-multi legend{float:none;width:auto;padding:0 6px;font-size:12.5px;fo
 .cd-chk input{width:20px!important;height:20px;flex:none}
 .cd-chk span{margin:0!important}
 textarea.cd-ta{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px;min-height:84px;resize:vertical}
+
+.cd-tpw{display:contents}
+.cd-tpw[hidden]{display:none}
+.sis-gt{margin:22px 0 10px;font:700 12px var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sis-lead + .sis-gt{margin-top:6px}
 
 /* ---------- celular: gaveta + cartões ---------- */
 @media (max-width:860px){
