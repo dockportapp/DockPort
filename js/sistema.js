@@ -13,12 +13,12 @@ var SIS = (function(){
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
-    {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: empresas, cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
+    {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+      ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],
       ["berco","Berços","Berços de atracação (depois são vinculados a um cais)"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
-      grp:{empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",embalagens:"Cargas",produtos:"Cargas",berco:"Infraestrutura",equipamentos:"Infraestrutura",areas:"Infraestrutura",cais:"Infraestrutura",motoristas:"Logística",veiculos:"Logística"}},
+      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",berco:"Infraestrutura",equipamentos:"Infraestrutura",areas:"Infraestrutura",cais:"Infraestrutura",motoristas:"Logística",veiculos:"Logística"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
@@ -38,7 +38,7 @@ var SIS = (function(){
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
-  var FEM = {empresas:1, areas:1, embalagens:1, agencias:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
+  var FEM = {empresas:1, areas:1, embalagens:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
   function gn(ent){ return FEM[ent] ? ["Nova", "Nenhuma", "cadastrada"] : ["Novo", "Nenhum", "cadastrado"]; }
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function secoes(){ return SECOES.filter(function(s){ return !s.ver || s.ver(); }); }
@@ -61,7 +61,7 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><img src="'+(PORTO.logo || "assets/logo/logo.png")+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div></div>'+
+        '<div class="sis-brand"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
@@ -218,7 +218,7 @@ var SIS = (function(){
   function cadTela(ent){
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Os cabeços de amarração e as defensas ficam no cais. Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
@@ -231,7 +231,10 @@ var SIS = (function(){
         '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
           return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+'<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>'; }).join("")+'</tbody></table>';
     }
-    q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; lista(); }; lista();
+    function chips(){ Array.prototype.forEach.call(document.querySelectorAll("#cd-chips .cd-chp"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-tp") === st.tp ? "true" : "false"); }); }
+    q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; chips(); lista(); };
+    if($("cd-chips")) $("cd-chips").onclick = function(e){ var b = e.target.closest(".cd-chp"); if(!b) return; st.tp = b.getAttribute("data-tp"); if($("cd-tp")) $("cd-tp").value = st.tp; chips(); lista(); };
+    lista();
     $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
@@ -472,11 +475,12 @@ var SIS = (function(){
       return h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h;
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : gn(ent)[0])+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
-    if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
-      var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]');
+    if(ent === "empresas"){   /* nome curto sugerido a partir do nome oficial (editável) quando a empresa é Operador portuário */
+      var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]'), ult = "";
+      var ehOp = function(){ return tiposMarcados().indexOf("Operador portuário") >= 0; };
       if(ni && ci && !ci.disabled){
-        var ult = ""; if(!ci.value && ni.value){ ci.value = ult = sugCurto(ni.value); }
-        ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
+        if(!ci.value && ni.value && ehOp()){ ci.value = ult = sugCurto(ni.value); }
+        ni.addEventListener("blur", function(){ if(ehOp() && ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
     var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;

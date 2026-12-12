@@ -265,7 +265,7 @@ function opqAvalia(txt, tipos){
   txt = String(txt || "").trim(); if(!txt) return null;
   if(!OPQ.lista) return OPQ.erro ? null : {op:null, ger:[], tipos:[], info:"Conferindo o cadastro de operadores…"};
   var o = opqAcha(txt);
-  if(!o) return {op:null, ger:[], tipos:[], info:"Operador não encontrado no cadastro de Operadores: a qualificação não foi conferida."};
+  if(!o) return {op:null, ger:[], tipos:[], info:"Operador não encontrado no cadastro de Empresas (tipo Operador portuário): a qualificação não foi conferida."};
   var ger = [], tp = [];
   if(String(o.ativo).toLowerCase() === "nao") ger.push({n:"bad", t:"Operador inativo no cadastro."});
   [opqVenc("Certificado", o.validade, "Sem validade de certificado cadastrada."), opqVenc("Seguro", o.seguro), opqVenc("Licença ambiental", o.licenca)].forEach(function(x){ if(x) ger.push(x); });
@@ -1279,8 +1279,8 @@ function abrirForm(cfg){
         [qtdNum(l.t), qtdNum(l.m)].forEach(function(n){ if(n > 500000) marcar("_linhas", "Toneladas de " + nm + " fora do normal. Confira o número e a vírgula.", erros); });
       });
     }
-    /* operadores: só os do cadastro (Cadastros > Operadores) */
-    var MSG_OP = " não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.";
+    /* operadores: só os do cadastro (Cadastros > Empresas, tipo Operador portuário) */
+    var MSG_OP = " não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Empresas (tipo Operador portuário).";
     if(modo === "CARGA"){ if(lnBox || mvBox) lnValidas().forEach(function(l){ if(opForaCad(l.op)) marcar("_linhas", "O operador \"" + l.op.trim() + "\" de " + rotLinha(l) + MSG_OP, erros); }); }
     else if(F("operador") && opForaCad(v.operador)) marcar("operador", "O operador \"" + v.operador + "\"" + MSG_OP, erros);
     /* formatos */

@@ -18,9 +18,10 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
 }
 function cfgLogoPor(src){
   PORTO.logo = src;
-  Array.prototype.forEach.call(document.querySelectorAll('img[data-logo], img[src*="assets/logo/logo.png"]'), function(im){ im.setAttribute("data-logo", ""); im.src = src; });
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-logo], img[src*="assets/logo/logo.png"]'), function(im){ im.setAttribute("data-logo", ""); im.removeAttribute("data-logo-pend"); im.src = src; });
   var ic = document.querySelector('link[rel="icon"]'); if(ic) ic.href = src;
 }
+var CFG_LOGO_DOCK = "assets/logo/logo.png";   /* logo do DockPort: só entra se o porto não tiver logo nenhum (nem enviado em Configurações, nem logoPadrao próprio) */
 function cfgLogo(v){   /* a imagem só é baixada quando a versão muda; depois vem do aparelho */
   var ch = "dp_logo_" + PORTO.id;
   if(!v){ try{ localStorage.removeItem(ch); }catch(e){} cfgLogoPor(CFG_LOGO_PADRAO); return; }
@@ -50,7 +51,21 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
 }
 (function(){   /* ao abrir: usa a última configuração guardada, sem esperar o servidor */
   if(PORTO.cores) CORES.aplicar(PORTO.cores.principal, PORTO.cores.destaque);
-  if(CFG_LOGO_PADRAO !== "assets/logo/logo.png") cfgLogoPor(CFG_LOGO_PADRAO);   /* porto com logo próprio (ex.: Porto B) já abre com ele */
+  /* logo do porto já na abertura, sem passar pelo do DockPort: 1) o último guardado neste aparelho; 2) o logoPadrao próprio do porto;
+     3) o enviado em Configurações, buscado agora mesmo (sem esperar a leitura do line-up); 4) só se nada existir, o do DockPort */
+  (function(){
+    var guardado = null; try{ guardado = JSON.parse(localStorage.getItem("dp_logo_" + PORTO.id) || "null"); }catch(e){}
+    function reserva(){ if(document.querySelector("img[data-logo-pend]")) cfgLogoPor(CFG_LOGO_PADRAO); }
+    if(guardado && guardado.data) cfgLogoPor(guardado.data);
+    else if(CFG_LOGO_PADRAO !== CFG_LOGO_DOCK) cfgLogoPor(CFG_LOGO_PADRAO);
+    else if(PORTO.api){
+      fetch(PORTO.api + (PORTO.api.indexOf("?") < 0 ? "?" : "&") + "acao=logo", {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
+        if(j && j.ok && j.data){ try{ localStorage.setItem("dp_logo_" + PORTO.id, JSON.stringify({v: j.v, data: j.data})); }catch(e){} cfgLogoPor(j.data); }
+        else reserva();
+      }).catch(reserva);
+      setTimeout(reserva, 7000);   /* rede lenta: não deixa o cabeçalho sem logo */
+    } else reserva();
+  })();
   var t = null; try{ t = localStorage.getItem("dp_cfg_" + PORTO.id); }catch(e){}
   if(!t) return;
   try{ var c = JSON.parse(t); CFG_ASSINA = t; cfgNoPorto(c); if(typeof PORTO_TEXTOS === "function") PORTO_TEXTOS(); if(window.GATE) GATE.nomes(); cfgLogo(c.logo_v); }catch(e){}
