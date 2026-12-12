@@ -270,10 +270,14 @@ var SIS = (function(){
     function chip(c){
       var carregada = NCM.pronto(), it = c.length === 8 && carregada ? NCM.item(c) : null, txt = "";
       if(c.length === 8) txt = it ? NCM.rotulo(it) : (carregada ? "" : "…");
-      else txt = "Todos os NCM que começam com " + c + (carregada ? " ("+NCM.buscar(c, {max:1}).total+")" : "");
-      return '<div class="ncm-chip"><b>'+esc(fmtNcm(c))+'</b><span>'+esc(txt)+'</span>'+(ro ? "" : '<button type="button" class="ncm-x" data-rm="'+c+'">Remover</button>')+'</div>';
+      else txt = "Grupo: todos os NCM que começam com " + c + (carregada ? " ("+NCM.buscar(c, {max:1}).total+")" : "");
+      var ver = c.length < 8 && carregada ? '<button type="button" class="ncm-x" data-ver="'+c+'">'+(abertos[c] ? "Ocultar" : "Ver")+'</button>' : "";
+      var lista = "";
+      if(abertos[c] && carregada) lista = '<div class="ncm-res" style="display:block;max-height:220px;overflow:auto">'+NCM.buscar(c, {max:500}).itens.map(function(it){ return '<div class="ncm-op off" style="cursor:default"><b>'+esc(NCM.fmt(it.c))+'</b><span>'+esc(NCM.rotulo(it))+'</span></div>'; }).join("")+'</div>';
+      return '<div class="ncm-chip"><b>'+esc(fmtNcm(c))+'</b><span>'+esc(txt)+'</span>'+ver+(ro ? "" : '<button type="button" class="ncm-x" data-rm="'+c+'">Remover</button>')+'</div>'+lista;
     }
-    function desenha(){ chips.innerHTML = ncms.length ? ncms.map(chip).join("") : '<div class="ncm-msg">Nenhum NCM ainda.</div>'; }
+    var abertos = {};
+    function desenha(){ chips.innerHTML = ncms.length ? ncms.map(chip).join("") + (ncms.some(function(c){ return c.length < 8; }) ? '<div class="ncm-msg">O público vê só o nome do produto. Cada embarcação guarda o NCM exato de 8 dígitos. Para um nome mais específico (ex.: só querosene de aviação), cadastre outro produto com aquele NCM de 8 dígitos: o mais específico vence.</div>' : "") : '<div class="ncm-msg">Nenhum NCM ainda.</div>'; }
     desenha();
     if(ncms.length) NCM.carregar().then(function(){ if(document.body.contains(dg)) desenha(); }, function(){});
     function mostra(){
@@ -281,10 +285,11 @@ var SIS = (function(){
       res.hidden = false; res.innerHTML = '<div class="ncm-msg">Carregando a tabela da Receita Federal…</div>';
       NCM.carregar().then(function(){
         if(q.value.trim() !== t) return;
-        var r = NCM.buscar(t, {mapa:mapa, max:30}), itens = r.itens.filter(function(it){ return ncms.indexOf(it.c) < 0 && !ncms.some(function(c){ return c.length < 8 && it.c.indexOf(c) === 0; }); });
+        var r = NCM.buscar(t, {mapa:mapa, max:30}), itens = r.itens;
+        function coberto(it){ return ncms.filter(function(c){ return it.c.indexOf(c) === 0; })[0] || ""; }   /* já neste produto: aparece marcado, não some */
         res.innerHTML = itens.length ? itens.map(function(it){
-          var exato = exatos[it.c], dono = exato ? "" : NCM.produtoDe(it.c, outros);   /* exato = ocupado; dono = só um começo de código de outro produto (o mais específico vence) */
-          return '<button type="button" class="ncm-op'+(exato ? " off" : "")+'" data-ok="'+it.c+'"'+(exato ? " disabled" : "")+'><b>'+esc(NCM.fmt(it.c))+'</b>'+(exato ? '<em>já é de '+esc(exato)+'</em>' : dono ? '<em class="in">dentro de '+esc(dono)+'</em>' : "")+'<span>'+esc(NCM.rotulo(it))+'</span><small>'+esc(NCM.posicao(it))+'</small></button>';
+          var cob = coberto(it), exato = exatos[it.c], dono = exato || cob ? "" : NCM.produtoDe(it.c, outros);   /* exato = ocupado; dono = só um começo de código de outro produto (o mais específico vence) */
+          return '<button type="button" class="ncm-op'+(exato || cob ? " off" : "")+'" data-ok="'+it.c+'"'+(exato || cob ? " disabled" : "")+'><b>'+esc(NCM.fmt(it.c))+'</b>'+(cob ? '<em class="in">já incluído neste produto ('+esc(fmtNcm(cob))+')</em>' : exato ? '<em>já é de '+esc(exato)+'</em>' : dono ? '<em class="in">dentro de '+esc(dono)+'</em>' : "")+'<span>'+esc(NCM.rotulo(it))+'</span><small>'+esc(NCM.posicao(it))+'</small></button>';
         }).join("") + (r.total > r.itens.length ? '<div class="ncm-msg">Mostrando '+r.itens.length+' de '+r.total+'. Escreva mais para filtrar.</div>' : "") : '<div class="ncm-msg">Nada encontrado. Tente outra palavra ou o código (ex.: 1701).</div>';
       }, function(){ res.innerHTML = '<div class="ncm-msg">Não consegui carregar a tabela de NCM agora. Tente de novo em instantes.</div>'; });
     }
@@ -297,7 +302,7 @@ var SIS = (function(){
         if(!rec && !nomeIn.value.trim()) nomeIn.value = NCM.sugestaoNome(NCM.item(c));   /* nome sugerido a partir do NCM; dá para trocar */
         q.value = ""; res.hidden = true; res.innerHTML = ""; desenha(); q.focus();
       };
-      chips.onclick = function(e){ var b = e.target.closest("[data-rm]"); if(!b) return; var c = b.getAttribute("data-rm"); ncms = ncms.filter(function(x){ return x !== c; }); desenha(); };
+      chips.onclick = function(e){ var v = e.target.closest("[data-ver]"); if(v){ var k = v.getAttribute("data-ver"); abertos[k] = !abertos[k]; desenha(); return; } var b = e.target.closest("[data-rm]"); if(!b) return; var c = b.getAttribute("data-rm"); ncms = ncms.filter(function(x){ return x !== c; }); desenha(); };
     }
     var sg = dg.querySelector("#pr-g"), gn = dg.querySelector("#pr-gn");
     sg.onchange = function(){ gn.hidden = sg.value !== "__novo"; if(!gn.hidden) dg.querySelector("#pr-gni").focus(); };

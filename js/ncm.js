@@ -2,7 +2,7 @@
    data/ncm.json (gerado por tools/gerar_ncm.py) só é baixado quando alguém usa o campo de NCM: 1,5 MB na origem, uns 230 KB no ar.
    Cada item guarda o caminho dele (ex.: "Carbonato dissódico › Anidro") e o título da posição de 4 dígitos fica uma vez só. */
 var NCM = (function(){
-  var J = null, IDX = null, POR = {}, PEND = null, ARQ = "data/ncm.json?v=20261206c";
+  var J = null, IDX = null, POR = {}, PEND = null, ARQ = "data/ncm.json?v=20261212a";
   function sem(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function dig(c){ return String(c == null ? "" : c).replace(/\D/g, ""); }
   function fmt(c){ c = dig(c); return c.length === 8 ? c.slice(0, 4) + "." + c.slice(4, 6) + "." + c.slice(6) : c; }
