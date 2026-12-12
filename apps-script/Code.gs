@@ -1328,7 +1328,22 @@ function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
 var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
 var ATIV_OP_ = ['Estiva', 'Capatazia ao costado', 'Capatazia em recinto portuário'];   /* atividades portuárias para as quais o operador é pré-qualificado */
+var TIPOS_EMPRESA_ = ['Resíduos sólidos e/ou oleosos', 'Abastecimento de água', 'Abastecimento de combustível', 'Controle de pragas', 'Arrendatário', 'Agência de navegação', 'Operador portuário', 'Órgão interveniente', 'Prestador de serviços', 'Cliente', 'Transportadora'];   /* tipos do cadastro geral de Empresas (acrescente aqui para ampliar a lista) */
 var CAD_ = {
+  /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
+     Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
+     para não mudar a posição das colunas da planilha que já existe. Ex.: {k: 'licenca', h: 'Vencimento da licença', r: 'Vencimento da licença', t: 'data', tp: ['Controle de pragas', 'Resíduos sólidos e/ou oleosos']}
+     O campo só aparece na tela (e só é obrigatório, se tiver req) quando um dos tipos listados estiver marcado. */
+  empresas: {aba: 'CAD_EMPRESAS', rot: 'Empresas', un: 'empresa', cols: sisCols_().concat([
+    {k: 'nome', h: 'Razão social', r: 'Razão social / nome', req: 1, l: 1, max: 100},
+    {k: 'curto', h: 'Nome curto', r: 'Nome curto (como aparece nas telas)', max: 30, l: 1},
+    {k: 'tipos', h: 'Tipos', r: 'Tipo de empresa (marque um ou mais)', t: 'multi', o: TIPOS_EMPRESA_, req: 1, l: 1},
+    {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
+    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [])},
   areas: {aba: 'CAD_AREAS', rot: 'Áreas', un: 'área', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 60},
     {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Cais', 'Pátio', 'Armazém', 'Tanque', 'Via de acesso', 'Outra'], l: 1},
@@ -1485,7 +1500,7 @@ function cadItens_(ent) {
 }
 function cadDefApi_(ent) {
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80}; })};
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, tp: c.tp || null}; })};
 }
 /* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
    Cadastro de operadores vazio = não barra (não haveria o que escolher). */
@@ -1511,7 +1526,10 @@ function cadLista_(u, b) { return {ok: true, def: cadDefApi_(b.ent), itens: cadI
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
   var ent = b.ent, d = cadDef_(ent), r = b.registro || {}, novo = {};
-  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
+  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
+  d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
+    if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
+  });
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
     var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
