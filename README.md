@@ -44,6 +44,7 @@ js/
   mapa*.js              mapa do porto (editor, zoom, posicionamento)
   links.js, comunicado.js  Acesso rápido e Comunicado Importante
   ncm.js, paises.js     apoio (NCM, países)
+  portaria.js           Portaria e balança (Operacional): listas por etapa, ticket e relatórios de pesagem
 data/
   ncm.json              tabela NCM (Receita Federal)
   portos.json           lista de portos (UN/LOCODE)
@@ -67,6 +68,7 @@ Abas e quem as cria:
 | `CONFIG` | Chave/Valor: nome, endereço, telefones, setor, e-mails, responsável, logo, `publico`, `cor_principal`, `cor_destaque` | automática (ao salvar em Configurações) |
 | `MAPA`, `MAPA_IMG` | Mapa do porto | automática |
 | `CAD_AREAS`, `CAD_EQUIPAMENTOS`, `CAD_CAIS`, `CAD_EMBALAGENS`, `CAD_MOTORISTAS`, `CAD_VEICULOS`, `CAD_EMPRESAS` (as antigas `CAD_CLIENTES`, `CAD_AGENCIAS` e `CAD_OPERADORES` ficam só como reserva, ver "Empresas" abaixo) | Cadastros | automática na primeira abertura de cada cadastro |
+| `CAD_TIPOS_CONTAINER`, `CAD_TIPOS_DOCUMENTO`, `CAD_TIPOS_OCORRENCIA`, `CAD_GATES`, `MOVIMENTOS` | Tipos de contêiner, de documento e de ocorrência, portarias (gates) e o movimento de veículos (portaria e balança) | automática na primeira abertura (os dois primeiros já nascem com tipos padrão) |
 
 **Regras de ouro**
 - Não renomeie nem apague abas, nem mexa nos cabeçalhos das abas automáticas.
@@ -184,3 +186,34 @@ Antes havia quatro botões no menu (Empresas, Clientes, Agências, Operadores). 
 ## 9. Logo do porto
 
 O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressão e a ficha usam o **logo do porto**, nesta ordem: logo enviado em **Configurações** (guardado na planilha) → `logoPadrao` do porto em `js/portos-config.js` → só se não houver nenhum, o logo do DockPort. O logo é buscado já na abertura da página, e o espaço fica invisível até ele chegar (o logo do DockPort não "pisca" mais).
+
+## 10. Portaria e balança (Operacional)
+
+Veio das telas do sistema antigo (Registro de Entrada/Saída, Autorizar Saída, Pesagem, Trânsito no Terminal, Reimpressão de Ticket e Relatórios de Pesagem). **Uma linha da aba `MOVIMENTOS` = uma passagem de veículo pelo terminal**, com o ciclo:
+
+`Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída`
+
+| Menu (Operacional) | O que faz |
+|---|---|
+| Registro de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
+| Balança · Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
+| Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
+| Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
+| Trânsito no Terminal | Todos, com filtros (período, transportadora, tipo, situação) e **permanência** (h:mm) |
+| Reimpressão de Ticket | Segunda via pelo nº da entrada (também há o botão *Ticket* em cada linha) |
+| Relatório de Pesagem / de Terceiros | Por período, cliente, produto, tipo e transportadora, com totais e impressão |
+
+Regras (servidor, `movAntes_` em `Code.gs`): o nº da entrada nunca muda; placas ficam em maiúsculas e sem traço; horas em branco são preenchidas com a hora atual ao lançar peso, autorizar ou escolher a portaria de saída; **o líquido é a diferença entre as duas pesagens**; **a saída só é registrada depois de autorizada**; nenhuma data pode ser anterior à entrada; peso de 0 a 200.000 kg e 1ª ≠ 2ª pesagem.
+Recebimento: 1ª pesagem = veículo cheio (bruto) e 2ª = vazio (tara). Retirada: o contrário. Quem edita: administrador ou qualquer usuário com ao menos uma etapa; só o administrador exclui.
+
+Listas fechadas (vêm dos cadastros): Transportadora, Operador portuário e Cliente (**Empresas**, filtradas pelo tipo), Produto, Portaria de entrada/saída (**Portarias / Gates**) e Balança (**Equipamentos**, tipo *Balança*). Motorista e placas são texto livre, para não travar a portaria.
+
+### Cadastros novos (vieram do sistema antigo)
+- **Tipos de contêiner** (tipo, tamanho, tara, abreviatura, código ANTAQ, código ISO). Já nasce com tipos ISO padrão (Dry, Reefer, Open Top, Tanque); a tara e o código ANTAQ ficam para o porto preencher.
+- **Tipos de documento** (descrição, abreviatura, grupo, código CCT). Já nasce com BL, BL house, DTA, DI, DUIMP, DU-E, NF-e, CT-e e MDF-e.
+- **Tipos de ocorrência** (título, abreviatura, descrição, descrição CCT).
+- **Portarias / Gates** (nome, uso, situação).
+- **Empresas** ganhou o tipo **Armador**, a **natureza** (jurídica, física, internacional) e a **inscrição estadual**. Veículos ganhou o tipo *Utilitário*.
+
+Ainda "Em construção" no Operacional (precisam de um cadastro de contêineres): repesagem de contêiner, inspeção M.A. (solicitação, posicionamento e relatório de vistoriados) e remoção de contêiner.
+
