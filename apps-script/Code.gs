@@ -1395,7 +1395,7 @@ var CAD_ = {
     {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
     {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1},
     {k: 'bercos', h: 'Berços', r: 'Berços', t: 'bercos', l: 1, apos: 'nome'},
-    {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', ph: 'Ex.: Descarga de granéis sólidos (trigo, milho, cevada, etc.)', max: 160, l: 1, apos: 'area'},
+    {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', t: 'prods', max: 1000, ref: 'produtos', l: 1, apos: 'area'},
     {k: 'cabmod', h: 'Modelo de cabeço', r: 'Modelo de cabeço', t: 'cabmod', max: 100, ref: 'equipamentos', soTipo: 'Cabeço de amarração'}])},
   clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
@@ -1671,7 +1671,12 @@ function cadSalvar_(u, b) {
       var iNcm = pos.indexOf('ncm'), meus = ncmPrefixos_(novo.ncm);
       vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
     }
-    d.cols.forEach(function (c, j) { if (c.ref) novo[c.k] = refValor_(c, novo[c.k], alvo >= 0 ? String(vals[alvo][j]) : ''); });
+    d.cols.forEach(function (c, j) { if (!c.ref) return;
+      var antigo = alvo >= 0 ? String(vals[alvo][j]) : '';
+      if (c.t !== 'prods') { novo[c.k] = refValor_(c, novo[c.k], antigo); return; }
+      var antes = antigo.split(';').map(function (x) { return chavePorto_(x); });   /* vários produtos, separados por ; */
+      novo[c.k] = String(novo[c.k]).split(';').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return antes.indexOf(chavePorto_(x)) >= 0 ? x : refValor_(c, x, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('; ');
+    });
     if (ent === 'cais') { var iDef = pos.indexOf('defensas'); novo.defensas = defValidar_(novo.defensas, alvo >= 0 ? String(vals[alvo][iDef]) : ''); }
     var linha = d.cols.map(function (c, j) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
