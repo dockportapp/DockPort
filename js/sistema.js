@@ -14,9 +14,11 @@ var SIS = (function(){
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Áreas, equipamentos, berços, clientes, produtos e outros dados-base.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do porto","Mapas, linhas de atracação e berços (administrador)", function(){ return !!EDIT.admin; }],["clientes","Clientes","Donos das cargas"],
-      ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Placas e transportadoras"],
-      ["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"]]},
+      ["areas","Áreas","Cais, pátios, armazéns e tanques"],["bercos","Berços","Comprimento, calado e situação"],["mapa","Mapa do porto","Mapas, linhas de atracação e berços (administrador)", function(){ return !!EDIT.admin; }],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
+      ["produtos","Produtos","Lista usada no Line-up (com NCM)"],["embalagens","Embalagens","Granel, sacos, big bags…"],
+      ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
+      ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
+      grp:{areas:"Infraestrutura",bercos:"Infraestrutura",mapa:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
@@ -32,7 +34,7 @@ var SIS = (function(){
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
   var VERSAO = "1.0 · dezembro de 2026";
-  var st = {sec:"", item:"", aberta:"", cache:{}, busca:""}, montado = false, el = {};
+  var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function itemNome(s, k){ var x = s.itens.filter(function(i){ return i[0] === k; })[0]; return x ? x[1] : ""; }
@@ -74,9 +76,9 @@ var SIS = (function(){
   }
   function pintarMenu(){
     el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + SECOES.map(function(s){
-      var its = visiveis(s);
+      var its = visiveis(s), ult = "";
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ return '<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
     }).join("");
     el.menu.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
@@ -111,7 +113,7 @@ var SIS = (function(){
     }
     if(s === "cadastros" && i === "mapa"){ el.root.classList.remove("open"); if(typeof openMapaEditor === "function") openMapaEditor(); return; }   /* o editor abre em tela cheia por cima */
     if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
-    st.sec = s; st.item = i || ""; st.busca = "";
+    st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
     if(!(s === "operacional" && i === "lineup")){ lineupDevolve(); el.root.classList.remove("lu"); }
     var x = sec(s);
@@ -147,7 +149,10 @@ var SIS = (function(){
   function secao(x){
     titulo(x.nome, true);
     var lista = visiveis(x).map(function(i){ return {s:x.id, i:i[0], nome:i[1], desc:i[2]}; });
-    el.in.innerHTML = '<p class="sis-lead">'+esc(x.desc)+'</p>' + (lista.length ? tiles(lista) : "") + (x.breve ? '<div class="cd-vazio" style="margin-top:14px"><b>Em construção</b>'+esc(x.breve)+'</div>' : "");
+    var blocos = "";
+    if(x.grp){ var gs = [], mp = {}; lista.forEach(function(t){ var g = x.grp[t.i] || ""; if(!mp[g]){ mp[g] = []; gs.push(g); } mp[g].push(t); }); blocos = gs.map(function(g){ return (g ? '<h3 class="sis-gt">'+esc(g)+'</h3>' : "") + tiles(mp[g]); }).join(""); }
+    else blocos = lista.length ? tiles(lista) : "";
+    el.in.innerHTML = '<p class="sis-lead">'+esc(x.desc)+'</p>' + blocos + (x.breve ? '<div class="cd-vazio" style="margin-top:14px"><b>Em construção</b>'+esc(x.breve)+'</div>' : "");
     ligarTiles();
   }
   function sobre(){
@@ -178,7 +183,10 @@ var SIS = (function(){
       return '<span class="cd-tags">'+cs.slice(0, 2).map(function(x){ return '<span class="cd-tag">'+esc(fmtNcm(x))+'</span>'; }).join("")+(cs.length > 2 ? '<span class="cd-tag">+'+(cs.length - 2)+'</span>' : "")+'</span>';
     }
     if(st.item === "produtos" && c.k === "grupo") return v ? esc(v) : "—";
-    if(c.t === "multi") return v ? '<span class="cd-tags">'+String(v).split(";").map(function(t){ return '<span class="cd-tag">'+esc(t.trim())+'</span>'; }).join("")+'</span>' : "—";
+    if(c.t === "multi"){
+      var ts = v ? String(v).split(";").map(function(t){ return t.trim(); }).filter(Boolean) : [], lim = st.item === "empresas" ? 2 : ts.length;   /* Empresas pode ter muitos tipos: mostra 2 e o resto em "+n" */
+      return ts.length ? '<span class="cd-tags">'+ts.slice(0, lim).map(function(t){ return '<span class="cd-tag">'+esc(t)+'</span>'; }).join("")+(ts.length > lim ? '<span class="cd-tag">+'+(ts.length - lim)+'</span>' : "")+'</span>' : "—";
+    }
     return esc(v);
   }
   function cadastro(ent){
@@ -189,19 +197,21 @@ var SIS = (function(){
   }
   function cadTela(ent){
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
+    var tcol = ent === "empresas" ? d.cols.filter(function(c){ return c.k === "tipos"; })[0] : null;   /* Empresas: filtro por tipo ao lado da busca */
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo de empresa"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "bercos" || ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
       st.busca = q.value; var t = norm2(q.value);
-      var its = j.itens.filter(function(o){ return !t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0; });
+      var tpf = tcol && $("cd-tp") ? $("cd-tp").value : "";
+      var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o.tipos || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
       $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
       $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : "Nenhum "+esc(d.un)+" cadastrado ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ Novo” para começar." : ""))+'</div>' :
         '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
           return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+'<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>'; }).join("")+'</tbody></table>';
     }
-    q.oninput = lista; lista();
+    q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; lista(); }; lista();
     $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
@@ -380,7 +390,7 @@ var SIS = (function(){
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
+    function campoForm(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" ? " w" : "";
       if(c.t === "cabecos" || c.t === "defensas") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
@@ -392,6 +402,10 @@ var SIS = (function(){
         c.t === "area" ? '<textarea class="cd-ta" data-k="'+c.k+'" maxlength="'+c.max+'"'+(ro ? " disabled" : "")+'>'+esc(v)+'</textarea>' :
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"')+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
+    }
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
+      var h = campoForm(c);   /* campo com tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados */
+      return c.tp && h ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h;
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
     if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
@@ -402,13 +416,19 @@ var SIS = (function(){
       }
     }
     var berco = ent === "bercos" ? bercoWidgets(dg, rec0, ro, j.itens) : null;
+    function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
+    function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
+    if(dg.querySelector("[data-tp]")){   /* mostra/esconde os campos específicos de cada tipo conforme as marcações */
+      var gt = dg.querySelector('[data-km="tipos"]'), mostra = function(){ var t = tiposMarcados(); Array.prototype.forEach.call(dg.querySelectorAll("[data-tp]"), function(w){ w.hidden = !w.getAttribute("data-tp").split("|").some(function(x){ return t.indexOf(x) >= 0; }); }); };
+      if(gt) gt.addEventListener("change", mostra); mostra();
+    }
     function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
     function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
-      var o = ler(), falta = d.cols.filter(function(c){ return c.req && !String(o[c.k] || "").trim(); })[0];
+      var o = ler(), tm = tiposMarcados(), falta = d.cols.filter(function(c){ return c.req && tpOk(c, tm) && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
       var ev = berco && berco.valida(); if(ev){ say("cd-msg", ev, true); return; }
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
