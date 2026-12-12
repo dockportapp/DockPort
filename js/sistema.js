@@ -14,11 +14,11 @@ var SIS = (function(){
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: infraestrutura, cargas, empresas e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
+      ["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],["berco","Berços","Berços de atracação (depois são vinculados a um cais)"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
       ["produtos","Produtos","Lista usada no Line-up (com NCM)"],["embalagens","Embalagens","Granel, sacos, big bags…"],
       ["empresas","Empresas","Cadastro geral: operadores, agências, arrendatários e outros tipos"],["clientes","Clientes","Donos das cargas"],["agencias","Agências","Agências de navegação"],["operadores","Operadores","Operadores portuários"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"]],
-      grp:{areas:"Infraestrutura",cais:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
+      grp:{areas:"Infraestrutura",cais:"Infraestrutura",berco:"Infraestrutura",equipamentos:"Infraestrutura",produtos:"Cargas",embalagens:"Cargas",empresas:"Empresas",clientes:"Empresas",agencias:"Empresas",operadores:"Empresas",motoristas:"Logística",veiculos:"Logística"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
@@ -338,13 +338,24 @@ var SIS = (function(){
     function chip(txt, i, total, p, nome){
       return '<span class="ber-r"><b>'+esc(txt)+'</b>'+(ro ? "" : '<button type="button" data-'+p+'u="'+i+'" aria-label="Mover '+esc(nome)+' para antes"'+(i ? "" : " disabled")+'>‹</button><button type="button" data-'+p+'d="'+i+'" aria-label="Mover '+esc(nome)+' para depois"'+(i < total - 1 ? "" : " disabled")+'>›</button><button type="button" class="x" data-'+p+'x="'+i+'" aria-label="Remover '+esc(nome)+'">✕</button>')+'</span>';
     }
+    var VOC = String(r0.vocacao || "").split(";").map(function(x){ return x.trim(); }).filter(Boolean), VOP = col("vocacao").op || [], bv = dg.querySelector('[data-bw="prods"]');
+    function pintaVoc(){
+      var livres = VOP.filter(function(n){ return VOC.indexOf(n) < 0; });
+      var h = VOC.length ? '<div class="ber-l">'+VOC.map(function(n, i){ return '<span class="ber-r"><b>'+esc(n)+(VOP.indexOf(n) < 0 ? " (fora do cadastro)" : "")+'</b>'+(ro ? "" : '<button type="button" class="x" data-vx="'+i+'" aria-label="Remover '+esc(n)+'">✕</button>')+'</span>'; }).join("")+'</div>' : '<div class="ber-v">Nenhum produto selecionado.</div>';
+      bv.innerHTML = '<div class="ber-t">Vocação principal <small>produtos do cais</small></div>'+h+(ro ? "" : VOP.length ? '<select id="vc-add" aria-label="Adicionar produto"'+(livres.length ? "" : " disabled")+'>'+opts(livres, "", "+ Adicionar produto")+'</select>' : '<div class="ber-h">Cadastre antes em Cadastros &gt; Produtos.</div>');
+    }
+    if(bv){
+      pintaVoc();
+      bv.onchange = function(e){ if(e.target.id === "vc-add" && e.target.value){ VOC.push(e.target.value); pintaVoc(); } };
+      bv.onclick = function(e){ var b = e.target.closest("[data-vx]"); if(b){ VOC.splice(+b.getAttribute("data-vx"), 1); pintaVoc(); } };
+    }
+    var BOP = col("bercos").op || [];
     var donos = {};   /* berço -> cais a que já pertence (os outros cais); um berço só pode estar em um cais */
     (caisTodos || []).forEach(function(o){ if(r0.id && o.id === r0.id) return; String(o.bercos || "").split(/[\s,;]+/).forEach(function(x){ if(x) donos[x] = o.nome; }); });
-    function bercoNorm(t){ t = String(t || "").trim().toUpperCase(); return /^\d+$/.test(t) ? (/^0+$/.test(t) ? "" : String(parseInt(t, 10))) : t; }   /* 05 -> 5 */
-    function bercoOk(n){ return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && ["CB", "E", "TA"].indexOf(n) < 0; }
+    function bercosLivres(){ return BOP.filter(function(n){ return BER.indexOf(n) < 0 && !donos[n]; }); }
     function pintaBer(){
       var h = BER.length ? '<div class="ber-l">'+BER.map(function(b, i){ return chip(b, i, BER.length, "b", "berço " + b); }).join("")+'</div>' : '<div class="ber-v">Nenhum berço neste cais ainda.</div>';
-      bb.innerHTML = '<div class="ber-t">Berços <small>do cais, na ordem em que ficam</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bb-in" placeholder="Ex.: 7  ou  1, 2, 3  ou  00-TA" autocomplete="off" aria-label="Berço a adicionar"><button type="button" class="btn" id="bb-ad">Adicionar</button></div><div class="ber-h">É o nome do berço onde a embarcação atraca (o mesmo usado no Line-up e no Mapa do porto). Cada berço pertence a um cais só.</div>');
+      bb.innerHTML = '<div class="ber-t">Berços <small>do cais, na ordem em que ficam</small></div>'+h+(ro ? "" : BOP.length ? '<select id="bb-add" aria-label="Adicionar berço"'+(bercosLivres().length ? "" : " disabled")+'>'+opts(bercosLivres(), "", "+ Adicionar berço")+'</select><div class="ber-h">Cada berço pertence a um cais só.</div>' : '<div class="ber-h">Cadastre antes em Cadastros &gt; Berços.</div>');
     }
     function opcoes(){   /* posições possíveis, na ordem em que aparecem no cais */
       var L = []; if(!CAB.length) return L;
@@ -378,28 +389,17 @@ var SIS = (function(){
     }
     ordenaDef(); pintaBer(); pintaCab(); pintaDef();
     if(ro) return {ler:function(){ return {}; }, valida:function(){ return ""; }};
-    function adicionarBer(){
-      var inp = bb.querySelector("#bb-in"), novos = [], rep = [], ruim = [], outro = [];
-      inp.value.split(/[\s,;]+/).filter(Boolean).forEach(function(t){
-        var n = bercoNorm(t); if(!bercoOk(n)){ ruim.push(t); return; }
-        if(BER.indexOf(n) >= 0 || novos.indexOf(n) >= 0){ rep.push(n); return; }
-        if(donos[n]){ outro.push(n + ' (cais "' + donos[n] + '")'); return; }
-        novos.push(n);
-      });
-      if(ruim.length){ msg('Berço inválido: "' + ruim.join('", "') + '". Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).'); return; }
-      if(outro.length){ msg("Já pertence a outro cais: " + outro.join(", ") + ". Um berço só pode estar em um cais."); return; }
-      if(!novos.length){ msg(rep.length ? "O berço " + rep.join(", ") + " já está na lista." : "Digite o nome do berço."); return; }
-      if(BER.length + novos.length > 40){ msg("O máximo é 40 berços por cais."); return; }
-      BER = BER.concat(novos); msg(rep.length ? "Já estavam na lista: " + rep.join(", ") + "." : ""); pintaBer(); bb.querySelector("#bb-in").focus();
-    }
+    bb.onchange = function(e){
+      var n = e.target.value; if(e.target.id !== "bb-add" || !n) return;
+      if(BER.length >= 40){ msg("O máximo é 40 berços por cais."); return; }
+      BER.push(n); msg(""); pintaBer();
+    };
     bb.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
-      if(b.id === "bb-ad"){ adicionarBer(); return; }
       var i;
       if(b.hasAttribute("data-bu") || b.hasAttribute("data-bd")){ i = +(b.getAttribute("data-bu") != null ? b.getAttribute("data-bu") : b.getAttribute("data-bd")); var j2 = b.hasAttribute("data-bu") ? i - 1 : i + 1; if(j2 >= 0 && j2 < BER.length){ var t2 = BER[i]; BER[i] = BER[j2]; BER[j2] = t2; msg(""); pintaBer(); } return; }
       if(b.hasAttribute("data-bx")){ BER.splice(+b.getAttribute("data-bx"), 1); msg(""); pintaBer(); }
     };
-    bb.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "bb-in"){ e.preventDefault(); adicionarBer(); } });
     function adicionar(){
       var inp = bc.querySelector("#bc-in"), tx = inp.value.replace(/(\d+)\s*(?:-|–|—|a|até)\s*(\d+)/gi, "$1-$2"), novos = [], rep = [];
       tx.split(/[,;\s]+/).filter(Boolean).forEach(function(t){
@@ -443,7 +443,7 @@ var SIS = (function(){
       valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Escolha a defensa em todas as linhas (ou remova a linha)."; return ""; },
       ler:function(){
         ordenaDef(); var L = DEF.map(function(d){ return {d:d}; });
-        return {cabmod:cabmod, bercos:BER.join(", "), cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
+        return {vocacao:VOC.join("; "), cabmod:cabmod, bercos:BER.join(", "), cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
       }
     };
   }
@@ -456,7 +456,7 @@ var SIS = (function(){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "cabmod") return "";   /* aparece dentro do bloco de cabeços */
-      if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
+      if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos" || c.t === "prods") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
       if(c.t === "multi"){
         var sel = String(v).split(";").map(function(t){ return t.trim(); });
         return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
