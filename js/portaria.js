@@ -13,12 +13,12 @@ var PORT = (function(){
   var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-entrada":  {lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true, recolhe:true},   /* recolhe: filtros num painel recolhível, aberto pelo ícone (mesmo padrão do line-up) */
-    "mv-pesagem":  {lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
-    "mv-autorizar":{lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
-    "mv-saida":    {lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
-    "mv-terminal": {lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
-    "mv-transito": {lead:"Todos os veículos que passaram pelo terminal, com a permanência de cada um.", foco:"Entrada", so:null, completo:true}
+    "mv-entrada":  {tit:"Entradas registradas", lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true, recolhe:true},   /* recolhe: filtros num painel recolhível, aberto pelo ícone (mesmo padrão do line-up) */
+    "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
+    "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
+    "mv-saida":    {tit:"Veículos com saída autorizada", lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
+    "mv-terminal": {tit:"Veículos no terminal", lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
+    "mv-transito": {tit:"Todos os veículos", lead:"Todos os veículos que passaram pelo terminal, com a permanência de cada um.", foco:"Entrada", so:null, completo:true}
   };
   var CHIP = {"No terminal":"warn", "1ª pesagem feita":"warn", "Pesagem concluída":"warn", "Saída autorizada":"ok", "Saiu":"off"};
 
@@ -163,7 +163,7 @@ var PORT = (function(){
         '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
         '<div class="fpanel mv-fpanel" id="mv-fpanel"'+(S.fopen ? "" : " hidden")+'>'+painel+'</div>'+
         '<div class="fsum mv-fsum" id="mv-fsum" aria-live="polite"></div>'+
-        '<div id="mv-lista"></div>';
+        '<section class="mv-bloco"><h3 class="mv-h">'+esc(cfg.tit)+' <small id="mv-hn"></small></h3><div id="mv-lista"></div></section>';
       $("mv-fbtn").onclick = function(){
         S.fopen = !S.fopen; $("mv-fpanel").hidden = !S.fopen; this.setAttribute("aria-expanded", String(S.fopen)); this.classList.toggle("on", S.fopen);
         if(S.fopen) $("mv-fpanel").scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -190,7 +190,7 @@ var PORT = (function(){
         (temDest ? '<select class="cd-tp" id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select><select class="cd-tp" id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>' : "")+
         (cfg.completo ? '<select class="cd-tp" id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>' : "")+
         '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
-        '<div id="mv-lista"></div>';
+        '<section class="mv-bloco"><h3 class="mv-h">'+esc(cfg.tit)+' <small id="mv-hn"></small></h3><div id="mv-lista"></div></section>';
     }
     var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
     Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
@@ -219,6 +219,7 @@ var PORT = (function(){
     $("mv-cont").innerHTML = L ? '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>' : '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
       '<div class="mv-c"><b>'+its.filter(function(o){ return o.sai_em; }).length+'</b><span>Já saíram (no filtro)</span></div>';
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
+    if($("mv-hn")) $("mv-hn").textContent = "(" + its.length + ")";
     if(L && its.length){
       $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
       $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
