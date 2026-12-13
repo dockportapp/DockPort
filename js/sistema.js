@@ -17,10 +17,11 @@ var SIS = (function(){
     {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["tiposcontainer","Tipos de contêiner","Tipo, tamanho, tara e códigos ANTAQ e ISO"],
+      ["paises","Países","Lista oficial de países, com bandeira, códigos e tipo de navegação (consulta)"],["portos","Portos","Portos de origem, destino, anterior e próximo: nome, país e UN/LOCODE"],
       ["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],["berco","Berços","Berços de atracação (depois são vinculados a um cais)"],["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
       ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"],["gates","Portarias / Gates","Portões de entrada e saída de veículos"],
       ["tiposdocumento","Tipos de documento","Conhecimentos, DTA, notas fiscais e demais documentos"],["tiposocorrencia","Tipos de ocorrência","Avarias, faltas e outras ocorrências"]],
-      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",gates:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
+      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",gates:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
@@ -158,6 +159,7 @@ var SIS = (function(){
     if(!s || !x) return inicio();   /* seção antiga guardada na memória da sessão */
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
+    if(s === "cadastros" && i === "paises") return paisesTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(s === "operacional" && /^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
@@ -259,6 +261,7 @@ var SIS = (function(){
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
+      (ent === "portos" ? '<p class="cd-note">Esta é a lista fechada de portos usada em Origem/Destino, Porto anterior e Próximo porto das embarcações. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Os cabeços de amarração e as defensas ficam no cais. Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
@@ -277,6 +280,24 @@ var SIS = (function(){
     $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
+  }
+  /* Países: lista oficial do sistema (js/paises.js), só para consulta. As bandeiras e a navegação (cabotagem, Mercosul, longo curso) dependem desta lista. */
+  function paisesTela(){
+    var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, "paises"), true);
+    var lista = (typeof PAISES !== "undefined" ? PAISES : []).slice().sort(function(a, b){ return a.pais.localeCompare(b.pais, "pt-BR"); });
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar país, sigla ou nacionalidade…" aria-label="Buscar" autocomplete="off"><span class="n" id="cd-n"></span></div>'+
+      '<p class="cd-note">Lista oficial de países do sistema, usada nas bandeiras das embarcações e na navegação: Brasil é cabotagem; Argentina, Uruguai, Paraguai e Bolívia são Mercosul; os demais são longo curso. Esta lista é só para consulta.</p><div id="cd-lista"></div>';
+    var q = $("cd-q");
+    function desenha(){
+      var t = norm2(q.value), its = lista.filter(function(p){ return !t || norm2([p.pais, p.a2, p.a3, p.nome].join(" ")).indexOf(t) >= 0; });
+      $("cd-n").textContent = its.length + (its.length === 1 ? " país" : " países");
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>Nada encontrado</b>Tente outra palavra.</div>' :
+        '<table class="cd-tbl cd-ro"><thead><tr><th>País</th><th>Sigla (2)</th><th>Sigla (3)</th><th>Nacionalidade</th><th>Navegação</th></tr></thead><tbody>'+its.map(function(p){
+          var nv = navegacaoDe(p.pais);
+          return '<tr><td class="nm"><img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais)+'</td><td data-l="Sigla (2)">'+esc(p.a2.toUpperCase())+'</td><td data-l="Sigla (3)">'+esc(p.a3)+'</td><td data-l="Nacionalidade">'+esc(p.nome)+'</td><td data-l="Navegação">'+esc(nv ? nv.nome : "")+'</td></tr>';
+        }).join("")+'</tbody></table>';
+    }
+    q.oninput = desenha; desenha();
   }
   function norm2(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   function nomeEmb(sg){ var m = EMBS.filter(function(x){ return x[1] === sg; })[0]; return m ? m[0] : sg; }
@@ -345,7 +366,7 @@ var SIS = (function(){
     }
     var sg = dg.querySelector("#pr-g"), gn = dg.querySelector("#pr-gn");
     sg.onchange = function(){ gn.hidden = sg.value !== "__novo"; if(!gn.hidden) dg.querySelector("#pr-gni").focus(); };
-    function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); dg.close(); if(st.item === ent) cadTela(ent); }
+    function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); if(r.portos && typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(r.portos); dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var g = sg.value === "__novo" ? dg.querySelector("#pr-gni").value.trim() : sg.value;
       var o = {nome:nomeIn.value.trim(), grupo:g, ncm:ncms.join(", ")};
