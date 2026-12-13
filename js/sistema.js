@@ -30,7 +30,7 @@ var SIS = (function(){
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
-    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
+    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-config","Configuração da balança","Faixa de peso esperada (restrito ao administrador)", function(){ return !!EDIT.admin; }],["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
     {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
@@ -40,7 +40,7 @@ var SIS = (function(){
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
-      ["mv-terminal","Veículos no Terminal","Quais caminhões estão dentro do porto agora (consulta)"],
+      ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
@@ -154,6 +154,7 @@ var SIS = (function(){
   /* ---------- navegação ---------- */
   function ir(s, i){
     if(!EDIT.on) return;
+    if(i === "mv-config"){ if(EDIT.admin) pagina(function(){ openConfig("balanca"); }); return; }
     if(s === "mapa" && !i && EDIT.admin) i = "editor";   /* Mapa do porto abre direto no editor */
     if(window.MPE){   /* editor do mapa aberto: clicar nele de novo não faz nada; ir para outra tela pergunta antes de descartar alterações */
       if(s === "mapa" && i === "editor"){ el.root.classList.remove("open"); return; }
@@ -184,7 +185,12 @@ var SIS = (function(){
     if(s === "cadastros" && i === "paises") return paisesTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
-    if(/^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
+    if(/^mv-/.test(i || "")){
+      titulo(itemNome(x, i), true);
+      if(!/^mv-(balanca|entrada|autorizar|saida)$/.test(i)) return PORT.tela(el.in, i);
+      el.in.innerHTML = '<div id="mv-form"></div><section id="mv-trans"></section>';   /* o trânsito fica embaixo do formulário */
+      return PORT.tela($("mv-form"), i);
+    }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
     inicio();

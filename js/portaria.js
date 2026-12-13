@@ -76,7 +76,16 @@ var PORT = (function(){
   }
   function ativa(item){ return /^mv-/.test(item || "") && S.item === item; }
   function atualiza(r){ S.j = r; if(S.item) desenha(); }
+  function transito(){   /* "Trânsito de Veículos no Porto": quem está dentro do porto agora (só consulta) */
+    var box = $("mv-trans"); if(!box || !S.j) return;
+    var its = S.j.itens.filter(function(o){ return ETAPAS["mv-terminal"].so.indexOf(sit(o)) >= 0; });
+    box.innerHTML = '<h3 class="cf-sec">Trânsito de Veículos no Porto <small>('+its.length+')</small></h3>' + (its.length ?
+      '<div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>' +
+      its.map(function(o){ return '<tr><td>'+[o.placa || "—", o.transportadora || "—", o.produto || "—", o.cliente || "—"].map(esc).join('</td><td>')+'</td><td>'+celDest(o)+'</td><td>'+esc(o.entrada || "—")+'</td><td>'+esc(perm(o) || "—")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("") +
+      '</tbody></table></div>' : '<div class="cd-vazio"><b>Nenhum veículo no porto agora</b></div>');
+  }
   function desenha(){
+    transito();
     if(S.item === "mv-ticket") return telaTicket();
     if(S.item === "mv-reldest") return telaRelDest();
     if(S.item === "mv-rel" || S.item === "mv-relterc") return telaRel(S.item === "mv-relterc");
@@ -123,7 +132,7 @@ var PORT = (function(){
     }
     if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
     if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
-    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Veículos no terminal", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
+    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Trânsito de Veículos no Porto", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
     if(cfg.leitura) return lista();
     if(!cfg.leitura) $("mv-lista").onclick = function(e){
       var tk = e.target.closest("button[data-tk]"); if(tk){ e.stopPropagation(); var o = achar(tk.getAttribute("data-tk")); if(o) ticket(o); return; }
