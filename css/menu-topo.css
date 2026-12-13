@@ -239,3 +239,33 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
 @keyframes mt-mar-cel{to{background-position:240px 8px,0 0,0 0}}
 @keyframes mt-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sis .sis-bar,.sis .sis-bar::after,.sis .sis-brand::after,.sis .sis-in,.sis.open .sis-sec,.sis.open .sis-sub.on{animation:none!important}}
+
+/* Line-up no celular: título em faixa, busca e filtro numa barra, comandos numa só linha */
+@media (max-width:860px){
+  .sis.lu .ftitle{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px 16px;border:0;border-bottom:4px solid var(--sun);border-radius:16px;color:#fff;background:radial-gradient(120% 160% at 0 0,rgba(255,255,255,.2),transparent 55%),linear-gradient(120deg,var(--c-12446d,#12446D),var(--c-0e3556,#0E3556));box-shadow:0 14px 26px -16px rgba(9,36,66,.7)}
+  .sis.lu .ftitle :is(h2,h3,span,b,small){color:#fff}
+  .sis.lu .ftitle .ft-dot{background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.2)}
+  .sis.lu .tools{margin:0 0 12px}
+  .sis.lu .tools-row{padding:8px;background:var(--blue-soft);border:1px solid rgba(18,68,109,.18);border-radius:16px;box-shadow:inset 0 1px 3px rgba(9,36,66,.08)}
+  .sis.lu .tools-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+  .sis.lu .tools .searchbox{flex:1 1 0;min-width:0;width:auto;height:46px}
+  .sis.lu .tools .search{width:100%;height:46px;border-radius:12px;background:#fff;box-shadow:0 6px 14px -10px rgba(9,36,66,.6)}
+  .sis.lu .tools .btn-f{flex:none;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;margin:0;display:grid;place-items:center;border:0;border-radius:12px;color:#fff;background:linear-gradient(120deg,var(--blue),var(--c-12446d,#12446D));box-shadow:0 8px 16px -10px rgba(9,36,66,.8)}
+  .sis.lu .tools .btn-f :is(.btn-f-t,.sep){display:none}
+  .sis.lu .lu-cmds .lu-nova{width:100%}
+
+  .sis.lu .row.ed .abtns{grid-template-columns:none !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .sis.lu .row.ed .abtns .btn{min-height:48px !important;padding:4px 1px;gap:3px;border-radius:10px;font-size:8.5px !important;letter-spacing:-.02em;overflow:hidden}
+  .sis.lu .row.ed .abtns .btn svg{width:17px;height:17px}
+  .sis.lu .row.ed .abtns .bl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* busca e filtro: dois botões iguais, lado a lado; ao tocar em Pesquisar o campo ocupa a linha */
+@media (max-width:860px){
+  .sis.lu .tools .tools-row:not(.busca-on) .searchbox{flex:1 1 0;height:46px;width:auto}
+  .sis.lu .tools .tools-row:not(.busca-on) .searchbox svg{left:calc(50% - 44px);color:var(--blue)}
+  .sis.lu .tools .tools-row:not(.busca-on) .searchbox::after{content:"Pesquisar";position:absolute;inset:0 0 0 22px;display:grid;place-items:center;font:700 13.5px var(--f-body);color:var(--ink);pointer-events:none}
+  .sis.lu .tools .tools-row:not(.busca-on) .search{box-shadow:none;background:transparent}
+  .sis.lu .tools .tools-row:not(.busca-on) .btn-f{flex:1 1 0;width:auto;display:flex;align-items:center;justify-content:center;gap:8px}
+  .sis.lu .tools .tools-row:not(.busca-on) .btn-f::after{content:"Filtrar";font:700 13.5px var(--f-body)}
+  .sis.lu .tools .btn-f :is(.ico,.ico svg){color:#fff;background:none;border:0}
+}
