@@ -80,15 +80,20 @@ var DEST = (function(){
   }
   function partes(t){ return String(t || "").split(";").map(function(x){ return x.trim(); }).filter(Boolean); }
 
+  /* finalidades que só nascem na Balança (ex.: desembarque de veículo rodando) não aparecem no Pré-Gate */
+  function catalogo(j){
+    var fora = (j.def && j.def.finBalanca) || [];
+    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
+  }
   function entrada(j, id, cb){
-    var cat = (j.def && j.def.destinos) || [], rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
+    var cat = catalogo(j), rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     if(rec) return formulario(j, rec, {destino: rec.destino || "", finalidade: rec.finalidade || ""}, cb);
     abrir(cat, null, function(sel){ formulario(j, null, sel, cb); });   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
   }
 
   function formulario(j, rec, sel, cb){
-    var cat = (j.def && j.def.destinos) || [], ro = !j.podeEditar, r0 = rec || {};
+    var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", f: sel.finalidade || "", docs: partes(r0.docs)};
     var gates = col(j, "gate_ent").op || [], transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").o || [];
     var gate0 = r0.gate_ent || (!rec && gates.length === 1 ? gates[0] : ""), dis = ro ? " disabled" : "";

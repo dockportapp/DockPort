@@ -17,10 +17,11 @@ var BAL = (function(){
     var n = {pesar:0, saida:0, feitos:0}; J.itens.forEach(function(o){ var g = grupo(o); if(g) n[g]++; });
     n.todos = n.pesar + n.saida + n.feitos;
     root.innerHTML = '<div class="bl-abas" role="tablist">'+ABAS.map(function(a){ return '<button type="button" role="tab" class="bl-kpi" data-aba="'+a[0]+'" aria-selected="'+(F.aba === a[0])+'"><b>'+n[a[0]]+'</b><span>'+a[1]+'</span></button>'; }).join("")+'</div>'+
-      '<div class="cd-top"><input class="q" id="bl-q" type="search" placeholder="Placa, motorista, DI, solicitação… (a busca inclui viagens anteriores)" aria-label="Buscar" value="'+esc(F.q)+'"><button type="button" class="btn" id="bl-atu">Atualizar</button></div>'+
+      '<div class="cd-top"><input class="q" id="bl-q" type="search" placeholder="Placa, motorista, DI, solicitação… (a busca inclui viagens anteriores)" aria-label="Buscar" value="'+esc(F.q)+'"><button type="button" class="btn" id="bl-atu">Atualizar</button>'+(J.podeEditar && J.def.finBalanca ? '<button type="button" class="btn pri" id="bl-dsb">+ Veículo desembarcado</button>' : "")+'</div>'+
       '<h3 class="sis-gt">Trânsito no terminal</h3><div id="bl-l" class="bl-l"></div>';
     $("bl-q").oninput = function(){ F.q = this.value; cartoes(); };
     $("bl-atu").onclick = REC;
+    if($("bl-dsb")) $("bl-dsb").onclick = desembarcado;
     root.querySelector(".bl-abas").onclick = function(e){ var b = e.target.closest("[data-aba]"); if(!b) return; F.aba = b.getAttribute("data-aba"); desenha(ROOT, J, REC); };
     $("bl-l").onclick = acao;
     cartoes();
@@ -63,9 +64,26 @@ var BAL = (function(){
   }
   function usados(k){ var m = {}; J.itens.forEach(function(x){ if(x[k]) m[x[k]] = 1; }); return Object.keys(m); }
   function sel(k, r, v, ops){ return '<label><span>'+r+'</span><select data-k="'+k+'"><option value="">—</option>'+ops.map(function(x){ return '<option'+(x === v ? " selected" : "")+'>'+esc(x)+'</option>'; }).join("")+'</select></label>'; }
+  /* Veículo que desce do navio rodando: não passa pelo Pré-Gate, nasce aqui. Pesa-se entrada e saída com o MESMO peso (zera a balança, líquido 0)
+     e ele só sai do porto depois da autorização no Portão Principal. Destino e finalidade já vêm definidos (lista do servidor: def.finBalanca). */
+  function desembarcado(){
+    var d = dlg('<h2>Veículo desembarcado</h2><p class="dp-lead">Tipo de entrada: <b>Embarcação → '+esc(J.def.finBalanca[0])+'</b></p><div class="fg">'+
+      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", usados("motorista"))+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+campo("embarcacao", "Embarcação", "", usados("embarcacao"))+
+      '</div><div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="bl-ok">Criar e pesar</button></div>');
+    d.querySelector("#bl-ok").onclick = function(){
+      var m = {destino:"Embarcação", finalidade:J.def.finBalanca[0], oper:"Embarcação → Fora do porto (Desembarque de veículo)"};
+      Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
+      if(!m.placa) return say("bl-m", "Informe a placa.", true);
+      var ok = this; ok.disabled = true; say("bl-m", "Salvando…");
+      gravar(m).then(function(j){
+        d.close(); toast("Veículo registrado.");
+        var novo = j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]; if(novo) janela(novo, 1);   /* já abre a 1ª pesagem */
+      }, function(x){ ok.disabled = false; say("bl-m", x.message, true); });
+    };
+  }
   /* passo 1: dados da operação + peso; passo 2: só o peso de saída */
   function janela(o, passo){
-    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "Saída · 2ª pesagem")+' · '+esc(o.placa)+'</h2><div class="fg">'+
+    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "Saída · 2ª pesagem")+' · '+esc(o.placa)+'</h2>'+(passo === 2 && /\(rodando\)/.test(o.finalidade || "") ? '<p class="dp-lead">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+'<div class="fg">'+
       (passo === 1 ? sel("oper", "Tipo de operação *", o.oper, lista("oper")) + campo("motorista", "Motorista", o.motorista, usados("motorista")) + campo("transp", "Transportadora (ou AVULSO)", o.transp, ["AVULSO"].concat(lista("transp"))) +
         campo("cliente", "Cliente", o.cliente, lista("cliente")) + campo("produto", "Mercadoria", o.produto, lista("produto")) + campo("embarcacao", "Embarcação", o.embarcacao, usados("embarcacao")) + campo("di", "DI / DUIMP", o.di) + campo("solicit", "Solicitação", o.solicit) : "")+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1, lista("bal1"))+
