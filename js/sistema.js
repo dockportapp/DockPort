@@ -260,7 +260,7 @@ var SIS = (function(){
   function cadastro(ent){
     var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, ent), true);
     el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
-    post({acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
+    post(ent === "portos" ? Object.assign({acao:"cad_lista", ent:ent}, portosArgs()) : {acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
   }
   function cadTela(ent){
@@ -289,29 +289,56 @@ var SIS = (function(){
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
   }
-  /* Portos: a aba PORTOS pode ter milhares de linhas, então a tela nunca carrega todos: mostra 50 por vez e a busca (nome, país ou UN/LOCODE) é feita no servidor. */
+  /* Portos: a aba PORTOS pode ter milhares de linhas, então a tela nunca carrega todos: o servidor devolve 50 por vez (ordem alfabética)
+     e faz a busca (nome, país ou UN/LOCODE), os filtros (país, situação, letra) e a página. O estado dos filtros fica em st.pf. */
   var PT = {t:0, n:0};
+  function portosArgs(){ var f = st.pf = st.pf || {pais:"", letra:"", fil:"", pag:1}; return {q:st.busca || "", pais:f.pais, letra:f.letra, fil:f.fil, pag:f.pag}; }
   function portosDesenha(){
-    var j = st.cache.portos, ex = j.extra || {};
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar porto, país ou UN/LOCODE…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo porto</button>' : "")+'</div>'+
-      '<p class="cd-note">Esta é a lista fechada de portos usada em Origem/Destino, Porto anterior e Próximo porto das embarcações. Como são muitos, a tela mostra só 50 por vez: digite parte do nome, do país ou o UN/LOCODE para achar. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista. Para cadastrar muitos de uma vez, cole as linhas na aba PORTOS da planilha (Porto, País, UN/LOCODE, Ativo).</p><div id="cd-lista"></div>';
-    var q = $("cd-q");
+    var j = st.cache.portos, f = st.pf = st.pf || {pais:"", letra:"", fil:"", pag:1};
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar porto, país ou UN/LOCODE…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+
+      '<select class="cd-tp" id="cd-pais" aria-label="Filtrar por país"></select>'+
+      '<select class="cd-tp cd-fil" id="cd-fil" aria-label="Filtrar por situação"><option value="">Qualquer situação</option><option value="ativo">Só ativos</option><option value="inativo">Só inativos</option><option value="sempais">Sem país</option><option value="semloc">Sem UN/LOCODE</option></select>'+
+      (j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo porto</button>' : "")+'</div>'+
+      '<div class="cd-meta"><span class="n" id="cd-n"></span><details class="cd-help"><summary>Como funciona</summary><p>Lista fechada usada em Origem/Destino, Porto anterior e Próximo porto. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista. Para cadastrar muitos de uma vez, cole as linhas na aba PORTOS da planilha (Porto, País, UN/LOCODE, Ativo).</p></details></div>'+
+      '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div><div id="cd-lista"></div><div class="cd-pag" id="cd-pag"></div>';
+    var q = $("cd-q"); $("cd-fil").value = f.fil;
     function tabela(){
-      var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [];
-      $("cd-n").textContent = (e2.achados != null ? (e2.achados > its.length ? "Mostrando " + its.length + " de " + e2.achados : e2.achados + (e2.achados === 1 ? " porto" : " portos")) : its.length + " portos") + (e2.total != null && e2.achados !== e2.total ? " · " + e2.total + " no total" : "");
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b>'+(e2.total ? "Tente outra parte do nome, o país ou o UN/LOCODE." : "Use “+ Novo porto” ou cole os portos na aba PORTOS da planilha.")+'</div>' :
-        '<table class="cd-tbl"><thead><tr><th>Porto</th><th>País</th><th>UN/LOCODE</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){
-          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'><td class="nm">'+esc(o.nome)+'</td><td data-l="País">'+esc(o.pais || "")+'</td><td data-l="UN/LOCODE">'+esc(o.locode || "")+'</td><td data-l="Situação">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</td></tr>';
-        }).join("")+'</tbody></table>'+(e2.achados > its.length ? '<p class="cd-note" style="margin-top:10px">Há mais portos além destes 50. Digite na busca para filtrar.</p>' : "");
+      var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [], ini = ((e2.pag || 1) - 1) * (e2.limite || 50);
+      /* contador */
+      var nTxt = e2.achados != null ? e2.achados.toLocaleString("pt-BR") + (e2.achados === 1 ? " porto" : " portos") : its.length + " portos";
+      if(e2.total != null && e2.achados !== e2.total) nTxt += " de " + e2.total.toLocaleString("pt-BR");
+      if(e2.sempais) nTxt += " · " + e2.sempais.toLocaleString("pt-BR") + " sem país";
+      $("cd-n").textContent = nTxt;
+      /* seletor de país (com a contagem de cada um) */
+      var ps = e2.paises || [], sel = f.pais, achou = ps.some(function(x){ return x.p === sel; });
+      $("cd-pais").innerHTML = '<option value="">Todos os países</option>'+(sel && !achou ? '<option value="'+esc(sel)+'" selected>'+esc(sel)+' (0)</option>' : "")+ps.map(function(x){ return '<option value="'+esc(x.p)+'"'+(x.p === sel ? " selected" : "")+'>'+esc(x.p)+' ('+x.n+')</option>'; }).join("");
+      /* barra A–Z */
+      var L = e2.letras || {}, ab = ["#"].concat("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
+      $("cd-az").innerHTML = '<button type="button" class="cd-l" data-l="" aria-pressed="'+(!f.letra ? "true" : "false")+'">Todas</button>'+ab.map(function(l){ return '<button type="button" class="cd-l" data-l="'+l+'" aria-pressed="'+(f.letra === l ? "true" : "false")+'"'+(!L[l] && f.letra !== l ? " disabled" : "")+'>'+l+'</button>'; }).join("");
+      /* tabela */
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b>'+(e2.total ? "Tente outra parte do nome, ou limpe os filtros." : "Use “+ Novo porto” ou cole os portos na aba PORTOS da planilha.")+'</div>' :
+        '<table class="cd-tbl cd-portos"><thead><tr><th>Porto</th><th>País</th><th>UN/LOCODE</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){
+          var fl = o.pais && typeof bandeiraHtml === "function" ? bandeiraHtml(o.pais) : "";
+          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'><td class="nm">'+esc(o.nome)+'</td><td data-l="País">'+(o.pais ? '<span class="cd-pa">'+fl+esc(o.pais)+'</span>' : '<span class="cd-chip warn">Sem país</span>')+'</td><td data-l="UN/LOCODE">'+(o.locode ? '<code class="cd-loc">'+esc(o.locode)+'</code>' : '<span class="cd-nada">—</span>')+'</td><td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : " ok")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>';
+        }).join("")+'</tbody></table>';
+      /* paginação */
+      var pg = e2.paginas || 1, at = e2.pag || 1;
+      $("cd-pag").innerHTML = its.length && pg > 1 ? '<button type="button" class="btn" data-p="'+(at - 1)+'"'+(at <= 1 ? " disabled" : "")+'>‹ Anterior</button><span class="cd-pn">'+(ini + 1).toLocaleString("pt-BR")+'–'+(ini + its.length).toLocaleString("pt-BR")+' de '+e2.achados.toLocaleString("pt-BR")+' · página '+at+' de '+pg+'</span><button type="button" class="btn" data-p="'+(at + 1)+'"'+(at >= pg ? " disabled" : "")+'>Próxima ›</button>' : "";
     }
-    function buscar(){
-      st.busca = q.value; clearTimeout(PT.t); var n = ++PT.n;
+    function buscar(espera){
+      clearTimeout(PT.t); var n = ++PT.n;
       PT.t = setTimeout(function(){
-        post({acao:"cad_lista", ent:"portos", q:q.value}).then(function(r){ if(n !== PT.n || st.item !== "portos") return; st.cache.portos = r; tabela(); }, function(e){ if(st.item === "portos") toast(e.message, true); });
-      }, 300);
+        post(Object.assign({acao:"cad_lista", ent:"portos"}, portosArgs())).then(function(r){ if(n !== PT.n || st.item !== "portos") return; st.cache.portos = r; var e = r.extra || {}; if(e.f) f.pag = e.f.pag; tabela(); }, function(e){ if(st.item === "portos") toast(e.message, true); });
+      }, espera);
     }
-    q.oninput = buscar; tabela();
-    if(st.busca && (ex.q || "") !== st.busca) buscar();   /* voltou do formulário: refaz a busca que estava na tela */
+    q.oninput = function(){ st.busca = q.value; f.pag = 1; buscar(300); };
+    $("cd-pais").onchange = function(){ f.pais = this.value; f.pag = 1; buscar(0); };
+    $("cd-fil").onchange = function(){ f.fil = this.value; f.pag = 1; buscar(0); };
+    $("cd-az").onclick = function(e){ var b = e.target.closest("[data-l]"); if(!b || b.disabled) return; f.letra = b.getAttribute("data-l"); f.pag = 1; buscar(0); };
+    $("cd-pag").onclick = function(e){ var b = e.target.closest("[data-p]"); if(!b || b.disabled) return; f.pag = +b.getAttribute("data-p"); buscar(0); window.scrollTo && $("cd-az").scrollIntoView({block:"start", behavior:"smooth"}); };
+    tabela();
+    var ef = (j.extra || {}).f, a = portosArgs();
+    if(!ef || ef.q !== a.q || ef.pais !== a.pais || ef.letra !== a.letra || ef.fil !== a.fil || ef.pag !== a.pag) buscar(0);   /* voltou do formulário (a lista vem sem filtros): refaz os filtros que estavam na tela */
     $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form("portos", tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form("portos", tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form("portos", ""); };
