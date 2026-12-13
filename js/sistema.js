@@ -1,7 +1,7 @@
 /* =====================================================================================
    MENU DO SISTEMA (js/sistema.js)
-   Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Pré-Gate, Portão Principal, Balança, Acostagem, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
-   · Tudo do modo edição vive aqui dentro. Operacional > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
+   Depois do login (cadeado) abre esta tela: Cadastros, Pré-Gate, Portão Principal, Balança, Contêineres, Acostagem, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
+   · Tudo do modo edição vive aqui dentro. Acostagem > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
      "+ Nova embarcação" e "Comunicado" são botões no topo do próprio Line-up (Acostagem); Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
    Depende de edit.js (EDIT, post, dlg, toast, say, sair, openSenha, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
@@ -24,19 +24,16 @@ var SIS = (function(){
       grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",gates:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
-    {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
-].concat([
-      ["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],
-      ]).concat(ec(["Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos","Fila e Triagem","Conferência de Documentos","Liberação para o Portão"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
-    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
-    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos e cargas, repesagem e tickets.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-pesagem","Pesagem","1ª e 2ª pesagem dos veículos no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]].concat(ec(["Repesagem de Container"]))},
-    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa e acompanhamento da operação no costado.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
+    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
+    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-pesagem","Pesagem","1ª e 2ª pesagem dos veículos no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
+    {id:"conteineres", nome:"Contêineres", desc:"Repesagem, inspeção M.A. e remoção de contêineres.", ic:ic('<path d="M3 7h18v10H3z"/><path d="M7 7v10M11 7v10M15 7v10M19 7v10"/>'), itens:ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"])},
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
       ["fundeados","Fundeadas","Esperando no mar"],
       ["atracados","Atracadas","Operando nos berços"],
-      ["desatracados","Desatracadas","Já deixaram o cais"]].concat(ec(["Operação no Costado","Equipamentos no Costado","Acompanhamento da Operação"]))},
+      ["desatracados","Desatracadas","Já deixaram o cais"]]},
     {id:"armazens", nome:"Armazéns", desc:"Armazém Geral (visão de todos) e o espaço de cada armazém, com seu gestor.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"])},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
@@ -46,12 +43,6 @@ var SIS = (function(){
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
-  (function(){   /* painel do Operacional em blocos: o que já funciona e o que ainda está em construção */
-    var o = SECOES.filter(function(x){ return x.id === "operacional"; })[0]; o.grp = {};
-    o.itens.forEach(function(i){ o.grp[i[0]] = /^mv-/.test(i[0]) ? "Veículos" : /^ec-/.test(i[0]) ? "Contêineres e inspeção (em construção)" : "Embarcações"; });
-    var ac = SECOES.filter(function(x){ return x.id === "acostagem"; })[0]; ac.grp = {};   /* Acostagem: as etapas do Line-up e, abaixo, o que ainda será construído */
-    ac.itens.forEach(function(i){ ac.grp[i[0]] = ABAS.indexOf(i[0]) >= 0 ? "Line-up de embarcações" : "Costado (em construção)"; });
-  })();
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 

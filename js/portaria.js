@@ -1,7 +1,7 @@
 /* =====================================================================================
    PORTARIA E BALANÇA (js/portaria.js)
    Registro de Entrada (Pré-Gate), Registro de Saída e Trânsito no Terminal (Portão Principal), Pesagem, Ticket e Relatórios de Pesagem (Balança),
-   Autorizar Saída (Operacional) e Veículos no Terminal (Relatórios, só consulta).
+   Autorizar Saída (Portão Principal) e Veículos no Terminal (Relatórios, só consulta).
    · Os dados são a aba MOVIMENTOS (cadastro "movimentos" de apps-script/Code.gs; as regras ficam em movAntes_).
      Uma linha = uma passagem de veículo: Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída.
    · O formulário é o mesmo motor dos cadastros (sistema.js, função form): aqui ficam as listas por etapa, o ticket e os relatórios.
