@@ -1,6 +1,9 @@
 /* MENU NO TOPO (PC) — mesma linguagem do login: azul do cabeçalho, friso claro, água e painéis brancos arredondados.
    Celular (até 860px) continua com a gaveta de css/sistema.css. */
-.sis-ph,.sis-it small{display:none}
+.sis-ph,.sis-it small,#sis-bc{display:none}
+/* tela inicial: só o menu sobre a água do login */
+.sis.vazio{background:transparent}
+body.sis-vazio > :is(header,.nav,main,footer,#warn){visibility:hidden}
 
 @media (min-width:861px){
   .sis{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -20,7 +23,7 @@
   .sis-brand b{display:none}
 
   .sis-menu{z-index:2;flex:1;min-width:0;overflow:visible;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px;padding:8px 0}
-  .sis-sec{width:auto;gap:6px;min-height:42px;padding:8px 10px;border-radius:999px;font-size:13.5px;white-space:nowrap;transition:background .2s,box-shadow .2s,color .2s}
+  .sis-sec{width:auto;gap:4px;min-height:42px;padding:8px 7px;border-radius:999px;font-size:13px;white-space:nowrap;transition:background .2s,box-shadow .2s,color .2s}
   .sis-sec>svg:first-child{display:none;width:17px;height:17px}
   .sis-sec .cv{margin:0;width:12px;height:12px;transform:rotate(90deg)}
   .sis-sec:hover{background:rgba(255,255,255,.12)}
@@ -35,14 +38,12 @@
     background:radial-gradient(90% 60% at 100% 100%,rgba(var(--blue-rgb,31,90,148),.09),transparent 70%),var(--surface);
     box-shadow:0 2px 4px rgba(17,45,75,.08),0 34px 60px -24px rgba(9,36,66,.55);
     transform:translateY(-10px) scale(.98);transform-origin:top left;transition:opacity .18s,transform .28s var(--ease),visibility 0s .2s}
-  .sis-sub.lg{width:580px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sis-sub.duas{width:580px;grid-template-columns:repeat(2,minmax(0,1fr))}
   .sis-sub.on{display:grid;visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity .18s,transform .28s var(--ease)}
   .sis-ph{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0 -10px 6px;padding:14px 16px 12px;color:#fff;
     background:linear-gradient(120deg,var(--c-12446d,#12446D),var(--c-0e3556,#0E3556));border-bottom:4px solid var(--sun)}
   .sis-ph b{display:block;font:700 13px var(--f-display);letter-spacing:.14em;text-transform:uppercase}
   .sis-ph p{margin:4px 0 0;font-size:12px;line-height:1.35;opacity:.8}
-  .sis-geral{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 12px;font:600 12px var(--f-body);cursor:pointer}
-  .sis-geral:hover{background:#fff;color:var(--c-12446d,#12446D)}
   .sis-gr{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 6px 2px;color:var(--blue);opacity:1}
   .sis-gr:first-child{margin-top:8px}
   .sis-gr::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(var(--blue-rgb,31,90,148),.3),transparent)}
@@ -55,7 +56,8 @@
   .sis-it[aria-current="page"] .sis-n{background:rgba(255,255,255,.22)}
 
   /* usuário: nome na barra, ações ao passar o mouse ou focar */
-  .sis-user{position:relative;z-index:3;flex:none;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 14px;background:rgba(255,255,255,.08);cursor:pointer}
+  .sis-user{position:relative;z-index:1;flex:none;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 14px;background:rgba(255,255,255,.08);cursor:pointer}
+  .sis-user:hover,.sis-user:focus-within{z-index:3}
   .sis-user b{font-size:13px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sis-user small{margin:0;font-size:11px}
   .sis-user .sis-bt{position:absolute;right:0;top:100%;width:230px;flex-direction:column;padding:8px;border-radius:14px;border-top:4px solid var(--sun);
@@ -70,6 +72,9 @@
   .sis-bar .go{min-height:32px;padding:4px 14px;border-radius:999px}
   .sis-body{padding-top:16px;background:radial-gradient(rgba(var(--blue-rgb,31,90,148),.1) 1px,transparent 1.5px) 0 0/22px 22px}
   .sis-in{max-width:1560px}
+  .sis.vazio .sis-bar{display:none}
+  .sis.vazio .sis-main{grid-row:2}
+  .sis.vazio .sis-body{background:none}
 }
 @media (min-width:1600px){ .sis-sec>svg:first-child{display:block} .sis-brand b{display:block;max-width:170px} }
 
