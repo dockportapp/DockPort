@@ -234,6 +234,30 @@ function portosGarantir_(txt, antigos) {
     throw erro('O porto "' + p.trim() + '" não está na lista de portos. Escolha um da lista ou cadastre o porto novo.');
   }).filter(function (x) { return x; }).join(' / ');
 }
+/* Os portos podem ser milhares (aba PORTOS). O sistema NUNCA manda a lista inteira para a tela:
+   · a leitura do Line-up leva só os portos que as embarcações da tela usam (portosUso_);
+   · ao digitar, a tela pergunta ao servidor (portosBusca_), que devolve no máximo 30;
+   · o cadastro Portos lista 50 por vez, com busca no servidor (cadLista_). */
+function portosUso_(itens) {
+  var ks = {}, uso = [];
+  (itens || []).forEach(function (o) {
+    var cels = [o.origem_destino, o.porto_anterior, o.proximo_porto];
+    try { linhasDe_(o).forEach(function (l) { cels.push(l.od); }); } catch (x) { }
+    cels.forEach(function (cel) { String(cel == null ? '' : cel).split('/').forEach(function (p) { var k = chavePorto_(p); if (k) ks[k] = 1; }); });
+  });
+  portosCatalogo_(true).forEach(function (c) { if (ks[chavePorto_(c.nome)]) uso.push(c); });
+  return uso;
+}
+function portosBusca_(q) {   /* até 30 portos ativos: primeiro os que começam com o texto, depois os que o contêm; o UN/LOCODE exato também acha */
+  var k = chavePorto_(q), loc = String(q == null ? '' : q).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (k.length < 2) return [];
+  var ini = [], meio = [];
+  portosCatalogo_(true).forEach(function (c) {
+    var kn = chavePorto_(c.nome);
+    if (kn.indexOf(k) === 0 || (loc.length === 5 && c.locode === loc)) ini.push(c); else if (kn.indexOf(k) > 0) meio.push(c);
+  });
+  return ini.concat(meio).slice(0, 30);
+}
 function nomePortoOk_(nome) {
   if (!nome) return 'Escreva o nome do porto.';
   if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
@@ -253,10 +277,10 @@ function portoNovo_(u, b) {
   try {
     CAT_P_ = null;
     var s = abaPortos_(true), v = s.getDataRange().getValues(), k = chavePorto_(nome);
-    for (var i = 1; i < v.length; i++) if (chavePorto_(v[i][0]) === k) { var ex = txt_(v[i][0], 80).toUpperCase(); return {ok: true, nome: ex, portos: portosCatalogo_(true), jaExistia: true}; }
+    for (var i = 1; i < v.length; i++) if (chavePorto_(v[i][0]) === k) { var ex = txt_(v[i][0], 80).toUpperCase(); return {ok: true, nome: ex, portos: [{nome: ex, pais: txt_(v[i][1], 60), locode: txt_(v[i][2], 8).toUpperCase()}], jaExistia: true}; }
     s.appendRow([nome, pais, locode, 'sim']); CAT_P_ = null; cacheLimpa_();
     log_(u, 'cadastrou porto', '', nome, '', 'Porto novo na lista: ' + nome + (pais ? ' (' + pais + ')' : '') + (locode ? ' · ' + locode : ''));
-    return {ok: true, nome: nome, portos: portosCatalogo_(true)};
+    return {ok: true, nome: nome, portos: [{nome: nome, pais: pais, locode: locode}]};
   } finally { lock.releaseLock(); }
 }
 function produtoNovo_(u, b) {
@@ -495,7 +519,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), paises: paisesExtras_(), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosUso_(d.itens), paises: paisesExtras_(), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
 }
 /* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
    cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
@@ -1853,7 +1877,16 @@ function operadorGarantir_(nome, velhos) {
   if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
   throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Empresas (tipo Operador portuário).');
 }
-function cadLista_(u, b) { b.ent = entNorm_(b.ent); return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+function cadLista_(u, b) {
+  b.ent = entNorm_(b.ent);
+  var itens = cadItens_(b.ent), extra = {};
+  if (b.ent === 'portos') {   /* pode haver milhares: devolve no máximo 50 por vez; a busca (nome, país ou UN/LOCODE) é feita aqui */
+    var q = chavePorto_(b.q), total = itens.length;
+    if (q) itens = itens.filter(function (o) { return chavePorto_(o.nome + ' ' + o.pais + ' ' + o.locode).indexOf(q) >= 0; });
+    extra = {total: total, achados: itens.length, q: String(b.q == null ? '' : b.q).slice(0, 60), limite: 50};
+    itens = itens.slice(0, 50);
+  }
+  return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
@@ -1957,7 +1990,6 @@ function cadSalvar_(u, b) {
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
   var resp = cadLista_(u, {ent: ent});
-  if (ent === 'portos') resp.portos = portosCatalogo_(true);   /* a tela atualiza a lista de portos da janela da embarcação sem recarregar */
   if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
   return resp;
 }
@@ -2012,6 +2044,7 @@ function doPost(e) {
       case 'mapa_padrao': return json(mapaPadrao_(u));
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
+      case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
       case 'cad_excluir': return json(cadExcluir_(u, b));
