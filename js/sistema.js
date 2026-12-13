@@ -94,22 +94,42 @@ var SIS = (function(){
       if(a === "senha") openSenha(); else if(a === "usuarios") openUsuarios(); else if(a === "config") openConfig(); else if(a === "cfgcad") ir("cadastros", ""); else if(a === "sair") sair();
     });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape") d.classList.remove("open"); });
+    ligaTopo();
     pintarMenu();
+  }
+  /* menu no topo (PC, css/menu-topo.css): os submenus são painéis suspensos */
+  var TOPO = window.matchMedia("(min-width:861px)"), tFecha = 0, tAbriu = 0;
+  function abrePainel(s){ clearTimeout(tFecha); if(st.aberta === s) return; st.aberta = s; tAbriu = Date.now(); marcarMenu(); }
+  function fechaPainel(){ clearTimeout(tFecha); if(!st.aberta) return; st.aberta = ""; marcarMenu(); }
+  function ligaTopo(){
+    el.menu.addEventListener("pointerover", function(e){
+      if(!TOPO.matches || e.pointerType !== "mouse") return;
+      clearTimeout(tFecha);
+      var b = e.target.closest(".sis-sec"); if(!b) return;
+      if(b.hasAttribute("aria-expanded") && el.menu.querySelector('.sis-sub[data-sub="'+b.getAttribute("data-s")+'"]')) abrePainel(b.getAttribute("data-s")); else fechaPainel();
+    });
+    el.menu.addEventListener("pointerleave", function(e){ if(TOPO.matches && e.pointerType === "mouse") tFecha = setTimeout(fechaPainel, 260); });
+    document.addEventListener("pointerdown", function(e){ if(TOPO.matches && !e.target.closest("#sis-menu")) fechaPainel(); });
+    document.addEventListener("keydown", function(e){ if(TOPO.matches && e.key === "Escape") fechaPainel(); });
+    window.addEventListener("resize", function(){ if(TOPO.matches && st.aberta) marcarMenu(); });
+    el.root.querySelector(".sis-user").tabIndex = 0;
   }
   function pintarMenu(){
     el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + secoes().filter(function(s){ return !s.rodape; }).map(function(s){
       var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' lg' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b><p>'+esc(s.desc || "")+'</p></div><button class="sis-geral" type="button" data-geral="'+s.id+'">Visão geral</button></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
     }).join("");
     contagens();
     el.menu.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
       var s = b.getAttribute("data-s"), i = b.getAttribute("data-i");
+      var g = b.getAttribute("data-geral"); if(g) return ir(g, "");
       if(s === "inicio") return ir("", "");
       if(i) return ir(s, i);
       var x = sec(s);
       if(x.direto){ st.aberta = ""; return ir(s, x.direto); }
+      if(TOPO.matches && visiveis(x).length){ if(st.aberta !== s) abrePainel(s); else if(Date.now() - tAbriu > 500) fechaPainel(); return; }
       if(st.aberta === s){ st.aberta = ""; marcarMenu(); return; }   /* segundo toque: só recolhe */
       st.aberta = visiveis(x).length ? s : "";
       ir(s, "");
@@ -121,7 +141,13 @@ var SIS = (function(){
       b.classList.toggle("atual", s === (st.sec || "inicio"));
       if(b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", aberto ? "true" : "false");
     });
-    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.aberta); });
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.aberta);
+      var b = sub.previousElementSibling;
+      if(TOPO.matches && sub.classList.contains("on")){
+        sub.style.left = Math.max(12, Math.min(b.offsetLeft, b.offsetParent.clientWidth - sub.offsetWidth - 12)) + "px";
+        sub.style.top = (b.offsetTop + b.offsetHeight + 10) + "px";
+      } else { sub.style.left = sub.style.top = ""; }
+    });
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
       if(b.getAttribute("data-s") === st.sec && b.getAttribute("data-i") === st.item) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -149,6 +175,7 @@ var SIS = (function(){
     var so = setores();
     if(so && s !== "sobre" && so.indexOf(s) < 0){ s = so.length === 1 ? so[0] : ""; i = s === "balanca" ? "mv-balanca" : ""; }
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
+    if(TOPO.matches){ st.aberta = ""; if(document.activeElement && el.menu.contains(document.activeElement)) document.activeElement.blur(); }
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
     var ehLU = s === "acostagem" && ABAS.indexOf(i) >= 0;
