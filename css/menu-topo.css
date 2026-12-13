@@ -192,3 +192,18 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
   .sis .mv-tools #mv-new{flex:none;width:46px;min-width:46px;height:46px;padding:0;font-size:0}
   .sis .mv-tools #mv-new::after{content:"+";font-size:28px;font-weight:400;line-height:1}
 }
+
+/* gaveta do celular: cor lisa, sem papel de parede */
+@media (max-width:860px){
+  .sis .sis-nav{background:var(--c-0e3556,#0E3556) !important}
+  .sis .sis-nav::before,.sis .sis-nav::after{display:none !important}
+}
+/* comandos dos cards de embarcação: sem o rótulo "Comandos" */
+.sis.lu .row.ed .abtns::before{content:none}
+@media (max-width:860px){   /* quadrados, como no menu; Excluir na mesma grade */
+  .sis.lu .row.ed .abtns{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;grid-column:1/-1}
+  .sis.lu .row.ed .abtns .btn{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:auto !important;min-width:0 !important;min-height:66px !important;margin:0;padding:6px 2px;border-radius:14px;font-size:11px;line-height:1.15;text-align:center;white-space:normal;grid-column:auto}
+  .sis.lu .row.ed .abtns .btn svg{width:22px;height:22px;flex:none;margin:0}
+  .sis.lu .row.ed .abtns .btn .bl{display:block;position:static;width:auto;height:auto;clip:auto;margin:0}
+}
+@media (max-width:860px){ .sis.lu .row.ed .abtns .btn{font-size:10.5px !important} .sis.lu .row.ed .abtns .btn.dng{border:1px solid rgba(180,35,35,.35) !important;background:#FFF5F5} }
