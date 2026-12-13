@@ -209,8 +209,35 @@ var PORT = (function(){
     if(!cfg.leitura) $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) abreLinha(tr.getAttribute("data-id")); } };
     lista();
   }
-  function abreLinha(id){ if(ETAPAS[S.item].foco === "Entrada") formEntrada(id); else SIS.formMov(id, ETAPAS[S.item].foco); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
+  function abreLinha(id){ var fo = ETAPAS[S.item].foco; if(fo === "Entrada") formEntrada(id); else if(fo === "Autorização de saída") autorizar(id); else SIS.formMov(id, fo); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
+
+  /* ---------- Autorizar Saída: janela enxuta, só o resumo do veículo e a decisão (autorizar ou não) ---------- */
+  function autorizar(id){
+    var o = achar(id); if(!o) return;
+    var pode = S.j.podeEditar, b = bruto(o), t = tara(o);
+    var L = function(r, v){ return v === "" || v == null ? "" : '<div><dt>'+esc(r)+'</dt><dd>'+esc(v)+'</dd></div>'; };
+    var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+
+      '<dl class="au-res">'+L("Placa", o.placa + (o.carreta ? " / " + o.carreta : "")) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Produto", o.produto) + L("Cliente", o.cliente) +
+        L("Tipo de entrada", [o.destino, o.finalidade].filter(Boolean).join(" → ")) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
+        L("Peso líquido", o.liquido !== "" && o.liquido != null ? nf(o.liquido) + " kg" : "") + '</dl>'+
+      (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>.</p>' : "")+
+      '<div class="msg" id="au-msg"></div>'+
+      '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
+      (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');
+    dg.onclick = function(e){
+      var bt = e.target.closest("button[data-v]"); if(!bt) return;
+      var v = bt.getAttribute("data-v"), reg = {};
+      Object.keys(o).forEach(function(k){ reg[k] = o[k]; });   /* o servidor grava o registro inteiro: só a autorização muda */
+      reg.aut = v;
+      Array.prototype.forEach.call(dg.querySelectorAll("button[data-v]"), function(x){ x.disabled = true; }); say("au-msg", "Salvando…");
+      post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){
+        dg.close(); SIS.guarda(r); atualiza(r); toast(v === "Autorizada" ? "Saída autorizada." : "Saída marcada como não autorizada.");
+      }, function(er){
+        Array.prototype.forEach.call(dg.querySelectorAll("button[data-v]"), function(x){ x.disabled = false; }); say("au-msg", er.message, true);
+      });
+    };
+  }
   function lista(){
     resumoF();
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
