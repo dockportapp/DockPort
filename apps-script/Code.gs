@@ -899,7 +899,7 @@ function salvarLinks_(u, b) {
 }
 
 /* ---------- Configurações gerais do porto (aba CONFIG: Chave | Valor) ----------
-   Nome, endereço, contatos, responsável, se o line-up público está liberado, o logotipo e as cores do porto (cor_principal, cor_destaque).
+   Nome, endereço, contatos, responsável, se o line-up público está liberado, se o fundo animado está ligado (agua: sim/não), o logotipo e as cores do porto (cor_principal, cor_destaque).
    Aba ausente = o site usa os valores de js/portos-config.js. O administrador edita pelo site (Configurações);
    a aba também pode ser editada à mão, porque tudo é conferido de novo na leitura.
    O logotipo é guardado como imagem em texto (data URI) repartida em linhas logo_0, logo_1... (nada de Drive, nenhuma permissão nova). */
@@ -917,6 +917,7 @@ function cfgLer_() {
   if ('resp_nome' in b) o.resp = {nome: txt_(b.resp_nome, 80), cargo: txt_(b.resp_cargo, 80), email: txt_(b.resp_email, 120), telefone: txt_(b.resp_telefone, 40)};
   ['peso_min', 'peso_max'].forEach(function (k) { if (k in b) o[k] = String(toNum(b[k])); });
   o.publico = String(b.publico == null || b.publico === '' ? 'sim' : b.publico).trim().toLowerCase().charAt(0) !== 'n';
+  o.agua = String(b.agua == null || b.agua === '' ? 'sim' : b.agua).trim().toLowerCase().charAt(0) !== 'n';   /* fundo animado do site: ligado, a menos que esteja "não" */
   o.logo_v = b.logo_0 ? txt_(b.logo_v, 30) : '';
   var cp = String(b.cor_principal == null ? '' : b.cor_principal).trim(), cd = String(b.cor_destaque == null ? '' : b.cor_destaque).trim();
   if (corOk_(cp) && corOk_(cd) && corContraste_(cp) >= 4.5 && corSobria_(cp, 'p') && corSobria_(cd, 'd')) o.cores = {principal: cp.toUpperCase(), destaque: cd.toUpperCase()};   /* vazio ou inválido = o site usa as cores padrão */
@@ -955,6 +956,7 @@ function cfgSalvar_(u, b) {
   if (v.resp_email && !emailOk_(v.resp_email)) throw erro('O e-mail do responsável não parece válido.');
   if (v.resp_telefone && !/^[0-9()+\-.\s]+$/.test(v.resp_telefone)) throw erro('O telefone do responsável deve ter só números, espaços, parênteses, + e -.');
   v.publico = b.publico ? 'sim' : 'não';
+  if ('agua' in b) v.agua = b.agua ? 'sim' : 'não';   /* só mexe se a tela mandou (páginas antigas não desligam o fundo sem querer) */
   if ('cor_principal' in b || 'cor_destaque' in b) {   /* só mexe nas cores se a tela mandou (páginas antigas, sem o campo, não apagam as cores) */
     var cp = String(b.cor_principal || '').trim().toUpperCase(), cd = String(b.cor_destaque || '').trim().toUpperCase();
     if (cp || cd) {
