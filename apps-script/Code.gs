@@ -22,7 +22,7 @@ var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', 
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
 var ORDEM = {rascunhos: 0, previstos: 1, fundeados: 2, atracados: 3, desatracados: 4};   /* só anda para frente (voltar: administrador, ou despublicar previsto) */
-var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação'};
+var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação', pregate: 'Pré-Gate', balanca: 'Balança', portao: 'Portão Principal'};
 
 /* Colunas da aba BANCO: [chave, cabeçalho padrão, padrão do cabeçalho (sem acento, minúsculo)].
    Colunas que já existem na sua planilha são reaproveitadas pelo nome; as que faltam são criadas no fim. */
@@ -576,6 +576,9 @@ function confere_(senha, h) {
 function etapasDe_(txt) {
   var t = norm(txt), out = [];
   if (/todas/.test(t)) return ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
+  if (/pre.?gate/.test(t)) out.push('pregate');
+  if (/balanca/.test(t)) out.push('balanca');
+  if (/portao/.test(t)) out.push('portao');
   if (/previs|agend/.test(t)) out.push('previsao');
   if (/largo|fundeio|fundead/.test(t)) out.push('fundeio');
   if (/(^|[^a-z])atrac/.test(t)) out.push('atracacao');
@@ -912,6 +915,7 @@ function cfgLer_() {
   var b = cfgBruto_(), o = {};
   Object.keys(CFG_TXT).forEach(function (k) { if (k in b) o[k] = txt_(b[k], CFG_TXT[k]); });
   if ('resp_nome' in b) o.resp = {nome: txt_(b.resp_nome, 80), cargo: txt_(b.resp_cargo, 80), email: txt_(b.resp_email, 120), telefone: txt_(b.resp_telefone, 40)};
+  ['peso_min', 'peso_max'].forEach(function (k) { if (k in b) o[k] = String(toNum(b[k])); });
   o.publico = String(b.publico == null || b.publico === '' ? 'sim' : b.publico).trim().toLowerCase().charAt(0) !== 'n';
   o.logo_v = b.logo_0 ? txt_(b.logo_v, 30) : '';
   var cp = String(b.cor_principal == null ? '' : b.cor_principal).trim(), cd = String(b.cor_destaque == null ? '' : b.cor_destaque).trim();
@@ -945,6 +949,7 @@ function cfgSalvar_(u, b) {
   v.nome = txt_(b.nome, CFG_TXT.nome); if (!v.nome) throw erro('Escreva o nome do porto.');
   v.endereco = txt_(b.endereco, CFG_TXT.endereco); v.telefones = txt_(b.telefones, CFG_TXT.telefones); v.setor = txt_(b.setor, CFG_TXT.setor);
   v.emails = txt_(b.emails, CFG_TXT.emails);
+  if ('peso_min' in b) { v.peso_min = String(toNum(b.peso_min)); v.peso_max = String(toNum(b.peso_max)); }
   v.emails.split(/[,;\s]+/).forEach(function (e) { if (e && !emailOk_(e)) throw erro('O e-mail "' + e + '" não parece válido.'); });
   v.resp_nome = txt_(b.resp_nome, 80); v.resp_cargo = txt_(b.resp_cargo, 80); v.resp_email = txt_(b.resp_email, 120); v.resp_telefone = txt_(b.resp_telefone, 40);
   if (v.resp_email && !emailOk_(v.resp_email)) throw erro('O e-mail do responsável não parece válido.');
@@ -1242,7 +1247,7 @@ function excluirParal_(u, b) {
 }
 
 /* ---------- gestão de usuários pelo site (somente administrador) ---------- */
-var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
+var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao', 'pregate', 'balanca', 'portao'];
 function soAdmin_(u) { if (!u.admin) throw erro('Só o administrador pode gerenciar usuários.'); }
 function abaUsu_() {
   var s = ss_().getSheetByName(ABA_USU); if (!s) throw erro('A aba USUARIOS não existe. Rode antes: Line-up > 1. Preparar a planilha.');
@@ -1364,7 +1369,12 @@ var TIPOS_EMPRESA_ = ['Resíduos sólidos e/ou oleosos', 'Abastecimento de água
 var TAM_CONT_ = ["20'", "40'", "40' HC", "45'", 'Outro'];   /* tamanhos de contêiner */
 var TIPOS_DOC_ = ['Transporte', 'Fiscal', 'Aduaneiro', 'Operacional', 'Outro'];   /* grupos de tipos de documento */
 var TIPOS_GATE_ = ['Entrada', 'Saída', 'Entrada e saída'];
-var SIT_MOV_ = ['Autorizada', 'Não autorizada'];   /* autorização de saída do veículo */
+var SIT_MOV_ = ['Autorizada', 'Não autorizada'];
+/* tipos de operação da balança e o que cada um exige: c=cliente e mercadoria, e=embarcação, d=DI */
+var REGRA_OPER_ = {'Embarcação → Fora do porto (Descarga)': 'ced', 'Embarcação → Armazém do porto (Vira)': 'ce', 'Armazém do porto → Fora do porto (Expedição)': 'ced',
+  'Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)': 'c', 'Fora do porto → Embarcação (Embarque)': 'ced', 'Apenas pesagem de aferição': '', 'Entrada para serviços': '',
+  'Armazém do porto → Armazém do porto': 'ced', 'Armazém do porto → Embarcação': 'ced', 'Fora do porto → Armazém do porto': 'c'};
+var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo */
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
@@ -1518,7 +1528,13 @@ var CAD_ = {
     {k: 'oog_gate', h: 'OOG gate', r: 'Dimensões impedem a saída pelo gate (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
     {k: 'oog_bal', h: 'OOG balança', r: 'Dimensões impedem a pesagem na balança (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300, sec: 'Observações'},
-    {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}])},
+    {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'},
+    /* colunas novas sempre no fim: a aba é lida por posição */
+    {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},
+    {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
+    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
+    {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
+    {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1675,6 +1691,15 @@ function movAntes_(novo, velha, pos, vals) {
     var v = novo[p[0]]; if (v === '') return;
     if (v < 0 || v > 200000) throw erro('Peso inválido na ' + p[1] + '. Informe em quilos (0 a 200.000).');
   });
+  if (!velha && vals.some(function (row) { return chavePorto_(row[pos.indexOf('placa')]) === chavePorto_(novo.placa) && !row[pos.indexOf('sai_em')] && !row[pos.indexOf('virou')]; })) throw erro('A placa ' + novo.placa + ' já tem uma entrada em aberto no terminal.');
+  if (novo.oper && novo.peso1 !== '') {
+    var rg = REGRA_OPER_[novo.oper], falta = [['motorista', 'Motorista'], ['transp', 'Transportadora']];
+    if (rg.indexOf('c') >= 0) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
+    if (rg.indexOf('e') >= 0) falta.push(['embarcacao', 'Embarcação']);
+    if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'DI/DUIMP']);
+    falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
+  }
+  if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
   if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');
@@ -1907,6 +1932,7 @@ function cadLista_(u, b) {
   return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
+  if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
   if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Cadastre em Cadastros > Empresas, marcando o tipo "' + d.legado + '".');
   d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
