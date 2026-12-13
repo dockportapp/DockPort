@@ -265,3 +265,29 @@ dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
   .sis.lu .ftitle{flex-wrap:wrap}
   .sis.lu .lu-cmds{width:100%;margin-left:0;flex-wrap:wrap}
 }
+
+/* ---------- Cadastros · Portos ---------- */
+.cd-top .cd-tp{flex:0 1 200px}
+.cd-top .cd-fil{flex:0 1 180px}
+.cd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:-4px 0 10px}
+.cd-meta .n{color:var(--ink);font-size:13.5px;font-weight:600}
+.cd-help{font-size:12.5px;color:var(--muted)}
+.cd-help summary{cursor:pointer;display:inline-block;color:var(--blue);font-weight:600}
+.cd-help p{margin:8px 0 0;max-width:80ch;line-height:1.5}
+.cd-az{display:flex;gap:4px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:4px;scrollbar-width:thin}
+.cd-l{flex:none;min-width:34px;height:34px;padding:0 9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:600 13px var(--f-body);cursor:pointer}
+.cd-l:hover:not(:disabled){background:var(--blue-soft);color:var(--blue)}
+.cd-l[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.cd-l:disabled{opacity:.35;cursor:default}
+.cd-loc{font:600 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;background:#EEF1F4;color:var(--ink);padding:2px 7px;border-radius:6px}
+.cd-nada{color:var(--muted)}
+.cd-portos td.nm{min-width:220px}
+.cd-pag{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin:16px 0 4px}
+.cd-pag .cd-pn{color:var(--muted);font-size:13px}
+.cd-pag .btn:disabled{opacity:.45;cursor:default}
+@media (max-width:860px){
+  .cd-top .cd-tp,.cd-top .cd-fil{flex:1 1 calc(50% - 5px)}
+  .cd-pag .btn{flex:1 1 40%}
+  .cd-pag .cd-pn{order:-1;flex:1 1 100%;text-align:center}
+}
+.cd-pa{display:inline-flex;align-items:center}
