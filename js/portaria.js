@@ -34,13 +34,14 @@ var PORT = (function(){
   function sit(o){
     if(o.sai_em) return "Saiu";
     if(o.aut === "Autorizada") return "Saída autorizada";
-    if(o.peso1 !== "" && o.peso2 !== "") return "Pesagem concluída";
+    if(o.virou) return "Viagem encerrada";
+    if(o.peso1 !== "" && (o.peso2 !== "" || o.vazio)) return "Pesagem concluída";
     if(o.peso1 !== "") return "1ª pesagem feita";
     return "No terminal";
   }
   /* Recebimento: 1ª pesagem = veículo cheio (bruto). Retirada: 1ª pesagem = veículo vazio (tara). */
-  function bruto(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return o.tipo === "Retirada" ? o.peso2 : o.peso1; }
-  function tara(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return o.tipo === "Retirada" ? o.peso1 : o.peso2; }
+  function bruto(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.max(o.peso1, o.peso2); }
+  function tara(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.min(o.peso1, o.peso2); }
   function opts(lista, sel, vazio){ return '<option value="">'+esc(vazio)+'</option>' + lista.map(function(x){ return '<option'+(x === sel ? " selected" : "")+'>'+esc(x)+'</option>'; }).join(""); }
   function distintos(campo){ var m = {}; S.j.itens.forEach(function(o){ if(o[campo]) m[o[campo]] = 1; }); return Object.keys(m).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }); }
   function opcoesDef(k){ var c = S.j.def.cols.filter(function(x){ return x.k === k; })[0]; return c && c.op ? c.op : []; }
@@ -64,6 +65,7 @@ var PORT = (function(){
   function desenha(){
     if(S.item === "mv-ticket") return telaTicket();
     if(S.item === "mv-rel" || S.item === "mv-relterc") return telaRel(S.item === "mv-relterc");
+    if(S.item === "mv-balanca") return BAL.desenha(S.root, S.j, function(){ tela(S.root, S.item); });
     telaLista();
   }
 
@@ -111,7 +113,7 @@ var PORT = (function(){
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
   function lista(){
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
-    var dentro = todos.filter(function(o){ return !o.sai_em; }).length;
+    var dentro = todos.filter(function(o){ return !o.sai_em && !o.virou; }).length;
     var L = ETAPAS[S.item].leitura;
     $("mv-cont").innerHTML = L ? '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>' : '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
       '<div class="mv-c"><b>'+its.filter(function(o){ return o.sai_em; }).length+'</b><span>Já saíram (no filtro)</span></div>';
@@ -147,12 +149,17 @@ var PORT = (function(){
     var L = function(r, v){ return v === "" || v == null ? "" : '<tr><td>'+esc(r)+'</td><td>'+esc(v)+'</td></tr>'; };
     var b = bruto(o), t = tara(o);
     imprimir("Ticket de pesagem · Entrada nº " + o.nome, '<table class="t"><tbody>'+
-      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
+      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("DI / DUIMP", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
       L("Produto", o.produto) + L("Cliente", o.cliente) + L("Operador portuário", o.operador) + L("Solicitação", o.solicit) +
       L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") : "") +
       L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") : "") +
       L("Peso bruto", b !== "" ? nf(b) + " kg" : "") + L("Tara", t !== "" ? nf(t) + " kg" : "") +
       (o.liquido !== "" ? '<tr class="big"><td>Peso líquido</td><td>'+esc(nf(o.liquido))+' kg</td></tr>' : "")+'</tbody></table>');
+  }
+
+  function registroEntrada(o){
+    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Placa", o.placa], ["Carreta", o.carreta], ["Motorista", o.motorista], ["Transportadora", o.transp], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
+    imprimir("Registro de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
   }
 
   /* ---------- reimpressão de ticket (antigo OP0003) ---------- */
@@ -214,5 +221,5 @@ var PORT = (function(){
     };
     $("rl-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
   }
-  return {tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
+  return {ticket:ticket, entrada:registroEntrada, tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
 })();

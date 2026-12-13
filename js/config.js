@@ -8,7 +8,7 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(!c) return;
   CFG_ATUAL = c;
   if(c.nome){ PORTO.nome = c.nome; try{ localStorage.setItem("dp_nome_" + PORTO.id, c.nome); }catch(e){} }
-  ["endereco", "telefones", "setor", "emails"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
+  ["endereco", "telefones", "setor", "emails", "peso_min", "peso_max"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
   var cr = c.cores || PORTO.cores || null;   /* cores escolhidas pelo administrador; sem elas, as do arquivo ou o azul original */
   CORES.aplicar(cr && cr.principal, cr && cr.destaque);
@@ -123,6 +123,7 @@ function openConfig(){
     '<h3 class="cf-sec">Coordenador responsável</h3><p class="cf-nota">Aparece no cabeçalho enquanto ainda não há atualização registrada. Depois, a página mostra quem atualizou por último.</p>' +
     '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
       campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' +
+    '<h3 class="cf-sec">Balança</h3><p class="cf-nota">Faixa de peso esperada (kg). Fora dela, a balança pede confirmação.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div>' +
     '<h3 class="cf-sec">Acesso público</h3>' +
     '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label>' +
     '<div class="msg" id="cfmsg"></div>' +
