@@ -1378,6 +1378,9 @@ var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo *
 /* PRÉ-GATE: DESTINO do veículo e FINALIDADE da entrada. Todo veículo do Pré-Gate vem de fora do porto, por isso NÃO existe "origem".
    Esta é a ÚNICA lista do sistema: a tela recebe daqui (cadDefApi_) e o servidor valida por aqui (movAntes_). Para criar um destino ou uma
    finalidade nova, basta acrescentar aqui. O que já foi gravado nas entradas é texto e não muda, mesmo que a lista mude depois (histórico). */
+/* Listas do registro de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
+var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'];
+var TIPOS_DOC_ = ['Nota fiscal', 'CT-e', 'DI', 'DUIMP', 'Manifesto', 'Ordem de serviço', 'Outro'];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
 var DESTINOS_FIN_ = [
   {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
@@ -1541,19 +1544,26 @@ var CAD_ = {
     {k: 'aut_em', h: 'Autorizada em', r: 'Data e hora da autorização', t: 'datahora', sec: 'Autorização de saída'},
     {k: 'gate_sai', h: 'Portaria de saída', r: 'Portaria de saída', max: 60, ref: 'gates', sec: 'Saída'},
     {k: 'sai_em', h: 'Saída em', r: 'Data e hora da saída', t: 'datahora', sec: 'Saída'},
-    {k: 'oog_gate', h: 'OOG gate', r: 'Dimensões impedem a saída pelo gate (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
-    {k: 'oog_bal', h: 'OOG balança', r: 'Dimensões impedem a pesagem na balança (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Saída'},
+    {k: 'oog_gate', h: 'OOG gate', r: 'Dimensões impedem a entrada pelo gate (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Entrada'},
+    {k: 'oog_bal', h: 'OOG balança', r: 'Dimensões impedem a pesagem na balança (OOG, fora de gabarito)', t: 'sel', o: SEL_SN_, sec: 'Entrada'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300, sec: 'Observações'},
     {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'},
     /* colunas novas sempre no fim: a aba é lida por posição */
-    {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, req: 1, sec: 'Entrada'},
+    {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},   /* não é pedido no Pré-Gate: quem informa é a Balança, na 1ª pesagem */
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
     {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
     {k: 'destino', h: 'Destino do veículo', r: 'Destino do veículo', max: 40, sec: 'Entrada'},
-    {k: 'finalidade', h: 'Finalidade da entrada', r: 'Finalidade da entrada', max: 60, sec: 'Entrada'}])},
+    {k: 'finalidade', h: 'Finalidade da entrada', r: 'Finalidade da entrada', max: 60, sec: 'Entrada'},
+    /* registro de entrada do Pré-Gate (colunas novas, sempre no fim) */
+    {k: 'tipo_veic', h: 'Tipo de veículo', r: 'Tipo de veículo', t: 'sel', o: TIPOS_VEIC_, sec: 'Entrada'},
+    {k: 'bitrem', h: 'Bi-trem', r: 'Placa do bi-trem', max: 12, sec: 'Entrada'},
+    {k: 'doc_tipo', h: 'Tipo de documento', r: 'Tipo de documento', t: 'sel', o: TIPOS_DOC_, sec: 'Documentos'},
+    {k: 'docs', h: 'Nº dos documentos', r: 'Nº dos documentos (separe por ponto e vírgula)', max: 400, sec: 'Documentos'},
+    {k: 'doc_qtd', h: 'Qtd. documentos', r: 'Quantidade de documentos: calculada', t: 'num', ro: 1, sec: 'Documentos'},
+    {k: 'lacre', h: 'Lacre da carga', r: 'Lacre da carga', max: 40, sec: 'Documentos'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1592,7 +1602,7 @@ var CAD_ = {
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
-    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'], l: 1},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: TIPOS_VEIC_, l: 1},
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
@@ -1703,7 +1713,8 @@ function movAntes_(novo, velha, pos, vals) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
-  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, '');
+  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
+  var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
   if (!velha && !novo.ent_em) novo.ent_em = agora;
   [['peso1', '1ª pesagem'], ['peso2', '2ª pesagem']].forEach(function (p) {
