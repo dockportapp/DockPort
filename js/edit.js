@@ -48,10 +48,12 @@ function hmMin(v){ var m = /^(\d\d):(\d\d)$/.exec(v||""); return m ? (+m[1])*60 
 function dlg(html, larga){
   var d = document.createElement("dialog");
   if(larga) d.className = "wide";
-  d.innerHTML = html; document.body.appendChild(d);
-  d.addEventListener("close", function(){ d.remove(); });
+  var alvo = window.SIS && SIS.alvo && SIS.alvo();   /* telas do menu do usuário abrem no painel, não em janela */
+  d.innerHTML = html; (alvo || document.body).appendChild(d);
+  d.addEventListener("close", function(){ d.remove(); if(alvo) SIS.fechouPagina(); });
   d.addEventListener("click", function(e){ if(e.target.hasAttribute("data-x")) d.close(); });
-  d.showModal(); return d;
+  if(alvo){ d.classList.add("pagina"); d.show(); } else d.showModal();
+  return d;
 }
 
 /* ---- Quem pode o quê (a tela só espelha; quem decide é o servidor) ---- */
