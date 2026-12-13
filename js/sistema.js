@@ -13,28 +13,32 @@ var SIS = (function(){
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var ABAS = ["rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
+  /* Armazenagem: os itens dos armazéns e, como submenu, os de Contêineres */
+  var ARM_ = ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"]),
+      CNT_ = ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]), GRP_ARM = {};
+  ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
   var SECOES = [
-    {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+    {id:"cadastros", nome:"Configurações e Cadastros", desc:"Configurações do porto e dados-base: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+      ["porto","Configurações do porto","Nome, logotipo, endereço, contatos, cores e Line-up público", function(){ return !!EDIT.admin; }],
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["tiposcontainer","Tipos de contêiner","Tipo, tamanho, tara e códigos ANTAQ e ISO"],
       ["paises","Países","Lista oficial de países, com bandeira, códigos e tipo de navegação (consulta)"],["portos","Portos","Portos de origem, destino, anterior e próximo: nome, país e UN/LOCODE"],
       ["cais","Cais","Berços do cais, comprimento, calado, retroárea, vocação, cabeços e defensas"],["berco","Berços","Berços de atracação (depois são vinculados a um cais)"],["areas","Áreas","Áreas do PDZ: cais, pátios, armazéns, alfandegamento e contratos"],["equipamentos","Equipamentos","Guindastes, empilhadeiras, balanças…"],
-      ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"],["gates","Portarias / Gates","Portões de entrada e saída de veículos"],
+      ["motoristas","Motoristas","Condutores e empresas"],["veiculos","Veículos","Caminhões, carretas e placas"],
       ["tiposdocumento","Tipos de documento","Conhecimentos, DTA, notas fiscais e demais documentos"],["tiposocorrencia","Tipos de ocorrência","Avarias, faltas e outras ocorrências"]],
-      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",gates:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
-    {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
+      grp:{porto:"Porto",empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
+    {id:"mapa", direto:"editor", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
-    {id:"conteineres", nome:"Contêineres", desc:"Repesagem, inspeção M.A. e remoção de contêineres.", ic:ic('<path d="M3 7h18v10H3z"/><path d="M7 7v10M11 7v10M15 7v10M19 7v10"/>'), itens:ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"])},
     {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
       ["fundeados","Fundeadas","Esperando no mar"],
       ["atracados","Atracadas","Operando nos berços"],
       ["desatracados","Desatracadas","Já deixaram o cais"]]},
-    {id:"armazens", nome:"Armazéns", desc:"Armazém Geral (visão de todos) e o espaço de cada armazém, com seu gestor.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"])},
+    {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["mv-terminal","Veículos no Terminal","Quais caminhões estão dentro do porto agora (consulta)"],
@@ -76,7 +80,7 @@ var SIS = (function(){
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
         '<div class="sis-brand"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
-        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="config" id="sis-bc" hidden>Configurações</button><button type="button" data-a="sair">Sair</button></div></div>'+
+        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
       '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
@@ -94,7 +98,7 @@ var SIS = (function(){
   }
   function pintarMenu(){
     el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + secoes().map(function(s){
-      var its = visiveis(s), ult = "";
+      var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
         (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
     }).join("");
@@ -105,6 +109,7 @@ var SIS = (function(){
       if(s === "inicio") return ir("", "");
       if(i) return ir(s, i);
       var x = sec(s);
+      if(x.direto){ st.aberta = ""; return ir(s, x.direto); }
       if(st.aberta === s){ st.aberta = ""; marcarMenu(); return; }   /* segundo toque: só recolhe */
       st.aberta = visiveis(x).length ? s : "";
       ir(s, "");
@@ -125,6 +130,8 @@ var SIS = (function(){
   /* ---------- navegação ---------- */
   function ir(s, i){
     if(!EDIT.on) return;
+    if(s === "cadastros" && i === "porto"){ el.root.classList.remove("open"); if(EDIT.admin) openConfig(); return; }   /* Configurações do porto: janela por cima da tela atual */
+    if(s === "mapa" && !i && EDIT.admin) i = "editor";   /* Mapa do porto abre direto no editor */
     if(window.MPE){   /* editor do mapa aberto: clicar nele de novo não faz nada; ir para outra tela pergunta antes de descartar alterações */
       if(s === "mapa" && i === "editor"){ el.root.classList.remove("open"); return; }
       if(!window.MPE.sair()) return;
@@ -217,7 +224,7 @@ var SIS = (function(){
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
     el.in.innerHTML = '<div class="sis-box"><h2>Gestão de Operações Portuárias</h2><p>Sistema de gestão geral das operações do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
-      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button><button class="btn" type="button" data-a="config">Configurações</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
+      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
 
   /* ---------- cadastros ---------- */
@@ -677,7 +684,7 @@ var SIS = (function(){
   }
 
   /* ---------- abrir / fechar ---------- */
-  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; $("sis-bc").hidden = !EDIT.admin; }
+  function atualizarUsuario(){ $("sis-un").textContent = EDIT.nome; $("sis-uc").textContent = EDIT.admin ? "Administrador" : (EDIT.cargo || ""); $("sis-bu").hidden = !EDIT.admin; }
   function abrir(s, i){
     if(!EDIT.on) return; montar(); atualizarUsuario(); st.aberta = ""; pintarMenu();   /* o menu sempre começa recolhido */
     el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);
