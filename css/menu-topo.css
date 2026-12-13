@@ -86,14 +86,14 @@ body.sis-vazio > :is(header,.nav,main,footer,#warn){visibility:hidden}
    Tela escolhida no menu: painel. Incluir/editar um registro: janela com o mesmo visual. */
 dialog{background:var(--surface);border:1px solid var(--line);border-radius:18px}
 dialog h2{display:flex;align-items:center;gap:14px;color:var(--ink);font:700 22px/1.15 var(--f-display);letter-spacing:-.015em;padding-left:5px}
-dialog h2::before,.sis:not(.lu) .sis-in[data-t]:not([data-t=""])::before{flex:none;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px rgba(var(--blue-rgb,31,90,148),.13)}
+dialog h2::before,.sis:not(.lu):not(.vazio) .sis-in[data-t]:not([data-t=""])::before{flex:none;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px rgba(var(--blue-rgb,31,90,148),.13)}
 dialog h2::before{content:""}
 dialog.pagina{position:static;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
 @media (min-width:861px){
   .sis:not(.lu):not(.vazio) .sis-bar,.sis.lu .sis-bar{display:none}
   .sis:not(.vazio) .sis-main{grid-row:2}
   .sis:not(.lu):not(.vazio) .sis-in{width:100%;max-width:1240px;padding:22px 24px 26px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 44px -26px rgba(17,45,75,.35)}
-  .sis:not(.lu) .sis-in[data-t]:not([data-t=""])::before{content:attr(data-t);display:block;width:auto;height:auto;border-radius:0;box-shadow:none;margin:0 0 18px;padding:0 0 14px 28px;border-bottom:1px solid var(--line);color:var(--ink);font:700 22px/1.15 var(--f-display);letter-spacing:-.015em;
+  .sis:not(.lu):not(.vazio) .sis-in[data-t]:not([data-t=""])::before{content:attr(data-t);display:block;width:auto;height:auto;border-radius:0;box-shadow:none;margin:0 0 18px;padding:0 0 14px 28px;border-bottom:1px solid var(--line);color:var(--ink);font:700 22px/1.15 var(--f-display);letter-spacing:-.015em;
     background:radial-gradient(circle at 8px 12px,var(--blue) 4.5px,rgba(var(--blue-rgb,31,90,148),.13) 5px 9.5px,transparent 10px)}
 }
 

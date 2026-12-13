@@ -3,7 +3,7 @@
    O fundo-base fica um tom mais profundo que antes para as janelas brancas (painéis, cartões, abas) ganharem destaque;
    as ondulações são uma camada ainda um pouco mais escura por cima dessa cor. Para mudar o tom do fundo: --page.
    ===================================================================================== */
-:root{ --page:#E4EBF2; }
+:root{ --page:#E4EBF2; --page:color-mix(in srgb, var(--blue, #1F5A94) 12%, #fff); }   /* o fundo segue a cor principal do tema */
 body{ background:var(--page); }
 
 #agua{
