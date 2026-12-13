@@ -221,3 +221,11 @@ dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
 .mv-scroll{overflow-x:auto}
 .mv-rt td,.mv-rt th{white-space:nowrap}.mv-rt td.n,.mv-rt th.n{text-align:right}.mv-rt tfoot td{font-weight:700;background:var(--blue-soft)}
 @media (max-width:700px){.mv-cont{grid-template-columns:1fr 1fr 1fr;gap:8px}.mv-c{padding:10px}.mv-c b{font-size:21px}.mv-top .mv-f{flex:1 1 45%}.mv-top .mv-f input{flex:1;min-width:0}.mv-top .cd-tp{flex:1 1 100%}}
+
+/* Line-up dentro do sistema: as etapas (Rascunhos, Previstas, Fundeadas, Atracadas, Desatracadas) ficam no menu, em Acostagem */
+.sis.lu .folder>.tabs{display:none}
+.sis.lu .folder{margin-top:0}
+.sis-it{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sis-it .sis-n{font:700 11px var(--f-body);min-width:22px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.14);color:inherit;text-align:center}
+.sis-it[aria-current="page"] .sis-n{background:rgba(18,68,109,.12)}
+.sis-it .sis-n:empty{display:none}
