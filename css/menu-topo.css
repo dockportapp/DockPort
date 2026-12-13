@@ -207,3 +207,21 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
   .sis.lu .row.ed .abtns .btn .bl{display:block;position:static;width:auto;height:auto;clip:auto;margin:0}
 }
 @media (max-width:860px){ .sis.lu .row.ed .abtns .btn{font-size:10.5px !important} .sis.lu .row.ed .abtns .btn.dng{border:1px solid rgba(180,35,35,.35) !important;background:#FFF5F5} }
+/* celular: contraste. Fundo liso e mais escuro (sem as linhas da água), sem painel branco em volta; só os cards são brancos */
+@media (max-width:860px){
+  body.sis-on #agua{display:none}
+  body.sis-on{background:#C9D6E3;background:color-mix(in srgb,var(--blue,#1F5A94) 24%,#E6EBF1)}
+  .sis:not(.lu):not(.mp):not(.vazio) .sis-in{background:transparent;border:0;box-shadow:none;padding:0}
+  .sis:not(.lu):not(.mp):not(.vazio) .sis-in:has(>dialog.pagina){background:var(--surface);padding:14px 12px;border-radius:16px;box-shadow:0 10px 24px -14px rgba(9,36,66,.55)}
+  .sis.lu .folder-body{background:transparent;border:0;box-shadow:none;padding-left:0;padding-right:0}
+
+  .sis .sis-in .cd-tbl,.sis .sis-in .cd-tbl tbody{background:transparent;border:0;box-shadow:none}
+  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row,.sis .sis-in .mv-c,.sis .sis-in .cd-vazio,.sis .sis-in .sis-box{background:#fff;border:1px solid rgba(18,68,109,.28);border-radius:14px;box-shadow:0 8px 18px -10px rgba(9,36,66,.55)}
+  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row{border-top:5px solid var(--blue);margin-bottom:14px;overflow:hidden}
+  .sis .sis-in .cd-tbl td{border-color:#D5DEE8}
+  .sis .mv-tools,.sis .mv-top{background:#fff;border-color:rgba(18,68,109,.28);box-shadow:0 8px 18px -10px rgba(9,36,66,.45)}
+  .sis .sis-in .mv-bloco,.sis .sis-in #mv-trans{background:transparent;border:0;box-shadow:none;padding-left:0;padding-right:0}
+  .sis .sis-in :is(.cf-sec,.mv-bloco h3,#mv-trans h3,.ftitle){background:var(--c-12446d,#12446D);color:#fff;border:0;border-radius:12px;padding:10px 14px}
+  .sis .sis-in :is(.cf-sec,.mv-bloco h3,#mv-trans h3,.ftitle) :is(small,span){color:inherit}
+  .sis .sis-in dialog.pagina .cf-sec{background:var(--blue-soft);color:var(--blue)}
+}
