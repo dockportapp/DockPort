@@ -1373,6 +1373,7 @@ var SIT_MOV_ = ['Autorizada', 'Não autorizada'];
 /* tipos de operação da balança e o que cada um exige: c=cliente e mercadoria, e=embarcação, d=DI */
 var REGRA_OPER_ = {'Embarcação → Fora do porto (Descarga)': 'ced', 'Embarcação → Armazém do porto (Vira)': 'ce', 'Armazém do porto → Fora do porto (Expedição)': 'ced',
   'Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)': 'c', 'Fora do porto → Embarcação (Embarque)': 'ced', 'Apenas pesagem de aferição': '', 'Entrada para serviços': '',
+  'Embarcação → Fora do porto (Desembarque de veículo)': 'e', 'Fora do porto → Embarcação (Embarque de veículo)': 'e',
   'Armazém do porto → Armazém do porto': 'ced', 'Armazém do porto → Embarcação': 'ced', 'Fora do porto → Armazém do porto': 'c'};
 var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo */
 /* PRÉ-GATE: DESTINO do veículo e FINALIDADE da entrada. Todo veículo do Pré-Gate vem de fora do porto, por isso NÃO existe "origem".
@@ -1381,9 +1382,13 @@ var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo *
 /* Listas do registro de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
 var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'];
 var TIPOS_DOC_ = ['Nota fiscal', 'CT-e', 'DI', 'DUIMP', 'Manifesto', 'Ordem de serviço', 'Outro'];
+/* Veículo que embarca/desembarca rodando: o próprio veículo é a "carga". Na balança zera-se o equipamento, então 1ª e 2ª pesagem iguais (líquido 0) são válidas.
+   O desembarque não passa pelo Pré-Gate: nasce na Balança (FIN_SO_BALANCA_) e só sai do porto depois da autorização no Portão Principal. */
+var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
+var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
 var DESTINOS_FIN_ = [
-  {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
+  {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', FIN_EMB_, FIN_DESEMB_, 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
   {d: 'Armazém do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Entrega de materiais e suprimentos', 'Outros']},
   {d: 'Pátio do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Remanejamento de carga', 'Armazenagem', 'Outros']},
   {d: 'Armazém de terceiros', f: FIN_TERC_},
@@ -1744,7 +1749,7 @@ function movAntes_(novo, velha, pos, vals) {
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
-  if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');
+  if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2 && FIN_RODANDO_.indexOf(novo.finalidade) < 0) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');   /* veículo rodando zera a balança: igual é válido */
   novo.liquido = novo.peso1 !== '' && novo.peso2 !== '' ? Math.round(Math.abs(novo.peso1 - novo.peso2) * 1000) / 1000 : '';
   if (novo.aut === 'Autorizada') { if (!novo.aut_em) novo.aut_em = agora; } else novo.aut_em = '';
   if (novo.gate_sai && !novo.sai_em) novo.sai_em = agora;   /* escolher a portaria de saída é registrar a saída */
@@ -1888,7 +1893,7 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
