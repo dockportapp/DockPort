@@ -209,7 +209,7 @@ var PORT = (function(){
         if(de && (!d || d < de)) return false; if(ate && (!d || d > ate)) return false;
         return true;
       }).sort(function(a, b){ return (dh(a.ent_em) || 0) - (dh(b.ent_em) || 0); });
-      var tot = {}, geral = 0; rows.forEach(function(o){ var l = o.liquido === "" ? 0 : o.liquido; geral += l; tot[o.tipo] = (tot[o.tipo] || 0) + l; });
+      var tot = {}, geral = 0; rows.forEach(function(o){ var l = o.liquido === "" ? 0 : o.liquido; geral += l; var k = o.tipo || "Sem movimento de carga"; tot[k] = (tot[k] || 0) + l; });
       var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
       var cab = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Tipo</th>'+(terc ? "" : "<th>Transportadora</th>")+'<th>Placa</th><th>Produto</th><th>Cliente</th><th class="n">Bruto (kg)</th><th class="n">Tara (kg)</th><th class="n">Líquido (kg)</th></tr></thead><tbody>';
       var corpo = rows.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.tipo)+'</td>'+(terc ? "" : '<td>'+esc(o.transp)+'</td>')+'<td>'+esc(o.placa)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.cliente)+'</td><td class="n">'+nf(bruto(o))+'</td><td class="n">'+nf(tara(o))+'</td><td class="n">'+nf(o.liquido)+'</td></tr>'; }).join("");

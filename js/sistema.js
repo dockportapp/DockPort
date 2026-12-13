@@ -588,6 +588,7 @@ var SIS = (function(){
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
+      if(ent === "movimentos" && c.k === "tipo") return "";   /* preenchido pelo servidor a partir do tipo de operação */
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
@@ -607,7 +608,7 @@ var SIS = (function(){
     }
     var ORD = ["Entrada", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ return ent === "movimentos" ? ORD.indexOf(a.sec) - ORD.indexOf(b.sec) : 0; }).map(function(c){
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
       var h = campoForm(c), sh = "";
       if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
       /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
