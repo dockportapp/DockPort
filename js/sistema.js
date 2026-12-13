@@ -26,17 +26,11 @@ var SIS = (function(){
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
 ].concat([
-      ["mv-pesagem","Balança · Pesagem","1ª e 2ª pesagem dos veículos no terminal"],
       ["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],
-      ["mv-saida","Registro de Saída","Saída de veículos pela portaria"],
-      ["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"],
-      ["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],
-      ["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],
-      ["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]]).concat(ec(["Balança - Repesagem de Container",
-      "Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
+      ]).concat(ec(["Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]))},
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos","Fila e Triagem","Conferência de Documentos","Liberação para o Portão"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
-    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos","Autorização de Saída","Saída de Veículos","Veículos no Terminal"])},
-    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos e cargas, repesagem e tickets.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:ec(["Pesagem","Repesagem de Container","Reimpressão de Ticket","Relatório de Pesagem"])},
+    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
+    {id:"balanca", nome:"Balança", desc:"Pesagem de veículos e cargas, repesagem e tickets.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-pesagem","Pesagem","1ª e 2ª pesagem dos veículos no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]].concat(ec(["Repesagem de Container"]))},
     {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa e acompanhamento da operação no costado.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
@@ -46,6 +40,7 @@ var SIS = (function(){
     {id:"armazens", nome:"Armazéns", desc:"Armazém Geral (visão de todos) e o espaço de cada armazém, com seu gestor.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"])},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
+      ["mv-terminal","Veículos no Terminal","Quais caminhões estão dentro do porto agora (consulta)"],
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
@@ -53,7 +48,7 @@ var SIS = (function(){
   ];
   (function(){   /* painel do Operacional em blocos: o que já funciona e o que ainda está em construção */
     var o = SECOES.filter(function(x){ return x.id === "operacional"; })[0]; o.grp = {};
-    o.itens.forEach(function(i){ o.grp[i[0]] = /^mv-/.test(i[0]) ? "Portaria e balança" : /^ec-/.test(i[0]) ? "Contêineres e inspeção (em construção)" : "Embarcações"; });
+    o.itens.forEach(function(i){ o.grp[i[0]] = /^mv-/.test(i[0]) ? "Veículos" : /^ec-/.test(i[0]) ? "Contêineres e inspeção (em construção)" : "Embarcações"; });
     var ac = SECOES.filter(function(x){ return x.id === "acostagem"; })[0]; ac.grp = {};   /* Acostagem: as etapas do Line-up e, abaixo, o que ainda será construído */
     ac.itens.forEach(function(i){ ac.grp[i[0]] = ABAS.indexOf(i[0]) >= 0 ? "Line-up de embarcações" : "Costado (em construção)"; });
   })();
@@ -160,7 +155,7 @@ var SIS = (function(){
     if(s === "cadastros" && i === "paises") return paisesTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
-    if((s === "operacional" || s === "pregate") && /^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
+    if(/^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
     secao(x);

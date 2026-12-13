@@ -1,7 +1,7 @@
 /* =====================================================================================
    PORTARIA E BALANÇA (js/portaria.js)
-   Operacional > Registro de Entrada, Balança · Pesagem, Autorizar Saída, Registro de Saída, Trânsito no Terminal,
-   Reimpressão de Ticket de Pesagem e Relatórios de Pesagem (próprios e de terceiros).
+   Registro de Entrada (Pré-Gate), Registro de Saída e Trânsito no Terminal (Portão Principal), Pesagem, Ticket e Relatórios de Pesagem (Balança),
+   Autorizar Saída (Operacional) e Veículos no Terminal (Relatórios, só consulta).
    · Os dados são a aba MOVIMENTOS (cadastro "movimentos" de apps-script/Code.gs; as regras ficam em movAntes_).
      Uma linha = uma passagem de veículo: Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída.
    · O formulário é o mesmo motor dos cadastros (sistema.js, função form): aqui ficam as listas por etapa, o ticket e os relatórios.
@@ -17,6 +17,7 @@ var PORT = (function(){
     "mv-pesagem":  {lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-saida":    {lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
+    "mv-terminal": {lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
     "mv-transito": {lead:"Todos os veículos que passaram pelo terminal, com a permanência de cada um.", foco:"Entrada", so:null, completo:true}
   };
   var CHIP = {"No terminal":"warn", "1ª pesagem feita":"warn", "Pesagem concluída":"warn", "Saída autorizada":"ok", "Saiu":"off"};
@@ -88,29 +89,39 @@ var PORT = (function(){
     S.root.innerHTML = '<p class="sis-lead">'+esc(cfg.lead)+'</p>'+
       '<div class="mv-cont" id="mv-cont"></div>'+
       '<div class="cd-top mv-top"><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">'+
-      '<label class="mv-f"><span>De</span><input type="date" id="mv-de" value="'+esc(f.de)+'"></label><label class="mv-f"><span>Até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'"></label>'+
+      (cfg.leitura ? "" : '<label class="mv-f"><span>De</span><input type="date" id="mv-de" value="'+esc(f.de)+'"></label><label class="mv-f"><span>Até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'"></label>')+
       '<select class="cd-tp" id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>'+
       '<select class="cd-tp" id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>'+
       (cfg.completo ? '<select class="cd-tp" id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>' : "")+
-      '<span class="n" id="mv-n"></span>'+(pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "")+'</div>'+
+      '<span class="n" id="mv-n"></span>'+(pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "")+(cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "")+'</div>'+
       '<div id="mv-lista"></div>';
     var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
     Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
     if($("mv-new")) $("mv-new").onclick = function(){ SIS.formMov("", "Entrada"); };
-    $("mv-lista").onclick = function(e){
+    if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
+    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Veículos no terminal", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
+    if(cfg.leitura) return lista();
+    if(!cfg.leitura) $("mv-lista").onclick = function(e){
       var tk = e.target.closest("button[data-tk]"); if(tk){ e.stopPropagation(); var o = achar(tk.getAttribute("data-tk")); if(o) ticket(o); return; }
       var tr = e.target.closest("tr[data-id]"); if(tr) SIS.formMov(tr.getAttribute("data-id"), cfg.foco);
     };
-    $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) SIS.formMov(tr.getAttribute("data-id"), cfg.foco); } };
+    if(!cfg.leitura) $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) SIS.formMov(tr.getAttribute("data-id"), cfg.foco); } };
     lista();
   }
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
   function lista(){
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
     var dentro = todos.filter(function(o){ return !o.sai_em; }).length;
-    $("mv-cont").innerHTML = '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
+    var L = ETAPAS[S.item].leitura;
+    $("mv-cont").innerHTML = L ? '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>' : '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
       '<div class="mv-c"><b>'+its.filter(function(o){ return o.sai_em; }).length+'</b><span>Já saíram (no filtro)</span></div>';
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
+    if(L && its.length){
+      $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
+      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
+        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
+      return;
+    }
     $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' :
       '<table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Saída em</th><th>Permanência</th><th>Tipo</th><th>Transportadora</th><th>Placa</th><th>Situação</th><th></th></tr></thead><tbody>'+ver.map(function(o){
         var s = sit(o);
