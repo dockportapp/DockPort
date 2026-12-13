@@ -408,6 +408,7 @@ function sair(silencioso){
   if(EDIT.token && !silencioso) post({acao:"sair"}).catch(function(){});
   EDIT = {on:false, token:"", usuario:"", nome:"", cargo:"", etapas:[], admin:false};
   if(window.SIS) SIS.sair();
+  if(window.BALAUTO) BALAUTO.parar();   /* solta a porta da balança */
   state.f = {};   /* filtros por cliente só existem logado */
   try{ sessionStorage.removeItem("lu_t_"+PORTO.id); }catch(x){}
   setMode(); refresh();

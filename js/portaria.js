@@ -302,8 +302,8 @@ var PORT = (function(){
     imprimir("Ticket de pesagem · Entrada nº " + o.nome, '<table class="t"><tbody>'+
       L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("DI / DUIMP", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
       L("Produto", o.produto) + L("Cliente", o.cliente) + L("Operador portuário", o.operador) + L("Solicitação", o.solicit) +
-      L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") : "") +
-      L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") : "") +
+      L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") + (o.orig1 === "Balança" ? " · leitura automática" : o.orig1 === "Manual" ? " · manual" : "") : "") +
+      L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") + (o.orig2 === "Balança" ? " · leitura automática" : o.orig2 === "Manual" ? " · manual" : "") : "") +
       L("Peso bruto", b !== "" ? nf(b) + " kg" : "") + L("Tara", t !== "" ? nf(t) + " kg" : "") +
       (o.liquido !== "" ? '<tr class="big"><td>Peso líquido</td><td>'+esc(nf(o.liquido))+' kg</td></tr>' : "")+'</tbody></table>');
   }

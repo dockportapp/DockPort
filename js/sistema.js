@@ -624,7 +624,7 @@ var SIS = (function(){
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
-      if(ent === "movimentos" && c.k === "tipo") return "";   /* preenchido pelo servidor a partir do tipo de operação */
+      if(ent === "movimentos" && (c.k === "tipo" || c.k === "orig1" || c.k === "orig2")) return "";   /* preenchidos pelo servidor (tipo: a partir da operação; origem do peso: ver movAntes_) */
       if(ent === "movimentos" && d.destinos && (c.k === "destino" || c.k === "finalidade")){   /* Pré-Gate: destino e finalidade (a lista vem do servidor); a finalidade só mostra as do destino escolhido */
         var vd = rec0.destino || "", vf = rec0.finalidade || "", gd = d.destinos.filter(function(x){ return x.d === vd; })[0], ast = rec ? "" : " *";
         var op = function(lista, v){ return lista.map(function(t){ return '<option value="'+esc(t)+'"'+(t === v ? " selected" : "")+'>'+esc(t)+'</option>'; }).join(""); };
