@@ -971,7 +971,7 @@ function abrirForm(cfg){
       var bt = ev.currentTarget, msg = pn.querySelector(".pt-msg"), nm = pn.querySelector(".pt-nome").value, ps = pn.querySelector(".pt-pais").value;
       bt.disabled = true; msg.textContent = "";
       post({acao:"porto_novo", nome:nm, pais:ps}).then(function(j){
-        catalogoPortosAplicar(j.portos); pn.remove();
+        catalogoPortosAcrescentar(j.portos); pn.remove();
         var partes = String(el.value).split("/").map(function(x){ return x.trim(); }), kn = _portoKey(nome);
         portoSetValor(el, partes.map(function(x){ return _portoKey(x) === kn ? j.nome : x; }).join(" / "));
         toast("Porto " + j.nome + " cadastrado na lista."); portoConferir(el);
@@ -996,7 +996,7 @@ function abrirForm(cfg){
       (function proximo(i){
         if(i >= adotar.length){ if(fora) portoPainel(el, fora); return; }
         var r = adotar[i];
-        post({acao:"porto_novo", nome:r.nome, locode:r.loc, pais:r.pais}).then(function(j){ catalogoPortosAplicar(j.portos); proximo(i + 1); }, function(){ proximo(i + 1); });
+        post({acao:"porto_novo", nome:r.nome, locode:r.loc, pais:r.pais}).then(function(j){ catalogoPortosAcrescentar(j.portos); proximo(i + 1); }, function(){ proximo(i + 1); });
       })(0);
     });
   }
@@ -1070,7 +1070,7 @@ function abrirForm(cfg){
       else if(el.classList.contains("ncm-in")){ l.nq = el.value; ncmMostrar(+i, el.value); return; }
       else if(el.classList.contains("ln-c")) l.cli = el.value;
       else if(el.classList.contains("ln-o")){ l.op = el.value; opqPintaLinha(+i); }
-      else if(el.classList.contains("ln-d")){ l.od = el.value; var h = htmlPortos(el.value, "origem_destino"), dl = E("dl_origem_destino"); if(h !== null && dl) dl.innerHTML = h; }
+      else if(el.classList.contains("ln-d")){ l.od = el.value; var h = htmlPortos(el.value, "origem_destino"), dl = E("dl_origem_destino"); if(h !== null && dl) dl.innerHTML = h; var vv = el.value; portosBuscarServidor(vv, function(){ var h2 = htmlPortos(vv, "origem_destino"), d2 = E("dl_origem_destino"); if(h2 !== null && d2) d2.innerHTML = h2; }); }
       else if(el.classList.contains("cg-u")){ var u = qtdLimpa(el.value, false); if(u !== el.value) el.value = u; l.u = u; lnCalc(+i); }
       else if(el.classList.contains("cg-pu")){ var pu = qtdLimpa(el.value, true); if(pu !== el.value) el.value = pu; l.pu = pu; lnCalc(+i); }
       else if(el.classList.contains("cg-t")){ var t = qtdLimpa(el.value, true); if(t !== el.value) el.value = t; l.t = t; }
@@ -1222,7 +1222,8 @@ function abrirForm(cfg){
   ["porto_anterior", "proximo_porto"].forEach(function(k){
     var el = F(k), dl = E("dl_" + k); if(!el || !dl) return;
     function atualizar(){ var h = htmlPortos(el.value, k); if(h !== null) dl.innerHTML = h; }
-    el.addEventListener("input", atualizar);
+    function buscaSrv(){ var vv = el.value; portosBuscarServidor(vv, function(){ var h = htmlPortos(vv, k); if(h !== null) dl.innerHTML = h; }); }
+    el.addEventListener("input", function(){ atualizar(); buscaSrv(); });
     el.addEventListener("focus", function(){ carregarPortos(atualizar); });
     el.addEventListener("change", function(){ portoConferir(el); });
   });

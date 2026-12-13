@@ -277,7 +277,7 @@ function _portoKey(t){
    Lista fechada: o campo só aceita porto da lista ou cadastrado. A lista oficial é baixada sob demanda; os cadastrados vêm do servidor.
    Serve para: (1) sugerir portos nos campos Porto anterior / Próximo porto / Origem-destino;
                (2) deduzir o tipo de navegação pelo país do porto quando ele não está nas listas abaixo. */
-var PORTOS_DB = {lista:null, idx:{}, estado:"", espera:[], cad:[]};
+var PORTOS_DB = {lista:null, idx:{}, estado:"", espera:[], cad:[], uso:[], extra:[]};   /* cad = uso (portos das embarcações na tela) + extra (achados na busca do servidor); a aba PORTOS pode ter milhares e nunca vem inteira */
 var PORTOS_URL = "data/portos.json?v=20261207a";
 function _paisPt(a2){ var p = acharPais(a2); return p ? p.pais : ""; }
 function _portosReindexar(){
@@ -295,10 +295,33 @@ function _portosReindexar(){
   });
   PORTOS_DB.idx = idx;
 }
-function catalogoPortosAplicar(lista){   /* aba PORTOS, vinda do servidor a cada leitura de quem entrou */
-  if(!lista) return;
-  PORTOS_DB.cad = lista.map(function(c){ var nome = String(c.nome || "").toUpperCase(); return {nome:nome, key:_portoKey(nome), ks:[_portoKey(nome)], pais:c.pais || "", loc:c.locode || "", cad:true}; });
+function _portoObj(c){ var nome = String(c.nome || "").toUpperCase(); return {nome:nome, key:_portoKey(nome), ks:[_portoKey(nome)], pais:c.pais || "", loc:c.locode || "", cad:true}; }
+function _portosMontarCad(){
+  var vistos = {}; PORTOS_DB.cad = [];
+  PORTOS_DB.uso.concat(PORTOS_DB.extra).forEach(function(c){ if(vistos[c.key]) return; vistos[c.key] = 1; PORTOS_DB.cad.push(c); });
   _portosReindexar();
+}
+function catalogoPortosAplicar(lista){   /* portos que as embarcações da leitura usam (o servidor não manda a aba inteira) */
+  if(!lista) return;
+  PORTOS_DB.uso = lista.map(_portoObj); _portosMontarCad();
+}
+function catalogoPortosAcrescentar(lista){   /* portos achados na busca do servidor ou recém-cadastrados: ficam disponíveis para sugestão e conferência */
+  if(!lista || !lista.length) return;
+  var ja = {}; PORTOS_DB.extra.forEach(function(c){ ja[c.key] = 1; });
+  lista.map(_portoObj).forEach(function(c){ if(!ja[c.key]){ ja[c.key] = 1; PORTOS_DB.extra.push(c); } });
+  if(PORTOS_DB.extra.length > 400) PORTOS_DB.extra = PORTOS_DB.extra.slice(-400);   /* limite: a memória da página não cresce sem fim */
+  _portosMontarCad();
+}
+var _pbBusca = {t:0, n:0};
+/* Pergunta ao servidor os portos que combinam com o texto (no máximo 30) e chama cb() quando chegarem. Espera 250 ms depois da última tecla. */
+function portosBuscarServidor(txt, cb){
+  var parte = String(txt == null ? "" : txt).split("/").pop().trim();
+  clearTimeout(_pbBusca.t);
+  if(_portoKey(parte).length < 2 || typeof post !== "function") return;
+  var n = ++_pbBusca.n;
+  _pbBusca.t = setTimeout(function(){
+    post({acao:"porto_buscar", q:parte}).then(function(j){ catalogoPortosAcrescentar(j.portos); if(n === _pbBusca.n && cb) cb(); }, function(){});
+  }, 250);
 }
 function carregarPortos(cb){
   if(cb){ if(PORTOS_DB.lista){ try{ cb(PORTOS_DB.lista); }catch(e){} return; } PORTOS_DB.espera.push(cb); }

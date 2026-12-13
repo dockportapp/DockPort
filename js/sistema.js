@@ -265,11 +265,11 @@ var SIS = (function(){
   }
   function cadTela(ent){
     if(ent === "paises") return paisesDesenha();
+    if(ent === "portos") return portosDesenha();
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
-      (ent === "portos" ? '<p class="cd-note">Esta é a lista fechada de portos usada em Origem/Destino, Porto anterior e Próximo porto das embarcações. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Os cabeços de amarração e as defensas ficam no cais. Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
@@ -288,6 +288,33 @@ var SIS = (function(){
     $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
+  }
+  /* Portos: a aba PORTOS pode ter milhares de linhas, então a tela nunca carrega todos: mostra 50 por vez e a busca (nome, país ou UN/LOCODE) é feita no servidor. */
+  var PT = {t:0, n:0};
+  function portosDesenha(){
+    var j = st.cache.portos, ex = j.extra || {};
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar porto, país ou UN/LOCODE…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo porto</button>' : "")+'</div>'+
+      '<p class="cd-note">Esta é a lista fechada de portos usada em Origem/Destino, Porto anterior e Próximo porto das embarcações. Como são muitos, a tela mostra só 50 por vez: digite parte do nome, do país ou o UN/LOCODE para achar. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista. Para cadastrar muitos de uma vez, cole as linhas na aba PORTOS da planilha (Porto, País, UN/LOCODE, Ativo).</p><div id="cd-lista"></div>';
+    var q = $("cd-q");
+    function tabela(){
+      var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [];
+      $("cd-n").textContent = (e2.achados != null ? (e2.achados > its.length ? "Mostrando " + its.length + " de " + e2.achados : e2.achados + (e2.achados === 1 ? " porto" : " portos")) : its.length + " portos") + (e2.total != null && e2.achados !== e2.total ? " · " + e2.total + " no total" : "");
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b>'+(e2.total ? "Tente outra parte do nome, o país ou o UN/LOCODE." : "Use “+ Novo porto” ou cole os portos na aba PORTOS da planilha.")+'</div>' :
+        '<table class="cd-tbl"><thead><tr><th>Porto</th><th>País</th><th>UN/LOCODE</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){
+          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'><td class="nm">'+esc(o.nome)+'</td><td data-l="País">'+esc(o.pais || "")+'</td><td data-l="UN/LOCODE">'+esc(o.locode || "")+'</td><td data-l="Situação">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</td></tr>';
+        }).join("")+'</tbody></table>'+(e2.achados > its.length ? '<p class="cd-note" style="margin-top:10px">Há mais portos além destes 50. Digite na busca para filtrar.</p>' : "");
+    }
+    function buscar(){
+      st.busca = q.value; clearTimeout(PT.t); var n = ++PT.n;
+      PT.t = setTimeout(function(){
+        post({acao:"cad_lista", ent:"portos", q:q.value}).then(function(r){ if(n !== PT.n || st.item !== "portos") return; st.cache.portos = r; tabela(); }, function(e){ if(st.item === "portos") toast(e.message, true); });
+      }, 300);
+    }
+    q.oninput = buscar; tabela();
+    if(st.busca && (ex.q || "") !== st.busca) buscar();   /* voltou do formulário: refaz a busca que estava na tela */
+    $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form("portos", tr.getAttribute("data-id")); };
+    $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form("portos", tr.getAttribute("data-id")); } };
+    if($("cd-new")) $("cd-new").onclick = function(){ form("portos", ""); };
   }
   /* Países: a lista padrão do sistema (js/paises.js, só consulta) + os países cadastrados à parte (CAD_PAISES), que podem ser criados e editados aqui.
      Os cadastrados entram na lista do sistema todo: bandeira, campo de país da embarcação e tipo de navegação. */
