@@ -36,7 +36,7 @@ js/
   portos-config.js      cadastro dos portos (api, slug, logo, berços de fábrica, ativo, cores)
   app.js                configurações gerais e leitura do line-up
   login.js              tela de login e escolha do porto
-  sistema.js            menu (Cadastros, Operacional, Relatórios...) e telas internas
+  sistema.js            menu (Cadastros, Pré-Gate, Portão, Balança, Contêineres, Relatórios...) e telas internas
   edit.js, ficha.js     criar/editar embarcação, ficha
   config.js             Configurações do administrador (logo, contatos, cores, acesso público)
   cores.js              motor de cores (tema do porto)
@@ -44,7 +44,7 @@ js/
   mapa*.js              mapa do porto (editor, zoom, posicionamento)
   links.js, comunicado.js  Acesso rápido e Comunicado Importante
   ncm.js, paises.js     apoio (NCM, países)
-  portaria.js           Portaria e balança (Operacional): listas por etapa, ticket e relatórios de pesagem
+  portaria.js           Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios): listas por etapa, ticket e relatórios de pesagem
 data/
   ncm.json              tabela NCM (Receita Federal)
   portos.json           lista de portos (UN/LOCODE)
@@ -187,21 +187,22 @@ Antes havia quatro botões no menu (Empresas, Clientes, Agências, Operadores). 
 
 O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressão e a ficha usam o **logo do porto**, nesta ordem: logo enviado em **Configurações** (guardado na planilha) → `logoPadrao` do porto em `js/portos-config.js` → só se não houver nenhum, o logo do DockPort. O logo é buscado já na abertura da página, e o espaço fica invisível até ele chegar (o logo do DockPort não "pisca" mais).
 
-## 10. Portaria e balança (Operacional)
+## 10. Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios)
 
 Veio das telas do sistema antigo (Registro de Entrada/Saída, Autorizar Saída, Pesagem, Trânsito no Terminal, Reimpressão de Ticket e Relatórios de Pesagem). **Uma linha da aba `MOVIMENTOS` = uma passagem de veículo pelo terminal**, com o ciclo:
 
 `Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída`
 
-| Menu (Operacional) | O que faz |
+| Menu | O que faz |
 |---|---|
-| Registro de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
-| Balança · Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
-| Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
-| Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
-| Trânsito no Terminal | Todos, com filtros (período, transportadora, tipo, situação) e **permanência** (h:mm) |
-| Reimpressão de Ticket | Segunda via pelo nº da entrada (também há o botão *Ticket* em cada linha) |
-| Relatório de Pesagem / de Terceiros | Por período, cliente, produto, tipo e transportadora, com totais e impressão |
+| Pré-Gate › Registro de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
+| Balança › Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
+| Portão Principal › Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
+| Portão Principal › Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
+| Portão Principal › Trânsito no Terminal | Todos, com filtros (período, transportadora, tipo, situação) e **permanência** (h:mm) |
+| Balança › Reimpressão de Ticket | Segunda via pelo nº da entrada (também há o botão *Ticket* em cada linha) |
+| Balança › Relatório de Pesagem / de Terceiros | Por período, cliente, produto, tipo e transportadora, com totais e impressão |
+| Relatórios › Veículos no Terminal | Consulta (só leitura) dos veículos que estão dentro do porto agora, com impressão |
 
 Regras (servidor, `movAntes_` em `Code.gs`): o nº da entrada nunca muda; placas ficam em maiúsculas e sem traço; horas em branco são preenchidas com a hora atual ao lançar peso, autorizar ou escolher a portaria de saída; **o líquido é a diferença entre as duas pesagens**; **a saída só é registrada depois de autorizada**; nenhuma data pode ser anterior à entrada; peso de 0 a 200.000 kg e 1ª ≠ 2ª pesagem.
 Recebimento: 1ª pesagem = veículo cheio (bruto) e 2ª = vazio (tara). Retirada: o contrário. Quem edita: administrador ou qualquer usuário com ao menos uma etapa; só o administrador exclui.
@@ -215,5 +216,5 @@ Listas fechadas (vêm dos cadastros): Transportadora, Operador portuário e Clie
 - **Portarias / Gates** (nome, uso, situação).
 - **Empresas** ganhou o tipo **Armador**, a **natureza** (jurídica, física, internacional) e a **inscrição estadual**. Veículos ganhou o tipo *Utilitário*.
 
-Ainda "Em construção" no Operacional (precisam de um cadastro de contêineres): repesagem de contêiner, inspeção M.A. (solicitação, posicionamento e relatório de vistoriados) e remoção de contêiner.
+Ainda "Em construção" na área Contêineres (precisam de um cadastro de contêineres): repesagem de contêiner, inspeção M.A. (solicitação, posicionamento e relatório de vistoriados) e remoção de contêiner.
 
