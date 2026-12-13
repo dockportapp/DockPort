@@ -44,7 +44,6 @@ js/
   mapa*.js              mapa do porto (editor, zoom, posicionamento)
   links.js, comunicado.js  Acesso rápido e Comunicado Importante
   ncm.js, paises.js     apoio (NCM, países)
-  pregate-destino.js    Pré-Gate: passo a passo de destino e finalidade da entrada
   portaria.js           Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios): listas por etapa, ticket e relatórios de pesagem
 data/
   ncm.json              tabela NCM (Receita Federal)
@@ -214,12 +213,12 @@ Listas fechadas (vêm dos cadastros): Transportadora, Operador portuário e Clie
 
 Todo veículo do Pré-Gate vem de fora do porto, então **não existe "origem"**: a entrada guarda só **Destino** (para onde o veículo vai) e **Finalidade** (por que entra).
 
-- **Fluxo** (`js/pregate-destino.js`): *+ Nova entrada* abre o passo a passo **1) Para onde o veículo vai? → 2) Qual a finalidade da entrada? → 3) Resumo da operação** (*Confirmar cadastro* / *Voltar e corrigir*). Depois de confirmar, abre o formulário de sempre (placa, motorista etc.) com o resumo no topo e o botão **Alterar**. Só aparecem as finalidades do destino escolhido; ao trocar de destino, a finalidade que não serve mais é limpa.
+- **Fluxo**: no formulário de *+ Nova entrada* há dois campos de seleção, logo depois do tipo de operação: **Para onde o veículo vai?** (destino) e **Qual a finalidade da entrada?** (só mostra as finalidades do destino escolhido). Ao trocar o destino, a finalidade anterior é limpa.
 - **Lista única**: destinos e finalidades ficam só em `DESTINOS_FIN_` (`Code.gs`). A tela recebe a lista do servidor (`def.destinos`) e o servidor valida por ela (`movAntes_`). Para criar um destino ou finalidade, é só acrescentar ali e republicar o Apps Script.
 - **Validação**: entrada nova exige destino e finalidade, e a finalidade tem de valer para o destino. Entradas antigas (sem destino) continuam editáveis (pesagem, saída...); só se valida o que mudou, então um valor histórico que saiu da lista não trava a edição.
 - **Dados**: duas colunas novas no **fim** da aba `MOVIMENTOS` (`Destino do veículo`, `Finalidade da entrada`), criadas sozinhas na primeira leitura. São texto, então o histórico não muda quando a lista muda. Entradas antigas ficam em branco e aparecem como "Não informado".
 - **Consulta**: as listas (Registro de Entrada, Trânsito no Terminal, Veículos no Terminal) ganharam a coluna *Destino / finalidade* e filtros por destino e finalidade (a busca também acha por esses textos). *Relatórios › Entradas por Destino e Finalidade* mostra totais por destino e finalidade no período, com impressão. O registro de entrada impresso traz os dois campos.
-- *Duplicar entrada / Nova viagem* de uma entrada antiga sem destino pede o destino e a finalidade antes de criar.
+- *Duplicar entrada / Nova viagem* de uma entrada antiga sem destino avisa para editá-la e informar destino e finalidade antes.
 
 ### Cadastros novos (vieram do sistema antigo)
 - **Tipos de contêiner** (tipo, tamanho, tara, abreviatura, código ANTAQ, código ISO). Já nasce com tipos ISO padrão (Dry, Reefer, Open Top, Tanque); a tara e o código ANTAQ ficam para o porto preencher.
