@@ -583,16 +583,21 @@ var SIS = (function(){
       }
     };
   }
-  function form(ent, id, foco, pre){
+  function form(ent, id, foco){
     if(ent === "produtos") return formProduto(ent, id);
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
-    var ro = !j.podeEditar, rec0 = rec || Object.assign({ativo:"sim"}, pre || {});   /* pre: valores já escolhidos antes de abrir (Pré-Gate: destino e finalidade) */
+    var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
       if(ent === "movimentos" && c.k === "tipo") return "";   /* preenchido pelo servidor a partir do tipo de operação */
-      if(ent === "movimentos" && c.k === "finalidade") return "";   /* vai junto do destino, no bloco abaixo */
-      if(ent === "movimentos" && c.k === "destino" && d.destinos) return '<div class="w dp-sum" id="dp-sum"><input type="hidden" data-k="destino" value="'+esc(rec0.destino || "")+'"><input type="hidden" data-k="finalidade" value="'+esc(rec0.finalidade || "")+'"><div class="dp-t"><span>Destino do veículo</span><b id="dp-sd"></b></div><div class="dp-t"><span>Finalidade da entrada</span><b id="dp-sf"></b></div>'+(ro ? "" : '<button class="btn" type="button" id="dp-alt"></button>')+'</div>';
-      if(ent === "movimentos" && c.k === "destino") return "";
+      if(ent === "movimentos" && d.destinos && (c.k === "destino" || c.k === "finalidade")){   /* Pré-Gate: destino e finalidade (a lista vem do servidor); a finalidade só mostra as do destino escolhido */
+        var vd = rec0.destino || "", vf = rec0.finalidade || "", gd = d.destinos.filter(function(x){ return x.d === vd; })[0], ast = rec ? "" : " *";
+        var op = function(lista, v){ return lista.map(function(t){ return '<option value="'+esc(t)+'"'+(t === v ? " selected" : "")+'>'+esc(t)+'</option>'; }).join(""); };
+        if(c.k === "destino") return '<label><span>Para onde o veículo vai?'+ast+'</span><select data-k="destino"'+(ro ? " disabled" : "")+'><option value="">Selecione…</option>'+(vd && !gd ? '<option value="'+esc(vd)+'" selected>'+esc(vd)+' (fora da lista)</option>' : "")+op(d.destinos.map(function(x){ return x.d; }), vd)+'</select></label>';
+        var lf = gd ? gd.f : [];
+        return '<label><span>Qual a finalidade da entrada?'+ast+'</span><select data-k="finalidade"'+(ro || (!gd && !vf) ? " disabled" : "")+'><option value="">Selecione…</option>'+(vf && lf.indexOf(vf) < 0 ? '<option value="'+esc(vf)+'" selected>'+esc(vf)+' (fora da lista)</option>' : "")+op(lf, vf)+'</select></label>';
+      }
+      if(ent === "movimentos" && (c.k === "destino" || c.k === "finalidade")) return "";   /* servidor sem a lista de destinos: não mostra */
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
@@ -612,7 +617,7 @@ var SIS = (function(){
     }
     var ORD = ["Entrada", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
       var h = campoForm(c), sh = "";
       if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
       /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
@@ -627,15 +632,13 @@ var SIS = (function(){
         ni.addEventListener("blur", function(){ if(ehOp() && ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
-    if(ent === "movimentos" && dg.querySelector("#dp-sum")){   /* Pré-Gate: resumo de destino/finalidade; "Alterar" reabre o passo a passo */
-      var hd = dg.querySelector('input[data-k="destino"]'), hf = dg.querySelector('input[data-k="finalidade"]'), sd = $("dp-sd"), sf = $("dp-sf"), al = $("dp-alt");
-      var pinta = function(){
-        sd.textContent = hd.value || "Não informado"; sd.className = hd.value ? "" : "vz";
-        sf.textContent = hf.value || "Não informada"; sf.className = hf.value ? "" : "vz";
-        if(al) al.textContent = hd.value ? "Alterar" : "Informar";
-      };
-      if(al) al.onclick = function(){ DEST.abrir(d.destinos, {destino:hd.value, finalidade:hf.value}, function(sel){ hd.value = sel.destino; hf.value = sel.finalidade; pinta(); }); };
-      pinta();
+    if(ent === "movimentos" && d.destinos){   /* trocou o destino: a lista de finalidades acompanha e a finalidade anterior sai */
+      var sd = dg.querySelector('select[data-k="destino"]'), sf = dg.querySelector('select[data-k="finalidade"]');
+      if(sd && sf) sd.addEventListener("change", function(){
+        var g = d.destinos.filter(function(x){ return x.d === sd.value; })[0];
+        sf.innerHTML = '<option value="">Selecione…</option>'+(g ? g.f.map(function(t){ return '<option value="'+esc(t)+'">'+esc(t)+'</option>'; }).join("") : "");
+        sf.value = ""; sf.disabled = !g || ro;
+      });
     }
     if(foco){ var hs = dg.querySelector('[data-sec="'+foco+'"]'); if(hs) setTimeout(function(){ hs.scrollIntoView({block:"start"}); }, 40); }   /* abre já na seção da etapa (Pesagem, Saída...) */
     var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;
@@ -721,5 +724,5 @@ var SIS = (function(){
     }
   }
   return {abas:abas, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
-    formMov:function(id, foco, pre){ form("movimentos", id, foco, pre); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
+    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
 })();

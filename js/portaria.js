@@ -116,10 +116,7 @@ var PORT = (function(){
       $("mv-dest").onchange = function(){ f.dest = this.value; f.fin = ""; $("mv-fin").innerHTML = opts(listaFin(f.dest), "", "Todas as finalidades"); lista(); };   /* trocou o destino: as finalidades do filtro acompanham */
       $("mv-fin").onchange = function(){ f.fin = this.value; lista(); };
     }
-    if($("mv-new")) $("mv-new").onclick = function(){
-      if(!S.j.def.destinos){ SIS.formMov("", "Entrada"); return; }
-      DEST.abrir(S.j.def.destinos, null, function(sel){ SIS.formMov("", "Entrada", sel); });   /* 1) destino 2) finalidade 3) resumo e, em seguida, os dados do veículo */
-    };
+    if($("mv-new")) $("mv-new").onclick = function(){ SIS.formMov("", "Entrada"); };
     if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
     if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Veículos no terminal", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
     if(cfg.leitura) return lista();

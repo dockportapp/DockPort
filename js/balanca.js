@@ -93,7 +93,7 @@ var BAL = (function(){
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(vira ? '<button type="button" class="btn" id="bl-nt">Pesar tara nova</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Confirmar</button></div>');
     function criar(peso2, taraNova){
       if(!o.destino && J.def.destinos){   /* entrada antiga, de antes do cadastro de destino: a nova viagem precisa de destino e finalidade */
-        DEST.abrir(J.def.destinos, null, function(sel){ o = copia(o, sel); criar(peso2, taraNova); });
+        toast("Esta entrada é antiga e não tem destino. Use Editar para informar o destino e a finalidade e tente de novo.", true);
         return;
       }
       var novo = copia(o, {id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", sai_em:"", gate_sai:"", solicit:""});
