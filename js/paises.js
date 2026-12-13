@@ -224,13 +224,22 @@ var PAISES = [
   ["fk", "FLK", "Ilhas Malvinas", "malvinense"],
 ].map(function(r){ return {a2:r[0], a3:r[1], pais:r[2], nome:r[3], svg:BANDEIRA_URL + r[0] + ".svg"}; });
 
-var PAISES_IDX = (function(){
-  var m = {};
-  function k(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
-  PAISES.forEach(function(p){ [p.pais, p.nome, p.a2, p.a3].forEach(function(t){ var c = k(t); if(c && !m[c]) m[c] = p; }); });
-  m._k = k;
-  return m;
-})();
+var PAISES_BASE = PAISES.slice();   /* lista padrão; os países cadastrados à parte (Cadastros > Países) entram por cima, em paisesAplicar() */
+var PAISES_IDX = {_k: function(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }};
+function _paisesIndexar(){
+  Object.keys(PAISES_IDX).forEach(function(k){ if(k !== "_k") delete PAISES_IDX[k]; });
+  PAISES.forEach(function(p){ [p.pais, p.nome, p.a2, p.a3].forEach(function(t){ var c = PAISES_IDX._k(t); if(c && !PAISES_IDX[c]) PAISES_IDX[c] = p; }); });
+}
+/* lista = países cadastrados à parte, vindos do servidor: [{nome, a2, a3, nac}] */
+function paisesAplicar(lista){
+  PAISES.length = 0; PAISES_BASE.forEach(function(p){ PAISES.push(p); });
+  (lista || []).forEach(function(c){
+    var a2 = String(c.a2 || "").toLowerCase(); if(!/^[a-z]{2}$/.test(a2) || !c.nome) return;
+    PAISES.push({a2:a2, a3:String(c.a3 || "").toUpperCase(), pais:c.nome, nome:c.nac || c.nome, svg:BANDEIRA_URL + a2 + ".svg", extra:true});
+  });
+  _paisesIndexar();
+}
+_paisesIndexar();
 
 /* Acha o país a partir do que foi digitado (nome do país, nome da bandeira ou código). Devolve null se não achar. */
 function acharPais(txt){ var c = PAISES_IDX._k(txt); return c ? (PAISES_IDX[c] || null) : null; }

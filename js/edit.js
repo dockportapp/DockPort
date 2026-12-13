@@ -323,6 +323,7 @@ function refreshApi(){
     if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
     if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
     if(typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(j.portos);   /* lista fechada de portos */
+    if(typeof paisesAplicar === "function") paisesAplicar(j.paises);   /* países cadastrados à parte (além da lista padrão) */
     if(typeof mapaAplicar === "function") mapaAplicar(j.mapa);   /* desenho do cais (imagem, linha, berços) */
     if(typeof caisAplicar === "function") caisAplicar(j.cais);   /* cais cadastrados: seus berços, cabeços e defensas (mapa ampliado) */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;

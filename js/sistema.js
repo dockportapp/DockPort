@@ -2,7 +2,7 @@
    MENU DO SISTEMA (js/sistema.js)
    Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Pré-Gate, Portão Principal, Balança, Acostagem, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
    · Tudo do modo edição vive aqui dentro. Operacional > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
-     "Nova embarcação" e "Comunicado Importante" são itens do mesmo menu; Minha senha, Usuários e Sair ficam no pé do menu lateral.
+     "+ Nova embarcação" e "Comunicado" são botões no topo do próprio Line-up (Acostagem); Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
    Depende de edit.js (EDIT, post, dlg, toast, say, sair, openSenha, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
    ===================================================================================== */
@@ -25,8 +25,7 @@ var SIS = (function(){
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
-      ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
-      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]].concat([
+].concat([
       ["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"],
       ["mv-pesagem","Balança · Pesagem","1ª e 2ª pesagem dos veículos no terminal"],
       ["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],
@@ -173,12 +172,20 @@ var SIS = (function(){
     if(typeof openMapaEditor !== "function"){ el.in.innerHTML = '<p class="sis-lead">O editor do mapa não está disponível.</p>'; return; }
     openMapaEditor(el.in, function(m){ if(m === "salvo") ir("mapa", "editor"); else if(m === "cancelar") ir("", ""); }, function(){ return st.sec === "mapa" && st.item === "editor"; });
   }
-  /* botão "+ Nova embarcação" no topo das etapas em que ela nasce (Rascunhos e Previstas); só existe dentro do sistema (a página pública não o mostra) */
+  /* Comandos no topo do Line-up (só dentro do sistema; a página pública não os mostra):
+     "Comunicado" (todas as etapas, para quem pode) e "+ Nova embarcação" (Rascunhos e Previstas, onde a escala nasce). */
   function cmdNova(){
     var ft = document.querySelector(".ftitle"); if(!ft) return;
-    var b = $("lu-nova");
-    if(!b){ b = document.createElement("button"); b.id = "lu-nova"; b.type = "button"; b.className = "btn pri lu-nova"; b.textContent = "+ Nova embarcação"; b.onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); }; ft.appendChild(b); }
-    b.hidden = !((st.item === "rascunhos" || st.item === "previstos") && opcoesNovo().length > 0);
+    var box = $("lu-cmds");
+    if(!box){
+      box = document.createElement("div"); box.id = "lu-cmds"; box.className = "lu-cmds";
+      box.innerHTML = '<button type="button" class="btn lu-com" id="lu-com">Comunicado</button><button type="button" class="btn pri lu-nova" id="lu-nova">+ Nova embarcação</button>';
+      ft.appendChild(box);
+      $("lu-com").onclick = function(){ if(typeof openAviso === "function") openAviso(); };
+      $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
+    }
+    $("lu-com").hidden = !(typeof podeAviso === "function" && podeAviso());
+    $("lu-nova").hidden = !((st.item === "rascunhos" || st.item === "previstos") && opcoesNovo().length > 0);
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
@@ -257,6 +264,7 @@ var SIS = (function(){
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
   }
   function cadTela(ent){
+    if(ent === "paises") return paisesDesenha();
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
@@ -281,23 +289,37 @@ var SIS = (function(){
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
   }
-  /* Países: lista oficial do sistema (js/paises.js), só para consulta. As bandeiras e a navegação (cabotagem, Mercosul, longo curso) dependem desta lista. */
+  /* Países: a lista padrão do sistema (js/paises.js, só consulta) + os países cadastrados à parte (CAD_PAISES), que podem ser criados e editados aqui.
+     Os cadastrados entram na lista do sistema todo: bandeira, campo de país da embarcação e tipo de navegação. */
   function paisesTela(){
     var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, "paises"), true);
-    var lista = (typeof PAISES !== "undefined" ? PAISES : []).slice().sort(function(a, b){ return a.pais.localeCompare(b.pais, "pt-BR"); });
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar país, sigla ou nacionalidade…" aria-label="Buscar" autocomplete="off"><span class="n" id="cd-n"></span></div>'+
-      '<p class="cd-note">Lista oficial de países do sistema, usada nas bandeiras das embarcações e na navegação: Brasil é cabotagem; Argentina, Uruguai, Paraguai e Bolívia são Mercosul; os demais são longo curso. Esta lista é só para consulta.</p><div id="cd-lista"></div>';
+    el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    post({acao:"cad_lista", ent:"paises"}).then(function(j){ if(st.item !== "paises") return; st.cache.paises = j; paisesAplicarDe(j); cadTela("paises"); },
+      function(e){ if(st.item === "paises") el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'</div>'; });
+  }
+  function paisesAplicarDe(j){ if(typeof paisesAplicar === "function") paisesAplicar((j.itens || []).filter(function(o){ return o.ativo !== "nao"; }).map(function(o){ return {nome:o.nome, a2:o.a2, a3:o.a3, nac:o.nac}; })); }
+  function paisesDesenha(){
+    var j = st.cache.paises, base = PAISES_BASE.slice(), extras = j.itens || [];
+    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar país, sigla ou nacionalidade…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo país</button>' : "")+'</div>'+
+      '<p class="cd-note">Esta é a lista de países usada nas bandeiras e na navegação: Brasil é cabotagem; Argentina, Uruguai, Paraguai e Bolívia são Mercosul; os demais são longo curso. A lista padrão do sistema é fixa. Se faltar algum país, use “+ Novo país”: informe a sigla de 2 letras (ISO) para aparecer a bandeira. Os países cadastrados por você ficam com a marca “Cadastrado” e podem ser editados.</p><div id="cd-lista"></div>';
     var q = $("cd-q");
     function desenha(){
-      var t = norm2(q.value), its = lista.filter(function(p){ return !t || norm2([p.pais, p.a2, p.a3, p.nome].join(" ")).indexOf(t) >= 0; });
+      st.busca = q.value; var t = norm2(q.value);
+      var todos = extras.map(function(o){ return {pais:o.nome, a2:o.a2, a3:o.a3, nome:o.nac || "", svg:BANDEIRA_URL + o.a2 + ".svg", id:o.id, off:o.ativo === "nao"}; })
+        .concat(base.map(function(p){ return {pais:p.pais, a2:p.a2, a3:p.a3, nome:p.nome, svg:p.svg}; }))
+        .sort(function(a, b){ return a.pais.localeCompare(b.pais, "pt-BR"); });
+      var its = todos.filter(function(p){ return !t || norm2([p.pais, p.a2, p.a3, p.nome].join(" ")).indexOf(t) >= 0; });
       $("cd-n").textContent = its.length + (its.length === 1 ? " país" : " países");
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>Nada encontrado</b>Tente outra palavra.</div>' :
-        '<table class="cd-tbl cd-ro"><thead><tr><th>País</th><th>Sigla (2)</th><th>Sigla (3)</th><th>Nacionalidade</th><th>Navegação</th></tr></thead><tbody>'+its.map(function(p){
+      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>Nada encontrado</b>Se o país não está na lista, use “+ Novo país”.</div>' :
+        '<table class="cd-tbl"><thead><tr><th>País</th><th>Sigla (2)</th><th>Sigla (3)</th><th>Nacionalidade</th><th>Navegação</th><th>Origem</th></tr></thead><tbody>'+its.map(function(p){
           var nv = navegacaoDe(p.pais);
-          return '<tr><td class="nm"><img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais)+'</td><td data-l="Sigla (2)">'+esc(p.a2.toUpperCase())+'</td><td data-l="Sigla (3)">'+esc(p.a3)+'</td><td data-l="Nacionalidade">'+esc(p.nome)+'</td><td data-l="Navegação">'+esc(nv ? nv.nome : "")+'</td></tr>';
+          return '<tr'+(p.id ? ' tabindex="0" data-id="'+esc(p.id)+'"' : ' class="ro"')+(p.off ? ' class="off"' : "")+'><td class="nm"><img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais)+'</td><td data-l="Sigla (2)">'+esc(String(p.a2).toUpperCase())+'</td><td data-l="Sigla (3)">'+esc(p.a3 || "")+'</td><td data-l="Nacionalidade">'+esc(p.nome)+'</td><td data-l="Navegação">'+esc(nv ? nv.nome : "")+'</td><td data-l="Origem">'+(p.id ? '<span class="cd-bd'+(p.off ? " off" : "")+'">'+(p.off ? "Cadastrado · inativo" : "Cadastrado")+'</span>' : "Padrão")+'</td></tr>';
         }).join("")+'</tbody></table>';
     }
     q.oninput = desenha; desenha();
+    $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); };
+    $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); } };
+    if($("cd-new")) $("cd-new").onclick = function(){ form("paises", ""); };
   }
   function norm2(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   function nomeEmb(sg){ var m = EMBS.filter(function(x){ return x[1] === sg; })[0]; return m ? m[0] : sg; }
@@ -366,7 +388,7 @@ var SIS = (function(){
     }
     var sg = dg.querySelector("#pr-g"), gn = dg.querySelector("#pr-gn");
     sg.onchange = function(){ gn.hidden = sg.value !== "__novo"; if(!gn.hidden) dg.querySelector("#pr-gni").focus(); };
-    function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); if(r.portos && typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(r.portos); dg.close(); if(st.item === ent) cadTela(ent); }
+    function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); if(r.portos && typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(r.portos); if(ent === "paises") paisesAplicarDe(r); dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var g = sg.value === "__novo" ? dg.querySelector("#pr-gni").value.trim() : sg.value;
       var o = {nome:nomeIn.value.trim(), grupo:g, ncm:ncms.join(", ")};
