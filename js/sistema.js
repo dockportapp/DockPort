@@ -38,6 +38,7 @@ var SIS = (function(){
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["mv-terminal","Veículos no Terminal","Quais caminhões estão dentro do porto agora (consulta)"],
+      ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
@@ -582,13 +583,16 @@ var SIS = (function(){
       }
     };
   }
-  function form(ent, id, foco){
+  function form(ent, id, foco, pre){
     if(ent === "produtos") return formProduto(ent, id);
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
-    var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
+    var ro = !j.podeEditar, rec0 = rec || Object.assign({ativo:"sim"}, pre || {});   /* pre: valores já escolhidos antes de abrir (Pré-Gate: destino e finalidade) */
     function campoForm(c){
       if(ent === "movimentos" && c.k === "tipo") return "";   /* preenchido pelo servidor a partir do tipo de operação */
+      if(ent === "movimentos" && c.k === "finalidade") return "";   /* vai junto do destino, no bloco abaixo */
+      if(ent === "movimentos" && c.k === "destino" && d.destinos) return '<div class="w dp-sum" id="dp-sum"><input type="hidden" data-k="destino" value="'+esc(rec0.destino || "")+'"><input type="hidden" data-k="finalidade" value="'+esc(rec0.finalidade || "")+'"><div class="dp-t"><span>Destino do veículo</span><b id="dp-sd"></b></div><div class="dp-t"><span>Finalidade da entrada</span><b id="dp-sf"></b></div>'+(ro ? "" : '<button class="btn" type="button" id="dp-alt"></button>')+'</div>';
+      if(ent === "movimentos" && c.k === "destino") return "";
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
@@ -608,7 +612,7 @@ var SIS = (function(){
     }
     var ORD = ["Entrada", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
       var h = campoForm(c), sh = "";
       if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
       /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
@@ -622,6 +626,16 @@ var SIS = (function(){
         if(!ci.value && ni.value && ehOp()){ ci.value = ult = sugCurto(ni.value); }
         ni.addEventListener("blur", function(){ if(ehOp() && ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
+    }
+    if(ent === "movimentos" && dg.querySelector("#dp-sum")){   /* Pré-Gate: resumo de destino/finalidade; "Alterar" reabre o passo a passo */
+      var hd = dg.querySelector('input[data-k="destino"]'), hf = dg.querySelector('input[data-k="finalidade"]'), sd = $("dp-sd"), sf = $("dp-sf"), al = $("dp-alt");
+      var pinta = function(){
+        sd.textContent = hd.value || "Não informado"; sd.className = hd.value ? "" : "vz";
+        sf.textContent = hf.value || "Não informada"; sf.className = hf.value ? "" : "vz";
+        if(al) al.textContent = hd.value ? "Alterar" : "Informar";
+      };
+      if(al) al.onclick = function(){ DEST.abrir(d.destinos, {destino:hd.value, finalidade:hf.value}, function(sel){ hd.value = sel.destino; hf.value = sel.finalidade; pinta(); }); };
+      pinta();
     }
     if(foco){ var hs = dg.querySelector('[data-sec="'+foco+'"]'); if(hs) setTimeout(function(){ hs.scrollIntoView({block:"start"}); }, 40); }   /* abre já na seção da etapa (Pesagem, Saída...) */
     var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;
@@ -643,6 +657,10 @@ var SIS = (function(){
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), tm = tiposMarcados(), falta = d.cols.filter(function(c){ return c.req && tpOk(c, tm) && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
+      if(ent === "movimentos" && d.destinos && (!rec || o.destino || o.finalidade)){   /* entrada nova exige destino e finalidade; registro antigo sem eles continua editável */
+        if(!o.destino){ say("cd-msg", "Escolha para onde o veículo vai (destino).", true); return; }
+        if(!o.finalidade){ say("cd-msg", "Escolha a finalidade da entrada.", true); return; }
+      }
       var ev = berco && berco.valida(); if(ev){ say("cd-msg", ev, true); return; }
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
       post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
@@ -703,5 +721,5 @@ var SIS = (function(){
     }
   }
   return {abas:abas, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
-    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
+    formMov:function(id, foco, pre){ form("movimentos", id, foco, pre); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
 })();
