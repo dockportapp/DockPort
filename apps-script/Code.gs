@@ -1375,6 +1375,22 @@ var REGRA_OPER_ = {'Embarcação → Fora do porto (Descarga)': 'ced', 'Embarca�
   'Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)': 'c', 'Fora do porto → Embarcação (Embarque)': 'ced', 'Apenas pesagem de aferição': '', 'Entrada para serviços': '',
   'Armazém do porto → Armazém do porto': 'ced', 'Armazém do porto → Embarcação': 'ced', 'Fora do porto → Armazém do porto': 'c'};
 var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo */
+/* PRÉ-GATE: DESTINO do veículo e FINALIDADE da entrada. Todo veículo do Pré-Gate vem de fora do porto, por isso NÃO existe "origem".
+   Esta é a ÚNICA lista do sistema: a tela recebe daqui (cadDefApi_) e o servidor valida por aqui (movAntes_). Para criar um destino ou uma
+   finalidade nova, basta acrescentar aqui. O que já foi gravado nas entradas é texto e não muda, mesmo que a lista mude depois (histórico). */
+var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
+var DESTINOS_FIN_ = [
+  {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
+  {d: 'Armazém do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Entrega de materiais e suprimentos', 'Outros']},
+  {d: 'Pátio do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Remanejamento de carga', 'Armazenagem', 'Outros']},
+  {d: 'Armazém de terceiros', f: FIN_TERC_},
+  {d: 'Pátio de terceiros', f: FIN_TERC_},
+  {d: 'Área operacional', f: ['Serviços e manutenção operacional', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Apoio operacional', 'Outros']},
+  {d: 'Área de inspeção/fiscalização', f: ['Inspeção de carga', 'Fiscalização aduaneira', 'Inspeção documental', 'Outros']},
+  {d: 'Oficina/manutenção', f: ['Manutenção de veículos', 'Manutenção de equipamentos', 'Manutenção operacional', 'Outros']},
+  {d: 'Área administrativa', f: ['Visita técnica', 'Visita administrativa', 'Reunião', 'Outros']},
+  {d: 'Balança/aferição', f: ['Pesagem de entrada', 'Pesagem de saída', 'Aferição de equipamentos', 'Outros']},
+  {d: 'Outros', f: ['Acesso autorizado', 'Outros']}];
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
@@ -1534,7 +1550,10 @@ var CAD_ = {
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
     {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
-    {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'}])},
+    {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
+    /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
+    {k: 'destino', h: 'Destino do veículo', r: 'Destino do veículo', max: 40, sec: 'Entrada'},
+    {k: 'finalidade', h: 'Finalidade da entrada', r: 'Finalidade da entrada', max: 60, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1699,6 +1718,17 @@ function movAntes_(novo, velha, pos, vals) {
     if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'DI/DUIMP']);
     falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
   }
+  /* Destino e finalidade (Pré-Gate). Entrada nova exige os dois; entrada antiga, sem destino, continua editável (pesagem, saída...).
+     Só se valida o que mudou: um valor histórico que saiu da lista não trava a edição do registro. */
+  var iDe = pos.indexOf('destino'), iFi = pos.indexOf('finalidade');
+  var deAnt = velha ? txt_(velha[iDe], 40) : '', fiAnt = velha ? txt_(velha[iFi], 60) : '';
+  if (!velha || novo.destino !== deAnt || novo.finalidade !== fiAnt) {
+    if (!novo.destino) throw erro('Escolha para onde o veículo vai (destino).');
+    var gd = DESTINOS_FIN_.filter(function (x) { return x.d === novo.destino; })[0];
+    if (!gd) throw erro('Destino inválido: ' + novo.destino + '.');
+    if (!novo.finalidade) throw erro('Escolha a finalidade da entrada.');
+    if (gd.f.indexOf(novo.finalidade) < 0) throw erro('A finalidade "' + novo.finalidade + '" não vale para o destino "' + novo.destino + '".');
+  }
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
@@ -1847,7 +1877,7 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
