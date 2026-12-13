@@ -615,7 +615,7 @@ var SIS = (function(){
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"'+(c.ph ? ' placeholder="'+esc(c.ph)+'"' : ""))+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
-    var ORD = ["Entrada", "Pesagem", "Autorização de saída", "Saída", "Observações"];
+    var ORD = ["Entrada", "Documentos", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
     var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
       var h = campoForm(c), sh = "";

@@ -52,7 +52,12 @@ var PORT = (function(){
     S.j.itens.forEach(function(o){ if(o.finalidade && (!dest || o.destino === dest)) m[o.finalidade] = 1; });
     return ordena(m);
   }
-  function celDest(o){ return o.destino ? esc(o.destino)+(o.finalidade ? '<br><span class="meta">'+esc(o.finalidade)+'</span>' : "") : "—"; }
+  function celDest(o){ return o.destino ? '<span class="dp-via dp-mini"><b>'+esc(o.destino)+'</b>'+(o.finalidade ? '<i class="dp-seta" aria-hidden="true">→</i><b>'+esc(o.finalidade)+'</b>' : "")+'</span>' : "—"; }   /* Tipo de entrada: Destino → Finalidade */
+  /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
+  function formEntrada(id){
+    if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
+    DEST.entrada(S.j, id, function(r){ SIS.guarda(r); atualiza(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); });
+  }
   function opcoesDef(k){ var c = S.j.def.cols.filter(function(x){ return x.k === k; })[0]; return c && c.op ? c.op : []; }
 
   /* ---------- entrada da tela ---------- */
@@ -116,17 +121,18 @@ var PORT = (function(){
       $("mv-dest").onchange = function(){ f.dest = this.value; f.fin = ""; $("mv-fin").innerHTML = opts(listaFin(f.dest), "", "Todas as finalidades"); lista(); };   /* trocou o destino: as finalidades do filtro acompanham */
       $("mv-fin").onchange = function(){ f.fin = this.value; lista(); };
     }
-    if($("mv-new")) $("mv-new").onclick = function(){ SIS.formMov("", "Entrada"); };
+    if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
     if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
     if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Veículos no terminal", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
     if(cfg.leitura) return lista();
     if(!cfg.leitura) $("mv-lista").onclick = function(e){
       var tk = e.target.closest("button[data-tk]"); if(tk){ e.stopPropagation(); var o = achar(tk.getAttribute("data-tk")); if(o) ticket(o); return; }
-      var tr = e.target.closest("tr[data-id]"); if(tr) SIS.formMov(tr.getAttribute("data-id"), cfg.foco);
+      var tr = e.target.closest("tr[data-id]"); if(tr) abreLinha(tr.getAttribute("data-id"));
     };
-    if(!cfg.leitura) $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) SIS.formMov(tr.getAttribute("data-id"), cfg.foco); } };
+    if(!cfg.leitura) $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) abreLinha(tr.getAttribute("data-id")); } };
     lista();
   }
+  function abreLinha(id){ if(ETAPAS[S.item].foco === "Entrada") formEntrada(id); else SIS.formMov(id, ETAPAS[S.item].foco); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
   function lista(){
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
@@ -137,15 +143,15 @@ var PORT = (function(){
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
     if(L && its.length){
       $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
-      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino / finalidade</th><th>Tipo</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
-        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Destino / finalidade">'+celDest(o)+'</td><td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
+      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Tipo</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
+        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
       return;
     }
     $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' :
-      '<table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Saída em</th><th>Permanência</th><th>Tipo</th><th>Destino / finalidade</th><th>Transportadora</th><th>Placa</th><th>Situação</th><th></th></tr></thead><tbody>'+ver.map(function(o){
+      '<table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Saída em</th><th>Permanência</th><th>Tipo</th><th>Tipo de entrada</th><th>Transportadora</th><th>Placa</th><th>Situação</th><th></th></tr></thead><tbody>'+ver.map(function(o){
         var s = sit(o);
         return '<tr tabindex="0" data-id="'+esc(o.id)+'"><td class="nm">'+esc(o.nome)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Saída em">'+(o.sai_em ? esc(o.sai_em) : "—")+'</td><td data-l="Permanência">'+perm(o)+'</td>'+
-          '<td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Destino / finalidade">'+celDest(o)+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Placa">'+esc(o.placa)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td>'+
+          '<td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Placa">'+esc(o.placa)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td>'+
           '<td>'+(o.peso1 !== "" ? '<button class="btn mv-tk" type="button" data-tk="'+esc(o.id)+'">Ticket</button>' : "")+'</td></tr>';
       }).join("")+'</tbody></table>'+(its.length > LIM ? '<p class="cd-note">Mostrando os '+LIM+' mais recentes de '+its.length+'. Use o período ou a busca para ver os demais.</p>' : "");
   }
@@ -175,7 +181,7 @@ var PORT = (function(){
   }
 
   function registroEntrada(o){
-    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Placa", o.placa], ["Carreta", o.carreta], ["Motorista", o.motorista], ["Transportadora", o.transp], ["Operação", o.oper || o.tipo], ["Destino", o.destino], ["Finalidade", o.finalidade], ["Cliente", o.cliente], ["Produto", o.produto]];
+    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", o.destino ? o.destino + (o.finalidade ? " → " + o.finalidade : "") : ""], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
     imprimir("Registro de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
   }
 
