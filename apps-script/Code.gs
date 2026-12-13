@@ -1512,6 +1512,11 @@ var CAD_ = {
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
     {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (Receita Federal)', max: 240, l: 1},
     {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
+  portos: {aba: ABA_PORTOS, rot: 'Portos', un: 'porto', semId: 1, semExcluir: 1, cols: [   /* a aba PORTOS (lista fechada usada em Origem/Destino, Porto anterior e Próximo porto): o nome é a chave */
+    {k: 'nome', h: 'Porto', r: 'Nome do porto', req: 1, l: 1, max: 60},
+    {k: 'pais', h: 'País', r: 'País', req: 1, l: 1, max: 60},
+    {k: 'locode', h: 'UN/LOCODE', r: 'UN/LOCODE (5 letras, ex.: BRRCF)', max: 5, l: 1},
+    {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}]},
   motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome completo', req: 1, l: 1, max: 80},
     {k: 'cpf', h: 'CPF', r: 'CPF', max: 20, l: 1},
@@ -1569,6 +1574,7 @@ function cadAba_(ent) {
     return s;
   }
   if (ent === 'produtos') return abaProd_(true);
+  if (ent === 'portos') return abaPortos_(true);
   s = ss.insertSheet(d.aba);
   s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
   if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
@@ -1858,6 +1864,13 @@ function cadSalvar_(u, b) {
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
     novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
   }
+  if (ent === 'portos') {   /* mesmas regras do porto cadastrado pela janela da embarcação (portoNovo_) */
+    novo.nome = novo.nome.toUpperCase().replace(/\s+/g, ' ').trim();
+    var mp = nomePortoOk_(novo.nome); if (mp) throw erro(mp);
+    novo.locode = String(novo.locode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (novo.locode && novo.locode.length !== 5) throw erro('O UN/LOCODE tem 5 letras (ex.: BRRCF). Deixe em branco se não souber.');
+    if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um porto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
+  }
   if (ent === 'berco') novo.nome = bercoNome_(novo.nome);
   if (ent === 'cais') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste cais (e "entre" só vale para cabeços vizinhos) */
     var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
@@ -1919,10 +1932,12 @@ function cadSalvar_(u, b) {
     d.cols.forEach(function (c, j) { if (c.t !== 'num') s.getRange(ult, j + 1).setNumberFormat('@'); });   /* texto puro: nada que comece com = vira fórmula */
     s.getRange(ult, 1, 1, linha.length).setValues([linha]);
     if (ent === 'produtos') { CAT_ = null; }
+    if (ent === 'portos') { CAT_P_ = null; }
     cacheLimpa_();
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
   var resp = cadLista_(u, {ent: ent});
+  if (ent === 'portos') resp.portos = portosCatalogo_(true);   /* a tela atualiza a lista de portos da janela da embarcação sem recarregar */
   if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
   return resp;
 }
