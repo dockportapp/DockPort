@@ -89,7 +89,7 @@ Abas e quem as cria:
 
 ## 5. Funções do administrador
 
-- **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)** e **cores do sistema**.
+- **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)**, **cores do sistema** e **fundo animado** (ligar/desligar as ondas de água do fundo; vale para todos os usuários do porto).
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
 - **Mapa do porto**: desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços.
 - **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro único: cada empresa tem um ou mais tipos, como Agência de navegação, Operador portuário e Cliente) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
@@ -107,6 +107,9 @@ No **Mapa do porto**, cada "linha" do desenho agora é um **Cais** (com os berç
 
 ### Cores
 O administrador escolhe duas cores (principal e destaque) por paleta pronta ou código hex. Por serem de visual premium, cores fortes são **suavizadas automaticamente** (limites em `js/cores.js` e conferidos de novo no servidor, `corSobria_` em `Code.gs`). Sem escolha, vale o azul padrão `#1F5A94` / `#8DB4D3`.
+### Fundo animado
+Em *Configurações do sistema → Fundo da tela*, o administrador desmarca **Fundo animado (ondas de água)** para deixar o fundo liso (a animação é desenhada por `js/agua.js`). A escolha fica na chave `agua` (`sim`/`não`) da aba `CONFIG` e é aplicada na hora, sem recarregar. Exige o `Code.gs` atualizado (ver seção 7); com o Apps Script antigo o site avisa ao salvar. Para desligar só no seu aparelho, abra o site com `?agua=off`.
+
 Para criar novas partes de CSS que acompanhem o tema, escreva o azul como `var(--c-xxxxxx,#XXXXXX)` (a cor original fica de reserva) e, se for um tom novo, inclua-o nas listas `PRIM`/`ACENTO` de `js/cores.js`.
 
 ---
