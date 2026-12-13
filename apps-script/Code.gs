@@ -1880,11 +1880,29 @@ function operadorGarantir_(nome, velhos) {
 function cadLista_(u, b) {
   b.ent = entNorm_(b.ent);
   var itens = cadItens_(b.ent), extra = {};
-  if (b.ent === 'portos') {   /* pode haver milhares: devolve no máximo 50 por vez; a busca (nome, país ou UN/LOCODE) é feita aqui */
-    var q = chavePorto_(b.q), total = itens.length;
-    if (q) itens = itens.filter(function (o) { return chavePorto_(o.nome + ' ' + o.pais + ' ' + o.locode).indexOf(q) >= 0; });
-    extra = {total: total, achados: itens.length, q: String(b.q == null ? '' : b.q).slice(0, 60), limite: 50};
-    itens = itens.slice(0, 50);
+  if (b.ent === 'portos') {   /* pode haver milhares: devolve 50 por vez, em ordem alfabética; busca, filtros e página são feitos aqui */
+    var q = chavePorto_(b.q), pf = txt_(b.pais, 60), le = String(b.letra == null ? '' : b.letra).toUpperCase().slice(0, 1), fil = String(b.fil == null ? '' : b.fil), lim = 50, total = itens.length;
+    var ini = function (o) { var c = chavePorto_(o.nome).charAt(0); return /[A-Z]/.test(c) ? c : '#'; };
+    var passa = function (o, ign) {
+      if (q && chavePorto_(o.nome + ' ' + o.pais + ' ' + o.locode).indexOf(q) < 0) return false;
+      if (ign !== 'pais' && pf && o.pais !== pf) return false;
+      if (ign !== 'letra' && le && ini(o) !== le) return false;
+      if (fil === 'ativo' && o.ativo === 'nao') return false;
+      if (fil === 'inativo' && o.ativo !== 'nao') return false;
+      if (fil === 'sempais' && o.pais) return false;
+      if (fil === 'semloc' && o.locode) return false;
+      return true;
+    };
+    var cp = {}, cl = {};   /* contagens para o seletor de país e para a barra A–Z (cada uma ignora o próprio filtro) */
+    itens.forEach(function (o) { if (passa(o, 'pais')) cp[o.pais || ''] = (cp[o.pais || ''] || 0) + 1; if (passa(o, 'letra')) { var l = ini(o); cl[l] = (cl[l] || 0) + 1; } });
+    var paises = Object.keys(cp).filter(function (p) { return p; }).sort(function (a, c) { return a.localeCompare(c, 'pt-BR'); }).map(function (p) { return {p: p, n: cp[p]}; });
+    itens = itens.filter(function (o) { return passa(o); });
+    itens.forEach(function (o) { o._k = chavePorto_(o.nome); });
+    itens.sort(function (a, c) { return a._k < c._k ? -1 : a._k > c._k ? 1 : 0; });
+    itens.forEach(function (o) { delete o._k; });
+    var achados = itens.length, paginas = Math.max(1, Math.ceil(achados / lim)), pag = Math.min(paginas, Math.max(1, parseInt(b.pag, 10) || 1));
+    extra = {total: total, achados: achados, q: String(b.q == null ? '' : b.q).slice(0, 60), limite: lim, pag: pag, paginas: paginas, paises: paises, sempais: cp[''] || 0, letras: cl, f: {q: String(b.q == null ? '' : b.q).slice(0, 60), pais: pf, letra: le, fil: fil, pag: pag}};
+    itens = itens.slice((pag - 1) * lim, pag * lim);
   }
   return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
