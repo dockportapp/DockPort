@@ -209,33 +209,52 @@ var PORT = (function(){
     if(!cfg.leitura) $("mv-lista").onkeydown = function(e){ if(e.key === "Enter" && !e.target.closest("button")){ var tr = e.target.closest("tr[data-id]"); if(tr) abreLinha(tr.getAttribute("data-id")); } };
     lista();
   }
-  function abreLinha(id){ var fo = ETAPAS[S.item].foco; if(fo === "Entrada") formEntrada(id); else if(fo === "Autorização de saída") autorizar(id); else SIS.formMov(id, fo); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
+  function abreLinha(id){ var fo = ETAPAS[S.item].foco; if(fo === "Entrada") formEntrada(id); else if(fo === "Autorização de saída") autorizar(id); else if(fo === "Saída") registrarSaida(id); else SIS.formMov(id, fo); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
 
   /* ---------- Autorizar Saída: janela enxuta, só o resumo do veículo e a decisão (autorizar ou não) ---------- */
+  function resumoVeic(o){   /* quadro com os dados do veículo, usado nas janelas de Autorizar Saída e Registro de Saída */
+    var L = function(r, v){ return v === "" || v == null ? "" : '<div><dt>'+esc(r)+'</dt><dd>'+esc(v)+'</dd></div>'; };
+    return '<dl class="au-res">'+L("Placa", o.placa + (o.carreta ? " / " + o.carreta : "")) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Produto", o.produto) + L("Cliente", o.cliente) +
+      L("Tipo de entrada", [o.destino, o.finalidade].filter(Boolean).join(" → ")) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
+      L("Autorizada em", o.aut_em) + L("Peso líquido", o.liquido !== "" && o.liquido != null ? nf(o.liquido) + " kg" : "") + '</dl>';
+  }
+  function salvaDecisao(dg, o, mudancas, ok){   /* grava o registro inteiro com só as mudanças desta janela; erro mantém a janela aberta */
+    var reg = {}; Object.keys(o).forEach(function(k){ reg[k] = o[k]; });
+    Object.keys(mudancas).forEach(function(k){ reg[k] = mudancas[k]; });
+    var trava = function(v){ Array.prototype.forEach.call(dg.querySelectorAll(".btns button:not([data-x])"), function(x){ x.disabled = v; }); };
+    trava(true); say("au-msg", "Salvando…");
+    post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ dg.close(); SIS.guarda(r); atualiza(r); toast(ok); },
+      function(er){ trava(false); say("au-msg", er.message, true); });
+  }
   function autorizar(id){
     var o = achar(id); if(!o) return;
-    var pode = S.j.podeEditar, b = bruto(o), t = tara(o);
-    var L = function(r, v){ return v === "" || v == null ? "" : '<div><dt>'+esc(r)+'</dt><dd>'+esc(v)+'</dd></div>'; };
-    var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+
-      '<dl class="au-res">'+L("Placa", o.placa + (o.carreta ? " / " + o.carreta : "")) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Produto", o.produto) + L("Cliente", o.cliente) +
-        L("Tipo de entrada", [o.destino, o.finalidade].filter(Boolean).join(" → ")) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
-        L("Peso líquido", o.liquido !== "" && o.liquido != null ? nf(o.liquido) + " kg" : "") + '</dl>'+
+    var pode = S.j.podeEditar;
+    var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+resumoVeic(o)+
       (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>.</p>' : "")+
       '<div class="msg" id="au-msg"></div>'+
       '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
       (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');
     dg.onclick = function(e){
       var bt = e.target.closest("button[data-v]"); if(!bt) return;
-      var v = bt.getAttribute("data-v"), reg = {};
-      Object.keys(o).forEach(function(k){ reg[k] = o[k]; });   /* o servidor grava o registro inteiro: só a autorização muda */
-      reg.aut = v;
-      Array.prototype.forEach.call(dg.querySelectorAll("button[data-v]"), function(x){ x.disabled = true; }); say("au-msg", "Salvando…");
-      post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){
-        dg.close(); SIS.guarda(r); atualiza(r); toast(v === "Autorizada" ? "Saída autorizada." : "Saída marcada como não autorizada.");
-      }, function(er){
-        Array.prototype.forEach.call(dg.querySelectorAll("button[data-v]"), function(x){ x.disabled = false; }); say("au-msg", er.message, true);
-      });
+      var v = bt.getAttribute("data-v");
+      salvaDecisao(dg, o, {aut:v}, v === "Autorizada" ? "Saída autorizada." : "Saída marcada como não autorizada.");
+    };
+  }
+  /* Registro de Saída: janela enxuta; escolher a portaria de saída e confirmar (o servidor preenche a data e a hora) */
+  function registrarSaida(id){
+    var o = achar(id); if(!o) return;
+    var pode = S.j.podeEditar, gates = opcoesDef("gate_sai");
+    if(!gates.length) return SIS.formMov(id, "Saída");   /* servidor antigo, sem a lista de portarias: usa o formulário geral */
+    var g0 = o.gate_sai || (gates.length === 1 ? gates[0] : "");
+    var dg = dlg('<h2>Registrar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · saída autorizada. Escolha a portaria e confirme.</p>'+resumoVeic(o)+
+      (pode ? '<label class="au-gate"><span>Portaria de saída *</span><select id="sa-gate">'+opts(gates, g0, "Selecione…")+'</select></label>' : "")+
+      '<div class="msg" id="au-msg"></div>'+
+      '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+(pode ? '<button class="btn pri" type="button" id="sa-ok">Registrar saída</button>' : "")+'</div>');
+    if($("sa-ok")) $("sa-ok").onclick = function(){
+      var gt = $("sa-gate").value;
+      if(!gt){ say("au-msg", "Escolha a portaria de saída.", true); return; }
+      salvaDecisao(dg, o, {gate_sai:gt}, "Saída registrada.");
     };
   }
   function lista(){
