@@ -1502,7 +1502,7 @@ var CAD_ = {
      Não é cadastro: aparece em Operacional (js/portaria.js) e não tem "Cadastro ativo" (só administrador exclui). */
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
-    {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], req: 1, l: 1, sec: 'Entrada'},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
     {k: 'transp', h: 'Transportadora', r: 'Transportadora', max: 120, ref: 'empresas', soTipo: 'Transportadora', l: 1, sec: 'Entrada'},
     {k: 'motorista', h: 'Motorista', r: 'Motorista', max: 80, sec: 'Entrada'},
     {k: 'placa', h: 'Placa', r: 'Placa do veículo', req: 1, l: 1, max: 12, sec: 'Entrada'},
@@ -1530,7 +1530,7 @@ var CAD_ = {
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300, sec: 'Observações'},
     {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'},
     /* colunas novas sempre no fim: a aba é lida por posição */
-    {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},
+    {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, req: 1, sec: 'Entrada'},
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
     {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
@@ -1699,6 +1699,7 @@ function movAntes_(novo, velha, pos, vals) {
     if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'DI/DUIMP']);
     falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
   }
+  novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
