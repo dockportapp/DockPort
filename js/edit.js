@@ -358,17 +358,17 @@ var BICO_COPIA = bico('<rect x="9.2" y="9.2" width="11.2" height="11.2" rx="2.3"
 function botoes(s){
   var k = sitKey(s), h = "";
   function b(act, rot, cls){ return '<button class="btn'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'">'+rot+'</button>'; }
-  /* botão só com ícone: o nome aparece ao parar o mouse (title) e fica para leitores de tela (aria-label) */
-  function bi(act, icone, nome, cls){ return '<button class="btn ico so'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'" title="'+esc(nome)+'" aria-label="'+esc(nome)+'">'+icone+'</button>'; }
+  /* botão de comando com ícone e NOME visível (barra "Comandos" acima de cada embarcação); o nome completo fica no title */
+  function bi(act, icone, nome, cls, rot){ return '<button class="btn ico'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'" title="'+esc(nome)+'">'+icone+'<span class="bl">'+esc(rot || nome)+'</span></button>'; }
   var mover = function(dest){ return !!permCampos(k, dest); };
   if(k === "rascunhos" && mover("previstos")) h += b("editar", "Revisar e publicar", "pri");
   if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação"); }
   if(k === "fundeados" && mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "pri");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
-  if((k === "atracados" || k === "desatracados") && podeParal()) h += bi("paral", BICO_PARAL, "Paralisações da operação");
-  if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
-  if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)");
-  if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar");
+  if((k === "atracados" || k === "desatracados") && podeParal()) h += bi("paral", BICO_PARAL, "Paralisações da operação", "", "Paralisações");
+  if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação", "", "Ficha de manobra") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação", "", "Ficha de manobra");
+  if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)", "", "Nova escala");
+  if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar", "", "Editar");
   if(podeExcluir(s)) h += bi("excluir", BICO_LIXO, k === "rascunhos" ? "Descartar" : "Excluir", "dng");
   return h;
 }

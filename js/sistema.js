@@ -171,6 +171,13 @@ var SIS = (function(){
     if(typeof openMapaEditor !== "function"){ el.in.innerHTML = '<p class="sis-lead">O editor do mapa não está disponível.</p>'; return; }
     openMapaEditor(el.in, function(m){ if(m === "salvo") ir("mapa", "editor"); else if(m === "cancelar") ir("", ""); }, function(){ return st.sec === "mapa" && st.item === "editor"; });
   }
+  /* botão "+ Nova embarcação" no topo das etapas em que ela nasce (Rascunhos e Previstas); só existe dentro do sistema (a página pública não o mostra) */
+  function cmdNova(){
+    var ft = document.querySelector(".ftitle"); if(!ft) return;
+    var b = $("lu-nova");
+    if(!b){ b = document.createElement("button"); b.id = "lu-nova"; b.type = "button"; b.className = "btn pri lu-nova"; b.textContent = "+ Nova embarcação"; b.onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); }; ft.appendChild(b); }
+    b.hidden = !((st.item === "rascunhos" || st.item === "previstos") && opcoesNovo().length > 0);
+  }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
     titulo("Line-up de embarcações", false);
@@ -178,6 +185,7 @@ var SIS = (function(){
     lineupPara(el.in);
     if(typeof state !== "undefined"){ if(tab && state.tab !== tab){ state.dir = ABAS.indexOf(tab) > ABAS.indexOf(state.tab) ? 1 : -1; state.tab = tab; } state._abaVista = null; }
     if(typeof renderAll === "function") renderAll();
+    cmdNova();
     window.dispatchEvent(new Event("resize"));
   }
   function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo; document.title = t + " · DockPort · " + PORTO.nome; }
@@ -601,7 +609,7 @@ var SIS = (function(){
     if(!montado) return;
     CONT = cont; contagens();
     if(el.root.classList.contains("lu") && st.sec === "acostagem" && st.item !== atual && ABAS.indexOf(atual) >= 0){
-      st.item = atual; memo("acostagem|" + atual); marcarMenu();
+      st.item = atual; memo("acostagem|" + atual); marcarMenu(); cmdNova();
     }
   }
   return {abas:abas, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
