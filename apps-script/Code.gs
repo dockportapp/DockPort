@@ -495,7 +495,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), paises: paisesExtras_(), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
 }
 /* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
    cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
@@ -1512,6 +1512,11 @@ var CAD_ = {
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
     {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (Receita Federal)', max: 240, l: 1},
     {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
+  paises: {aba: 'CAD_PAISES', rot: 'Países', un: 'país', cols: sisCols_().concat([   /* só os países que NÃO estão na lista padrão do sistema (js/paises.js); a lista padrão não é gravada aqui */
+    {k: 'nome', h: 'País', r: 'Nome do país', req: 1, l: 1, max: 60},
+    {k: 'a2', h: 'Sigla (2 letras)', r: 'Sigla de 2 letras (ISO, ex.: br) — dá a bandeira', req: 1, l: 1, max: 2},
+    {k: 'a3', h: 'Sigla (3 letras)', r: 'Sigla de 3 letras (ISO, ex.: BRA)', max: 3, l: 1},
+    {k: 'nac', h: 'Nacionalidade', r: 'Nacionalidade / nome da bandeira (ex.: brasileira)', max: 40, l: 1}], fimCols_())},
   portos: {aba: ABA_PORTOS, rot: 'Portos', un: 'porto', semId: 1, semExcluir: 1, cols: [   /* a aba PORTOS (lista fechada usada em Origem/Destino, Porto anterior e Próximo porto): o nome é a chave */
     {k: 'nome', h: 'Porto', r: 'Nome do porto', req: 1, l: 1, max: 60},
     {k: 'pais', h: 'País', r: 'País', req: 1, l: 1, max: 60},
@@ -1704,6 +1709,13 @@ function cadItens_(ent) {
   var d = cadDef_(ent), s = cadAba_(ent);
   return cadLerLinhas_(ent, d, s);
 }
+/* Lista padrão de países do sistema (js/paises.js), só "sigla:nome": serve para não cadastrar de novo um país que já existe. */
+var PAISES_PADRAO_ = 'af:Afeganistão|al:Albânia|de:Alemanha|ad:Andorra|ao:Angola|ag:Antígua e Barbuda|ar:Argentina|dz:Argélia|am:Armênia|sa:Arábia Saudita|au:Austrália|az:Azerbaijão|bs:Bahamas|bd:Bangladesh|bb:Barbados|bh:Barein|bz:Belize|bj:Benin|by:Bielorrússia|bo:Bolívia|bw:Botsuana|br:Brasil|bn:Brunei|bg:Bulgária|bf:Burkina Faso|bi:Burundi|bt:Butão|be:Bélgica|ba:Bósnia e Herzegovina|cv:Cabo Verde|cm:Camarões|kh:Camboja|ca:Canadá|qa:Catar|kz:Cazaquistão|td:Chade|cl:Chile|cn:China|cy:Chipre|co:Colômbia|km:Comores|cd:Congo (República Democrática do)|cg:Congo (República do)|kp:Coreia do Norte|kr:Coreia do Sul|ci:Costa do Marfim|cr:Costa Rica|hr:Croácia|cu:Cuba|dk:Dinamarca|dj:Djibuti|dm:Dominica|eg:Egito|sv:El Salvador|ae:Emirados Árabes Unidos|ec:Equador|er:Eritreia|sk:Eslováquia|si:Eslovênia|es:Espanha|us:Estados Unidos|ee:Estônia|sz:Eswatini|et:Etiópia|fj:Fiji|ph:Filipinas|fi:Finlândia|fr:França|ga:Gabão|gh:Gana|ge:Geórgia|gd:Granada|gr:Grécia|gt:Guatemala|gy:Guiana|gn:Guiné|gq:Guiné Equatorial|gw:Guiné-Bissau|gm:Gâmbia|ht:Haiti|hn:Honduras|hk:Hong Kong|hu:Hungria|mh:Ilhas Marshall|sb:Ilhas Salomão|id:Indonésia|iq:Iraque|ie:Irlanda|ir:Irã|is:Islândia|il:Israel|it:Itália|ye:Iêmen|jm:Jamaica|jp:Japão|jo:Jordânia|ki:Kiribati|xk:Kosovo|kw:Kuwait|la:Laos|ls:Lesoto|lv:Letônia|lr:Libéria|li:Liechtenstein|lt:Lituânia|lu:Luxemburgo|lb:Líbano|ly:Líbia|mk:Macedônia do Norte|mg:Madagascar|mv:Maldivas|ml:Mali|mt:Malta|my:Malásia|mw:Maláui|ma:Marrocos|mr:Mauritânia|mu:Maurício|mm:Mianmar|fm:Micronésia|md:Moldávia|mn:Mongólia|me:Montenegro|mz:Moçambique|mx:México|mc:Mônaco|na:Namíbia|nr:Nauru|np:Nepal|ni:Nicarágua|ng:Nigéria|no:Noruega|nz:Nova Zelândia|ne:Níger|om:Omã|pw:Palau|ps:Palestina|pa:Panamá|pg:Papua-Nova Guiné|pk:Paquistão|py:Paraguai|nl:Países Baixos (Holanda)|pe:Peru|pl:Polônia|pt:Portugal|kg:Quirguistão|ke:Quênia|gb:Reino Unido|cf:República Centro-Africana|do:República Dominicana|cz:República Tcheca (Tchéquia)|ro:Romênia|rw:Ruanda|ru:Rússia|ws:Samoa|sm:San Marino|lc:Santa Lúcia|sc:Seicheles|sn:Senegal|sl:Serra Leoa|sg:Singapura|so:Somália|lk:Sri Lanka|sd:Sudão|ss:Sudão do Sul|sr:Suriname|se:Suécia|ch:Suíça|kn:São Cristóvão e Nevis|st:São Tomé e Príncipe|vc:São Vicente e Granadinas|rs:Sérvia|sy:Síria|th:Tailândia|tw:Taiwan|tj:Tajiquistão|tz:Tanzânia|tl:Timor-Leste|tg:Togo|to:Tonga|tt:Trinidad e Tobago|tn:Tunísia|tm:Turcomenistão|tr:Turquia|tv:Tuvalu|ua:Ucrânia|ug:Uganda|uy:Uruguai|uz:Uzbequistão|vu:Vanuatu|va:Vaticano|ve:Venezuela|vn:Vietnã|zw:Zimbábue|zm:Zâmbia|za:África do Sul|at:Áustria|in:Índia|mo:Macau|pr:Porto Rico|gl:Groenlândia|fo:Ilhas Faroé|gi:Gibraltar|je:Jersey|gg:Guernsey|im:Ilha de Man|ky:Ilhas Cayman|bm:Bermudas|aw:Aruba|cw:Curaçao|sx:São Martinho (parte neerlandesa)|nc:Nova Caledônia|pf:Polinésia Francesa|gu:Guam|as:Samoa Americana|vi:Ilhas Virgens Americanas|vg:Ilhas Virgens Britânicas|ai:Anguila|fk:Ilhas Malvinas'.split('|').map(function (x) { var i = x.indexOf(':'); return {a2: x.slice(0, i), nome: x.slice(i + 1)}; });
+/* Países cadastrados à parte (aba CAD_PAISES): vão junto da leitura do Line-up, para a bandeira e a navegação funcionarem também na página pública. */
+function paisesExtras_() {
+  var s = ss_().getSheetByName('CAD_PAISES'); if (!s) return [];
+  return cadLerLinhas_('paises', CAD_.paises, s).filter(function (o) { return o.ativo !== 'nao' && o.nome && /^[a-z]{2}$/.test(String(o.a2)); }).map(function (o) { return {nome: o.nome, a2: o.a2, a3: o.a3 || '', nac: o.nac || ''}; });
+}
 function cadLerLinhas_(ent, d, s) {
   var n = s.getLastRow(), out = [];
   if (n < 2) return out;
@@ -1864,6 +1876,13 @@ function cadSalvar_(u, b) {
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
     novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
   }
+  if (ent === 'paises') {
+    novo.nome = novo.nome.replace(/\s+/g, ' ').trim();
+    novo.a2 = String(novo.a2 || '').toLowerCase().replace(/[^a-z]/g, ''); if (novo.a2.length !== 2) throw erro('A sigla de 2 letras (ISO) tem exatamente 2 letras, ex.: br, ar, pa.');
+    novo.a3 = String(novo.a3 || '').toUpperCase().replace(/[^A-Z]/g, ''); if (novo.a3 && novo.a3.length !== 3) throw erro('A sigla de 3 letras (ISO) tem exatamente 3 letras, ex.: BRA. Deixe em branco se não souber.');
+    var kn = chavePorto_(novo.nome);
+    PAISES_PADRAO_.forEach(function (x) { if (x.a2 === novo.a2 || chavePorto_(x.nome) === kn) throw erro('Este país já está na lista padrão do sistema: ' + x.nome + ' (' + x.a2.toUpperCase() + ').'); });
+  }
   if (ent === 'portos') {   /* mesmas regras do porto cadastrado pela janela da embarcação (portoNovo_) */
     novo.nome = novo.nome.toUpperCase().replace(/\s+/g, ' ').trim();
     var mp = nomePortoOk_(novo.nome); if (mp) throw erro(mp);
@@ -1888,6 +1907,7 @@ function cadSalvar_(u, b) {
       if (mesmo) alvo = i;
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
     if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals); chaveNova = chavePorto_(novo.nome); }
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
     if (ent === 'cais' && novo.bercos) {   /* o berço é filho de UM cais só: o nome não pode estar na lista de outro cais */
