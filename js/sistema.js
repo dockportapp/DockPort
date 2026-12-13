@@ -18,7 +18,7 @@ var SIS = (function(){
       CNT_ = ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]), GRP_ARM = {};
   ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
   var SECOES = [
-    {id:"cadastros", rodape:true, ver:function(){ return !!EDIT.admin; }, nome:"Configurações e Cadastros", desc:"Configurações do porto e dados-base: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+    {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", desc:"Configurações do porto e dados-base: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["porto","Configurações do porto","Nome, logotipo, endereço, contatos, cores e Line-up público", function(){ return !!EDIT.admin; }],
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["tiposcontainer","Tipos de contêiner","Tipo, tamanho, tara e códigos ANTAQ e ISO"],
@@ -115,23 +115,22 @@ var SIS = (function(){
     el.root.querySelector(".sis-user").tabIndex = 0;
   }
   function pintarMenu(){
-    el.menu.innerHTML = '<button class="sis-sec" type="button" data-s="inicio">'+ic('<path d="M4 11.5 12 5l8 6.5V20H4z"/>')+'Início</button>' + secoes().filter(function(s){ return !s.rodape; }).map(function(s){
+    el.menu.innerHTML = secoes().map(function(s){
       var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' lg' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b><p>'+esc(s.desc || "")+'</p></div><button class="sis-geral" type="button" data-geral="'+s.id+'">Visão geral</button></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b><p>'+esc(s.desc || "")+'</p></div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
     }).join("");
     contagens();
     el.menu.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
       var s = b.getAttribute("data-s"), i = b.getAttribute("data-i");
-      var g = b.getAttribute("data-geral"); if(g) return ir(g, "");
-      if(s === "inicio") return ir("", "");
       if(i) return ir(s, i);
       var x = sec(s);
       if(x.direto){ st.aberta = ""; return ir(s, x.direto); }
-      if(TOPO.matches && visiveis(x).length){ if(st.aberta !== s) abrePainel(s); else if(Date.now() - tAbriu > 500) fechaPainel(); return; }
-      if(st.aberta === s){ st.aberta = ""; marcarMenu(); return; }   /* segundo toque: só recolhe */
-      st.aberta = visiveis(x).length ? s : "";
+      if(visiveis(x).length){
+        if(st.aberta !== s) abrePainel(s); else if(!TOPO.matches || Date.now() - tAbriu > 500) fechaPainel();
+        return;
+      }
       ir(s, "");
     };
   }
@@ -174,7 +173,7 @@ var SIS = (function(){
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     var so = setores();
     if(so && s !== "sobre" && so.indexOf(s) < 0){ s = so.length === 1 ? so[0] : ""; i = s === "balanca" ? "mv-balanca" : ""; }
-    st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
+    st.sec = s; st.item = i || ""; st.busca = ""; st.tp = ""; vazio(false);
     if(TOPO.matches){ st.aberta = ""; if(document.activeElement && el.menu.contains(document.activeElement)) document.activeElement.blur(); }
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
@@ -190,7 +189,7 @@ var SIS = (function(){
     if(/^mv-/.test(i || "")){ titulo(itemNome(x, i), true); return PORT.tela(el.in, i); }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
-    secao(x);
+    inicio();
   }
   function mapaTela(){   /* o editor do mapa abre dentro do sistema, com o menu lateral */
     titulo("Mapa do porto", false);
@@ -224,27 +223,13 @@ var SIS = (function(){
     window.dispatchEvent(new Event("resize"));
   }
   function titulo(t, mostrarGo){ el.h.textContent = t; $("sis-go").hidden = !mostrarGo || !!setores(); document.title = t + " · DockPort · " + PORTO.nome; }
-  function tiles(arr){
-    return '<div class="sis-tiles">'+arr.map(function(t){ return '<button class="sis-tile'+(t.off ? " off" : "")+'" type="button" data-s="'+t.s+'"'+(t.i ? ' data-i="'+t.i+'"' : "")+'>'+(t.ic || "")+'<b>'+esc(t.nome)+'</b><span>'+esc(t.desc)+'</span></button>'; }).join("")+'</div>';
-  }
-  function ligarTiles(){ Array.prototype.forEach.call(el.in.querySelectorAll(".sis-tile[data-s]"), function(b){ b.onclick = function(){ ir(b.getAttribute("data-s"), b.getAttribute("data-i") || ""); }; }); }
-  function inicio(){
-    titulo("Início", true);
-    el.in.innerHTML = '<p class="sis-lead">Olá, <b>'+esc(EDIT.nome)+'</b>. Escolha uma área do sistema.</p>' + tiles(secoes().filter(function(s){ return !s.rodape; }).map(function(s){ return {s:s.id, nome:s.nome, desc:s.desc, ic:s.ic}; }));
-    ligarTiles();
+  function vazio(sim){ el.root.classList.toggle("vazio", sim); document.body.classList.toggle("sis-vazio", sim); }
+  function inicio(){   /* tela limpa: só o menu e a água */
+    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = ""; vazio(true);
   }
   function construcao(nome){
     titulo(nome, true);
     el.in.innerHTML = '<div class="cd-vazio"><b>Em construção</b></div>';
-  }
-  function secao(x){
-    titulo(x.nome, true);
-    var lista = visiveis(x).map(function(i){ return {s:x.id, i:i[0], nome:i[1], desc:i[2]}; });
-    var blocos = "";
-    if(x.grp){ var gs = [], mp = {}; lista.forEach(function(t){ var g = x.grp[t.i] || ""; if(!mp[g]){ mp[g] = []; gs.push(g); } mp[g].push(t); }); blocos = gs.map(function(g){ return (g ? '<h3 class="sis-gt">'+esc(g)+'</h3>' : "") + tiles(mp[g]); }).join(""); }
-    else blocos = lista.length ? tiles(lista) : "";
-    el.in.innerHTML = '<p class="sis-lead">'+esc(x.desc)+'</p>' + blocos + (x.breve ? '<div class="cd-vazio" style="margin-top:14px"><b>Em construção</b>'+esc(x.breve)+'</div>' : "");
-    ligarTiles();
   }
   function sobre(){
     titulo("Sobre", true);
@@ -735,7 +720,7 @@ var SIS = (function(){
     lineupDevolve();
     if(!montado){ return; }
     if(window.MPE) window.MPE.sair(true);
-    el.root.hidden = true; el.root.classList.remove("open", "lu", "mp"); document.body.classList.remove("sis-on"); st.cache = {}; st.sec = st.item = "";
+    el.root.hidden = true; el.root.classList.remove("open", "lu", "mp"); document.body.classList.remove("sis-on", "sis-vazio"); st.cache = {}; st.sec = st.item = "";
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
     document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
