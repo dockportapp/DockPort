@@ -31,7 +31,8 @@ var SIS = (function(){
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-config","Configuração da balança","Faixa de peso esperada (restrito ao administrador)", function(){ return !!EDIT.admin; }],["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
-    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações"}, itens:[
+      ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
       ["fundeados","Fundeadas","Esperando no mar"],
@@ -154,6 +155,7 @@ var SIS = (function(){
   /* ---------- navegação ---------- */
   function ir(s, i){
     if(!EDIT.on) return;
+    if(i === "comunicado"){ if(typeof podeAviso === "function" && podeAviso()) pagina(openAviso); return; }
     if(i === "mv-config"){ if(EDIT.admin) pagina(function(){ openConfig("balanca"); }); return; }
     if(s === "mapa" && !i && EDIT.admin) i = "editor";   /* Mapa do porto abre direto no editor */
     if(window.MPE){   /* editor do mapa aberto: clicar nele de novo não faz nada; ir para outra tela pergunta antes de descartar alterações */
@@ -208,12 +210,12 @@ var SIS = (function(){
     var box = $("lu-cmds");
     if(!box){
       box = document.createElement("div"); box.id = "lu-cmds"; box.className = "lu-cmds";
-      box.innerHTML = '<button type="button" class="btn lu-com" id="lu-com">Comunicado</button><button type="button" class="btn pri lu-nova" id="lu-nova">+ Nova embarcação</button>';
+      box.innerHTML = '<button type="button" class="btn pri lu-nova" id="lu-nova">+ Nova embarcação</button>';
       ft.appendChild(box);
-      $("lu-com").onclick = function(){ if(typeof openAviso === "function") openAviso(); };
+      
       $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
     }
-    $("lu-com").hidden = !(typeof podeAviso === "function" && podeAviso());
+    
     $("lu-nova").hidden = !((st.item === "rascunhos" || st.item === "previstos") && opcoesNovo().length > 0);
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
