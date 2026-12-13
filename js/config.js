@@ -10,6 +10,8 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(c.nome){ PORTO.nome = c.nome; try{ localStorage.setItem("dp_nome_" + PORTO.id, c.nome); }catch(e){} }
   ["endereco", "telefones", "setor", "emails", "peso_min", "peso_max"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
+  window.DP_AGUA = c.agua !== false;   /* fundo animado: ligado, a menos que o administrador tenha desligado */
+  if(window.AguaFundo) AguaFundo.ativar(window.DP_AGUA);
   var cr = c.cores || PORTO.cores || null;   /* cores escolhidas pelo administrador; sem elas, as do arquivo ou o azul original */
   CORES.aplicar(cr && cr.principal, cr && cr.destaque);
   if(typeof CONFIG !== "undefined"){
@@ -101,7 +103,7 @@ function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o r
   if(!(typeof EDIT !== "undefined" && EDIT.on && EDIT.admin)) return;
   var R = PORTO.responsavel || {}, novoLogo = null, tirarLogo = false;
   function campo(k, rot, val, extra, larg){ return '<label' + (larg ? ' class="w"' : '') + '><span>' + rot + '</span><input data-k="' + k + '" autocomplete="off" ' + (extra || "") + ' value="' + cfgEsc(val) + '"></label>'; }
-  var d = dlg('<h2>' + (bal ? 'Configuração da balança' : sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2><p>' + (bal ? 'Balança do <b>' + cfgEsc(PORTO.nome) + '</b>.' : sis ? 'Cores e acesso público do <b>' + cfgEsc(PORTO.nome) + '</b>.' : 'Dados do <b>' + cfgEsc(PORTO.nome) + '</b> que aparecem no cabeçalho, no rodapé, na ficha e na impressão.') + ' Só administradores alteram, e a mudança vale para todo mundo na hora.</p>' +
+  var d = dlg('<h2>' + (bal ? 'Configuração da balança' : sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2><p>' + (bal ? 'Balança do <b>' + cfgEsc(PORTO.nome) + '</b>.' : sis ? 'Cores, fundo e acesso público do <b>' + cfgEsc(PORTO.nome) + '</b>.' : 'Dados do <b>' + cfgEsc(PORTO.nome) + '</b> que aparecem no cabeçalho, no rodapé, na ficha e na impressão.') + ' Só administradores alteram, e a mudança vale para todo mundo na hora.</p>' +
     bloco("dados") + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
     '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' +
@@ -126,6 +128,8 @@ function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o r
     '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
       campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' +
     '</div>' + bloco("balanca") + '<h3 class="cf-sec">Balança</h3><p class="cf-nota">Faixa de peso esperada (kg). Fora dela, a balança pede confirmação.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div>' +
+    '</div>' + bloco("sistema") + '<h3 class="cf-sec">Fundo da tela</h3>' +
+    '<label class="chk"><input type="checkbox" id="cf-agua"' + (CFG_ATUAL.agua === false ? "" : " checked") + '><span><b>Fundo animado (ondas de água)</b> — desmarque para deixar o fundo liso, sem animação. Vale para todos os usuários e deixa o sistema mais leve em aparelhos mais simples</span></label>' +
     '</div>' + bloco("sistema") + '<h3 class="cf-sec">Acesso público</h3>' +
     '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label>' +
     '</div><div class="msg" id="cfmsg"></div>' +
@@ -167,7 +171,7 @@ function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o r
   d.querySelector("#cf-padrao").onclick = function(){ corP = padraoPorto.principal.toUpperCase(); corD = padraoPorto.destaque.toUpperCase(); ajustou = false; pintaCores(); say("cfmsg", "As cores padrão voltam a valer depois de salvar."); };
   pintaCores();
   d.querySelector("#cf-ok").onclick = function(){
-    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked};
+    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked, agua: d.querySelector("#cf-agua").checked};
     var igual = corP === padraoPorto.principal.toUpperCase() && corD === padraoPorto.destaque.toUpperCase();
     if(!CORES.legivel(corP)){ say("cfmsg", "Escolha uma cor principal mais escura.", true); return; }
     c.cor_principal = igual ? "" : corP; c.cor_destaque = igual ? "" : corD;   /* vazio = volta às cores padrão do porto */
@@ -178,7 +182,8 @@ function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o r
     post(c).then(function(j){
       if(novoLogo && j.cfg && j.cfg.logo_v){ try{ localStorage.setItem("dp_logo_" + PORTO.id, JSON.stringify({v: j.cfg.logo_v, data: novoLogo})); }catch(e){} }   /* já usa a imagem enviada, sem baixar de novo */
       d.close(); cfgAplicar(j.cfg);
-      if(c.cor_principal && !(j.cfg && j.cfg.cores)) toast("Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado (ver README).", true);
+      if(!c.agua && !(j.cfg && "agua" in j.cfg)) toast("Configurações salvas, mas o fundo animado continua ligado: o Apps Script deste porto precisa ser atualizado (ver README).", true);
+      else if(c.cor_principal && !(j.cfg && j.cfg.cores)) toast("Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado (ver README).", true);
       else toast("Configurações salvas.");
     },
       function(e){ bt.disabled = false; say("cfmsg", e.message, true); });

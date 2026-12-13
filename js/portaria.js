@@ -10,10 +10,10 @@
    ===================================================================================== */
 var PORT = (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null};
+  var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-entrada":  {lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true},
+    "mv-entrada":  {lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true, recolhe:true},   /* recolhe: filtros num painel recolhível, aberto pelo ícone (mesmo padrão do line-up) */
     "mv-pesagem":  {lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-saida":    {lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
@@ -65,8 +65,8 @@ var PORT = (function(){
 
   /* ---------- entrada da tela ---------- */
   function tela(root, item){
-    S.item = item; S.root = root; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:""};
-    if(ETAPAS[item] && ETAPAS[item].hoje) S.f.de = iso(new Date());
+    S.item = item; S.root = root; S.fopen = false; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:""};
+    if(ETAPAS[item] && ETAPAS[item].hoje) S.f.de = S.f.ate = iso(new Date());   /* "de hoje": começo e fim no mesmo dia (o chip e o atalho Hoje refletem isso) */
     root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     post({acao:"cad_lista", ent:ENT}).then(function(j){
       if(S.item !== item) return;
@@ -114,19 +114,84 @@ var PORT = (function(){
       return true;
     }).sort(function(a, b){ return ((dh(b.ent_em) || 0) - (dh(a.ent_em) || 0)) || ((+b.nome) - (+a.nome)); });
   }
+  /* ---------- filtros recolhíveis (Registro de Entrada): atalhos de período, chips dos filtros ativos ---------- */
+  var PRE = [["Hoje", 0, 0], ["Últimos 7 dias", -7, 0], ["Últimos 30 dias", -30, 0]];
+  function fpre(p){ var h = new Date(); return [iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[1])), iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[2]))]; }
+  function brd(v){ return v ? v.split("-").reverse().join("/") : ""; }
+  function chipsF(){
+    var f = S.f, o = [];
+    if(f.de || f.ate) o.push(["date", "Entrada: " + (f.de && f.de === f.ate ? brd(f.de) : f.de && f.ate ? brd(f.de) + " – " + brd(f.ate) : f.de ? "a partir de " + brd(f.de) : "até " + brd(f.ate))]);
+    if(f.transp) o.push(["transp", "Transportadora: " + f.transp]);
+    if(f.tp) o.push(["tp", "Tipo: " + f.tp]);
+    if(f.dest) o.push(["dest", "Destino: " + f.dest]);
+    if(f.fin) o.push(["fin", "Finalidade: " + f.fin]);
+    return o;
+  }
+  function limpaF(k){   /* tira um filtro e deixa os campos do painel de acordo */
+    var f = S.f;
+    if(k === "date"){ f.de = ""; f.ate = ""; if($("mv-de")) $("mv-de").value = ""; if($("mv-ate")) $("mv-ate").value = ""; return; }
+    f[k] = ""; if($("mv-" + k)) $("mv-" + k).value = "";
+    if(k === "dest"){ f.fin = ""; if($("mv-fin")) $("mv-fin").innerHTML = opts(listaFin(""), "", "Todas as finalidades"); }
+  }
+  function resumoF(){
+    var box = $("mv-fsum"); if(!box) return;
+    var ch = chipsF(), b = $("mv-fbadge"), f = S.f;
+    if(b){ b.hidden = !ch.length; b.textContent = ch.length; }
+    Array.prototype.forEach.call(document.querySelectorAll("#mv-fpanel [data-pre]"), function(x){ x.setAttribute("aria-pressed", String(x.getAttribute("data-from") === f.de && x.getAttribute("data-to") === f.ate)); });
+    box.innerHTML = ch.map(function(c){ return '<span class="fchip">'+esc(c[1])+'<button type="button" data-rm="'+esc(c[0])+'" aria-label="Remover filtro '+esc(c[1])+'">×</button></span>'; }).join("") +
+      (ch.length || f.q ? '<button class="fclear" type="button" data-clearall>Limpar tudo</button>' : "");
+  }
   function telaLista(){
     var cfg = ETAPAS[S.item], j = S.j, f = S.f, pode = j.podeEditar;
     var novo = cfg.hoje || cfg.completo;   /* o botão de nova entrada aparece no Registro de Entrada e no Trânsito */
-    S.root.innerHTML = '<p class="sis-lead">'+esc(cfg.lead)+'</p>'+
-      '<div class="mv-cont" id="mv-cont"></div>'+
-      '<div class="cd-top mv-top"><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">'+
-      (cfg.leitura ? "" : '<label class="mv-f"><span>De</span><input type="date" id="mv-de" value="'+esc(f.de)+'"></label><label class="mv-f"><span>Até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'"></label>')+
-      '<select class="cd-tp" id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>'+
-      '<select class="cd-tp" id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>'+
-      (S.j.def.destinos ? '<select class="cd-tp" id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select><select class="cd-tp" id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>' : "")+
-      (cfg.completo ? '<select class="cd-tp" id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>' : "")+
-      '<span class="n" id="mv-n"></span>'+(pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "")+(cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "")+'</div>'+
-      '<div id="mv-lista"></div>';
+    var temDest = !!S.j.def.destinos;
+    var cQ = '<input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">';
+    var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
+    var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
+    var cabeca = '<p class="sis-lead">'+esc(cfg.lead)+'</p><div class="mv-cont" id="mv-cont"></div>';
+    if(cfg.recolhe){
+      /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
+      var ff = function(rot, corpo, w2){ return '<div class="ff'+(w2 ? " w2" : "")+'"><span class="fl">'+rot+'</span>'+corpo+'</div>'; };
+      var pre = PRE.map(function(p){ var r = fpre(p); return '<button type="button" data-pre data-from="'+r[0]+'" data-to="'+r[1]+'" aria-pressed="'+(f.de === r[0] && f.ate === r[1])+'">'+p[0]+'</button>'; }).join("");
+      var painel = ff("Período · Entrada", '<div class="dr"><input type="date" id="mv-de" value="'+esc(f.de)+'" aria-label="De"><span>até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'" aria-label="Até"></div><div class="pre">'+pre+'</div>', true)+
+        ff("Transportadora", '<select id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>')+
+        ff("Tipo", '<select id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>')+
+        (temDest ? ff("Destino", '<select id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select>')+ff("Finalidade", '<select id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>') : "");
+      S.root.innerHTML = cabeca+
+        '<div class="cd-top mv-tools">'+cQ+
+        '<button class="btn-f ibtn mv-fbtn'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel" title="Filtros" aria-label="Filtros"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span class="badge" id="mv-fbadge" hidden>0</span></button>'+
+        '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
+        '<div class="fpanel mv-fpanel" id="mv-fpanel"'+(S.fopen ? "" : " hidden")+'>'+painel+'</div>'+
+        '<div class="fsum mv-fsum" id="mv-fsum" aria-live="polite"></div>'+
+        '<div id="mv-lista"></div>';
+      $("mv-fbtn").onclick = function(){
+        S.fopen = !S.fopen; $("mv-fpanel").hidden = !S.fopen; this.setAttribute("aria-expanded", String(S.fopen)); this.classList.toggle("on", S.fopen);
+        if(S.fopen) $("mv-fpanel").scrollIntoView({block:"nearest", behavior:"smooth"});
+      };
+      $("mv-fpanel").onclick = function(e){   /* atalhos de período (Hoje, 7 dias, 30 dias) */
+        var b = e.target.closest("[data-pre]"); if(!b) return;
+        var on = b.getAttribute("aria-pressed") === "true";
+        f.de = on ? "" : b.getAttribute("data-from"); f.ate = on ? "" : b.getAttribute("data-to");
+        $("mv-de").value = f.de; $("mv-ate").value = f.ate; lista();
+      };
+      $("mv-fsum").onclick = function(e){
+        var rm = e.target.closest("[data-rm]"), todos = ["date", "transp", "tp", "dest", "fin"];
+        if(rm) limpaF(rm.getAttribute("data-rm"));
+        else if(e.target.closest("[data-clearall]")){ todos.forEach(limpaF); f.q = ""; $("mv-q").value = ""; }
+        else return;
+        lista();
+      };
+    } else {
+      S.root.innerHTML = cabeca+
+        '<div class="cd-top mv-top">'+cQ+
+        (cfg.leitura ? "" : '<label class="mv-f"><span>De</span><input type="date" id="mv-de" value="'+esc(f.de)+'"></label><label class="mv-f"><span>Até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'"></label>')+
+        '<select class="cd-tp" id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>'+
+        '<select class="cd-tp" id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>'+
+        (temDest ? '<select class="cd-tp" id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select><select class="cd-tp" id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>' : "")+
+        (cfg.completo ? '<select class="cd-tp" id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>' : "")+
+        '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
+        '<div id="mv-lista"></div>';
+    }
     var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
     Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
     if($("mv-dest")){
@@ -147,6 +212,7 @@ var PORT = (function(){
   function abreLinha(id){ if(ETAPAS[S.item].foco === "Entrada") formEntrada(id); else SIS.formMov(id, ETAPAS[S.item].foco); }   /* etapas de entrada abrem o registro do Pré-Gate; as demais, o formulário na seção da etapa */
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
   function lista(){
+    resumoF();
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
     var dentro = todos.filter(function(o){ return !o.sai_em && !o.virou; }).length;
     var L = ETAPAS[S.item].leitura;

@@ -5,7 +5,9 @@
    · É só uma camada escura e translúcida sobre a cor de fundo da página (css/agua.css), por trás de todo o conteúdo.
    · Cuida do aparelho: resolução adaptativa, 30 quadros/s em telas de toque, para quando a aba fica escondida,
      fica parada se a pessoa pediu menos movimento e se desliga sozinha se o aparelho não der conta (ou sem WebGL).
-   · Ajustes finos de aparência: bloco "AJUSTES" logo abaixo. Para desligar: acrescente ?agua=off ao endereço.
+   · Ajustes finos de aparência: bloco "AJUSTES" logo abaixo. Para desligar só no seu aparelho: acrescente ?agua=off ao endereço.
+   · O administrador liga e desliga o fundo para o porto todo em Configurações do sistema (CONFIG.agua): js/config.js
+     guarda a escolha em window.DP_AGUA e chama AguaFundo.ativar(true/false), que monta ou remove o canvas na hora.
    ===================================================================================== */
 (function(){
   "use strict";
@@ -19,7 +21,7 @@
     escala:  1.0                       /* tamanho das ondas (maior = ondas mais largas) */
   };
 
-  var canvas, gl, prog, U = {}, buf;
+  var canvas, gl, prog, U = {}, buf, ligado = false;
   var largura = 0, altura = 0, escalaPx = 1, passoEsc = 1;
   var rodando = false, parado = false, perdido = false, raf = 0, t0 = performance.now(), tPausa = 0;
   var toque = window.matchMedia && matchMedia("(pointer:coarse)").matches;
@@ -193,7 +195,7 @@
   }
 
   function iniciar(){
-    if(rodando || parado || perdido || document.hidden || (calmo && calmo.matches)) return;
+    if(!canvas || rodando || parado || perdido || document.hidden || (calmo && calmo.matches)) return;
     rodando = true; if(tPausa){ t0 += performance.now() - tPausa; tPausa = 0; }   /* o tempo das ondas continua de onde parou */
     ultimo = 0; amostras = []; primeiro = true; tInicio = performance.now();
     raf = requestAnimationFrame(laco);
@@ -202,35 +204,52 @@
   function parar(definitivo){ pausar(); if(definitivo) parado = true; }
 
   function visibilidade(){ if(document.hidden) pausar(); else iniciar(); }
-  function movimento(){ if(calmo.matches){ pausar(); desenha(40); } else iniciar(); }
+  function movimento(){ if(!canvas) return; if(calmo.matches){ pausar(); desenha(40); } else iniciar(); }
 
   function montar(){
+    if(canvas || window.DP_AGUA === false) return;     /* já montado, ou o administrador desligou o fundo animado */
     canvas = document.createElement("canvas");
     canvas.id = "agua"; canvas.setAttribute("aria-hidden", "true");
     document.body.insertBefore(canvas, document.body.firstChild);
-    try{ iniciaGL(); }catch(e){ if(canvas.parentNode) canvas.parentNode.removeChild(canvas); return; }
+    try{ iniciaGL(); }catch(e){ if(canvas.parentNode) canvas.parentNode.removeChild(canvas); canvas = null; gl = null; return; }
 
     canvas.addEventListener("webglcontextlost", function(ev){ ev.preventDefault(); perdido = true; pausar(); }, false);
     canvas.addEventListener("webglcontextrestored", function(){
       try{ iniciaGL(); dimensiona(true); iniciar(); }catch(e){ canvas.style.display = "none"; }
     }, false);
 
-    var espera = 0;
-    window.addEventListener("resize", function(){ clearTimeout(espera); espera = setTimeout(function(){ dimensiona(false); }, 120); }, {passive:true});
-    document.addEventListener("visibilitychange", visibilidade, false);
-    if(calmo){ if(calmo.addEventListener) calmo.addEventListener("change", movimento); else if(calmo.addListener) calmo.addListener(movimento); }
+    if(!ligado){   /* os ouvintes da janela entram uma vez só, mesmo que o fundo seja desligado e ligado de novo */
+      ligado = true;
+      var espera = 0;
+      window.addEventListener("resize", function(){ clearTimeout(espera); espera = setTimeout(function(){ if(canvas) dimensiona(false); }, 120); }, {passive:true});
+      document.addEventListener("visibilitychange", visibilidade, false);
+      if(calmo){ if(calmo.addEventListener) calmo.addEventListener("change", movimento); else if(calmo.addListener) calmo.addListener(movimento); }
+    }
 
     dimensiona(true);
     canvas.className = "pronto";                    /* entra com um fade suave (css/agua.css) */
     if(calmo && calmo.matches) desenha(40); else iniciar();
   }
 
+  /* desliga de vez: para o laço, solta a placa de vídeo e tira o canvas; a página volta ao fundo liso (css/agua.css) */
+  function desmontar(){
+    pausar();
+    if(canvas){
+      try{ var ext = gl && gl.getExtension("WEBGL_lose_context"); if(ext) ext.loseContext(); }catch(e){}
+      if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
+    }
+    canvas = null; gl = null; prog = null; buf = null; U = {};
+    parado = false; perdido = false; degraus = 0; passoEsc = 1; amostras = []; largura = 0; altura = 0; tPausa = 0; t0 = performance.now();
+  }
+  function ativar(sim){ window.DP_AGUA = sim !== false; if(window.DP_AGUA) montar(); else desmontar(); }
+
   /* ganchos para testes e ajustes: AguaFundo.desenhar(40) mostra o quadro do segundo 40 */
   window.AguaFundo = {
+    ativar: ativar,
     desenhar: function(t){ pausar(); desenha(t); },
     retomar: function(){ parado = false; iniciar(); },
     pausar: pausar,
-    estado: function(){ return {amostras:amostras.length, rodando:rodando, parado:parado, degraus:degraus, escala:+escalaPx.toFixed(2), msPorQuadro:Math.round(ultimoDt), canvas:canvas.width+"x"+canvas.height}; }
+    estado: function(){ if(!canvas) return {ativo:false}; return {ativo:true, amostras:amostras.length, rodando:rodando, parado:parado, degraus:degraus, escala:+escalaPx.toFixed(2), msPorQuadro:Math.round(ultimoDt), canvas:canvas.width+"x"+canvas.height}; }
   };
 
   if(document.body) montar(); else document.addEventListener("DOMContentLoaded", montar);
