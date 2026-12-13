@@ -84,7 +84,10 @@ var PORT = (function(){
     var its = S.j.itens.filter(function(o){ return ETAPAS["mv-terminal"].so.indexOf(sit(o)) >= 0; });
     box.innerHTML = '<h3 class="cf-sec">Trânsito de Veículos no Porto <small>('+its.length+')</small></h3>' + (its.length ?
       '<div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>' +
-      its.map(function(o){ return '<tr><td>'+[o.placa || "—", o.transp || "—", o.produto || "—", o.cliente || "—"].map(esc).join('</td><td>')+'</td><td>'+celDest(o)+'</td><td>'+esc(o.ent_em || "—")+'</td><td>'+esc(perm(o) || "—")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("") +
+      its.map(function(o){
+        function td(l, v){ return '<td data-l="'+l+'">'+v+'</td>'; }   /* data-l = rótulo do cartão no celular */
+        return '<tr>'+td("Placa", esc(o.placa || "—"))+td("Transportadora", esc(o.transp || "—"))+td("Produto", esc(o.produto || "—"))+td("Cliente", esc(o.cliente || "—"))+td("Tipo de entrada", celDest(o))+td("Entrada em", esc(o.ent_em || "—"))+td("Permanência", esc(perm(o) || "—"))+td("Situação", esc(sit(o)))+'</tr>';
+      }).join("") +
       '</tbody></table></div>' : '<div class="cd-vazio"><b>Nenhum veículo no porto agora</b></div>');
   }
   function desenha(){
