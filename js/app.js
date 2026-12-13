@@ -599,6 +599,7 @@ function renderTabs(){
     if(n.textContent !== v){ var primeira = n.textContent === ""; n.textContent = v; if(!primeira) replay(n, "bump"); }
   });
   box.style.setProperty("--n", vis.length); box.style.setProperty("--i", idx);
+  if(window.SIS && SIS.abas){ var cont = {}; TABS.forEach(function(t){ var d = data[t.id]; cont[t.id] = d && d.items ? d.items.length : null; }); SIS.abas(state.tab, cont); }   /* menu do sistema: etapa atual e números */
   /* sentido da troca: para a direita se a nova aba está à direita da anterior */
   var antes = state._tabId, mudou = !!antes && antes !== state.tab;
   if(mudou){ var pi = ids.indexOf(antes); if(pi >= 0 && pi !== idx) state.dir = idx > pi ? 1 : -1; }

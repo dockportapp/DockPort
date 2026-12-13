@@ -12,6 +12,7 @@ var SIS = (function(){
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
+  var ABAS = ["rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
   var SECOES = [
     {id:"cadastros", nome:"Cadastros", desc:"Dados-base do porto: empresas (agências, operadores, clientes…), cargas, infraestrutura e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
@@ -23,7 +24,6 @@ var SIS = (function(){
     {id:"mapa", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
-      ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
       ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]].concat([
       ["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"],
@@ -38,7 +38,12 @@ var SIS = (function(){
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos","Fila e Triagem","Conferência de Documentos","Liberação para o Portão"])},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos","Autorização de Saída","Saída de Veículos","Veículos no Terminal"])},
     {id:"balanca", nome:"Balança", desc:"Pesagem de veículos e cargas, repesagem e tickets.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:ec(["Pesagem","Repesagem de Container","Reimpressão de Ticket","Relatório de Pesagem"])},
-    {id:"acostagem", nome:"Acostagem", desc:"Acompanhamento da embarcação no costado durante a operação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:ec(["Atracação e Desatracação","Operação no Costado","Equipamentos no Costado","Acompanhamento da Operação"])},
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa e acompanhamento da operação no costado.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), itens:[
+      ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
+      ["previstos","Previstas","Chegadas programadas"],
+      ["fundeados","Fundeadas","Esperando no mar"],
+      ["atracados","Atracadas","Operando nos berços"],
+      ["desatracados","Desatracadas","Já deixaram o cais"]].concat(ec(["Operação no Costado","Equipamentos no Costado","Acompanhamento da Operação"]))},
     {id:"armazens", nome:"Armazéns", desc:"Armazém Geral (visão de todos) e o espaço de cada armazém, com seu gestor.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"])},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
@@ -50,6 +55,8 @@ var SIS = (function(){
   (function(){   /* painel do Operacional em blocos: o que já funciona e o que ainda está em construção */
     var o = SECOES.filter(function(x){ return x.id === "operacional"; })[0]; o.grp = {};
     o.itens.forEach(function(i){ o.grp[i[0]] = /^mv-/.test(i[0]) ? "Portaria e balança" : /^ec-/.test(i[0]) ? "Contêineres e inspeção (em construção)" : "Embarcações"; });
+    var ac = SECOES.filter(function(x){ return x.id === "acostagem"; })[0]; ac.grp = {};   /* Acostagem: as etapas do Line-up e, abaixo, o que ainda será construído */
+    ac.itens.forEach(function(i){ ac.grp[i[0]] = ABAS.indexOf(i[0]) >= 0 ? "Line-up de embarcações" : "Costado (em construção)"; });
   })();
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
@@ -86,7 +93,7 @@ var SIS = (function(){
     el.root = d; el.menu = $("sis-menu"); el.in = $("sis-in"); el.h = $("sis-h"); el.body = $("sis-body");
     $("sis-mn").onclick = function(){ d.classList.toggle("open"); };
     $("sis-bg").onclick = function(){ d.classList.remove("open"); };
-    $("sis-go").onclick = function(){ ir("operacional", "lineup"); };
+    $("sis-go").onclick = function(){ ir("acostagem", "atracados"); };
     d.addEventListener("click", function(e){
       var b = e.target.closest("[data-a]"); if(!b) return;
       var a = b.getAttribute("data-a");
@@ -101,6 +108,7 @@ var SIS = (function(){
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
         (its.length ? '<div class="sis-sub" data-sub="'+s.id+'">'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+esc(i[1])+'</button>'; }).join("")+'</div>' : "");
     }).join("");
+    contagens();
     el.menu.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
       var s = b.getAttribute("data-s"), i = b.getAttribute("data-i");
@@ -131,21 +139,24 @@ var SIS = (function(){
       if(s === "mapa" && i === "editor"){ el.root.classList.remove("open"); return; }
       if(!window.MPE.sair()) return;
     }
+    if(s === "operacional" && i === "lineup") return ir("acostagem", "atracados");   /* rota antiga: o Line-up agora é a Acostagem */
     if(s === "operacional" && (i === "nova" || i === "aviso")){   /* ações: mostram o Line-up por trás e abrem a janela */
-      ir("operacional", "lineup");
+      ir("acostagem", aba());
       setTimeout(function(){ if(i === "nova") abrirNovo(); else openAviso(); }, 60);
       return;
     }
     if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
     if(s === "mapa" && i === "editor" && !EDIT.admin) return;
-    if(s === "relatorios" && i === "filtros"){ ir("operacional", "lineup"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
+    if(s === "relatorios" && i === "filtros"){ ir("acostagem", aba()); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
+    if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = "";
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
-    if(!(s === "operacional" && i === "lineup")){ lineupDevolve(); el.root.classList.remove("lu"); }
+    var ehLU = s === "acostagem" && ABAS.indexOf(i) >= 0;
+    if(!ehLU){ lineupDevolve(); el.root.classList.remove("lu"); }
     var x = sec(s);
     if(!s || !x) return inicio();   /* seção antiga guardada na memória da sessão */
-    if(s === "operacional" && i === "lineup") return lineup();
+    if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
@@ -160,10 +171,12 @@ var SIS = (function(){
     if(typeof openMapaEditor !== "function"){ el.in.innerHTML = '<p class="sis-lead">O editor do mapa não está disponível.</p>'; return; }
     openMapaEditor(el.in, function(m){ if(m === "salvo") ir("mapa", "editor"); else if(m === "cancelar") ir("", ""); }, function(){ return st.sec === "mapa" && st.item === "editor"; });
   }
-  function lineup(){
+  function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
+  function lineup(tab){
     titulo("Line-up de embarcações", false);
     el.in.innerHTML = ""; el.root.classList.add("lu");
     lineupPara(el.in);
+    if(typeof state !== "undefined"){ if(tab && state.tab !== tab){ state.dir = ABAS.indexOf(tab) > ABAS.indexOf(state.tab) ? 1 : -1; state.tab = tab; } state._abaVista = null; }
     if(typeof renderAll === "function") renderAll();
     window.dispatchEvent(new Event("resize"));
   }
@@ -551,18 +564,19 @@ var SIS = (function(){
     el.root.hidden = false; document.body.classList.add("sis-on"); window.scrollTo(0, 0);
     ir(s || "", i || "");
   }
-  function fechar(){ abrir("operacional", "lineup"); }
+  function fechar(){ abrir("acostagem", "atracados"); }
   /* chamados por edit.js */
   function entrou(){
     var v = ""; try{ v = sessionStorage.getItem("lu_sis_"+PORTO.id) || ""; }catch(x){}
-    if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
+    if(v === "lineup" || v === "operacional|lineup") v = "acostagem|atracados";   /* valores das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);
     var doPublico = veioDoLineup; veioDoLineup = false;
-    if(doPublico) abrir("operacional", "lineup");   /* entrou pelo cadeado da página pública: continua no Line-up */
+    if(doPublico) abrir("acostagem", aba0());   /* entrou pelo cadeado da página pública: continua no Line-up */
     else if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || "");   /* página recarregada: volta para onde estava */
     else abrir("", "");   /* nos demais casos, a página inicial é o Início */
   }
   var veioDoLineup = false;
+  function aba0(){ return typeof state !== "undefined" && ABAS.indexOf(state.tab) >= 0 && (state.tab !== "rascunhos" || verRascunhos()) ? state.tab : "atracados"; }   /* continua na etapa que a pessoa estava vendo na página pública */
   function doLineup(){ veioDoLineup = true; }
   function saiu(){
     lineupDevolve();
@@ -572,6 +586,24 @@ var SIS = (function(){
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
     document.title = "DockPort · Operações Portuárias · " + PORTO.nome; window.scrollTo(0, 0);
   }
-  return {abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
+  /* chamado por app.js (renderTabs): acompanha a etapa em exibição e atualiza os números ao lado de cada etapa no menu */
+  var CONT = null;
+  function contagens(){
+    if(!montado) return;
+    Array.prototype.forEach.call(el.menu.querySelectorAll('.sis-it[data-s="acostagem"]'), function(b){
+      var k = b.getAttribute("data-i"); if(ABAS.indexOf(k) < 0) return;
+      var n = b.querySelector(".sis-n"), v = CONT && CONT[k] != null ? String(CONT[k]) : "";
+      if(!n){ n = document.createElement("span"); n.className = "sis-n"; b.appendChild(n); }
+      if(n.textContent !== v) n.textContent = v;
+    });
+  }
+  function abas(atual, cont){
+    if(!montado) return;
+    CONT = cont; contagens();
+    if(el.root.classList.contains("lu") && st.sec === "acostagem" && st.item !== atual && ABAS.indexOf(atual) >= 0){
+      st.item = atual; memo("acostagem|" + atual); marcarMenu();
+    }
+  }
+  return {abas:abas, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
     formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
 })();
