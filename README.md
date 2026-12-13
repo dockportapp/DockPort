@@ -44,11 +44,13 @@ js/
   mapa*.js              mapa do porto (editor, zoom, posicionamento)
   links.js, comunicado.js  Acesso rápido e Comunicado Importante
   ncm.js, paises.js     apoio (NCM, países)
+  balanca-leitor.js     leitor da balança (quadros do indicador Toledo, estabilidade, serial/ponte) — veio do SISPLAN OFF
+  balanca-auto.js       tela da leitura automática: barra, preenchimento do campo de peso, configuração/diagnóstico
   portaria.js           Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios): listas por etapa, ticket e relatórios de pesagem
 data/
   ncm.json              tabela NCM (Receita Federal)
   portos.json           lista de portos (UN/LOCODE)
-tools/                  gerar_ncm.py e gerar_portos.py (regeneram os JSON de data/)
+tools/                  gerar_ncm.py e gerar_portos.py (regeneram os JSON de data/); ponte-balanca.js, simulador-balanca.js e testes-balanca.js (leitura da balança)
 assets/                 logos, ícones de links, imagem do mapa
 ```
 
@@ -232,3 +234,42 @@ Todo veículo do Pré-Gate vem de fora do porto, então **não existe "origem"**
 
 Ainda "Em construção" na área Contêineres (precisam de um cadastro de contêineres): repesagem de contêiner, inspeção M.A. (solicitação, posicionamento e relatório de vistoriados) e remoção de contêiner.
 
+---
+
+## 12. Leitura automática da balança (vinda do SISPLAN OFF)
+
+O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo Prix** direto na porta serial/TCP. Esse leitor foi trazido para o DockPort: em **Balança › Operação de pesagem** há uma barra com **LEITURA AUTOMÁTICA**, e o campo *Peso (kg)* da janela de pesagem é preenchido sozinho quando a balança estabiliza.
+
+**Como funciona (igual ao SISPLAN OFF)**
+- Quadro do indicador: `[STX] 3 bytes de status · 6 dígitos (peso) · 6 dígitos (tara) · [CR] [checksum]`. Estável = N quadros seguidos iguais (padrão 8) **e** sem o bit de movimento. Peso acima de 130.000 kg, negativo ou sobrecarga é descartado.
+- Com a leitura **ligada e conectada**, o campo de peso fica **travado e verde** (vem da balança). **Sem sinal**, ele é liberado para digitar. **Desligada**, tudo continua manual.
+- Depois de uma pesagem automática, o próximo preenchimento só acontece depois que a balança **esvaziar** (abaixo de 500 kg, ajustável), para não pegar o veículo anterior. Veículo *rodando* (2ª pesagem) pode repetir o peso.
+- A faixa esperada (Configuração da balança: peso mínimo/máximo) continua valendo e pede confirmação.
+- **Origem do peso**: cada pesagem grava **Balança** ou **Manual** (colunas novas `Origem da 1ª pesagem` e `Origem da 2ª pesagem` no fim de `MOVIMENTOS`, criadas sozinhas). Aparece como etiqueta nos cartões da Balança e no ticket. O servidor (`movAntes_`) só aceita "Balança" quando o peso foi lançado naquela gravação; peso editado à mão vira "Manual".
+
+**Quem faz o quê** (no SISPLAN OFF era uma senha fixa; aqui vale o perfil): quem pesa **liga** a leitura e troca o lado (Terra/Mar); só o **administrador** **desliga** e abre o **⚙ Configurar** (conexão, velocidade, quadros iguais, diagnóstico com dados brutos e hexadecimal, "Copiar captura").
+
+**A configuração é do computador** (guardada no navegador dele): cada balança tem o seu computador, o seu cabo e o seu IP. Os padrões são os do SISPLAN OFF: Lado Terra `10.81.2.40:9000`, Lado Mar `10.81.2.41:9000`.
+
+### Dois jeitos de ligar o indicador
+O navegador não abre conexão TCP, então o que o Electron fazia com `net` ficou assim:
+
+| Indicador | O que usar | Observação |
+|---|---|---|
+| **Cabo serial (adaptador USB-serial)** | Direto no navegador (Web Serial). Na config, conexão *Cabo serial* → botão **Selecionar porta** (1ª vez) | **Chrome ou Edge**, site em https (o GitHub Pages já é). Achada a velocidade/formato sozinho (9600 8N1, 19200, 7E1…). Depois da 1ª autorização o navegador lembra a porta |
+| **Rede (IP:porta)** | **Ponte** no computador da balança: `node tools/ponte-balanca.js` (Node 18+) | A ponte só escuta em `127.0.0.1`, só aceita este site e só liga em IP de rede interna. Deixe a janela aberta. Para outro endereço de site: `--origem https://...` |
+
+Passo a passo no computador da balança:
+1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em Balança › Operação de pesagem › **⚙ Configurar**.
+2. Escolha a conexão do lado desse computador e confira IP/porta (rede) ou clique em **Selecionar porta** (serial).
+3. Ponha um veículo conhecido na balança e confira em *Leitura atual* o peso decodificado contra o mostrador do indicador. Se não bater, troque *Qual bloco de 6 dígitos é o peso?* (1º/2º).
+4. Salve, volte à tela e clique em **LEITURA AUTOMÁTICA** para ligar.
+
+**Testar sem balança**: `node tools/simulador-balanca.js` (indicador falso em `127.0.0.1:9000`; digite o peso no terminal, `0` esvazia, `m 18000` simula movimento) + `node tools/ponte-balanca.js`, e na config use IP `127.0.0.1`. Testes do leitor: `node tools/testes-balanca.js`.
+
+**Limites conhecidos**
+- Um computador lendo **duas** balanças por dois adaptadores USB **idênticos**: o navegador não informa o nº de série do adaptador, então ele pode confundir os dois. Use **Selecionar porta** ao começar o turno (ou um computador por balança).
+- O Chrome pode pedir permissão para o site "acessar dispositivos na rede local" ao falar com a ponte; permita.
+- O que o SISPLAN OFF tinha por causa do SISPLAN do porto (períodos *Sem SISPLAN* e contingência, código do Pré-Gate, operador da balança, backup em JSON da pasta `C:\SISPLAN OFF - BALANÇA`) não foi trazido: no DockPort o Pré-Gate já faz parte do sistema, o operador é o usuário logado, e o `LOG` e o histórico da planilha fazem o papel de auditoria e backup.
+
+**Atualização**: publique o `Code.gs` novo (nova versão da implantação, seção 7). Sem isso a leitura funciona, mas a origem do peso não é gravada.
