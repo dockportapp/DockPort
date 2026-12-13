@@ -334,3 +334,15 @@ dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
 .pg-lst li:last-child{border-bottom:0}.pg-vz{color:var(--muted)}
 .pg-x{border:0;background:none;color:#B3261E;font-size:20px;line-height:1;cursor:pointer;padding:0 6px}
 @media (max-width:700px){.dp-grid{grid-template-columns:1fr}}
+
+/* Registro de Entrada: filtros recolhidos atrás de um ícone, no mesmo padrão do line-up (botão com contador, painel e chips dos filtros ativos) */
+.mv-tools .q{flex:1 1 220px}
+.mv-tools .mv-fbtn{flex:none}
+.mv-fpanel{margin:-4px 0 14px}
+.mv-fpanel[hidden]{display:none}
+.mv-fsum{margin:-4px 0 14px;min-height:0}
+.mv-fsum:empty{display:none}
+@media (max-width:700px){
+  .mv-fpanel{grid-template-columns:1fr;padding:12px;gap:12px}
+  .mv-fpanel .ff.w2{grid-column:auto}
+}
