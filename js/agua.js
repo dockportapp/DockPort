@@ -153,8 +153,17 @@
 
   function agora(){ return (performance.now() - t0) / 1000 * AJ.ritmo; }
 
+  /* a água acompanha o tema do porto: é a cor principal (--blue-rgb) um pouco escurecida */
+  function lerTom(){
+    var c = getComputedStyle(document.documentElement).getPropertyValue("--blue-rgb").split(",").map(Number);
+    if(c.length === 3 && c.every(isFinite)) AJ.tinta = c.map(function(v){ return v * .68 / 255; });
+  }
+  lerTom();
+  new MutationObserver(function(){ lerTom(); if(parado) desenha(agora()); }).observe(document.documentElement, {attributes:true, attributeFilter:["style"]});
+
   function desenha(t){
     if(!gl || perdido) return;
+    gl.uniform3f(U.uInk, AJ.tinta[0], AJ.tinta[1], AJ.tinta[2]);
     gl.uniform1f(U.uT, t);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
