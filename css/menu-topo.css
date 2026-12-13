@@ -207,21 +207,35 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
   .sis.lu .row.ed .abtns .btn .bl{display:block;position:static;width:auto;height:auto;clip:auto;margin:0}
 }
 @media (max-width:860px){ .sis.lu .row.ed .abtns .btn{font-size:10.5px !important} .sis.lu .row.ed .abtns .btn.dng{border:1px solid rgba(180,35,35,.35) !important;background:#FFF5F5} }
-/* celular: contraste. Fundo liso e mais escuro (sem as linhas da água), sem painel branco em volta; só os cards são brancos */
+/* CELULAR = mesmo visual do PC: água, painel branco, faixas azuis com ondas e brilho, sombras e animações.
+   As ondas ficam só atrás de títulos (nunca atrás de botões ou campos). */
 @media (max-width:860px){
-  body.sis-on #agua{display:none}
-  body.sis-on{background:#C9D6E3;background:color-mix(in srgb,var(--blue,#1F5A94) 24%,#E6EBF1)}
-  .sis:not(.lu):not(.mp):not(.vazio) .sis-in{background:transparent;border:0;box-shadow:none;padding:0}
-  .sis:not(.lu):not(.mp):not(.vazio) .sis-in:has(>dialog.pagina){background:var(--surface);padding:14px 12px;border-radius:16px;box-shadow:0 10px 24px -14px rgba(9,36,66,.55)}
-  .sis.lu .folder-body{background:transparent;border:0;box-shadow:none;padding-left:0;padding-right:0}
+  .sis .sis-bar{position:relative;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cpath d='M0 14Q30 2 60 14T120 14T180 14T240 14' fill='none' stroke='%23fff' stroke-opacity='.09'/%3E%3C/svg%3E") 0 8px/240px 26px,radial-gradient(120% 180% at 10% -40%,rgba(255,255,255,.2),transparent 55%),linear-gradient(115deg,var(--c-0e3556,#0E3556),var(--c-12446d,#12446D) 55%,var(--c-0e3556,#0E3556));border-bottom:0;animation:mt-mar-cel 24s linear infinite}
+  .sis .sis-bar::after,.sis .sis-brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.9) 50%,transparent 65%) 0 0/300% 100%,var(--sun);animation:mt-brilho 7s ease-in-out infinite}
+  .sis .sis-brand{position:relative;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cpath d='M0 14Q30 2 60 14T120 14T180 14T240 14' fill='none' stroke='%23fff' stroke-opacity='.09'/%3E%3C/svg%3E") 0 10px/240px 26px}
 
-  .sis .sis-in .cd-tbl,.sis .sis-in .cd-tbl tbody{background:transparent;border:0;box-shadow:none}
-  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row,.sis .sis-in .mv-c,.sis .sis-in .cd-vazio,.sis .sis-in .sis-box{background:#fff;border:1px solid rgba(18,68,109,.28);border-radius:14px;box-shadow:0 8px 18px -10px rgba(9,36,66,.55)}
-  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row{border-top:5px solid var(--blue);margin-bottom:14px;overflow:hidden}
-  .sis .sis-in .cd-tbl td{border-color:#D5DEE8}
-  .sis .mv-tools,.sis .mv-top{background:#fff;border-color:rgba(18,68,109,.28);box-shadow:0 8px 18px -10px rgba(9,36,66,.45)}
-  .sis .sis-in .mv-bloco,.sis .sis-in #mv-trans{background:transparent;border:0;box-shadow:none;padding-left:0;padding-right:0}
-  .sis .sis-in :is(.cf-sec,.mv-bloco h3,#mv-trans h3,.ftitle){background:var(--c-12446d,#12446D);color:#fff;border:0;border-radius:12px;padding:10px 14px}
-  .sis .sis-in :is(.cf-sec,.mv-bloco h3,#mv-trans h3,.ftitle) :is(small,span){color:inherit}
-  .sis .sis-in dialog.pagina .cf-sec{background:var(--blue-soft);color:var(--blue)}
+  .sis:not(.mp) .sis-in{flex:none;height:auto;min-height:auto;max-height:none}   /* o painel acompanha todo o conteúdo */
+  .sis:not(.vazio) .sis-in{animation:mt-sobe .45s var(--ease) both}
+  .sis:not(.lu):not(.mp):not(.vazio) .sis-in{box-shadow:0 22px 40px -22px rgba(9,36,66,.55)}
+  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row,.sis .sis-in .mv-c{background:linear-gradient(180deg,#fff,#F0F5FA);border:1px solid rgba(18,68,109,.2);border-radius:16px;box-shadow:0 10px 20px -12px rgba(9,36,66,.55)}
+  .sis .sis-in .cd-tbl tr,.sis.lu .list>.row{border-top:4px solid var(--blue);margin-bottom:14px;overflow:hidden}
+  .sis .sis-in .btn:active,.sis .sis-menu button:active,.sis .mv-fbt:active{transform:scale(.95)}
+  .sis.open .sis-sec{animation:mt-sobe .4s var(--ease) both}
+  .sis.open .sis-sec:nth-of-type(3n+2){animation-delay:.05s}
+  .sis.open .sis-sec:nth-of-type(3n){animation-delay:.1s}
+  .sis.open .sis-sub.on{animation:mt-sobe .3s var(--ease) both}
+
+  /* telas do menu do usuário (Dados do porto, Configurações…): título em destaque e um card por assunto */
+  .sis:not(.lu):not(.mp):not(.vazio) .sis-in:has(>dialog.pagina){padding:0;background:transparent;border:0;box-shadow:none}
+  .sis dialog.pagina h2{margin:0 0 12px;padding:18px 16px 20px;border-radius:18px;color:#fff;font-size:19px;border-bottom:4px solid var(--sun);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cpath d='M0 14Q30 2 60 14T120 14T180 14T240 14' fill='none' stroke='%23fff' stroke-opacity='.09'/%3E%3C/svg%3E") 0 100%/240px 30px,linear-gradient(120deg,var(--c-12446d,#12446D),var(--c-0e3556,#0E3556));box-shadow:0 14px 26px -16px rgba(9,36,66,.7)}
+  .sis dialog.pagina h2::before{background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.2)}
+  .sis dialog.pagina h2+p,.sis dialog.pagina .cf-nota{display:none}
+  .sis dialog.pagina :is(.cf-logo,.fg,.cf-pal,.cf-prev){margin:0 0 14px;padding:14px;background:#fff;border:1px solid rgba(18,68,109,.18);border-radius:18px;box-shadow:0 14px 26px -18px rgba(9,36,66,.6)}
+  .sis dialog.pagina .cf-logo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+  .sis dialog.pagina .cf-logo .btns{position:static;justify-content:center;margin:0;padding:0;background:none;border:0;box-shadow:none}
+  .sis dialog.pagina .cf-sec{display:block;margin:4px 0 8px;padding:10px 14px;border:0;border-radius:12px;color:#fff;background:linear-gradient(120deg,var(--blue),var(--c-12446d,#12446D))}
+  .sis dialog.pagina input:not([type=checkbox]):not([type=file]){background:#F3F7FB}
 }
+@keyframes mt-mar-cel{to{background-position:240px 8px,0 0,0 0}}
+@keyframes mt-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sis .sis-bar,.sis .sis-bar::after,.sis .sis-brand::after,.sis .sis-in,.sis.open .sis-sec,.sis.open .sis-sub.on{animation:none!important}}
