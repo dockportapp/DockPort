@@ -52,7 +52,10 @@ var PORT = (function(){
     S.j.itens.forEach(function(o){ if(o.finalidade && (!dest || o.destino === dest)) m[o.finalidade] = 1; });
     return ordena(m);
   }
-  function celDest(o){ return o.destino ? '<span class="dp-via dp-mini"><b>'+esc(o.destino)+'</b>'+(o.finalidade ? '<i class="dp-seta" aria-hidden="true">→</i><b>'+esc(o.finalidade)+'</b>' : "")+'</span>' : "—"; }   /* Tipo de entrada: Destino → Finalidade */
+  function celDest(o){   /* Tipo de entrada em texto simples: destino, e embaixo a finalidade */
+    var sub = [o.finalidade, o.tipo].filter(Boolean).join(" · ");
+    return o.destino || sub ? '<span class="tp-ent">'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
+  }
   /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
   function formEntrada(id){
     if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
@@ -81,7 +84,7 @@ var PORT = (function(){
     var its = S.j.itens.filter(function(o){ return ETAPAS["mv-terminal"].so.indexOf(sit(o)) >= 0; });
     box.innerHTML = '<h3 class="cf-sec">Trânsito de Veículos no Porto <small>('+its.length+')</small></h3>' + (its.length ?
       '<div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>' +
-      its.map(function(o){ return '<tr><td>'+[o.placa || "—", o.transportadora || "—", o.produto || "—", o.cliente || "—"].map(esc).join('</td><td>')+'</td><td>'+celDest(o)+'</td><td>'+esc(o.entrada || "—")+'</td><td>'+esc(perm(o) || "—")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("") +
+      its.map(function(o){ return '<tr><td>'+[o.placa || "—", o.transp || "—", o.produto || "—", o.cliente || "—"].map(esc).join('</td><td>')+'</td><td>'+celDest(o)+'</td><td>'+esc(o.ent_em || "—")+'</td><td>'+esc(perm(o) || "—")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("") +
       '</tbody></table></div>' : '<div class="cd-vazio"><b>Nenhum veículo no porto agora</b></div>');
   }
   function desenha(){
@@ -152,15 +155,15 @@ var PORT = (function(){
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
     if(L && its.length){
       $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
-      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Tipo</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
-        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
+      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
+        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
       return;
     }
     $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' :
-      '<table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Saída em</th><th>Permanência</th><th>Tipo</th><th>Tipo de entrada</th><th>Transportadora</th><th>Placa</th><th>Situação</th><th></th></tr></thead><tbody>'+ver.map(function(o){
+      '<table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Saída em</th><th>Permanência</th><th>Tipo de entrada</th><th>Transportadora</th><th>Placa</th><th>Situação</th><th></th></tr></thead><tbody>'+ver.map(function(o){
         var s = sit(o);
         return '<tr tabindex="0" data-id="'+esc(o.id)+'"><td class="nm">'+esc(o.nome)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Saída em">'+(o.sai_em ? esc(o.sai_em) : "—")+'</td><td data-l="Permanência">'+perm(o)+'</td>'+
-          '<td data-l="Tipo">'+esc(o.tipo)+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Placa">'+esc(o.placa)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td>'+
+          '<td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Placa">'+esc(o.placa)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td>'+
           '<td>'+(o.peso1 !== "" ? '<button class="btn mv-tk" type="button" data-tk="'+esc(o.id)+'">Ticket</button>' : "")+'</td></tr>';
       }).join("")+'</tbody></table>'+(its.length > LIM ? '<p class="cd-note">Mostrando os '+LIM+' mais recentes de '+its.length+'. Use o período ou a busca para ver os demais.</p>' : "");
   }
