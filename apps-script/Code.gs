@@ -22,7 +22,7 @@ var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', 
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
 var ORDEM = {rascunhos: 0, previstos: 1, fundeados: 2, atracados: 3, desatracados: 4};   /* só anda para frente (voltar: administrador, ou despublicar previsto) */
-var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação', pregate: 'Pré-Gate', balanca: 'Balança', portao: 'Portão Principal'};
+var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação', pregate: 'Pré-Gate', balanca: 'Balança', portao: 'Portão Principal', coordenador: 'Coordenador de operações'};
 
 /* Colunas da aba BANCO: [chave, cabeçalho padrão, padrão do cabeçalho (sem acento, minúsculo)].
    Colunas que já existem na sua planilha são reaproveitadas pelo nome; as que faltam são criadas no fim. */
@@ -579,6 +579,7 @@ function etapasDe_(txt) {
   if (/pre.?gate/.test(t)) out.push('pregate');
   if (/balanca/.test(t)) out.push('balanca');
   if (/portao/.test(t)) out.push('portao');
+  if (/coordenador/.test(t)) out.push('coordenador');
   if (/previs|agend/.test(t)) out.push('previsao');
   if (/largo|fundeio|fundead/.test(t)) out.push('fundeio');
   if (/(^|[^a-z])atrac/.test(t)) out.push('atracacao');
@@ -1525,6 +1526,16 @@ var CAD_ = {
      O número da entrada (nome) é automático. sec = título da seção no formulário; ro = só leitura (calculado pelo servidor, ver movAntes_).
      Recebimento: 1ª pesagem = veículo cheio (bruto), 2ª = vazio (tara). Retirada: 1ª = vazio, 2ª = cheio. Líquido = diferença entre as duas.
      Não é cadastro: aparece em Operacional (js/portaria.js) e não tem "Cadastro ativo" (só administrador exclui). */
+  duimps: {aba: 'CAD_DUIMP', rot: 'DI / DUIMP', un: 'documento', cols: sisCols_().concat([
+    {k: 'nome', h: 'Número', r: 'Número da DI / DUIMP', req: 1, l: 1, max: 30},
+    {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', req: 1, l: 1, max: 80},
+    {k: 'cliente', h: 'Cliente', r: 'Cliente', ref: 'empresas', soTipo: 'Cliente', req: 1, l: 1, max: 120},
+    {k: 'produto', h: 'Mercadoria', r: 'Mercadoria', ref: 'produtos', req: 1, l: 1, max: 120},
+    {k: 'qtd', h: 'Quantidade (t)', r: 'Quantidade declarada (toneladas)', t: 'num', req: 1, l: 1},
+    {k: 'saldo', h: 'Saldo (t)', r: 'Saldo (t)', t: 'num', l: 1},
+    {k: 'sit', h: 'Situação', r: 'Liberação do coordenador', t: 'sel', o: ['Aguardando liberação', 'Liberada'], req: 1, l: 1},
+    {k: 'libpor', h: 'Liberado por', r: 'Liberado por', max: 80, l: 1},
+    {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_())},
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
     {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
@@ -1557,7 +1568,7 @@ var CAD_ = {
     /* colunas novas sempre no fim: a aba é lida por posição */
     {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},   /* não é pedido no Pré-Gate: quem informa é a Balança, na 1ª pesagem */
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
-    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
+    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, lbl: 1, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
@@ -1725,6 +1736,16 @@ function movAntes_(novo, velha, pos, vals) {
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
+  var exige = OPER_DI_.indexOf(novo.oper) >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA');
+  if (exige) {
+    var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.di && x.ativo !== 'nao'; })[0];
+    if (!velha || String(velha[pos.indexOf('di')]) !== String(novo.di)) {
+      if (!doc) throw erro('Escolha uma DI/DUIMP cadastrada para esta operação.');
+      if (doc.sit !== 'Liberada') throw erro('DI/DUIMP ' + doc.nome + ' ainda não foi liberada pelo coordenador.');
+      if (!(doc.saldo > 0)) throw erro('DI/DUIMP ' + doc.nome + ' sem saldo.');
+    }
+    if (doc) { novo.embarcacao = doc.embarcacao; novo.cliente = doc.cliente; novo.produto = doc.produto; }
+  }
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
   if (!velha && !novo.ent_em) novo.ent_em = agora;
@@ -1815,7 +1836,28 @@ function cadValor_(c, v) {
   if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
   return t;
 }
+var OPER_DI_ = ['Embarcação → Fora do porto (Descarga)', 'Armazém do porto → Fora do porto (Expedição)'];
+function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já pesado */
+  var kg = movs.reduce(function (s, m) { return m.di === d.nome && OPER_DI_.indexOf(m.oper) >= 0 ? s + (Number(m.liquido) || 0) : s; }, 0);
+  return Math.round(Number(d.qtd) * 1000 - kg) / 1000;
+}
+function diOpcoes_() {
+  var movs = cadItens_('movimentos');
+  return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
+    .map(function (d) { return {v: String(d.nome), g: String(d.embarcacao), t: d.nome + ' · ' + d.cliente + ' · ' + d.produto + ' · saldo ' + d.saldo + ' t'}; });
+}
+function naviosLineup_() {
+  var s = ss_().getSheetByName('BANCO'); if (!s) return [];
+  var v = s.getDataRange().getDisplayValues(), j = -1, i = 0;
+  for (; i < Math.min(v.length, 10) && j < 0; i++) v[i].forEach(function (x, k) { if (j < 0 && /^(navio|embarcacao)$/.test(norm(x).trim())) j = k; });
+  return j < 0 ? [] : v.slice(i).map(function (r) { return r[j].trim(); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).sort();
+}
 function cadItens_(ent) {
+  var itens = cadItensBase_(ent);
+  if (entNorm_(ent) === 'duimps') { var movs = cadItensBase_('movimentos'); itens.forEach(function (d) { d.saldo = saldoDi_(d, movs); }); }
+  return itens;
+}
+function cadItensBase_(ent) {
   ent = entNorm_(ent);
   if (ent === 'operadores') return operadoresDeEmpresas_();   /* Operadores não tem mais aba: são as Empresas do tipo "Operador portuário" */
   if (ent === 'empresas') empresasMigrar_();
@@ -1911,7 +1953,7 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, op: c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
@@ -2006,6 +2048,13 @@ function cadSalvar_(u, b) {
   });
   d.cols.forEach(function (c) { if (c.tp) { var tm2 = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (!c.tp.some(function (t) { return tm2.indexOf(t) >= 0; })) novo[c.k] = ''; } });   /* campo de tipo específico: se o tipo não está marcado, não grava o que ficou escondido */
   d.cols.forEach(function (c) { if (c.se && novo[c.se[0]] !== c.se[1]) novo[c.k] = ''; });   /* campo condicional (se): se a condição não vale, não grava o que ficou escondido */
+  if (ent === 'duimps') {
+    if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera DI/DUIMP.');
+    var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
+    var ja = ant && ant.sit === 'Liberada';
+    novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
+    novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
+  }
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
     var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
