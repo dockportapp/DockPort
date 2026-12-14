@@ -7,7 +7,7 @@ var SITS = [["rascunhos","Rascunho","Rascunho (ainda não publicado)"],["previst
 var SIT_ETAPA = {rascunhos:"previsao", previstos:"previsao", fundeados:"fundeio", atracados:"atracacao", desatracados:"desatracacao"};
 var ORDEM = {rascunhos:0, previstos:1, fundeados:2, atracados:3, desatracados:4};
 var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fundeada"],["atracados","Atracada"],["desatracados","Desatracada"]];
-var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação", pregate:"Pré-Gate", balanca:"Balança", portao:"Portão Principal"};
+var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação", pregate:"Pré-Gate", balanca:"Balança", portao:"Portão Principal", coordenador:"Coordenador de operações"};
 /* Quais campos cada etapa pode alterar (igual ao que o servidor aplica) */
 var G_IDENT = ["navio","nacionalidade","imo","comprimento","tipo_embarcacao","dwt","gt","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
 var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do CBO (Carimbo): saiu do formulário */
@@ -449,7 +449,7 @@ function openSenha(){
    USUÁRIOS (só o administrador): cadastrar, editar, trocar a senha e ativar/desativar, direto no site.
    O servidor (Apps Script) confere de novo: quem não é administrador não consegue nem listar.
    ===================================================================================== */
-var ETAPAS_USU = [["pregate","Pré-Gate","acesso só ao Pré-Gate (registro de entrada)"],["balanca","Balança","acesso só à balança"],["portao","Portão Principal","acesso só ao portão"],["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra embarcações fundeadas"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída da embarcação"]];
+var ETAPAS_USU = [["coordenador","Coordenador de operações","cadastra e libera DI/DUIMP"],["pregate","Pré-Gate","acesso só ao Pré-Gate (registro de entrada)"],["balanca","Balança","acesso só à balança"],["portao","Portão Principal","acesso só ao portão"],["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra embarcações fundeadas"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída da embarcação"]];
 function senhaAleatoria(){
   var al = "abcdefghjkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(8);
   (window.crypto || window.msCrypto).getRandomValues(a);

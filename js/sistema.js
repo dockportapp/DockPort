@@ -40,7 +40,7 @@ var SIS = (function(){
       ["desatracados","Desatracadas","Já deixaram o cais"],
       ["editor","Mapa do porto","Editor do mapa: monta o mapa a partir dos cadastros de infraestrutura (cais, berços, cabeços, defensas, áreas, armazéns e pátios)", function(){ return !!EDIT.admin; }]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
-    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
+    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:[["duimps","DI / DUIMP","Documentos da carga por embarcação: saldo e liberação"]].concat(ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"]))},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
@@ -632,6 +632,12 @@ var SIS = (function(){
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
+      if(ent === "duimps" && /^(saldo|libpor|libem)$/.test(c.k)) return "";   /* calculados pelo servidor */
+      if(c.lbl){   /* DI/DUIMP liberadas e com saldo, agrupadas por embarcação */
+        var at = String(o[c.k] || ""), gs = {};
+        c.lbl.forEach(function(x){ (gs[x.g] = gs[x.g] || []).push(x); });
+        return '<label class="w"><span>DI / DUIMP (por embarcação)</span><select data-k="'+c.k+'"><option value="">—</option>'+(at && !c.lbl.some(function(x){ return x.v === at; }) ? '<option value="'+esc(at)+'" selected>'+esc(at)+'</option>' : "")+Object.keys(gs).map(function(g){ return '<optgroup label="'+esc(g)+'">'+gs[g].map(function(x){ return '<option value="'+esc(x.v)+'"'+(x.v === at ? " selected" : "")+'>'+esc(x.t)+'</option>'; }).join("")+'</optgroup>'; }).join("")+'</select></label>';
+      }
       if(ent === "movimentos" && (c.k === "tipo" || c.k === "orig1" || c.k === "orig2")) return "";   /* preenchidos pelo servidor (tipo: a partir da operação; origem do peso: ver movAntes_) */
       if(ent === "movimentos" && d.destinos && (c.k === "destino" || c.k === "finalidade")){   /* Pré-Gate: destino e finalidade (a lista vem do servidor); a finalidade só mostra as do destino escolhido */
         var vd = rec0.destino || "", vf = rec0.finalidade || "", gd = d.destinos.filter(function(x){ return x.d === vd; })[0], ast = rec ? "" : " *";
