@@ -409,3 +409,37 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 @media (max-width:520px){.au-res{grid-template-columns:1fr}}
 .au-gate{display:flex;flex-direction:column;gap:6px;margin:0 0 6px;font:600 13px var(--f-body);color:#42586E}
 .au-gate select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px;font-weight:400}
+
+/* ---------- Cartões da Balança, das Entradas e do Ticket: o mesmo padrão dos cartões do Line-up dentro do sistema ---------- */
+/* (réplica das regras ".sis.lu .row.ed" para as listas ".mvl": barra de comandos em cima do cartão, ícone + nome, azul = próximo passo) */
+.sis .mvl .row.head .h-acts{display:none}
+@media (min-width:1100px){
+  .sis .mvl .row.ed{grid-template-columns:78px minmax(0,1.3fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(190px,1.4fr) minmax(0,1.1fr)}
+}
+.sis .mvl>.row:not(.head){border-top:2px solid #B9C8D8}
+.sis .mvl>.row.head+.row:not(.head){border-top:1px solid #B9C8D8}
+.sis .mvl>.row.ed .acts{order:-1;grid-column:1/-1;grid-row:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 4px;padding:0 0 10px;border-top:0;border-bottom:1px solid var(--line)}
+.sis .mvl>.row.ed .acts .chip{order:2;flex:0 1 auto;padding:5px 10px;border-radius:8px;font-size:12px;line-height:1.35;white-space:normal}
+.sis .mvl .row.ed .abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 auto;grid-column:auto;grid-row:auto}
+.sis .mvl .row.ed .abtns::before{content:"Comandos";align-self:center;margin-right:4px;font:700 10.5px var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.sis .mvl>.row.ed .acts .btn{order:0;flex:0 0 auto;width:auto;min-width:0;min-height:34px;padding:0 13px;border-radius:8px;font-size:13px;gap:7px}
+.sis .mvl>.row.ed .acts .btn .bico{width:16px;height:16px}
+.sis .mvl>.row.ed .acts .btn .bl{white-space:nowrap}
+.sis .mvl>.row.ed .acts .btn.pri{order:-1}
+.sis .mvl>.row.ed .acts .btn.dng{order:9;margin-left:auto;background:transparent}
+.sis .mvl>.row.ed .acts .btn.dng:hover{background:var(--danger-soft)}
+.sis .mvl .c-prog .ba-sel{margin-left:6px}
+@media (max-width:700px){
+  .sis .mvl .row.ed .abtns::before{flex:1 1 100%}
+  .sis .mvl>.row.ed .acts .btn{min-height:38px}
+}
+@media (max-width:860px){   /* celular: cartão com faixa azul no topo e comandos em quadrados, como no Line-up */
+  .sis .mvl{background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
+  .sis .mvl>.row:not(.head){background:linear-gradient(180deg,#fff,#F0F5FA);border:1px solid rgba(18,68,109,.2);border-top:4px solid var(--blue);border-radius:16px;box-shadow:0 10px 20px -12px rgba(9,36,66,.55);margin-bottom:14px;overflow:hidden}
+  .sis .mvl .row.ed .abtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;grid-column:1/-1}
+  .sis .mvl .row.ed .abtns::before{grid-column:1/-1}
+  .sis .mvl>.row.ed .acts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:auto;min-width:0;min-height:66px;margin:0;padding:6px 2px;border-radius:14px;font-size:10.5px;line-height:1.15;text-align:center;white-space:normal}
+  .sis .mvl>.row.ed .acts .btn .bico{width:22px;height:22px;margin:0}
+  .sis .mvl>.row.ed .acts .btn .bl{display:block;white-space:normal}
+  .sis .mvl>.row.ed .acts .btn.dng{margin-left:0;border:1px solid rgba(180,35,35,.35);background:#FFF5F5}
+}
