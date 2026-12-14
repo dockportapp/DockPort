@@ -309,6 +309,30 @@ dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
 
 .mv-rt tr.sub td{background:var(--blue-soft)}
 
+/* ---------- Leitura automática da balança (js/balanca-auto.js) ---------- */
+.ba-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-1)}
+.ba-chk{display:inline-flex;align-items:center;gap:9px;padding:6px 2px;border:0;background:none;font:700 13px/1.3 var(--f-body);color:var(--ink);cursor:pointer;text-align:left}
+.ba-dot{width:11px;height:11px;border-radius:50%;background:#94A3B8;flex:none}
+.ba-chk.ok .ba-dot{background:#2E7D5B;box-shadow:0 0 0 4px rgba(46,125,91,.18)}.ba-chk.esp .ba-dot{background:#D98E04}.ba-chk.erro .ba-dot{background:var(--danger)}
+.ba-lado{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:600 13px var(--f-body)}
+.ba-peso{margin-left:auto;font:600 26px/1 var(--f-mono);color:var(--muted);white-space:nowrap}.ba-peso.ok{color:#1F7A4F}.ba-peso.esp{color:#B26B00}
+.ba-sel{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#E4F5EC;color:#1F7A4F;font:700 10.5px/16px var(--f-body);vertical-align:middle}.ba-sel.man{background:var(--blue-soft);color:var(--muted)}
+.ba-est{font-size:12.5px;color:var(--muted);min-width:96px}
+.ba-bar .btn{padding:6px 12px;min-height:34px;font-size:12.5px}
+.ba-mini{margin:2px 0 0;font-size:12.5px;color:var(--muted)}.ba-mini.ok{color:#1F7A4F;font-weight:600}.ba-mini.erro{color:var(--danger);font-weight:600}.ba-mini.esp{color:#B26B00}
+.bl-peso input.bal-bloqueado,dialog .bl-peso input.bal-bloqueado:disabled{cursor:not-allowed;opacity:1}
+.bl-peso input.bal-bloqueado::placeholder{font-size:14px;font-weight:600;font-style:italic;color:var(--muted);-webkit-text-fill-color:var(--muted)}
+dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{background:#E4F5EC;border-color:#2E7D5B;color:#14532D;-webkit-text-fill-color:#14532D}
+.ba-lado-cfg{margin:10px 0 0;padding:6px 12px 10px;border:1px solid var(--line);border-radius:12px}.ba-lado-cfg legend{padding:0 6px;font:700 13px var(--f-body);color:var(--blue)}
+.ba-live,.ba-raw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:10px 0}
+.ba-lb{display:block;margin-bottom:4px;font-size:12.5px;font-weight:600;color:#42586E}
+#ba-dg pre{margin:0;padding:8px 10px;height:112px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:var(--blue-soft);border:1px solid var(--line);border-radius:10px;font:12px/1.4 var(--f-mono)}
+#ba-dg .ba-raw pre{height:130px}
+#ba-dg .ba-ck{display:flex;align-items:center;gap:8px;grid-column:1/-1}#ba-dg .ba-ck input{width:auto;min-height:0}
+#ba-dg [hidden]{display:none!important}
+@media (max-width:700px){.ba-peso{margin-left:0;width:100%}.ba-live,.ba-raw{grid-template-columns:1fr}}
+
+
 
 /* ---------- Pré-Gate: janela de destino/finalidade (js/pregate-destino.js) e registro de entrada ---------- */
 .dp-lead{margin:4px 0 14px;color:var(--muted);font-size:14px}
