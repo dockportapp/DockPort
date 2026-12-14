@@ -153,8 +153,8 @@ var BALAUTO = (function () {
 
   /* ---------- configuração e diagnóstico (administrador) ---------- */
   function visivel(t) { return t.replace(/[\x00-\x1f\x7f]/g, function (ch) { return "⟨" + ch.charCodeAt(0).toString(16).padStart(2, "0") + "⟩"; }); }
-  function configurar() {
-    if ($("ba-dg")) return;
+  function configurar(host) {   /* sem host: janela própria; com host: embutida (Configurações do sistema › Balança). Devolve a função que encerra o diagnóstico */
+    if ($("ba-dg")) return null;
     B.diag = true; ajusta();
     var c = B.cfg, bauds = ["auto"].concat(BALLEIT.VELOCIDADES.slice().sort(function (a, b) { return a - b; })), forms = ["auto"].concat(Object.keys(BALLEIT.FORMATOS));
     function bloco(l) {
@@ -167,7 +167,7 @@ var BALAUTO = (function () {
         '<label data-m="serial"><span>Formato</span><select data-l="' + l + '" data-c="formato">' + forms.map(function (f) { return '<option value="' + f + '"' + (d.serial.formato === f ? " selected" : "") + '>' + (f === "auto" ? "automático" : f) + '</option>'; }).join("") + '</select></label>' +
         '</div></fieldset>';
     }
-    var dg = dlg('<div id="ba-dg"><h2>Balança: configuração e diagnóstico</h2><p class="dp-lead">Vale só para <b>este computador</b>. Feche outros programas que usem o indicador (Hercules, SISPLAN OFF…): ele aceita um programa por vez.</p>' +
+    var html = ('<div id="ba-dg"' + (host ? ' class="ba-emb"' : '') + '><h2>Balança: configuração e diagnóstico</h2><p class="dp-lead">Vale só para <b>este computador</b>. Feche outros programas que usem o indicador (Hercules, SISPLAN OFF…): ele aceita um programa por vez.</p>' +
       '<div class="ba-live"><div><label class="ba-lb">Leitura atual · <span id="ba-dl"></span></label><pre id="ba-dv"></pre></div><div><label class="ba-lb">Peso que está no mostrador do indicador (kg), para conferir</label><input id="ba-real" inputmode="numeric" placeholder="ex.: 14390" autocomplete="off"></div></div>' +
       bloco("terra") + bloco("mar") +
       '<div class="fg"><label class="w"><span>Endereço da ponte (programa tools/ponte-balanca.js neste computador)</span><input id="ba-ponte" value="' + esc(c.ponteUrl) + '" autocomplete="off"></label>' +
@@ -176,7 +176,9 @@ var BALAUTO = (function () {
       '<label><span>Balança vazia abaixo de (kg)</span><input id="ba-min" inputmode="numeric" value="' + c.opcoes.pesoMin + '"></label>' +
       '<label class="ba-ck"><input type="checkbox" id="ba-bit"' + (c.opcoes.usarBitMovimento ? " checked" : "") + '><span>Exigir também "sem movimento" informado pelo indicador</span></label></div>' +
       '<div class="ba-raw"><div><label class="ba-lb">Dados brutos (⟨hh⟩ = caractere de controle)</label><pre id="ba-rt"></pre></div><div><label class="ba-lb">Em hexadecimal</label><pre id="ba-rh"></pre></div></div>' +
-      '<div class="msg" id="ba-m"></div><div class="btns"><button type="button" class="btn" id="ba-det" title="Esquece a velocidade e a porta já encontradas e procura tudo de novo">Detectar de novo</button><button type="button" class="btn" id="ba-cp">Copiar captura</button><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ba-ok">Salvar</button></div></div>', true);
+      '<div class="msg" id="ba-m"></div><div class="btns"><button type="button" class="btn" id="ba-det" title="Esquece a velocidade e a porta já encontradas e procura tudo de novo">Detectar de novo</button><button type="button" class="btn" id="ba-cp">Copiar captura</button><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ba-ok">Salvar</button></div></div>');
+    var dg;
+    if (host) { host.innerHTML = html; dg = host.querySelector("#ba-dg"); } else dg = dlg(html, true);
     var raw = {t: [], h: []};
     B.raw = function (r) { raw.t.push(visivel(r.texto)); raw.h.push(r.hex); if (raw.t.length > 160) { raw.t = raw.t.slice(-80); raw.h = raw.h.slice(-80); } if ($("ba-rt")) { $("ba-rt").textContent = raw.t.slice(-40).join("\n"); $("ba-rh").textContent = raw.h.slice(-40).join("\n"); $("ba-rt").scrollTop = $("ba-rt").scrollHeight; $("ba-rh").scrollTop = $("ba-rh").scrollHeight; } };
     function modos() {
@@ -193,7 +195,8 @@ var BALAUTO = (function () {
       $("ba-dl").textContent = l.nome + " · " + (l.transporte === "serial" ? "cabo serial" : l.ip + ":" + l.porta + " via ponte");
       $("ba-dv").textContent = "Conexão: " + B.estado + (B.msg ? " (" + B.msg + ")" : "") + "\n" + (a ? "Peso (decodificado): " + a.peso + " kg\nTara (2º bloco): " + a.tara + "\nEstável: " + (a.estavel ? "sim" : "não") + "   Movimento: " + (a.movimento ? "sim" : "não") + "\nStatus: " + a.status : "Sem leitura decodificada ainda.");
     });
-    dg.addEventListener("close", function () { B.diag = false; B.raw = null; ajusta(); avisa(); });
+    function encerra() { if (B.diag) { B.diag = false; B.raw = null; ajusta(); avisa(); } }
+    if (!host) dg.addEventListener("close", encerra);
     $("ba-det").onclick = function () { B.cfg.lados[B.cfg.lado].serial.ultimo = null; guarda(); B.redet++; B.portas[B.cfg.lado] = null; ajusta(); say("ba-m", "Procurando a balança de novo…"); };
     $("ba-cp").onclick = function () {
       var a = B.amostra, txt = ["DockPort · captura da balança · " + new Date().toLocaleString("pt-BR"), "Lado: " + B.cfg.lados[B.cfg.lado].nome + " (" + B.estado + (B.msg ? ": " + B.msg : "") + ")", "Peso no indicador: " + ($("ba-real").value || "(não informado)"), "Decodificado: " + (a ? JSON.stringify(a) : "(nada)"), "", "--- TEXTO ---"].concat(raw.t.slice(-40), ["", "--- HEX ---"], raw.h.slice(-40)).join("\n");
@@ -215,6 +218,8 @@ var BALAUTO = (function () {
       altera({ponteUrl: url, lados: lados, opcoes: {campoPeso: $("ba-campo").value, quadrosIguais: q, usarBitMovimento: $("ba-bit").checked, pesoMin: min}});
       say("ba-m", "Configurações salvas.");
     };
+    if (host) { $("ba-ok").textContent = "Salvar leitura da balança"; return encerra; }
+    return null;
   }
 
   return {monta: monta, vinculaPeso: vinculaPeso, parar: parar, configurar: configurar, estado: function () { return {cfg: B.cfg, estado: B.estado, amostra: B.amostra, armado: B.armado}; }, _mescla: mescla};

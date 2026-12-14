@@ -97,18 +97,28 @@ function cfgImagem(file){
   });
 }
 
-function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o restante fica oculta, mas vai junto ao salvar, sem mudar */
-  var sis = parte === "sistema", bal = parte === "balanca";
-  function bloco(p){ return '<div' + (p === (parte || "dados") ? "" : " hidden") + '>'; }
+function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"; o restante fica oculta, mas vai junto ao salvar, sem mudar */
+  var bal = parte === "balanca", sis = parte === "sistema" || bal;   /* "balanca" (antigo) abre Configurações do sistema na aba Balança */
   if(!(typeof EDIT !== "undefined" && EDIT.on && EDIT.admin)) return;
   var R = PORTO.responsavel || {}, novoLogo = null, tirarLogo = false;
   function campo(k, rot, val, extra, larg){ return '<label' + (larg ? ' class="w"' : '') + '><span>' + rot + '</span><input data-k="' + k + '" autocomplete="off" ' + (extra || "") + ' value="' + cfgEsc(val) + '"></label>'; }
-  var d = dlg('<h2>' + (bal ? 'Configuração da balança' : sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2><p>' + (bal ? 'Balança do <b>' + cfgEsc(PORTO.nome) + '</b>.' : sis ? 'Cores, fundo e acesso público do <b>' + cfgEsc(PORTO.nome) + '</b>.' : 'Dados do <b>' + cfgEsc(PORTO.nome) + '</b> que aparecem no cabeçalho, no rodapé, na ficha e na impressão.') + ' Só administradores alteram, e a mudança vale para todo mundo na hora.</p>' +
-    bloco("dados") + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
+  var abaIni = aba || (bal ? "balanca" : "aparencia");
+  var ABAS = [["aparencia", "Aparência"], ["acesso", "Acesso"], ["balanca", "Balança"], ["permissoes", "Permissões"]];
+  function pn(id, conteudo){ var vis = sis ? id === abaIni : id === "dados"; return '<section class="cf-pn" data-pn="' + id + '"' + (vis ? "" : " hidden") + '>' + conteudo + '</section>'; }
+  var abas = sis ? '<div class="cf-tabs" role="tablist" aria-label="Assuntos">' + ABAS.map(function(a){ return '<button type="button" role="tab" class="cf-tab" data-aba="' + a[0] + '" aria-selected="' + (a[0] === abaIni ? "true" : "false") + '">' + a[1] + '</button>'; }).join("") + '</div>' : "";
+  var d = dlg('<div class="cf"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2><p class="cf-lead">' + (sis ? 'Aparência, acesso e balança · <b>' + cfgEsc(PORTO.nome) + '</b>' : 'Dados · <b>' + cfgEsc(PORTO.nome) + '</b> · aparecem no cabeçalho, no rodapé, na ficha e na impressão') + '. Só administradores alteram.' + (sis ? ' As configurações gravadas valem para todos na hora; a leitura do indicador (aba Balança) vale só para este computador.' : ' A mudança vale para todo mundo na hora.') + '</p>' + abas +
+    pn("dados", '<div class="cf-card"><h3 class="cf-sec">Logotipo</h3>' + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
-    '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' +
-    '</div>' + bloco("sistema") + '<h3 class="cf-sec">Cores do sistema</h3>' +
-    '<p class="cf-nota">Escolha as duas cores do porto. A <b>principal</b> pinta o cabeçalho, os botões e os títulos; a de <b>destaque</b> dá os frisos e os detalhes claros. Para manter o visual premium do sistema, só valem tons suaves e sóbrios: se escolher uma cor muito forte, ela é ajustada sozinha para um tom discreto. Vale para o line-up público e para a área logada. As cores de situação (atracada, fundeada…) não mudam.</p>' +
+    '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' + '</div>' +
+      '<div class="cf-card"><h3 class="cf-sec">Identificação</h3>' + '<div class="fg">' + campo("nome", "Nome do porto *", PORTO.nome, 'maxlength="60"', true) +
+      campo("endereco", "Endereço", PORTO.endereco || "", 'maxlength="200"', true) +
+      campo("telefones", "Telefone", PORTO.telefones || "", 'maxlength="120" inputmode="tel"') +
+      campo("emails", "E-mail", PORTO.emails || "", 'maxlength="160" inputmode="email" autocapitalize="none" spellcheck="false"') +
+      campo("setor", "Setor", PORTO.setor || "", 'maxlength="120"', true) + '</div>' +
+    '</div><div class="cf-card"><h3 class="cf-sec">Coordenador responsável</h3><p class="cf-nota">Aparece no cabeçalho enquanto ainda não há atualização registrada. Depois, a página mostra quem atualizou por último.</p>' +
+    '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
+      campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' + '</div>') +
+    pn("aparencia", '<div class="cf-card"><h3 class="cf-sec">Cores do sistema</h3>' + '<p class="cf-nota">Escolha as duas cores do porto. A <b>principal</b> pinta o cabeçalho, os botões e os títulos; a de <b>destaque</b> dá os frisos e os detalhes claros. Para manter o visual premium do sistema, só valem tons suaves e sóbrios: se escolher uma cor muito forte, ela é ajustada sozinha para um tom discreto. Vale para o line-up público e para a área logada. As cores de situação (atracada, fundeada…) não mudam.</p>' +
     '<div class="cf-pal" id="cf-pal" role="group" aria-label="Paletas prontas">' + CORES.PRESETS.map(function(q, i){ return '<button type="button" class="cf-pre" data-pre="' + i + '" aria-pressed="false"><i style="background:' + q.p + '"></i><i style="background:' + q.d + '"></i><span>' + cfgEsc(q.nome) + '</span></button>'; }).join("") + '</div>' +
     '<div class="cf-cores">' +
       '<label class="cf-cor"><span>Cor principal</span><span class="cf-cor-in"><input type="color" id="cf-cp" aria-label="Escolher a cor principal"><input type="text" id="cf-hp" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor principal"></span></label>' +
@@ -118,22 +128,26 @@ function openConfig(parte){   /* "dados" (do porto), "sistema" ou "balanca"; o r
       '<div class="pv-corpo"><div class="pv-tabs"><span class="on">Atracadas</span><span>Fundeadas</span><span>Previstas</span></div>' +
       '<div class="pv-lin"><b>MV EXEMPLO</b><i>Berço 3</i><u>Ver detalhes →</u><span class="pv-btn">Entrar</span></div></div></div>' +
     '<div class="cf-av" id="cf-av" role="status"></div>' +
-    '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' +
-    '</div>' + bloco("dados") + '<div class="fg">' + campo("nome", "Nome do porto *", PORTO.nome, 'maxlength="60"', true) +
-      campo("endereco", "Endereço", PORTO.endereco || "", 'maxlength="200"', true) +
-      campo("telefones", "Telefone", PORTO.telefones || "", 'maxlength="120" inputmode="tel"') +
-      campo("emails", "E-mail", PORTO.emails || "", 'maxlength="160" inputmode="email" autocapitalize="none" spellcheck="false"') +
-      campo("setor", "Setor", PORTO.setor || "", 'maxlength="120"', true) + '</div>' +
-    '<h3 class="cf-sec">Coordenador responsável</h3><p class="cf-nota">Aparece no cabeçalho enquanto ainda não há atualização registrada. Depois, a página mostra quem atualizou por último.</p>' +
-    '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
-      campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' +
-    '</div>' + bloco("balanca") + '<h3 class="cf-sec">Balança</h3><p class="cf-nota">Faixa de peso esperada (kg). Fora dela, a balança pede confirmação.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div>' +
-    '</div>' + bloco("sistema") + '<h3 class="cf-sec">Fundo da tela</h3>' +
-    '<label class="chk"><input type="checkbox" id="cf-agua"' + (CFG_ATUAL.agua === false ? "" : " checked") + '><span><b>Fundo animado (ondas de água)</b> — desmarque para deixar o fundo liso, sem animação. Vale para todos os usuários e deixa o sistema mais leve em aparelhos mais simples</span></label>' +
-    '</div>' + bloco("sistema") + '<h3 class="cf-sec">Acesso público</h3>' +
-    '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label>' +
-    '</div><div class="msg" id="cfmsg"></div>' +
-    '<div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="cf-ok" type="button">Salvar configurações</button></div>', true);
+    '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' + '</div>' +
+      '<div class="cf-card"><h3 class="cf-sec">Fundo da tela</h3>' +
+      '<label class="chk"><input type="checkbox" id="cf-agua"' + (CFG_ATUAL.agua === false ? "" : " checked") + '><span><b>Fundo animado (ondas de água)</b> — desmarque para deixar o fundo liso, sem animação. Vale para todos os usuários e deixa o sistema mais leve em aparelhos mais simples</span></label></div>') +
+    pn("acesso", '<div class="cf-card"><h3 class="cf-sec">Acesso público</h3>' +
+      '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label></div>') +
+    pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><p class="cf-nota">Peso esperado nas pesagens (kg). Fora dela, a balança pede confirmação. Vale para todos e é gravada com o botão <b>Salvar configurações</b>, no fim da página.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
+      '<div class="cf-card"><h3 class="cf-sec">Leitura automática do indicador</h3><p class="cf-nota">Conexão com o indicador desta balança, diagnóstico e ajustes finos. Vale só para <b>este computador</b> e tem o botão próprio <b>Salvar leitura da balança</b>.</p><div id="cf-bal"></div></div>') +
+    pn("permissoes", '<div class="cf-card cf-breve"><h3 class="cf-sec">Permissões dos usuários</h3><p class="cf-nota">Aqui ficará o controle do que cada perfil pode ver e fazer em cada área (Portaria, Balança, Line-up, Cadastros, Relatórios, EDI…), junto com a gestão de usuários do administrador.</p><p class="cf-breve-tag">Em breve — a organização das permissões será feita quando o sistema estiver montado. Por enquanto, as permissões continuam como estão (Usuários, no menu do usuário).</p></div>') +
+    '<div class="msg" id="cfmsg"></div>' +
+    '<div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="cf-ok" type="button">Salvar configurações</button></div></div>', true);
+  var balFecha = null;
+  function balLiga(){ if(balFecha || !window.BALAUTO) return; var h = d.querySelector("#cf-bal"); if(h) balFecha = BALAUTO.configurar(h); }
+  function vaiAba(k){
+    Array.prototype.forEach.call(d.querySelectorAll(".cf-pn"), function(x){ x.hidden = x.getAttribute("data-pn") !== k; });
+    Array.prototype.forEach.call(d.querySelectorAll(".cf-tab"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-aba") === k ? "true" : "false"); });
+    if(k === "balanca") balLiga();
+  }
+  var tb = d.querySelector(".cf-tabs"); if(tb) tb.onclick = function(e){ var b = e.target.closest("[data-aba]"); if(b) vaiAba(b.getAttribute("data-aba")); };
+  d.addEventListener("close", function(){ if(balFecha) balFecha(); });
+  if(sis && abaIni === "balanca") balLiga();
   var img = d.querySelector("#cf-img"), file = d.querySelector("#cf-file");
   d.querySelector("#cf-esc").onclick = function(){ file.click(); };
   file.onchange = function(){

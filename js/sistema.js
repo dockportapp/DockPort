@@ -48,8 +48,10 @@ var SIS = (function(){
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
     {id:"sistema", ver:function(){ return !!EDIT.admin; }, nome:"Sistema", desc:"Configurações do sistema e dos equipamentos (administrador).", ic:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'), itens:[
-      ["bal-leitura","Balança: indicador e leitura automática","Conexão com o indicador (rede ou cabo USB), lado, formato e diagnóstico. Vale só para este computador"],
-      ["mv-config","Balança: faixa de peso","Faixa de peso esperada nas pesagens"]], grp:{"bal-leitura":"Balança","mv-config":"Balança"}},
+      ["cfg-aparencia","Aparência","Cores do porto e fundo animado da tela"],
+      ["cfg-acesso","Acesso","Consulta pública do Line-up"],
+      ["cfg-balanca","Balança","Faixa de peso e leitura automática do indicador"],
+      ["cfg-permissoes","Permissões","Perfis e o que cada um pode fazer (em breve)"]]},
     {id:"sobre", nome:"Sobre", desc:"Versão, desenvolvedor e sua conta.", ic:ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/>'), itens:[]}
   ];
   var VERSAO = "1.0 · dezembro de 2026";
@@ -160,7 +162,7 @@ var SIS = (function(){
   function ir(s, i){
     if(!EDIT.on) return;
     if(i === "comunicado"){ if(typeof podeAviso === "function" && podeAviso()) pagina(openAviso); return; }
-    if(i === "bal-leitura"){ if(EDIT.admin && window.BALAUTO) BALAUTO.configurar(); return; }
+    if(i.indexOf("cfg-") === 0 && s === "sistema"){ if(EDIT.admin) pagina(function(){ openConfig("sistema", i.slice(4)); }); return; }
     if(i === "mv-config"){ if(EDIT.admin) pagina(function(){ openConfig("balanca"); }); return; }
     if(s === "acostagem" && i === "editor") s = "mapa";   /* o Mapa do porto fica no menu Acostagem, mas abre como tela própria (tela cheia) */
     if(s === "mapa" && !i && EDIT.admin) i = "editor";   /* Mapa do porto abre direto no editor */
