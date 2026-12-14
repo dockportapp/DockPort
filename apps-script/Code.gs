@@ -1389,18 +1389,18 @@ var TIPOS_DOC_ = ['Nota fiscal', 'CT-e', 'DI', 'DUIMP', 'Manifesto', 'Ordem de s
 var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
 var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
+var DEST_PORTO_ = 'Instalação portuária (pátio/armazém)', DEST_TERC_ = 'Instalação de terceiros (pátio/armazém)';
 var DESTINOS_FIN_ = [
   {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', FIN_EMB_, FIN_DESEMB_, 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
-  {d: 'Armazém do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Entrega de materiais e suprimentos', 'Outros']},
-  {d: 'Pátio do porto', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Remanejamento de carga', 'Armazenagem', 'Outros']},
-  {d: 'Armazém de terceiros', f: FIN_TERC_},
-  {d: 'Pátio de terceiros', f: FIN_TERC_},
-  {d: 'Área operacional', f: ['Serviços e manutenção operacional', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Apoio operacional', 'Outros']},
-  {d: 'Área de inspeção/fiscalização', f: ['Inspeção de carga', 'Fiscalização aduaneira', 'Inspeção documental', 'Outros']},
+  {d: DEST_PORTO_, f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Remanejamento de carga', 'Armazenagem', 'Entrega de materiais e suprimentos', 'Outros']},
+  {d: DEST_TERC_, f: FIN_TERC_},
   {d: 'Oficina/manutenção', f: ['Manutenção de veículos', 'Manutenção de equipamentos', 'Manutenção operacional', 'Outros']},
   {d: 'Área administrativa', f: ['Visita técnica', 'Visita administrativa', 'Reunião', 'Outros']},
-  {d: 'Balança/aferição', f: ['Pesagem de entrada', 'Pesagem de saída', 'Aferição de equipamentos', 'Outros']},
-  {d: 'Outros', f: ['Acesso autorizado', 'Outros']}];
+  {d: 'Balança/aferição', f: ['Pesagem de entrada', 'Pesagem de saída', 'Aferição de equipamentos', 'Outros']}];
+/* Nomes de destino que mudaram: as entradas já gravadas com o nome antigo passam a aparecer (e a ser regravadas) com o novo, sem mexer na planilha.
+   Todas as finalidades desses destinos antigos continuam valendo nos novos. Os destinos que foram retirados da lista (Área operacional, Área de
+   inspeção/fiscalização, Outros) não têm equivalente: ficam só como histórico, e quem editar uma entrada antiga escolhe um destino novo. */
+var DESTINOS_ANTIGOS_ = {'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_};
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
@@ -1834,6 +1834,7 @@ function cadLerLinhas_(ent, d, s) {
     else if (!o.id) return;
     if (o.em && /^\d{4}-\d\d-\d\dT/.test(o.em)) o.em = Utilities.formatDate(new Date(o.em), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
     o.ativo = norm(o.ativo) === 'nao' ? 'nao' : 'sim';
+    if (ent === 'movimentos' && DESTINOS_ANTIGOS_[o.destino]) o.destino = DESTINOS_ANTIGOS_[o.destino];   /* nome antigo do destino -> nome atual */
     if (ent === 'produtos') o.tipo = embSigla_(o.tipo);   /* a planilha pode ter "Sacos"; a tela trabalha com a sigla */
     out.push(o);
   });
