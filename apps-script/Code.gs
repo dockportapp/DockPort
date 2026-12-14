@@ -1389,18 +1389,17 @@ var TIPOS_DOC_ = ['Nota fiscal', 'CT-e', 'DI', 'DUIMP', 'Manifesto', 'Ordem de s
 var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
 var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
-var DEST_PORTO_ = 'Instalação portuária (pátio/armazém)', DEST_TERC_ = 'Instalação de terceiros (pátio/armazém)';
+var DEST_PORTO_ = 'Instalação portuária (Pátio/Cais/armazém/Administração)', DEST_TERC_ = 'Instalação de terceiros (pátio/armazém)';
 var DESTINOS_FIN_ = [
   {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', FIN_EMB_, FIN_DESEMB_, 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
   {d: DEST_PORTO_, f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Remanejamento de carga', 'Armazenagem', 'Entrega de materiais e suprimentos', 'Outros']},
   {d: DEST_TERC_, f: FIN_TERC_},
-  {d: 'Oficina/manutenção', f: ['Manutenção de veículos', 'Manutenção de equipamentos', 'Manutenção operacional', 'Outros']},
-  {d: 'Área administrativa', f: ['Visita técnica', 'Visita administrativa', 'Reunião', 'Outros']},
   {d: 'Balança/aferição', f: ['Pesagem de entrada', 'Pesagem de saída', 'Aferição de equipamentos', 'Outros']}];
 /* Nomes de destino que mudaram: as entradas já gravadas com o nome antigo passam a aparecer (e a ser regravadas) com o novo, sem mexer na planilha.
    Todas as finalidades desses destinos antigos continuam valendo nos novos. Os destinos que foram retirados da lista (Área operacional, Área de
-   inspeção/fiscalização, Outros) não têm equivalente: ficam só como histórico, e quem editar uma entrada antiga escolhe um destino novo. */
-var DESTINOS_ANTIGOS_ = {'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_};
+   inspeção/fiscalização, Oficina/manutenção, Área administrativa, Outros) não têm equivalente: ficam só como histórico, e quem editar uma entrada antiga escolhe um destino novo. */
+var DESTINOS_ANTIGOS_ = {'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_,
+  'Instalação portuária (pátio/armazém)': DEST_PORTO_};   /* nome intermediário, caso alguma entrada já tenha sido gravada com ele */
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
@@ -1573,7 +1572,9 @@ var CAD_ = {
     {k: 'lacre', h: 'Lacre da carga', r: 'Lacre da carga', max: 40, sec: 'Documentos'},
     /* leitura automática da balança (js/balanca-auto.js): quem decide a origem é movAntes_ */
     {k: 'orig1', h: 'Origem da 1ª pesagem', r: 'Origem da 1ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
-    {k: 'orig2', h: 'Origem da 2ª pesagem', r: 'Origem da 2ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'}])},
+    {k: 'orig2', h: 'Origem da 2ª pesagem', r: 'Origem da 2ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
+    /* motivo de a saída não ter sido autorizada (Autorizar Saída): obrigatório ao marcar "Não autorizada", ver movAntes_ */
+    {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1765,6 +1766,9 @@ function movAntes_(novo, velha, pos, vals) {
   if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2 && FIN_RODANDO_.indexOf(novo.finalidade) < 0) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');   /* veículo rodando zera a balança: igual é válido */
   novo.liquido = novo.peso1 !== '' && novo.peso2 !== '' ? Math.round(Math.abs(novo.peso1 - novo.peso2) * 1000) / 1000 : '';
   if (novo.aut === 'Autorizada') { if (!novo.aut_em) novo.aut_em = agora; } else novo.aut_em = '';
+  /* Motivo da não autorização: exigido quando a decisão passa a "Não autorizada" (registro antigo já negado não trava outras edições); some se a saída for autorizada */
+  var iAu = pos.indexOf('aut'), auAnt = velha ? txt_(velha[iAu], 20) : '';
+  if (novo.aut === 'Não autorizada') { if (!novo.aut_motivo && novo.aut !== auAnt) throw erro('Informe o motivo de não autorizar a saída.'); } else novo.aut_motivo = '';
   if (novo.gate_sai && !novo.sai_em) novo.sai_em = agora;   /* escolher a portaria de saída é registrar a saída */
   if (novo.sai_em && novo.aut !== 'Autorizada') throw erro('A saída só pode ser registrada depois da autorização de saída.');
   var ent = dhData_(novo.ent_em);
