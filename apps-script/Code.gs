@@ -1570,7 +1570,10 @@ var CAD_ = {
     {k: 'doc_tipo', h: 'Tipo de documento', r: 'Tipo de documento', t: 'sel', o: TIPOS_DOC_, sec: 'Documentos'},
     {k: 'docs', h: 'Nº dos documentos', r: 'Nº dos documentos (separe por ponto e vírgula)', max: 400, sec: 'Documentos'},
     {k: 'doc_qtd', h: 'Qtd. documentos', r: 'Quantidade de documentos: calculada', t: 'num', ro: 1, sec: 'Documentos'},
-    {k: 'lacre', h: 'Lacre da carga', r: 'Lacre da carga', max: 40, sec: 'Documentos'}])},
+    {k: 'lacre', h: 'Lacre da carga', r: 'Lacre da carga', max: 40, sec: 'Documentos'},
+    /* leitura automática da balança (js/balanca-auto.js): quem decide a origem é movAntes_ */
+    {k: 'orig1', h: 'Origem da 1ª pesagem', r: 'Origem da 1ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
+    {k: 'orig2', h: 'Origem da 2ª pesagem', r: 'Origem da 2ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1749,6 +1752,14 @@ function movAntes_(novo, velha, pos, vals) {
   }
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
+  /* Origem do peso: "Balança" (lido do indicador pela tela de pesagem) ou "Manual" (digitado). A tela informa; aqui só se aceita "Balança" quando o peso
+     foi lançado NESTA gravação. Peso que não mudou mantém a origem de antes (registro antigo fica em branco); peso editado à mão vira "Manual". */
+  [['peso1', 'orig1'], ['peso2', 'orig2']].forEach(function (p) {
+    var ip = pos.indexOf(p[0]), io = pos.indexOf(p[1]);
+    if (novo[p[0]] === '') novo[p[1]] = '';
+    else if (velha && novo[p[0]] === toNum(velha[ip])) novo[p[1]] = io >= 0 ? txt_(velha[io], 20) : '';
+    else novo[p[1]] = novo[p[1]] === 'Balança' ? 'Balança' : 'Manual';
+  });
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
   if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2 && FIN_RODANDO_.indexOf(novo.finalidade) < 0) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');   /* veículo rodando zera a balança: igual é válido */
