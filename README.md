@@ -273,3 +273,9 @@ Passo a passo no computador da balança:
 - O que o SISPLAN OFF tinha por causa do SISPLAN do porto (períodos *Sem SISPLAN* e contingência, código do Pré-Gate, operador da balança, backup em JSON da pasta `C:\SISPLAN OFF - BALANÇA`) não foi trazido: no DockPort o Pré-Gate já faz parte do sistema, o operador é o usuário logado, e o `LOG` e o histórico da planilha fazem o papel de auditoria e backup.
 
 **Atualização**: publique o `Code.gs` novo (nova versão da implantação, seção 7). Sem isso a leitura funciona, mas a origem do peso não é gravada.
+
+### 12.1 Cartões de entrada no padrão do Line-up (Balança, Entradas, Ticket)
+- A área “Trânsito de Veículos no Porto” (rodapé do sistema) foi removida. Ficam só as listas de veículos com registro de entrada: “Trânsito no terminal” (Balança) e as listas da Portaria.
+- Cada entrada é um cartão `.row.ed` igual ao do Line-up (nº, veículo, carga, tipo de entrada, datas, pesagem, chip de situação) com botões ícone + nome: azul = próximo passo; Editar, Registro, Ticket, **Duplicar** e Excluir (só com permissão). O código está em `js/portaria.js` (`linha`, `botoesLinha`, `duplicar`) e é reaproveitado por `js/balanca.js`.
+- Duplicar: entrada já pesada segue a regra da Balança (Vira reaproveita a tara); as demais criam nova entrada com os dados do veículo e pesos em branco.
+- A tela Ticket virou lista de cartões dos veículos já pesados; o ticket e o registro impressos usam o cabeçalho com logo e faixa azul do Line-up.
