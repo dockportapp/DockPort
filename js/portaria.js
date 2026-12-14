@@ -13,7 +13,7 @@ var PORT = (function(){
   var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-entrada":  {tit:"Entradas registradas", lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true, recolhe:true},   /* recolhe: filtros num painel recolhível, aberto pelo ícone (mesmo padrão do line-up) */
+    "mv-entrada":  {tit:"Entradas registradas", lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true},
     "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-saida":    {tit:"Veículos com saída autorizada", lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
@@ -52,9 +52,11 @@ var PORT = (function(){
     S.j.itens.forEach(function(o){ if(o.finalidade && (!dest || o.destino === dest)) m[o.finalidade] = 1; });
     return ordena(m);
   }
+  /* nome curto do destino para listas e cartões: tira o complemento entre parênteses (o nome completo fica no title e nas janelas de escolha) */
+  function destCurto(d){ return String(d || "").replace(/\s*\(.*\)\s*$/, ""); }
   function celDest(o){   /* Tipo de entrada em texto simples: destino, e embaixo a finalidade */
     var sub = [o.finalidade, o.tipo].filter(Boolean).join(" · ");
-    return o.destino || sub ? '<span class="tp-ent">'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
+    return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(o.destino)+'"' : "")+'>'+esc(destCurto(o.destino) || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
   }
   /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
   function formEntrada(id){
@@ -105,7 +107,7 @@ var PORT = (function(){
   function linha(o, btns){
     var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
-    var tipo = o.destino ? '<b>'+esc(o.destino)+'</b><span class="meta">'+esc([o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
+    var tipo = o.destino ? '<b title="'+esc(o.destino)+'">'+esc(destCurto(o.destino))+'</b><span class="meta">'+esc([o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
     return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
@@ -195,6 +197,7 @@ var PORT = (function(){
     if(f.tp) o.push(["tp", "Tipo: " + f.tp]);
     if(f.dest) o.push(["dest", "Destino: " + f.dest]);
     if(f.fin) o.push(["fin", "Finalidade: " + f.fin]);
+    if(f.sit) o.push(["sit", "Situação: " + f.sit]);
     return o;
   }
   function limpaF(k){   /* tira um filtro e deixa os campos do painel de acordo */
@@ -219,14 +222,15 @@ var PORT = (function(){
     var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
     var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
     var cabeca = '<p class="sis-lead">'+esc(cfg.lead)+'</p><div class="mv-cont" id="mv-cont"></div>';
-    if(cfg.recolhe){
+    {
       /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
       var ff = function(rot, corpo, w2){ return '<div class="ff'+(w2 ? " w2" : "")+'"><span class="fl">'+rot+'</span>'+corpo+'</div>'; };
       var pre = PRE.map(function(p){ var r = fpre(p); return '<button type="button" data-pre data-from="'+r[0]+'" data-to="'+r[1]+'" aria-pressed="'+(f.de === r[0] && f.ate === r[1])+'">'+p[0]+'</button>'; }).join("");
-      var painel = ff("Período · Entrada", '<div class="dr"><input type="date" id="mv-de" value="'+esc(f.de)+'" aria-label="De"><span>até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'" aria-label="Até"></div><div class="pre">'+pre+'</div>', true)+
+      var painel = (cfg.leitura ? "" : ff("Período · Entrada", '<div class="dr"><input type="date" id="mv-de" value="'+esc(f.de)+'" aria-label="De"><span>até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'" aria-label="Até"></div><div class="pre">'+pre+'</div>', true))+
         ff("Transportadora", '<select id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>')+
         ff("Tipo", '<select id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>')+
-        (temDest ? ff("Destino", '<select id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select>')+ff("Finalidade", '<select id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>') : "");
+        (temDest ? ff("Destino", '<select id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select>')+ff("Finalidade", '<select id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>') : "")+
+        (cfg.completo ? ff("Situação", '<select id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>') : "");
       S.root.innerHTML = cabeca+
         '<div class="cd-top mv-tools">'+cQ+
         '<button class="btn-f ibtn mv-fbtn'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel" title="Filtros" aria-label="Filtros"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span class="badge" id="mv-fbadge" hidden>0</span></button>'+
@@ -242,25 +246,15 @@ var PORT = (function(){
         var b = e.target.closest("[data-pre]"); if(!b) return;
         var on = b.getAttribute("aria-pressed") === "true";
         f.de = on ? "" : b.getAttribute("data-from"); f.ate = on ? "" : b.getAttribute("data-to");
-        $("mv-de").value = f.de; $("mv-ate").value = f.ate; lista();
+        if($("mv-de")) $("mv-de").value = f.de; if($("mv-ate")) $("mv-ate").value = f.ate; lista();
       };
       $("mv-fsum").onclick = function(e){
-        var rm = e.target.closest("[data-rm]"), todos = ["date", "transp", "tp", "dest", "fin"];
+        var rm = e.target.closest("[data-rm]"), todos = ["date", "transp", "tp", "dest", "fin", "sit"];
         if(rm) limpaF(rm.getAttribute("data-rm"));
         else if(e.target.closest("[data-clearall]")){ todos.forEach(limpaF); f.q = ""; $("mv-q").value = ""; }
         else return;
         lista();
       };
-    } else {
-      S.root.innerHTML = cabeca+
-        '<div class="cd-top mv-top">'+cQ+
-        (cfg.leitura ? "" : '<label class="mv-f"><span>De</span><input type="date" id="mv-de" value="'+esc(f.de)+'"></label><label class="mv-f"><span>Até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'"></label>')+
-        '<select class="cd-tp" id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>'+
-        '<select class="cd-tp" id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>'+
-        (temDest ? '<select class="cd-tp" id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select><select class="cd-tp" id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>' : "")+
-        (cfg.completo ? '<select class="cd-tp" id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>' : "")+
-        '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
-        '<section class="mv-bloco"><h3 class="mv-h">'+esc(cfg.tit)+' <small id="mv-hn"></small></h3><div id="mv-lista"></div></section>';
     }
     var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
     Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
@@ -296,14 +290,21 @@ var PORT = (function(){
     var o = achar(id); if(!o) return;
     var pode = S.j.podeEditar;
     var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+resumoVeic(o)+
-      (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>.</p>' : "")+
+      (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>'+(o.aut_motivo ? ": " + esc(o.aut_motivo) : "")+'.</p>' : "")+
+      (pode ? '<label class="au-gate" id="au-mot" hidden><span>Motivo de não autorizar *</span><input id="au-motivo" maxlength="200" autocomplete="off" placeholder="Ex.: documentação pendente" value="'+esc(o.aut_motivo || "")+'"></label>' : "")+
       '<div class="msg" id="au-msg"></div>'+
       '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
       (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');
     dg.onclick = function(e){
       var bt = e.target.closest("button[data-v]"); if(!bt) return;
       var v = bt.getAttribute("data-v");
-      salvaDecisao(dg, o, {aut:v}, v === "Autorizada" ? "Saída autorizada." : "Saída marcada como não autorizada.");
+      if(v === "Autorizada") return salvaDecisao(dg, o, {aut:v, aut_motivo:""}, "Saída autorizada.");
+      if($("au-mot").hidden){   /* 1º toque em "Não autorizar": pede o motivo; o 2º confirma */
+        $("au-mot").hidden = false; bt.textContent = "Confirmar: não autorizar"; $("au-motivo").focus(); return;
+      }
+      var mt = $("au-motivo").value.trim();
+      if(!mt){ say("au-msg", "Informe o motivo de não autorizar a saída.", true); $("au-motivo").focus(); return; }
+      salvaDecisao(dg, o, {aut:v, aut_motivo:mt}, "Saída marcada como não autorizada.");
     };
   }
   /* Registro de Saída: janela enxuta; escolher a portaria de saída e confirmar (o servidor preenche a data e a hora) */
