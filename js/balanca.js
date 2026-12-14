@@ -19,7 +19,7 @@ var BAL = (function(){
     n.todos = n.pesar + n.saida + n.feitos;
     root.innerHTML = '<div id="bl-auto"></div><div class="bl-abas" role="tablist">'+ABAS.map(function(a){ return '<button type="button" role="tab" class="bl-kpi" data-aba="'+a[0]+'" aria-selected="'+(F.aba === a[0])+'"><b>'+n[a[0]]+'</b><span>'+a[1]+'</span></button>'; }).join("")+'</div>'+
       '<div class="cd-top"><input class="q" id="bl-q" type="search" placeholder="Placa, motorista, DI, solicitação… (a busca inclui viagens anteriores)" aria-label="Buscar" value="'+esc(F.q)+'"><button type="button" class="btn" id="bl-atu">Atualizar</button>'+(J.podeEditar && J.def.finBalanca ? '<button type="button" class="btn pri" id="bl-dsb">+ Veículo desembarcado</button>' : "")+'</div>'+
-      '<h3 class="sis-gt">Trânsito no terminal</h3><div id="bl-l" class="bl-l"></div>';
+      '<h3 class="sis-gt">Trânsito no terminal</h3><div id="bl-l"></div>';
     BALAUTO.monta($("bl-auto"), {admin: !!EDIT.admin, pode: !!J.podeEditar});   /* leitura automática da balança (js/balanca-auto.js) */
     $("bl-q").oninput = function(){ F.q = this.value; cartoes(); };
     $("bl-atu").onclick = REC;
@@ -34,21 +34,20 @@ var BAL = (function(){
       if(t) return [o.nome, o.placa, o.carreta, o.motorista, o.transp, o.di, o.solicit, o.cliente].join(" ").toUpperCase().indexOf(t) >= 0;
       var g = grupo(o); return g && (F.aba === "todos" || g === F.aba);
     }).sort(function(a, b){ return +b.nome - +a.nome; }).slice(0, 100);
-    $("bl-l").innerHTML = its.length ? its.map(function(o){
-      var g = grupo(o), b = "";
+    var I = function(a, o, ic, nome, cls, rot){ return PORT.bi("b", a, ic, nome, cls, rot, o.id); };   /* mesmos botões (ícone + nome) dos cartões do Line-up */
+    $("bl-l").innerHTML = its.length ? '<div class="list mvl">'+PORT.cabeca()+its.map(function(o){
+      var g = grupo(o), b = "", ic = PORT.ico;
       if(pode){
-        if(g === "pesar") b = bt("p1", o, "Registrar 1ª pesagem", "pri");
-        if(g === "saida") b = bt("p2", o, "Registrar saída", "pri") + bt("vz", o, "Registrar vazio");
-        if(o.peso1 !== "") b += bt("nv", o, ehVira(o) ? "Nova viagem (Vira)" : "Duplicar entrada");
-        b += bt("ed", o, "Editar");
+        if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri", "1ª pesagem");
+        if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri", "Pesar saída"); b += I("vz", o, ic.vazio, "Registrar saída vazia (sem 2ª pesagem)", "", "Vazio"); }
+        b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
+        b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
       }
-      b += bt("re", o, "Registro de entrada");
-      if(o.peso1 !== "") b += bt("tk", o, "Ticket");
-      if(J.podeExcluir) b += bt("ex", o, "Excluir", "dng");
-      return '<article class="bl-c '+(g || "fim")+'"><header><strong>'+esc(o.placa)+'</strong><small>nº '+esc(o.nome)+' · '+esc(o.ent_em)+'</small></header>'+
-        '<p class="bl-op">'+esc(o.oper || o.tipo)+'</p><p>'+esc([o.motorista, o.transp, o.cliente, o.produto, o.embarcacao].filter(Boolean).join(" · ") || "Sem dados da carga")+'</p>'+
-        '<dl><div><dt>1ª pesagem</dt><dd>'+kg(o.peso1)+sel_(o.orig1)+'</dd></div><div><dt>2ª pesagem</dt><dd>'+(o.vazio ? "Vazio" : kg(o.peso2)+sel_(o.orig2))+'</dd></div><div><dt>Líquido</dt><dd>'+kg(o.liquido)+'</dd></div></dl><footer>'+b+'</footer></article>';
-    }).join("") : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após o Registro de Entrada no Pré-Gate.</div>';
+      b += I("re", o, ic.reg, "Registro de entrada", "", "Registro");
+      if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Ticket de pesagem", "", "Ticket");
+      if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
+      return PORT.linha(o, b);
+    }).join("")+'</div>' : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após o Registro de Entrada no Pré-Gate.</div>';
   }
   function acao(e){
     var b = e.target.closest("[data-b]"); if(!b) return;
@@ -58,7 +57,7 @@ var BAL = (function(){
     if(a === "ed") return SIS.formMov(o.id, "Pesagem");
     if(a === "ex"){ if(confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) post({acao:"cad_excluir", ent:"movimentos", id:o.id}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); }); return; }
     if(a === "vz"){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); }, function(x){ toast(x.message, true); }); return; }
-    if(a === "nv") return viagem(o);
+    if(a === "nv") return PORT.duplicar(o);   /* já pesado: regra da Vira/duplicar abaixo; ainda sem peso: cópia simples (portaria.js) */
     janela(o, a === "p2" ? 2 : 1);
   }
   function campo(k, r, v, ops){
@@ -130,5 +129,5 @@ var BAL = (function(){
     d.querySelector("#bl-ok").onclick = function(){ var el = d.querySelector("#bl-p"); criar(el ? +el.value.replace(/\D/g, "") : 0); };
     if(vira) d.querySelector("#bl-nt").onclick = function(){ criar(0, true); };
   }
-  return {desenha:desenha};
+  return {desenha:desenha, viagem:function(o, j){ J = j; viagem(o); }};
 })();

@@ -190,7 +190,7 @@ var SIS = (function(){
     if(/^mv-/.test(i || "")){
       titulo(itemNome(x, i), true);
       if(!/^mv-(balanca|entrada|autorizar|saida)$/.test(i)) return PORT.tela(el.in, i);
-      el.in.innerHTML = '<div id="mv-form"></div><section id="mv-trans"></section>';   /* o trânsito fica embaixo do formulário */
+      el.in.innerHTML = '<div id="mv-form"></div>';
       return PORT.tela($("mv-form"), i);
     }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
