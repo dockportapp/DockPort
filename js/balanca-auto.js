@@ -5,7 +5,7 @@
      Sem sinal da balança, o campo é liberado para digitar. Com a leitura DESLIGADA nada muda (tudo manual, como antes).
    - Depois de uma pesagem automática, o próximo preenchimento só acontece depois que a balança esvaziar (evita pegar o veículo anterior).
    - O peso gravado leva a origem (Balança ou Manual) nas colunas "Origem da 1ª/2ª pesagem" de MOVIMENTOS.
-   - Quem liga: qualquer usuário que pesa. Quem DESLIGA e quem abre as configurações (⚙): só o administrador
+   - Quem liga: qualquer usuário que pesa. Quem DESLIGA e quem abre as configurações (menu Sistema › Balança): só o administrador
      (no SISPLAN OFF isso era uma senha fixa; aqui vale o perfil de administrador do DockPort).
    - A configuração é DESTE computador (guardada no navegador): cada balança tem o seu computador, o seu cabo e o seu IP.
    Leitura dos quadros: js/balanca-leitor.js. */
@@ -96,7 +96,7 @@ var BALAUTO = (function () {
       '<select id="ba-lado" class="ba-lado" aria-label="Lado da balança" title="Lado da balança"><option value="terra">' + esc(B.cfg.lados.terra.nome) + '</option><option value="mar">' + esc(B.cfg.lados.mar.nome) + '</option></select>' +
       '<output class="ba-peso" id="ba-p" aria-live="polite"></output><span class="ba-est" id="ba-e"></span>' +
       '<button type="button" class="btn" id="ba-sel" hidden>Selecionar porta</button>' +
-      (op.admin ? '<button type="button" class="btn" id="ba-cfg" title="Configuração e diagnóstico da balança (só administrador)">⚙ Configurar</button>' : "");
+      "";
     $("ba-chk").onclick = function () {
       if (!op.pode) return toast("Só quem faz pesagem liga a leitura automática.", true);
       if (B.cfg.ativa && !op.admin) return toast("Só o administrador desliga a leitura automática.", true);
@@ -104,7 +104,6 @@ var BALAUTO = (function () {
     };
     $("ba-lado").onchange = function () { if (!op.pode) { this.value = B.cfg.lado; return; } B.amostra = null; B.armado = true; altera({lado: this.value}); };
     $("ba-sel").onclick = function () { escolhePorta(); };
-    if (op.admin) $("ba-cfg").onclick = function () { configurar(); };
     assina(function () {
       if (!document.body.contains(el)) return false;
       var r = resumo(), ch = $("ba-chk"); if (!ch) return false;
