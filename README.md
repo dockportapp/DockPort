@@ -260,7 +260,7 @@ O navegador não abre conexão TCP, então o que o Electron fazia com `net` fico
 | **Rede (IP:porta)** | **Ponte** no computador da balança: `node tools/ponte-balanca.js` (Node 18+) | A ponte só escuta em `127.0.0.1`, só aceita este site e só liga em IP de rede interna. Deixe a janela aberta. Para outro endereço de site: `--origem https://...` |
 
 Passo a passo no computador da balança:
-1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em **Sistema › Balança: indicador e leitura automática**.
+1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em **Sistema › Balança (aba Balança de Configurações do sistema)**.
 2. Escolha a conexão do lado desse computador e confira IP/porta (rede) ou clique em **Selecionar porta** (serial).
 3. Ponha um veículo conhecido na balança e confira em *Leitura atual* o peso decodificado contra o mostrador do indicador. Se não bater, troque *Qual bloco de 6 dígitos é o peso?* (1º/2º).
 4. Salve, volte à tela e clique em **LEITURA AUTOMÁTICA** para ligar.
