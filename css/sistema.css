@@ -377,27 +377,19 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .sis .mv-tools,.sis .mv-top{padding:12px;background:var(--blue-soft);border:1px solid #CBD7E4;border-radius:14px;margin-bottom:12px}
 .sis .mv-fpanel{border-color:#CBD7E4;border-left:4px solid var(--blue);box-shadow:var(--sh-2)}
 .sis .mv-bloco{margin-top:26px}
-.sis .mv-h,.sis #mv-trans .cf-sec{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;padding:2px 0 2px 11px;border-left:4px solid var(--blue);font:700 16px/1.2 var(--f-display);color:var(--ink)}
-.sis .mv-h small,.sis #mv-trans .cf-sec small{font:600 13px var(--f-body);color:var(--muted)}
-.sis #mv-lista .cd-tbl,.sis #mv-trans .cd-tbl{border:1px solid #BFCEDD;box-shadow:var(--sh-2)}
-.sis #mv-lista .cd-tbl td,.sis #mv-trans .cd-tbl td{border-top-color:#DCE5EE}
+.sis .mv-h{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;padding:2px 0 2px 11px;border-left:4px solid var(--blue);font:700 16px/1.2 var(--f-display);color:var(--ink)}
+.sis .mv-h small{font:600 13px var(--f-body);color:var(--muted)}
+.sis #mv-lista .cd-tbl{border:1px solid #BFCEDD;box-shadow:var(--sh-2)}
+.sis #mv-lista .cd-tbl td{border-top-color:#DCE5EE}
 .sis #mv-lista .cd-tbl th{background:var(--blue-soft);color:var(--blue);border-bottom:2px solid rgba(var(--blue-rgb,31,90,148),.35)}
 .sis #mv-lista .cd-tbl tbody tr:hover td{background:var(--blue-soft)}
-/* Trânsito no porto: só consulta, então ganha moldura tingida e cabeçalho escuro, para não se confundir com a lista de cima */
-.sis #mv-trans{margin-top:38px;padding:18px 20px 20px;background:var(--blue-soft);border:1px solid #BFCEDD;border-radius:16px}
-.sis #mv-trans .cf-sec{border-left-color:var(--sun)}
-.sis #mv-trans .cd-tbl th{background:var(--head);color:var(--head-ink)}
-.sis #mv-trans .cd-tbl tbody tr{cursor:default}
-.sis #mv-trans .cd-tbl tbody tr:hover td{background:transparent}
 @media (min-width:861px){
-  .sis #mv-lista .cd-tbl tbody tr:nth-child(even) td,.sis #mv-trans .cd-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--blue) 4%,var(--surface))}
+  .sis #mv-lista .cd-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--blue) 4%,var(--surface))}
   .sis #mv-lista .cd-tbl tbody tr:hover td{background:var(--blue-soft)}
 }
 @media (max-width:860px){
-  .sis #mv-trans{padding:14px}
-  .sis #mv-lista .cd-tbl,.sis #mv-trans .cd-tbl{border:0;box-shadow:none}
+  .sis #mv-lista .cd-tbl{border:0;box-shadow:none}
   .sis #mv-lista .cd-tbl tr{border-color:#BFCEDD}
-  .sis #mv-trans .cd-tbl tr{border-left:4px solid var(--sun)}
 }
 
 /* Autorizar Saída: janela enxuta (resumo do veículo + decisão) */
@@ -408,7 +400,8 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .au-aviso{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:13.5px}
 @media (max-width:520px){.au-res{grid-template-columns:1fr}}
 .au-gate{display:flex;flex-direction:column;gap:6px;margin:0 0 6px;font:600 13px var(--f-body);color:#42586E}
-.au-gate select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px;font-weight:400}
+.au-gate[hidden]{display:none}
+.au-gate input,.au-gate select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px;font-weight:400}
 
 /* ---------- Cartões da Balança, das Entradas e do Ticket: o mesmo padrão dos cartões do Line-up dentro do sistema ---------- */
 /* (réplica das regras ".sis.lu .row.ed" para as listas ".mvl": barra de comandos em cima do cartão, ícone + nome, azul = próximo passo) */
