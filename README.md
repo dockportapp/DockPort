@@ -247,7 +247,7 @@ O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo 
 - A faixa esperada (Configuração da balança: peso mínimo/máximo) continua valendo e pede confirmação.
 - **Origem do peso**: cada pesagem grava **Balança** ou **Manual** (colunas novas `Origem da 1ª pesagem` e `Origem da 2ª pesagem` no fim de `MOVIMENTOS`, criadas sozinhas). Aparece como etiqueta nos cartões da Balança e no ticket. O servidor (`movAntes_`) só aceita "Balança" quando o peso foi lançado naquela gravação; peso editado à mão vira "Manual".
 
-**Quem faz o quê** (no SISPLAN OFF era uma senha fixa; aqui vale o perfil): quem pesa **liga** a leitura e troca o lado (Terra/Mar); só o **administrador** **desliga** e abre o **⚙ Configurar** (conexão, velocidade, quadros iguais, diagnóstico com dados brutos e hexadecimal, "Copiar captura").
+**Quem faz o quê** (no SISPLAN OFF era uma senha fixa; aqui vale o perfil): quem pesa **liga** a leitura e troca o lado (Terra/Mar); só o **administrador** **desliga** e abre o **Sistema › Balança** (conexão, velocidade, quadros iguais, diagnóstico com dados brutos e hexadecimal, "Copiar captura").
 
 **A configuração é do computador** (guardada no navegador dele): cada balança tem o seu computador, o seu cabo e o seu IP. Os padrões são os do SISPLAN OFF: Lado Terra `10.81.2.40:9000`, Lado Mar `10.81.2.41:9000`.
 
@@ -260,7 +260,7 @@ O navegador não abre conexão TCP, então o que o Electron fazia com `net` fico
 | **Rede (IP:porta)** | **Ponte** no computador da balança: `node tools/ponte-balanca.js` (Node 18+) | A ponte só escuta em `127.0.0.1`, só aceita este site e só liga em IP de rede interna. Deixe a janela aberta. Para outro endereço de site: `--origem https://...` |
 
 Passo a passo no computador da balança:
-1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em Balança › Operação de pesagem › **⚙ Configurar**.
+1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em **Sistema › Balança: indicador e leitura automática**.
 2. Escolha a conexão do lado desse computador e confira IP/porta (rede) ou clique em **Selecionar porta** (serial).
 3. Ponha um veículo conhecido na balança e confira em *Leitura atual* o peso decodificado contra o mostrador do indicador. Se não bater, troque *Qual bloco de 6 dígitos é o peso?* (1º/2º).
 4. Salve, volte à tela e clique em **LEITURA AUTOMÁTICA** para ligar.
