@@ -1602,7 +1602,8 @@ var CAD_ = {
     {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP (obrigatória para liberar)', max: 30, l: 1},
     {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120},
     {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
-    {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40}])},
+    {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
+    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20}])},
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
     {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
@@ -1653,7 +1654,8 @@ var CAD_ = {
     {k: 'orig2', h: 'Origem da 2ª pesagem', r: 'Origem da 2ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
     /* motivo de a saída não ter sido autorizada (Autorizar Saída): obrigatório ao marcar "Não autorizada", ver movAntes_ */
     {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'},
-    {k: 'ce', h: 'Lote (CE)', r: 'Lote da carga (CE Mercante)', max: 30, lbl: 1, sec: 'Entrada'}])},
+    {k: 'ce', h: 'Lote (CE)', r: 'Lote da carga (CE Mercante)', max: 30, lbl: 1, sec: 'Entrada'},
+    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (vem do lote)', max: 20, ro: 1, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1813,7 +1815,7 @@ function movAntes_(novo, velha, pos, vals) {
       if (doc.sit !== 'Liberada') throw erro('O lote ' + doc.nome + ' ainda não foi liberado pelo coordenador.');
       if (!(doc.saldo > 0)) throw erro('O lote ' + doc.nome + ' está sem saldo.');
     }
-    if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.cliente = doc.cliente; novo.produto = doc.produto; }
+    if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.viagem = doc.viagem; novo.cliente = doc.cliente; novo.produto = doc.produto; }
   }
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
@@ -1926,7 +1928,7 @@ function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já
 function diOpcoes_() {
   var movs = cadItens_('movimentos');
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
-    .map(function (d) { return {v: String(d.nome), g: String(d.embarcacao), t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
+    .map(function (d) { return {v: String(d.nome), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
 function naviosLineup_() {
   var s = ss_().getSheetByName('BANCO'); if (!s) return [];
@@ -1938,6 +1940,7 @@ function naviosLineup_() {
 function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
   var emb = txt_(b.embarcacao, 80); if (!emb) throw erro('Informe a embarcação.');
+  var viagem = txt_(b.viagem, 20); if (!viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
   var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
   /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
   var dg = function (x) { return String(x || '').replace(/\D/g, ''); }, conhecidos = cadItens_('empresas').map(function (e) { return dg(e.cnpj); }), pedidos = [];
@@ -1963,7 +1966,7 @@ function duimpImportar_(u, b) {
       var ps = prods.filter(function (p) { return cod && ncmPrefixos_(p.ncm).some(function (x) { return x.indexOf(cod) === 0; }); });
       var op = emps.filter(function (e) { return cn && String(e.cnpj || '').replace(/\D/g, '') === cn; })[0];
       var reg = {id: 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), nome: ce, embarcacao: emb, produto: ps.length === 1 ? ps[0].nome : '', qtd: Number(l.peso) || 0,
-        sit: 'Aguardando liberação', ativo: 'sim', por: u.nome, em: agora, operador: op ? op.nome : cn, cod: cod, atrac: txt_(b.atrac, 40)};
+        sit: 'Aguardando liberação', ativo: 'sim', por: u.nome, em: agora, operador: op ? op.nome : cn, cod: cod, atrac: txt_(b.atrac, 40), viagem: viagem};
       novos.push(pos.map(function (k) { return reg[k] == null ? '' : reg[k]; }));
     });
     if (novos.length) s.getRange(n + 1, 1, novos.length, pos.length).setValues(novos);
