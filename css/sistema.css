@@ -338,7 +338,7 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .dp-lead{margin:4px 0 14px;color:var(--muted);font-size:14px}
 .dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 6px}
 .dp-lista{max-height:52vh;overflow:auto;padding:2px}
-.dp-op{min-height:56px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.25 var(--f-body);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.dp-op{overflow-wrap:anywhere;min-height:56px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.25 var(--f-body);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 .dp-op:hover{border-color:var(--blue);background:var(--blue-soft)}
 .dp-op.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
 /* Tipo de entrada: Destino → Finalidade */
