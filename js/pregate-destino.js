@@ -9,7 +9,7 @@
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
    · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate, numa tela só: Registro nº, Data, Tipo de entrada,
      Embarcação (se o destino for embarcação: lista do line-up programada/ao largo/atracada), Documento da carga (DI/DUIMP liberada daquela embarcação,
-     só na descarga de carga), Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta, Bi-trem, OOG, Lacre e Observações. Entrada nova começa pelas duas perguntas.
+     só na descarga de carga), Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta, Bi-trem, Lacre e Observações. Entrada nova começa pelas duas perguntas.
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.dp-* e .pg-*).
    ===================================================================================== */
 var DEST = (function(){
@@ -124,7 +124,6 @@ var DEST = (function(){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", f: sel.finalidade || ""};
     var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], dis = ro ? " disabled" : "";
-    var ck = function(k, txt){ return '<label class="w cd-chk"><input type="checkbox" data-k="' + k + '"' + (r0[k] === "Sim" ? " checked" : "") + dis + '><span>' + esc(txt) + '</span></label>'; };
     var dg = dlg('<h2>' + (rec ? "Registro nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
       '<div class="pg-pane"><div class="fg">' +
         '<label><span>Registro nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
@@ -139,8 +138,6 @@ var DEST = (function(){
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
         '<label><span>Placa da carreta (boogie)</span><input data-k="carreta" maxlength="12" value="' + esc(r0.carreta) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label><span>Bi-trem</span><input data-k="bitrem" maxlength="12" value="' + esc(r0.bitrem) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
-        ck("oog_gate", "Veículo/carga com dimensões que impeçam a entrada OOG (Out of Gauge) pelo gate.") +
-        ck("oog_bal", "Veículo/carga com dimensões que impeçam a pesagem OOG (Out of Gauge) pela balança.") +
         '<label class="w"><span>Lacre da carga</span><input data-k="lacre" maxlength="40" value="' + esc(r0.lacre) + '" autocomplete="off"' + dis + '></label>' +
         '<label class="w"><span>Observações</span><textarea class="cd-ta" data-k="obs" maxlength="300"' + dis + '>' + esc(r0.obs) + '</textarea></label>' +
       '</div></div>' +
