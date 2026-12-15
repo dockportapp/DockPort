@@ -13,6 +13,16 @@
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.dp-* e .pg-*).
    ===================================================================================== */
 var DEST = (function(){
+  /* Descrições curtas (aparecem embaixo do botão). A do destino vem do servidor (h) quando existir; estas são o complemento. Para mudar o texto, edite aqui. */
+  var DESC_D = {"Embarcação":"Navio atracado ou fundeado", "Instalação portuária":"Pátio, cais, armazém, administração ou oficina", "Instalação de terceiros":"Pátio ou armazém de terceiros", "Balança/aferição":"Pesagem avulsa ou aferição da balança"};
+  var DESC_F = {"Embarque de carga":"Carga do veículo vai para o navio", "Descarga de carga":"Carga do navio vem para o veículo",
+    "Embarque de veículo (rodando)":"O próprio veículo embarca no navio", "Desembarque de veículo (rodando)":"O próprio veículo desembarca do navio",
+    "Serviços e manutenção naval":"Equipe ou material para serviço no navio", "Entrega de materiais e suprimentos":"Provisões, peças e insumos",
+    "Abastecimento":"Fornecimento de combustível ou água", "Entrega de carga":"Veículo traz carga para deixar", "Retirada de carga":"Veículo vem buscar carga",
+    "Transferência de carga":"Carga passa de um local para outro", "Recebimento de mercadoria":"Mercadoria recebida no destino",
+    "Remanejamento de carga":"Troca de lugar dentro do porto", "Armazenagem":"Guarda da carga em armazém ou pátio",
+    "Pesagem de entrada":"Pesar o veículo ao entrar", "Pesagem de saída":"Pesar o veículo ao sair", "Aferição de equipamentos":"Teste e calibração da balança",
+    "Outros":"Não se enquadra nas demais opções"};
   /* Tipo de entrada = Destino → Finalidade */
   function via(d, f){ return '<div class="dp-via" role="group" aria-label="Tipo de entrada: '+esc(d)+' para '+esc(f)+'"><b>'+esc(d)+'</b><i class="dp-seta" aria-hidden="true">→</i><b>'+esc(f)+'</b></div>'; }
   function abrir(cat, ini, cb){
@@ -27,20 +37,23 @@ var DEST = (function(){
     var dg = dlg('<div id="dp-w"></div>');
     var w = dg.querySelector("#dp-w");
 
-    function botoes(lista, atual, attr, dicas){   /* dicas (opcional): texto que aparece ao passar o mouse, por posição */
+    /* dicas (opcional): descrição curta mostrada embaixo do nome, por posição */
+    function botoes(lista, atual, attr, dicas){
       return lista.map(function(t, i){
-        return '<button type="button" class="dp-op'+(t === atual ? " on" : "")+'" '+attr+'="'+i+'" aria-pressed="'+(t === atual)+'"'+(dicas && dicas[i] ? ' title="'+esc(dicas[i])+'"' : "")+'>'+esc(t)+'</button>';
+        var d = dicas && dicas[i];
+        return '<button type="button" class="dp-op'+(t === atual ? " on" : "")+'" '+attr+'="'+i+'" aria-pressed="'+(t === atual)+'">'+
+          '<span class="dp-t">'+esc(t)+'</span>'+(d ? '<span class="dp-d">'+esc(d)+'</span>' : "")+'</button>';
       }).join("");
     }
     function ver(){
       var g = grupo(), h = "";
       if(S.p === 1){
         h = '<h2>Para onde o veículo vai?</h2><p class="dp-lead">Passo 1 de 2 · toque no destino</p>'+
-          '<div class="dp-grid" role="group" aria-label="Destino do veículo">'+botoes(cat.map(function(x){ return x.d; }), S.d, "data-d", cat.map(function(x){ return x.h; }))+'</div>'+
+          '<div class="dp-grid" role="group" aria-label="Destino do veículo">'+botoes(cat.map(function(x){ return x.d; }), S.d, "data-d", cat.map(function(x){ return x.h || DESC_D[x.d] || ""; }))+'</div>'+
           '<div class="btns"><button class="btn" type="button" data-x>Cancelar</button></div>';
       } else if(S.p === 2){
         h = '<h2>Qual a finalidade da entrada?</h2><p class="dp-lead">Passo 2 de 2 · destino: <b>'+esc(S.d)+'</b></p>'+
-          '<div class="dp-grid dp-lista" role="group" aria-label="Finalidade da entrada">'+botoes(g ? g.f : [], S.f, "data-f")+'</div>'+
+          '<div class="dp-grid dp-lista" role="group" aria-label="Finalidade da entrada">'+botoes(g ? g.f : [], S.f, "data-f", g ? g.f.map(function(t){ return DESC_F[t] || ""; }) : [])+'</div>'+
           '<div class="btns"><button class="btn" type="button" data-a="v1">← Voltar</button><button class="btn" type="button" data-x>Cancelar</button></div>';
       } else {
         h = '<h2>Resumo da operação</h2>'+
