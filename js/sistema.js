@@ -31,16 +31,17 @@ var SIS = (function(){
     {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos"]).concat([["mv-entrada","Registro de Entrada","Entrada de veículo no terminal (portaria)"]])},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
-    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", editor:"Line-up"}, itens:[
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", duimps:"Cargas dos navios", editor:"Line-up"}, itens:[
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }],
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
       ["fundeados","Fundeadas","Esperando no mar"],
       ["atracados","Atracadas","Operando nos berços"],
-      ["desatracados","Desatracadas","Já deixaram o cais"]]},
+      ["desatracados","Desatracadas","Já deixaram o cais"],
+      ["duimps","Cargas dos navios","Lotes (CE, DI/DUIMP) por embarcação e viagem: importação, liberação e saldo"]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
-    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:[["duimps","DI / DUIMP","Documentos da carga por embarcação: saldo e liberação"]].concat(ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"]))},
+    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
@@ -193,6 +194,7 @@ var SIS = (function(){
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i === "paises") return paisesTela();
+    if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* lotes da carga: mesma tela de lista dos cadastros */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(/^mv-/.test(i || "")){
@@ -294,7 +296,7 @@ var SIS = (function(){
     return esc(v);
   }
   function cadastro(ent){
-    var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, ent), true);
+    var x = sec("cadastros"); titulo(ent === "duimps" ? "Cargas dos navios" : "Cadastros · " + itemNome(x, ent), true);
     el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     post(ent === "portos" ? Object.assign({acao:"cad_lista", ent:ent}, portosArgs()) : {acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
@@ -303,7 +305,7 @@ var SIS = (function(){
   function importaXml(j){
     var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
     var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
-      '<label class="w"><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
+      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
     var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
     d.querySelector("#ix-f").onchange = function(){
       var f = this.files[0]; if(!f) return;
@@ -320,14 +322,14 @@ var SIS = (function(){
       fr.readAsText(f);
     };
     d.querySelector("#ix-ok").onclick = function(){
-      var e = d.querySelector("#ix-e").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true);
+      var e = d.querySelector("#ix-e").value.trim(), vg = d.querySelector("#ix-v").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true); if(!vg) return say("ix-m", "Informe a viagem (ex.: 281/26).", true);
       var bt = this, extra = {};
       if(bt.pend){   /* nomes das empresas novas */
         extra.empresas = Array.prototype.map.call(d.querySelectorAll("[data-cnpj]"), function(i){ return {cnpj:i.getAttribute("data-cnpj"), nome:i.value.trim()}; });
         if(extra.empresas.some(function(x){ return !x.nome; })) return say("ix-m", "Informe o nome de todas as empresas.", true);
       }
       bt.disabled = true; say("ix-m", "Importando…");
-      post(Object.assign({acao:"duimp_importar", embarcacao:e, atrac:dados.atrac, agente:dados.agente, lotes:dados.lotes}, extra)).then(function(r){
+      post(Object.assign({acao:"duimp_importar", embarcacao:e, viagem:vg, atrac:dados.atrac, agente:dados.agente, lotes:dados.lotes}, extra)).then(function(r){
         if(r.pendentes){
           bt.pend = true; bt.disabled = false; bt.textContent = "Cadastrar empresas e importar"; say("ix-m", "");
           d.querySelector("#ix-r").insertAdjacentHTML("beforeend", '<p><b>Empresas do arquivo ainda não cadastradas.</b> Informe o nome de cada uma:</p>'+r.pendentes.map(function(p){ return '<label class="w"><span>'+esc(p.papel)+' · CNPJ '+esc(p.cnpj)+'</span><input data-cnpj="'+esc(p.cnpj)+'" maxlength="120" autocomplete="off"></label>'; }).join(""));
