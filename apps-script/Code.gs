@@ -1007,7 +1007,9 @@ function cfgSalvar_(u, b) {
    - CAIS (pai) e BERÇO (filho): na tela do editor, cada item de "linhas" é um CAIS (nome = nome do cais; "cais" = os pontos do desenho da borda dele) e
      "bercos" são os berços desse cais, em sequência. Berço = o lugar da embarcação. Os nomes dos campos salvos (linhas, cais, bercos) não mudaram,
      para o desenho já salvo continuar valendo. O nome do cais deve ser o mesmo de Cadastros > Cais.
-   - l = comprimento do berço em metros; cab.m e def.m = posição em metros a partir do começo do berço, no sentido da linha.
+   - O Editor do mapa NÃO cria cais, trechos, berços nem cabeços: cada linha é um TRECHO de um cais cadastrado (nome = cais de Cadastros > Cais; trecho = um dos "Trechos de cais"
+     dele; vazio = trecho único) e os berços/comprimentos vêm do cadastro (conferido em mapaConfereCadastro_). O editor só desenha: traço, divisões, escala e imagem.
+   - l = comprimento do berço em metros (vem de Cadastros > Berços); cab.m e def.m = posição em metros a partir do começo do berço, no sentido da linha.
    - num = numeração dos cabeços do cais: 'continua' (o mesmo número não se repete no cais) ou 'berco' (recomeça em cada berço).
    Sem desenho salvo, o site usa o de fábrica de js/mapa.js (hoje só o do Porto A). O desenho antigo (uma linha só, v1) é convertido na leitura. */
 var ABA_MAPA = 'MAPA', ABA_MAPA_IMG = 'MAPA_IMG', MAPA_JSON_MAX = 40000, MAPA_IMG_MAX = 450000, MAPA_IMG_PEDACO = 45000;
@@ -1091,7 +1093,7 @@ function mapaValida_(L0) {
         if (i && t <= cortes[i - 1]) throw erro('As divisões dos berços precisam seguir a ordem do cais "' + nomeL + '".');
         cortes.push(Math.round(t * 1e6) / 1e6);
       });
-      linhas.push({id: lid, nome: nomeL, agua: ln.agua === 'd' ? 'd' : 'e', num: num, cais: cais, bercos: bercos, cortes: cortes});
+      linhas.push({id: lid, nome: nomeL, trecho: txt_(ln.trecho, 40), agua: ln.agua === 'd' ? 'd' : 'e', num: num, cais: cais, bercos: bercos, cortes: cortes});
     });
     mapas.push({id: id, nome: txt_(m.nome, 40) || ('Mapa ' + (mi + 1)), w: w, h: h, img: img, imgv: txt_(m.imgv, 20), pxm: Math.round(numM_(m.pxm, 0, 100, 0) * 1e4) / 1e4, linhas: linhas});
   });
@@ -1124,7 +1126,43 @@ function mapaHistorico_(u) {   /* só o administrador: versões anteriores do de
   for (var i = 1; i <= 5; i++) {
     try { var h = JSON.parse(b['hist_' + i] || ''); out.push({em: txt_(h.em, 30), por: txt_(h.por, 80), layout: mapaValida_(h.layout)}); } catch (x) { }
   }
-  return {ok: true, hist: out, atual: mapaLer_()};
+  return {ok: true, hist: out, atual: mapaLer_(), cad: mapaCadastro_()};
+}
+/* O que o Editor do mapa pode usar: só o que está cadastrado (Cadastros > Cais, com os trechos, e Cadastros > Berços, com o comprimento).
+   Cais sem trechos cadastrados vale como um trecho único (n = '') com todos os seus berços. */
+function mapaCadastro_() {
+  var bercos = {}, cais = [];
+  cadItens_('berco').forEach(function (o) { if (o.ativo === 'nao' || !o.nome) return; var l = parseFloat(o.comp); bercos[String(o.nome)] = l > 0 ? l : 0; });
+  cadItens_('cais').forEach(function (o) {
+    if (o.ativo === 'nao' || !o.nome) return;
+    var b = String(o.bercos || '').split(/[\s,;]+/).filter(Boolean), t = [];
+    try { t = o.trechos ? JSON.parse(o.trechos) : []; } catch (e) { t = []; }
+    t = (Array.isArray(t) ? t : []).map(function (x) { return {n: String(x.n || ''), b: (x.b || []).map(String)}; }).filter(function (x) { return x.n && x.b.length; });
+    var solto = t.length ? b.filter(function (n) { return !t.some(function (x) { return x.b.indexOf(n) >= 0; }); }) : [];   /* berços do cais que nenhum trecho usa */
+    if (!t.length && b.length) t = [{n: '', b: b}];
+    cais.push({n: String(o.nome), b: b, t: t, solto: solto});
+  });
+  return {cais: cais, bercos: bercos};
+}
+function mapaConfereCadastro_(L) {   /* cada linha do mapa é um trecho cadastrado, com os berços e comprimentos do cadastro */
+  var cad = mapaCadastro_(), porCais = {}, usados = {};
+  cad.cais.forEach(function (c) { porCais[chavePorto_(c.n)] = c; });
+  L.mapas.forEach(function (m) {
+    m.linhas.forEach(function (ln) {
+      var c = porCais[chavePorto_(ln.nome)];
+      if (!c) throw erro('O cais "' + ln.nome + '" não está em Cadastros > Cais (ou está inativo). O mapa só usa cais cadastrados.');
+      var tk = chavePorto_(ln.trecho), t = c.t.filter(function (x) { return chavePorto_(x.n) === tk; })[0];
+      if (!t) throw erro('O trecho "' + (ln.trecho || 'único') + '" do cais "' + c.n + '" não está em Cadastros > Cais. Escolha, no editor, um trecho cadastrado.');
+      var uk = chavePorto_(c.n) + '|' + tk; if (usados[uk]) throw erro('O trecho "' + (t.n || 'único') + '" do cais "' + c.n + '" está duas vezes no mapa.'); usados[uk] = 1;
+      var nomes = ln.bercos.map(function (b) { return b.n; });
+      if (nomes.length !== t.b.length || t.b.some(function (n) { return nomes.indexOf(n) < 0; })) throw erro('Os berços do trecho "' + (t.n || c.n) + '" mudaram em Cadastros > Cais. Abra o editor do mapa de novo para atualizar.');
+      ln.nome = c.n; ln.trecho = t.n;
+      ln.bercos.forEach(function (b) {
+        var l = cad.bercos[b.n]; if (!(l > 0)) throw erro('O berço ' + b.n + ' não tem comprimento em Cadastros > Berços (ou não está cadastrado/ativo).');
+        b.l = Math.round(l * 100) / 100;
+      });
+    });
+  });
 }
 function mapaSalvar_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode editar o mapa.');
@@ -1132,6 +1170,7 @@ function mapaSalvar_(u, b) {
   Object.keys(imagens).forEach(function (id) {
     if (!mapaImgOk_(String(imagens[id]))) throw erro('Imagem inválida ou grande demais. Use PNG, JPG ou WebP menor.');
   });
+  mapaConfereCadastro_(L);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var ant = kvLer_(ABA_MAPA), agora = String(Date.now()), ex = kvLer_(ABA_MAPA_IMG), img = {}, mudouImg = false;
@@ -1475,6 +1514,9 @@ var CAD_ = {
     {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
     {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1},
     {k: 'bercos', h: 'Berços', r: 'Berços', t: 'bercos', l: 1, apos: 'nome'},
+    /* TRECHOS DE CAIS: um cais pode ter vários trechos (no Editor do mapa, cada trecho é uma "linha" desenhada). Cada trecho = nome + berços (só os deste cais).
+       Gravado como JSON: [{n: 'Trecho A', b: ['1', '2']}]. O Editor do mapa só usa estes trechos; não cria nem apaga nada aqui. Cais sem trechos = um trecho único com todos os berços. */
+    {k: 'trechos', h: 'Trechos de cais', r: 'Trechos de cais', t: 'trechos', l: 1, apos: 'bercos'},
     {k: 'vocacao', h: 'Vocação principal', r: 'Vocação principal', t: 'prods', max: 1000, ref: 'produtos', l: 1, apos: 'area'},
     {k: 'cabmod', h: 'Modelo de cabeço', r: 'Modelo de cabeço', t: 'cabmod', max: 100, ref: 'equipamentos', soTipo: 'Cabeço de amarração'}])},
   /* BERÇOS: cadastro dos berços; o cais só aceita os que estão aqui. A chave do cadastro é 'berco' ('bercos' é o nome antigo de Cais). */
@@ -1811,6 +1853,19 @@ function cadValor_(c, v) {
     if (LB.length > 40) throw erro('Berços demais: o máximo é 40 por cais.');
     return LB.map(function (x) { var n = bercoNome_(x); if (vb[n]) throw erro('O berço ' + n + ' aparece duas vezes na lista.'); vb[n] = 1; return n; }).join(', ');
   }
+  if (c.t === 'trechos') {   /* trechos do cais: [{n: nome, b: [berços]}]; nome único no cais e cada berço em um trecho só (a conferência com a lista de berços do cais é em cadSalvar_) */
+    var TR; try { TR = JSON.parse(String(v == null || v === '' ? '[]' : v)); } catch (e) { throw erro('Trechos de cais: formato inválido.'); }
+    if (!Array.isArray(TR)) throw erro('Trechos de cais: formato inválido.');
+    if (TR.length > 12) throw erro('Trechos demais: o máximo é 12 por cais.');
+    var nomesT = {}, berT = {}, outT = TR.map(function (x) {
+      var nt = txt_(x && x.n, 40); if (!nt) throw erro('Todo trecho de cais precisa de um nome (ex.: Trecho A).');
+      var kt = chavePorto_(nt); if (nomesT[kt]) throw erro('O trecho "' + nt + '" aparece duas vezes neste cais.'); nomesT[kt] = 1;
+      var bt = (Array.isArray(x.b) ? x.b : []).map(function (y) { var n = bercoNome_(y); if (berT[n]) throw erro('O berço ' + n + ' está em dois trechos deste cais. Cada berço fica em um trecho só.'); berT[n] = 1; return n; });
+      if (!bt.length) throw erro('O trecho "' + nt + '" precisa de pelo menos um berço.');
+      return {n: nt, b: bt};
+    });
+    return outT.length ? JSON.stringify(outT) : '';
+  }
   if (c.t === 'cabecos') {   /* números dos cabeços, NA ORDEM em que ficam no cais (da esquerda para a direita), sem repetir */
     var L = String(v == null ? '' : v).split(/[\s,;]+/).filter(Boolean), vistos = {};
     if (L.length > 60) throw erro('Cabeços demais: o máximo é 60 por cais.');
@@ -2129,6 +2184,10 @@ function cadSalvar_(u, b) {
     if (ent === 'cais' && novo.bercos) {   /* só berços cadastrados e ativos; os que este cais já tinha continuam */
       var cadastrados = refOpcoes_({ref: 'berco'}), jaTinha = alvo >= 0 ? String(vals[alvo][pos.indexOf('bercos')]).split(/[\s,;]+/) : [];
       novo.bercos.split(', ').forEach(function (n) { if (cadastrados.indexOf(n) < 0 && jaTinha.indexOf(n) < 0) throw erro('O berço ' + n + ' não está em Cadastros > Berços (ou está inativo).'); });
+    }
+    if (ent === 'cais' && novo.trechos) {   /* os berços de cada trecho têm de estar na lista de berços deste cais */
+      var doCais = String(novo.bercos || '').split(/[\s,;]+/).filter(Boolean);
+      JSON.parse(novo.trechos).forEach(function (t) { t.b.forEach(function (n) { if (doCais.indexOf(n) < 0) throw erro('O trecho "' + t.n + '" usa o berço ' + n + ', que não está na lista de berços deste cais.'); }); });
     }
     if (ent === 'cais') { var iDef = pos.indexOf('defensas'); novo.defensas = defValidar_(novo.defensas, alvo >= 0 ? String(vals[alvo][iDef]) : ''); }
     var linha = d.cols.map(function (c, j) {
