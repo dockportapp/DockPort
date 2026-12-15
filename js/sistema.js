@@ -313,7 +313,7 @@ var SIS = (function(){
         if(!at){ say("ix-m", "Este arquivo não parece ser do ANTAQ (sem Atracacao).", true); return; }
         var todos = Array.prototype.map.call(x.getElementsByTagNameNS("*", "Carga"), function(c){ return {ce:t(c,"CEMercante"), cod:t(c,"CodigoCarga"), peso:parseFloat(t(c,"PesoCargaBruta")) || 0, cnpj:t(c,"CnpjOperador"), sent:t(c,"Sentido")}; });
         var lotes = todos.filter(function(l){ return l.sent === "1" && l.ce; }), tot = lotes.reduce(function(s, l){ return s + l.peso; }, 0);
-        dados = {atrac:t(at,"NumeroAtracacao"), lotes:lotes};
+        dados = {atrac:t(at,"NumeroAtracacao"), agente:t(at,"CnpjAgente"), lotes:lotes};
         d.querySelector("#ix-r").innerHTML = '<p>Atracação <b>'+esc(dados.atrac)+'</b> · berço '+esc(t(at,"LocalAtracacao"))+' · IMO '+esc(t(at,"IMON"))+'<br><b>'+lotes.length+'</b> lotes de desembarque · <b>'+tot.toLocaleString("pt-BR",{maximumFractionDigits:3})+' t</b>'+(todos.length > lotes.length ? ' · '+(todos.length - lotes.length)+' de outro sentido ignorados' : "")+'</p>';
         d.querySelector("#ix-ok").disabled = !lotes.length; say("ix-m", "");
       };
@@ -321,8 +321,19 @@ var SIS = (function(){
     };
     d.querySelector("#ix-ok").onclick = function(){
       var e = d.querySelector("#ix-e").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true);
-      this.disabled = true; say("ix-m", "Importando…");
-      post({acao:"duimp_importar", embarcacao:e, atrac:dados.atrac, lotes:dados.lotes}).then(function(r){ st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
+      var bt = this, extra = {};
+      if(bt.pend){   /* nomes das empresas novas */
+        extra.empresas = Array.prototype.map.call(d.querySelectorAll("[data-cnpj]"), function(i){ return {cnpj:i.getAttribute("data-cnpj"), nome:i.value.trim()}; });
+        if(extra.empresas.some(function(x){ return !x.nome; })) return say("ix-m", "Informe o nome de todas as empresas.", true);
+      }
+      bt.disabled = true; say("ix-m", "Importando…");
+      post(Object.assign({acao:"duimp_importar", embarcacao:e, atrac:dados.atrac, agente:dados.agente, lotes:dados.lotes}, extra)).then(function(r){
+        if(r.pendentes){
+          bt.pend = true; bt.disabled = false; bt.textContent = "Cadastrar empresas e importar"; say("ix-m", "");
+          d.querySelector("#ix-r").insertAdjacentHTML("beforeend", '<p><b>Empresas do arquivo ainda não cadastradas.</b> Informe o nome de cada uma:</p>'+r.pendentes.map(function(p){ return '<label class="w"><span>'+esc(p.papel)+' · CNPJ '+esc(p.cnpj)+'</span><input data-cnpj="'+esc(p.cnpj)+'" maxlength="120" autocomplete="off"></label>'; }).join(""));
+          return;
+        }
+        st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
     };
   }
   function cadTela(ent){
