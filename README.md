@@ -93,7 +93,7 @@ Abas e quem as cria:
 
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)**, **cores do sistema** e **fundo animado** (ligar/desligar as ondas de água do fundo; vale para todos os usuários do porto).
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
-- **Mapa do porto** (menu *Acostagem > Line-up*, ao lado de *Comunicado geral*): desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços. O editor abre em tela cheia, como um programa de desenho: ferramentas com ícone à esquerda (Mover `V`, Traçar o cais `P`, Calibrar escala `R`, imagem de fundo, inverter sentido, apagar ponto), o desenho no centro com zoom (`+`, `−`, `0` = ver tudo) e as propriedades (cais, berços, escala, teste de embarcação, mapa e versões) à direita. `Esc` cancela.
+- **Mapa do porto** (menu *Acostagem > Line-up*, ao lado de *Comunicado geral*): **desenhar** os trechos de cais já cadastrados (a borda onde ficam os berços) e posicionar as divisões dos berços. **O editor não cadastra nada**: cais, trechos, berços (com comprimento) e cabeços vêm de *Cadastros > Cais* e *Cadastros > Berços*; no editor só se escolhe qual trecho cadastrado cada linha representa (a lista só oferece os que ainda não estão no mapa). O editor abre em tela cheia, como um programa de desenho: ferramentas com ícone à esquerda (Mover `V`, Traçar o trecho `P`, Calibrar escala `R`, imagem de fundo, inverter sentido, apagar ponto), o desenho no centro com zoom (`+`, `−`, `0` = ver tudo) e as propriedades (trecho de cais, berços, escala, teste de embarcação, mapa e versões) à direita. `Esc` cancela.
 - **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro único: cada empresa tem um ou mais tipos, como Agência de navegação, Operador portuário e Cliente) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
@@ -103,7 +103,9 @@ Abas e quem as cria:
 
 Cadastros > **Cais** (aba `CAD_CAIS`) guarda, por cais: **Cais** (nome), **Berços** (lista), Comprimento total, Calado máximo, **Retroárea vinculada** (antes "Área / armazém vizinho"), **Vocação principal** (ex.: "Descarga de granéis sólidos (trigo, milho, cevada, etc.)"), Situação, Observações, **Cabeços** (na ordem do cais) e **Defensas**. Cabeços e defensas ficam no cais, não no berço.
 
-No **Mapa do porto**, cada "linha" do desenho agora é um **Cais** (com os berços dentro). A estrutura salva do mapa (`linhas`, `bercos`) não mudou: nada do desenho existente se perde. Use no mapa o mesmo nome do cadastro.
+**Trechos de cais**: um cais pode ter vários trechos (partes separadas no mapa). Em Cadastros > Cais, o campo **Trechos de cais** guarda, por trecho, um nome e os berços dele (só berços deste cais; cada berço fica em um trecho só). Cais sem trechos cadastrados vale como **um trecho único** com todos os berços, então o que já existia continua funcionando. Gravado na coluna `Trechos de cais` de `CAD_CAIS` (JSON, no fim da planilha).
+
+No **Mapa do porto**, cada "linha" do desenho é **um trecho de cais cadastrado** (guarda `nome` = cais e `trecho` = trecho). A estrutura salva do mapa (`linhas`, `bercos`) continua a mesma: nada do desenho existente se perde. Os berços e comprimentos da linha vêm sempre do cadastro: o editor os atualiza ao abrir (avisa e pede para salvar) e o servidor recusa o salvamento de cais, trecho ou berço que não esteja cadastrado (conferência em `mapaConfereCadastro_`, `Code.gs`). Desenho antigo é ligado ao trecho cadastrado que tem os mesmos berços; se não achar, a linha fica "sem trecho" até você escolher um.
 
 **Migração (automática, uma vez)**: se a planilha ainda tem a aba `CAD_BERCOS`, ela é renomeada para `CAD_CAIS` na primeira leitura ou abertura do cadastro. Os dados ficam; os títulos "Berço" e "Área" viram "Cais" e "Retroárea vinculada"; as colunas "Berços" e "Vocação principal" são acrescentadas no fim; e cada linha antiga recebe o próprio nome na coluna "Berços", para o zoom continuar funcionando. **Depois, o administrador deve renomear cada cais e juntar os berços que pertencem ao mesmo cais** (e preencher a vocação e a retroárea).
 
@@ -151,7 +153,7 @@ O link usa o `slug` do porto: `?porto=recife`. O `id` interno (`a`) nunca muda; 
 1. Copie a planilha **modelo limpa** (estrutura pronta, só o usuário administrador; **nunca** copie a de produção, que traz dados e usuários reais).
 2. No Apps Script da cópia: cole `Code.gs`, troque `PORTO_ID` (ex.: `'B'`), *Preparar a planilha*, implante e copie a URL.
 3. Em `js/portos-config.js`: preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos` de fábrica) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
-4. Mapa e cais: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, monte o dele pelo *Mapa do porto* e cadastre os cais (com seus berços) em *Cadastros > Cais*.
+4. Mapa e cais: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, cadastre os cais (com seus trechos e berços) em *Cadastros > Cais* e *Berços* e depois desenhe-os pelo *Mapa do porto*.
 5. Se mudar a estrutura do sistema (nova coluna/aba), repita a mudança na planilha modelo.
 
 ---
