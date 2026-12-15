@@ -30,7 +30,7 @@ dialog input,dialog select{width:100%;border:1px solid var(--line);background:va
 .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .msg{min-height:20px;margin-top:8px;color:var(--muted);font-size:14px}
 .msg.bad{color:var(--danger);font-weight:600}
-#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--head);color:var(--head-ink);padding:12px 18px;border-radius:10px;z-index:99;max-width:calc(100vw - 32px)}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--head);color:var(--head-ink);padding:12px 18px;border-radius:10px;z-index:2000;max-width:calc(100vw - 32px)}
 #toast.bad{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger)}
 @media(max-width:520px){.fg{grid-template-columns:1fr}}
 dialog textarea{width:100%;min-height:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px}
