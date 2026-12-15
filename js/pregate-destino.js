@@ -98,9 +98,37 @@ var DEST = (function(){
     var fora = (j.def && j.def.finBalanca) || [];
     return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
   }
+  /* Listas de motoristas e veículos: baixadas UMA vez ao abrir a entrada (enquanto a pessoa ainda escolhe destino e finalidade) e filtradas aqui mesmo, letra por letra, sem esperar o servidor. */
+  var LST = null, LST_T = 0, LST_P = null;
+  function carregaListas(){
+    if(LST && Date.now() - LST_T < 120000) return;   /* ainda válida (2 min) */
+    if(LST_P) return;
+    LST_P = post({acao: "pregate_listas"}).then(function(r){ LST = {mot: r.motoristas || [], vei: r.veiculos || []}; LST_T = Date.now(); LST_P = null; }, function(){ LST_P = null; });   /* se falhar, a busca pelo servidor continua valendo */
+  }
+  function nk(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function pk(t){ return String(t == null ? "" : t).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function filtraMot(q){
+    var t = nk(q), dig = String(q).replace(/\D/g, ""), soNum = /^[\d.\-\s]+$/.test(q) && dig.length >= 3, ps = t.split(/\s+/).filter(Boolean), ini = [], meio = [];
+    LST.mot.forEach(function(m){
+      var n = nk(m.n);
+      if(soNum){ if(String(m.c).replace(/\D/g, "").indexOf(dig) >= 0) ini.push(m); return; }
+      if(!ps.every(function(p){ return n.indexOf(p) >= 0; })) return;
+      if(n.indexOf(ps[0]) === 0) ini.push(m); else meio.push(m);
+    });
+    return ini.concat(meio).slice(0, 20);
+  }
+  function filtraVei(q){
+    var k = pk(q), ini = [], meio = [];
+    LST.vei.forEach(function(v){
+      var p = pk(v.p), c = pk(v.r);
+      if(p.indexOf(k) === 0 || c.indexOf(k) === 0) ini.push(v); else if(p.indexOf(k) > 0 || c.indexOf(k) > 0) meio.push(v);
+    });
+    return ini.concat(meio).slice(0, 20);
+  }
   function entrada(j, id, cb){
     var cat = catalogo(j), rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
+    if(j.podeEditar) carregaListas();
     if(rec) return formulario(j, rec, {destino: rec.destino || "", finalidade: rec.finalidade || ""}, cb);
     abrir(cat, null, function(sel){ formulario(j, null, sel, cb); });   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
   }
@@ -176,19 +204,21 @@ var DEST = (function(){
       function fecha(){ ul.hidden = true; input.setAttribute("aria-expanded", "false"); ativo = -1; }
       function abre(){ ul.hidden = false; input.setAttribute("aria-expanded", "true"); ativo = -1; if(ul.scrollIntoView) ul.scrollIntoView({block:"nearest"}); }
       function aviso(t){ ul.innerHTML = '<li class="pg-sug-vz">' + esc(t) + '</li>'; abre(); }
+      function mostra(){ ul.innerHTML = res.map(function(x, i){ return '<li role="option" data-i="' + i + '">' + cf.linha(x) + '</li>'; }).join(""); abre(); }
       function marca(){ Array.prototype.forEach.call(ul.children, function(li, i){ li.classList.toggle("on", i === ativo); li.setAttribute("aria-selected", i === ativo); }); if(ul.children[ativo] && ul.children[ativo].scrollIntoView) ul.children[ativo].scrollIntoView({block:"nearest"}); }
       function escolhe(i){ var x = res[i]; if(!x) return; fecha(); cf.escolhe(x); }
       input.addEventListener("input", function(){
         clearTimeout(tm); var q = input.value.trim();
         if(!cf.minimo(q)){ nm++; res = []; fecha(); return; }
+        clearTimeout(tm);
+        if(LST && cf.local){ res = cf.local(q); if(res.length){ nm++; mostra(); return; } }   /* lista já baixada: filtra na hora; se não achou nada, confere no servidor (pode ter sido cadastrado há pouco) */
         var n = ++nm; res = []; aviso("Buscando…");
         tm = setTimeout(function(){
           post(cf.pedido(q)).then(function(r){
             if(n !== nm) return;
             res = cf.lista(r) || [];
             if(!res.length){ aviso(cf.vazio); return; }
-            ul.innerHTML = res.map(function(x, i){ return '<li role="option" data-i="' + i + '">' + cf.linha(x) + '</li>'; }).join("");
-            abre();
+            mostra();
           }, function(e){ if(n === nm){ res = []; aviso("Não foi possível buscar agora: " + (e && e.message ? e.message : "erro desconhecido") + "."); } });
         }, 250);
       });
@@ -218,6 +248,7 @@ var DEST = (function(){
         minimo: function(q){ return q.replace(/\D/g, "").length >= 3 || q.length >= 2; },
         pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
         lista: function(r){ return r.motoristas; },
+        local: filtraMot,
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será usado assim mesmo.",
         escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
@@ -229,6 +260,7 @@ var DEST = (function(){
         minimo: function(q){ return q.replace(/[^A-Za-z0-9]/g, "").length >= 2; },
         pedido: function(q){ return {acao: "veiculo_buscar", q: q.toUpperCase()}; },
         lista: function(r){ return r.veiculos; },
+        local: filtraVei,
         linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t), esc(v.e)].filter(Boolean).join(" · ") + '</span>'; },
         vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será usada assim mesmo.",
         escolhe: function(v){ inPla.value = v.p; preenche("carreta", v.r); preenche("tipo_veic", v.t); preenche("transp", v.e); }
