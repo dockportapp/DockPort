@@ -102,7 +102,7 @@ var DEST = (function(){
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", f: sel.finalidade || "", docs: partes(r0.docs)};
-    var gates = col(j, "gate_ent").op || [], transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").o || [];
+    var gates = col(j, "gate_ent").op || [], transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").op || col(j, "doc_tipo").o || [];
     var gate0 = r0.gate_ent || (!rec && gates.length === 1 ? gates[0] : ""), dis = ro ? " disabled" : "";
     var ck = function(k, txt){ return '<label class="w cd-chk"><input type="checkbox" data-k="' + k + '"' + (r0[k] === "Sim" ? " checked" : "") + dis + '><span>' + esc(txt) + '</span></label>'; };
     var dg = dlg('<h2>' + (rec ? "Entrada nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
