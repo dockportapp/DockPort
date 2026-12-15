@@ -293,9 +293,10 @@ function veiculosBusca_(q) {
   });
 }
 /* Listas de motoristas e veículos para o Pré-Gate filtrar no próprio aparelho (instantâneo, sem chamar o servidor a cada letra).
-   Ficam em cache de 10 min; qualquer cadastro salvo ou excluído muda "gen" (cacheLimpa_) e a lista é refeita na próxima abertura. */
+   Ficam em cache de 10 min. Só mexer em Motoristas ou Veículos (salvar/excluir) muda "genpg" e refaz a lista; salvar uma entrada NÃO apaga mais esse cache. */
+function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculos') PropertiesService.getScriptProperties().setProperty('genpg', String(Date.now())); }
 function pregateListas_() {
-  var ch = 'pgl' + (PropertiesService.getScriptProperties().getProperty('gen') || '0'), c = cacheGet_(ch);
+  var ch = 'pgl' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0'), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
   var mot = [], vei = [];
   cadItens_('motoristas').forEach(function (m) {
@@ -2343,7 +2344,7 @@ function cadSalvar_(u, b) {
     s.getRange(ult, 1, 1, linha.length).setValues([linha]);
     if (ent === 'produtos') { CAT_ = null; }
     if (ent === 'portos') { CAT_P_ = null; }
-    cacheLimpa_();
+    cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
   var resp = cadLista_(u, {ent: ent});
@@ -2361,7 +2362,7 @@ function cadExcluir_(u, b) {
     if (achou < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     var nome = vals[achou][iNome];
     if (ent === 'berco') cadItens_('cais').forEach(function (cais) { if (String(cais.bercos || '').split(/[\s,;]+/).indexOf(String(nome)) >= 0) throw erro('O berço ' + nome + ' está no cais \"' + cais.nome + '\". Tire-o do cais antes de excluir.'); });
-    s.deleteRow(achou + 2); cacheLimpa_();
+    s.deleteRow(achou + 2); cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
   } finally { lock.releaseLock(); }
   return cadLista_(u, {ent: ent});
