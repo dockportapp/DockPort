@@ -1569,15 +1569,20 @@ var CAD_ = {
      Recebimento: 1ª pesagem = veículo cheio (bruto), 2ª = vazio (tara). Retirada: 1ª = vazio, 2ª = cheio. Líquido = diferença entre as duas.
      Não é cadastro: aparece em Operacional (js/portaria.js) e não tem "Cadastro ativo" (só administrador exclui). */
   duimps: {aba: 'CAD_DUIMP', rot: 'DI / DUIMP', un: 'documento', cols: sisCols_().concat([
-    {k: 'nome', h: 'Número', r: 'Número da DI / DUIMP', req: 1, l: 1, max: 30},
+    {k: 'nome', h: 'Lote (CE)', r: 'Lote (CE Mercante)', req: 1, l: 1, max: 30},
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', req: 1, l: 1, max: 80},
-    {k: 'cliente', h: 'Cliente', r: 'Cliente', ref: 'empresas', soTipo: 'Cliente', req: 1, l: 1, max: 120},
-    {k: 'produto', h: 'Mercadoria', r: 'Mercadoria', ref: 'produtos', req: 1, l: 1, max: 120},
+    {k: 'cliente', h: 'Cliente', r: 'Cliente (obrigatório para liberar)', ref: 'empresas', soTipo: 'Cliente', l: 1, max: 120},
+    {k: 'produto', h: 'Mercadoria', r: 'Mercadoria (obrigatória para liberar)', ref: 'produtos', l: 1, max: 120},
     {k: 'qtd', h: 'Quantidade (t)', r: 'Quantidade declarada (toneladas)', t: 'num', req: 1, l: 1},
     {k: 'saldo', h: 'Saldo (t)', r: 'Saldo (t)', t: 'num', l: 1},
     {k: 'sit', h: 'Situação', r: 'Liberação do coordenador', t: 'sel', o: ['Aguardando liberação', 'Liberada'], req: 1, l: 1},
     {k: 'libpor', h: 'Liberado por', r: 'Liberado por', max: 80, l: 1},
-    {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_())},
+    {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_(), [
+    /* colunas novas, sempre no fim: a aba é lida por posição */
+    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP (obrigatória para liberar)', max: 30, l: 1},
+    {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120},
+    {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
+    {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40}])},
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
     {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
@@ -1610,7 +1615,7 @@ var CAD_ = {
     /* colunas novas sempre no fim: a aba é lida por posição */
     {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},   /* não é pedido no Pré-Gate: quem informa é a Balança, na 1ª pesagem */
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
-    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, lbl: 1, sec: 'Entrada'},
+    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
@@ -1627,7 +1632,8 @@ var CAD_ = {
     {k: 'orig1', h: 'Origem da 1ª pesagem', r: 'Origem da 1ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
     {k: 'orig2', h: 'Origem da 2ª pesagem', r: 'Origem da 2ª pesagem', t: 'sel', o: ['Balança', 'Manual'], sec: 'Pesagem'},
     /* motivo de a saída não ter sido autorizada (Autorizar Saída): obrigatório ao marcar "Não autorizada", ver movAntes_ */
-    {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'}])},
+    {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'},
+    {k: 'ce', h: 'Lote (CE)', r: 'Lote da carga (CE Mercante)', max: 30, lbl: 1, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1778,15 +1784,16 @@ function movAntes_(novo, velha, pos, vals) {
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
-  var exige = OPER_DI_.indexOf(novo.oper) >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA');
-  if (exige) {
-    var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.di && x.ativo !== 'nao'; })[0];
-    if (!velha || String(velha[pos.indexOf('di')]) !== String(novo.di)) {
-      if (!doc) throw erro('Escolha uma DI/DUIMP cadastrada para esta operação.');
-      if (doc.sit !== 'Liberada') throw erro('DI/DUIMP ' + doc.nome + ' ainda não foi liberada pelo coordenador.');
-      if (!(doc.saldo > 0)) throw erro('DI/DUIMP ' + doc.nome + ' sem saldo.');
+  var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de carga';   /* carga que sai do navio: exige lote liberado e com saldo */
+  if (!carga) novo.ce = '';
+  if (carga && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
+    var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
+    if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
+      if (!doc) throw erro('Escolha o lote (DI/DUIMP) da carga que o veículo vai buscar.');
+      if (doc.sit !== 'Liberada') throw erro('O lote ' + doc.nome + ' ainda não foi liberado pelo coordenador.');
+      if (!(doc.saldo > 0)) throw erro('O lote ' + doc.nome + ' está sem saldo.');
     }
-    if (doc) { novo.embarcacao = doc.embarcacao; novo.cliente = doc.cliente; novo.produto = doc.produto; }
+    if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.cliente = doc.cliente; novo.produto = doc.produto; }
   }
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
@@ -1893,19 +1900,43 @@ function cadValor_(c, v) {
 }
 var OPER_DI_ = ['Embarcação → Fora do porto (Descarga)', 'Armazém do porto → Fora do porto (Expedição)'];
 function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já pesado */
-  var kg = movs.reduce(function (s, m) { return m.di === d.nome && OPER_DI_.indexOf(m.oper) >= 0 ? s + (Number(m.liquido) || 0) : s; }, 0);
+  var kg = movs.reduce(function (s, m) { return m.ce === d.nome ? s + (Number(m.liquido) || 0) : s; }, 0);
   return Math.round(Number(d.qtd) * 1000 - kg) / 1000;
 }
 function diOpcoes_() {
   var movs = cadItens_('movimentos');
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
-    .map(function (d) { return {v: String(d.nome), g: String(d.embarcacao), t: d.nome + ' · ' + d.cliente + ' · ' + d.produto + ' · saldo ' + d.saldo + ' t'}; });
+    .map(function (d) { return {v: String(d.nome), g: String(d.embarcacao), t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
 function naviosLineup_() {
   var s = ss_().getSheetByName('BANCO'); if (!s) return [];
   var v = s.getDataRange().getDisplayValues(), j = -1, i = 0;
   for (; i < Math.min(v.length, 10) && j < 0; i++) v[i].forEach(function (x, k) { if (j < 0 && /^(navio|embarcacao)$/.test(norm(x).trim())) j = k; });
   return j < 0 ? [] : v.slice(i).map(function (r) { return r[j].trim(); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).sort();
+}
+/* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz DI/DUIMP, cliente nem nome do produto: o coordenador completa depois. */
+function duimpImportar_(u, b) {
+  if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
+  var emb = txt_(b.embarcacao, 80); if (!emb) throw erro('Informe a embarcação.');
+  var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var d = cadDef_('duimps'), s = cadAba_('duimps'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow();
+    var ja = n > 1 ? s.getRange(2, pos.indexOf('nome') + 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+    var emps = cadItens_('empresas'), prods = cadItens_('produtos'), agora = new Date().toISOString(), novos = [], pulou = 0;
+    lotes.forEach(function (l) {
+      var ce = String(l.ce || '').replace(/\D/g, ''); if (!ce || ja.indexOf(ce) >= 0) { pulou++; return; }
+      ja.push(ce);
+      var cod = String(l.cod || '').replace(/\D/g, ''), cn = String(l.cnpj || '').replace(/\D/g, '');
+      var ps = prods.filter(function (p) { return cod && ncmPrefixos_(p.ncm).some(function (x) { return x.indexOf(cod) === 0; }); });
+      var op = emps.filter(function (e) { return cn && String(e.cnpj || '').replace(/\D/g, '') === cn; })[0];
+      var reg = {id: 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), nome: ce, embarcacao: emb, produto: ps.length === 1 ? ps[0].nome : '', qtd: Number(l.peso) || 0,
+        sit: 'Aguardando liberação', ativo: 'sim', por: u.nome, em: agora, operador: op ? op.nome : cn, cod: cod, atrac: txt_(b.atrac, 40)};
+      novos.push(pos.map(function (k) { return reg[k] == null ? '' : reg[k]; }));
+    });
+    if (novos.length) s.getRange(n + 1, 1, novos.length, pos.length).setValues(novos);
+    var out = cadLista_(u, {ent: 'duimps'}); out.importados = novos.length; out.ignorados = pulou; return out;
+  } finally { lock.releaseLock(); }
 }
 function cadItens_(ent) {
   var itens = cadItensBase_(ent);
@@ -2106,6 +2137,7 @@ function cadSalvar_(u, b) {
   if (ent === 'duimps') {
     if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera DI/DUIMP.');
     var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
+    if (novo.sit === 'Liberada' && !(novo.di && novo.cliente && novo.produto && novo.embarcacao)) throw erro('Para liberar o lote, informe a DI/DUIMP, o cliente e a mercadoria.');
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
@@ -2264,6 +2296,7 @@ function doPost(e) {
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
+      case 'duimp_importar': return json(duimpImportar_(u, b));
       case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
