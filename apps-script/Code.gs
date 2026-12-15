@@ -1448,7 +1448,7 @@ var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços'];
 var DEST_PORTO_ = 'Instalação portuária', DEST_TERC_ = 'Instalação de terceiros';   /* nome curto no botão; a descrição (h) aparece ao passar o mouse */
 var DESTINOS_FIN_ = [
-  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
+  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Embarque de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
   {d: DEST_PORTO_, h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços']},
   {d: DEST_TERC_, h: 'Pátio/armazém', f: FIN_TERC_},
   {d: 'Balança', f: ['Pesagem']}];   /* destino com uma única finalidade: a tela não pergunta, já vai para o formulário */
