@@ -436,3 +436,10 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
   .sis .mvl>.row.ed .acts .btn .bl{display:block;white-space:normal}
   .sis .mvl>.row.ed .acts .btn.dng{margin-left:0;border:1px solid rgba(180,35,35,.35);background:#FFF5F5}
 }
+
+/* Trechos de cais (cadastro de Cais) */
+.tre-c{display:grid;gap:8px;padding:10px;border:1px solid #DCE3EC;border-radius:12px;background:#F7FAFD}
+.tre-h{display:flex;gap:6px;align-items:center}.tre-h .tre-n{flex:1;min-width:0;font-weight:700}
+.tre-h .x{appearance:none;border:0;background:none;min-width:30px;min-height:36px;color:#A3231B;font:700 15px var(--f-body,inherit);cursor:pointer}
+.tre-add{justify-self:start;max-width:100%}
+.tre-av{color:#9A5B00}
