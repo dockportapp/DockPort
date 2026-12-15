@@ -1928,7 +1928,7 @@ function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já
 function diOpcoes_() {
   var movs = cadItens_('movimentos');
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
-    .map(function (d) { return {v: String(d.nome), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
+    .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
 function naviosLineup_() {
   var s = ss_().getSheetByName('BANCO'); if (!s) return [];
@@ -2071,10 +2071,21 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
   });
   return base;
 }
+/* Embarcações do line-up que o Pré-Gate pode escolher: programada (Prevista), ao largo (Fundeada) e atracada. Rascunho e desatracada ficam de fora. */
+function naviosPregate_() {
+  var ord = {atracados: 0, fundeados: 1, previstos: 2}, out = [], vistos = {};
+  try {
+    ler_().itens.forEach(function (o) {
+      var n = String(o.navio).trim(); if (!(o.sit in ord) || !n || vistos[norm(n)]) return;
+      vistos[norm(n)] = 1; out.push({n: n, s: SIT_ROT[o.sit], o: ord[o.sit]});
+    });
+  } catch (x) { }
+  return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s}; });
+}
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
