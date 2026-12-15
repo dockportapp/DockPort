@@ -292,6 +292,25 @@ function veiculosBusca_(q) {
     return {p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || ''), e: String(v.empresa || '')};
   });
 }
+/* Listas de motoristas e veículos para o Pré-Gate filtrar no próprio aparelho (instantâneo, sem chamar o servidor a cada letra).
+   Ficam em cache de 10 min; qualquer cadastro salvo ou excluído muda "gen" (cacheLimpa_) e a lista é refeita na próxima abertura. */
+function pregateListas_() {
+  var ch = 'pgl' + (PropertiesService.getScriptProperties().getProperty('gen') || '0'), c = cacheGet_(ch);
+  if (c) { try { return JSON.parse(c); } catch (x) { } }
+  var mot = [], vei = [];
+  cadItens_('motoristas').forEach(function (m) {
+    if (m.ativo === 'nao' || !m.nome) return;
+    var cd = String(m.cpf || '').replace(/\D/g, '');
+    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')});
+  });
+  cadItens_('veiculos').forEach(function (v) {
+    if (v.ativo === 'nao' || !v.nome) return;
+    vei.push({p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || ''), e: String(v.empresa || '')});
+  });
+  var o = {motoristas: mot, veiculos: vei};
+  cachePut_(ch, JSON.stringify(o), 600);
+  return o;
+}
 function nomePortoOk_(nome) {
   if (!nome) return 'Escreva o nome do porto.';
   if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
@@ -2383,6 +2402,7 @@ function doPost(e) {
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
+      case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
       case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
