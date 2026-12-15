@@ -1939,6 +1939,18 @@ function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
   var emb = txt_(b.embarcacao, 80); if (!emb) throw erro('Informe a embarcação.');
   var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
+  /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
+  var dg = function (x) { return String(x || '').replace(/\D/g, ''); }, conhecidos = cadItens_('empresas').map(function (e) { return dg(e.cnpj); }), pedidos = [];
+  var pede = function (c, papel) { if (c.length === 14 && conhecidos.indexOf(c) < 0 && !pedidos.some(function (p) { return p.cnpj === c; })) pedidos.push({cnpj: c, papel: papel}); };
+  lotes.forEach(function (l) { pede(dg(l.cnpj), 'Operador portuário'); }); pede(dg(b.agente), 'Agência de navegação');
+  if (pedidos.length && !Array.isArray(b.empresas)) return {pendentes: pedidos};
+  pedidos.forEach(function (p) {
+    var x = (b.empresas || []).filter(function (e) { return dg(e.cnpj) === p.cnpj; })[0], nome = x ? txt_(x.nome, 120) : '', c = p.cnpj;
+    if (!nome) throw erro('Informe o nome da empresa de CNPJ ' + c + '.');
+    var f = c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    try { cadSalvar_(u, {ent: 'empresas', registro: {nome: nome, cnpj: f, tipos: p.papel}}); }
+    catch (e) { throw erro('Não consegui cadastrar ' + nome + ' (' + f + '): ' + e.message + ' Cadastre em Cadastros > Empresas e importe de novo.'); }
+  });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var d = cadDef_('duimps'), s = cadAba_('duimps'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow();
