@@ -349,6 +349,15 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .dp-seta{font-style:normal;font-weight:800;font-size:20px;line-height:1;color:var(--muted)}
 .dp-mini{gap:4px 6px}.dp-mini b{padding:2px 8px;border-radius:8px;font-size:12.5px}.dp-mini .dp-seta{font-size:15px}
 .dp-vazio{color:var(--muted);font-size:14px}
+.pg-mot{position:relative}
+.pg-sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px -12px rgba(9,36,66,.35)}
+.pg-sug[hidden]{display:none}
+.pg-sug li{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:8px;cursor:pointer;font-weight:400}
+.pg-sug li b{font-size:14px;font-weight:700;color:var(--ink)}
+.pg-sug li span{font-size:12.5px;color:var(--muted)}
+.pg-sug li:hover,.pg-sug li.on{background:var(--blue-soft)}
+.pg-sug .pg-sug-vz{cursor:default;color:var(--muted);font-size:13px}.pg-sug .pg-sug-vz:hover{background:none}
+.pg-cpf{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--blue)}.pg-cpf:empty{display:none}
 .pg-tabs{display:flex;gap:4px;margin:10px 0 14px;border-bottom:1px solid var(--line)}
 .pg-tab{padding:10px 16px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:none;color:var(--muted);font:600 14px var(--f-body);cursor:pointer}
 .pg-tab.on{background:var(--surface);color:var(--blue);border-color:var(--line);margin-bottom:-1px;box-shadow:0 2px 0 var(--surface)}
