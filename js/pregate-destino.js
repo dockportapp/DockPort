@@ -7,9 +7,9 @@
    · As finalidades mostradas são só as do destino escolhido. Ao trocar de destino, uma finalidade que não vale mais é limpa.
    Uso: DEST.abrir(catalogo, {destino, finalidade} ou null, function(sel){ ... })  → sel = {destino, finalidade}
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
-   · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate (igual ao sistema antigo):
-     aba "Registro do veículo" (Registro nº, Data, Tipo de entrada, Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta,
-     Bi-trem, OOG) e aba "Documentos" (Tipo, Nº dos documentos, Lacre, Observações). Entrada nova começa pelas duas perguntas.
+   · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate, numa tela só: Registro nº, Data, Tipo de entrada,
+     Embarcação (se o destino for embarcação: lista do line-up programada/ao largo/atracada), Documento da carga (DI/DUIMP liberada daquela embarcação,
+     só na descarga de carga), Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta, Bi-trem, OOG, Lacre e Observações. Entrada nova começa pelas duas perguntas.
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.dp-* e .pg-*).
    ===================================================================================== */
 var DEST = (function(){
@@ -92,8 +92,7 @@ var DEST = (function(){
     if(atual && lista.indexOf(atual) < 0) h += '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora da lista)</option>';
     return h + lista.map(function(t){ return '<option value="' + esc(t) + '"' + (t === atual ? " selected" : "") + '>' + esc(t) + '</option>'; }).join("");
   }
-  function partes(t){ return String(t || "").split(";").map(function(x){ return x.trim(); }).filter(Boolean); }
-
+  
   /* finalidades que só nascem na Balança (ex.: desembarque de veículo rodando) não aparecem no Pré-Gate */
   function catalogo(j){
     var fora = (j.def && j.def.finBalanca) || [];
@@ -106,26 +105,33 @@ var DEST = (function(){
     abrir(cat, null, function(sel){ formulario(j, null, sel, cb); });   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
   }
 
-  /* lotes liberados e com saldo, agrupados por embarcação (vêm do servidor em def.cols[ce].lbl) */
-  function lotes(j, atual){
-    var l = col(j, "ce").lbl || [], g = {};
-    l.forEach(function(x){ (g[x.g] = g[x.g] || []).push(x); });
-    return '<option value="">Selecione…</option>' + (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
-      Object.keys(g).map(function(k){ return '<optgroup label="' + esc(k) + '">' + g[k].map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t) + '</option>'; }).join("") + '</optgroup>'; }).join("");
+  /* Embarcações do line-up que ainda estão no porto ou chegando (programada, ao largo, atracada): vêm do servidor em def.navios = [{n, s}] */
+  function norm(t){ return String(t || "").trim().toLowerCase(); }
+  function navios(j, atual){
+    var l = (j.def && j.def.navios) || [], tem = !atual || l.some(function(x){ return norm(x.n) === norm(atual); });
+    return '<option value="">Selecione…</option>' + (tem ? "" : '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora do line-up)</option>') +
+      l.map(function(x){ return '<option value="' + esc(x.n) + '"' + (norm(x.n) === norm(atual) ? " selected" : "") + '>' + esc(x.n) + (x.s ? " · " + esc(x.s) : "") + '</option>'; }).join("");
+  }
+  /* documentos (lotes DI/DUIMP liberados e com saldo) da embarcação escolhida; vêm do servidor em def.cols[ce].lbl (cada um com e = embarcação) */
+  function lotes(j, emb, atual){
+    var l = (col(j, "ce").lbl || []).filter(function(x){ return norm(x.e || String(x.g || "").split(" · viagem ")[0]) === norm(emb); });
+    if(!emb) return '<option value="">Escolha a embarcação primeiro</option>';
+    return (l.length ? '<option value="">Selecione…</option>' : '<option value="">Nenhum documento liberado para esta embarcação</option>') +
+      (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
+      l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t) + '</option>'; }).join("");
   }
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
-    var S = {d: sel.destino || "", f: sel.finalidade || "", docs: partes(r0.docs)};
-    var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").op || col(j, "doc_tipo").o || [];
-    var dis = ro ? " disabled" : "";
+    var S = {d: sel.destino || "", f: sel.finalidade || ""};
+    var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], dis = ro ? " disabled" : "";
     var ck = function(k, txt){ return '<label class="w cd-chk"><input type="checkbox" data-k="' + k + '"' + (r0[k] === "Sim" ? " checked" : "") + dis + '><span>' + esc(txt) + '</span></label>'; };
     var dg = dlg('<h2>' + (rec ? "Registro nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
-      '<div class="pg-tabs" role="tablist"><button type="button" class="pg-tab on" role="tab" data-tab="v">Registro do veículo</button><button type="button" class="pg-tab" role="tab" data-tab="d">Documentos</button></div>' +
-      '<div class="pg-pane" data-pane="v"><div class="fg">' +
+      '<div class="pg-pane"><div class="fg">' +
         '<label><span>Registro nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<div class="w pg-tipo"><span class="pg-lb">Tipo de entrada</span><div class="pg-tipo-in"><div id="pg-via"></div>' + (ro ? "" : '<button class="btn" type="button" data-a="alt" id="pg-alt"></button>') + '</div></div>' +
-        '<label class="w" id="pg-ce-w" hidden><span>Lote da carga (DI/DUIMP liberada, por embarcação)</span><select data-k="ce"' + dis + '>' + lotes(j, r0.ce) + '</select></label>' +
+        '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
+        '<label class="w" id="pg-ce-w" hidden><span>Documento da carga (DI/DUIMP liberada) *</span><select data-k="ce" id="pg-ce"' + dis + '>' + lotes(j, r0.embarcacao, r0.ce) + '</select></label>' +
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w"><span>Motorista</span><input data-k="motorista" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off"' + dis + '></label>' +
         '<label><span>Placa *</span><input data-k="placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
@@ -134,61 +140,46 @@ var DEST = (function(){
         '<label><span>Bi-trem</span><input data-k="bitrem" maxlength="12" value="' + esc(r0.bitrem) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         ck("oog_gate", "Veículo/carga com dimensões que impeçam a entrada OOG (Out of Gauge) pelo gate.") +
         ck("oog_bal", "Veículo/carga com dimensões que impeçam a pesagem OOG (Out of Gauge) pela balança.") +
-      '</div></div>' +
-      '<div class="pg-pane" data-pane="d" hidden><div class="fg">' +
-        '<label><span>Tipo de documento</span><select data-k="doc_tipo"' + dis + '>' + opcoes(tiposD, r0.doc_tipo || "", "Selecione…") + '</select></label>' +
-        '<label><span>Quantidade de documentos</span><input id="pg-qtd" value="0" disabled></label>' +
-        '<div class="w pg-nd"><span class="pg-lb">Nº do documento</span>' + (ro ? "" : '<div class="pg-nd-in"><input id="pg-nd" maxlength="40" placeholder="Digite o número e toque em Adicionar" autocomplete="off"><button class="btn" type="button" data-a="add">Adicionar</button></div>') + '<ul class="pg-lst" id="pg-lst"></ul></div>' +
         '<label class="w"><span>Lacre da carga</span><input data-k="lacre" maxlength="40" value="' + esc(r0.lacre) + '" autocomplete="off"' + dis + '></label>' +
         '<label class="w"><span>Observações</span><textarea class="cd-ta" data-k="obs" maxlength="300"' + dis + '>' + esc(r0.obs) + '</textarea></label>' +
       '</div></div>' +
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
 
+    var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
+    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de carga"; }   /* só a descarga de carga busca documento (DI/DUIMP) */
     function pintaVia(){
       dg.querySelector("#pg-via").innerHTML = S.d && S.f ? via(S.d, S.f) : '<span class="dp-vazio">Não informado</span>';
-      var cw = dg.querySelector("#pg-ce-w"); if(cw) cw.hidden = !(S.d === "Embarcação" && S.f === "Descarga de carga");
+      dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
+      dg.querySelector("#pg-ce-w").hidden = !precisaDoc();
+      if(S.d !== "Embarcação") selEmb.value = "";
+      if(!precisaDoc()) selCe.value = "";
       var b = dg.querySelector("#pg-alt"); if(b) b.textContent = S.d && S.f ? "Alterar" : "Escolher";
     }
-    function pintaDocs(){
-      dg.querySelector("#pg-qtd").value = S.docs.length;
-      dg.querySelector("#pg-lst").innerHTML = S.docs.length ? S.docs.map(function(n, i){ return '<li><span>' + esc(n) + '</span>' + (ro ? "" : '<button type="button" class="pg-x" data-rm="' + i + '" aria-label="Remover documento ' + esc(n) + '">×</button>') + '</li>'; }).join("") : '<li class="pg-vz">Nenhum documento informado</li>';
-    }
-    function aba(k){
-      Array.prototype.forEach.call(dg.querySelectorAll(".pg-tab"), function(t){ var on = t.getAttribute("data-tab") === k; t.classList.toggle("on", on); t.setAttribute("aria-selected", on); });
-      Array.prototype.forEach.call(dg.querySelectorAll(".pg-pane"), function(p){ p.hidden = p.getAttribute("data-pane") !== k; });
-    }
-    function adicionar(){
-      var inp = dg.querySelector("#pg-nd"); if(!inp) return;
-      var n = inp.value.replace(/;/g, " ").trim(); if(!n) return;
-      if(S.docs.indexOf(n) >= 0){ say("pg-msg", "O documento " + n + " já está na lista.", true); return; }
-      if(S.docs.concat(n).join("; ").length > 400){ say("pg-msg", "Lista de documentos grande demais. Use a observação para o restante.", true); return; }
-      S.docs.push(n); inp.value = ""; say("pg-msg", ""); pintaDocs(); inp.focus();
-    }
+    function pintaDocs(){ selCe.innerHTML = lotes(j, selEmb.value, ""); }   /* trocou a embarcação: puxa os documentos dela */
     function ler(){
       var o = {}; if(rec) Object.keys(rec).forEach(function(k){ o[k] = rec[k]; });   /* o servidor grava o registro inteiro: o que não está nesta tela segue como estava */
-      Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
-      if(!(S.d === "Embarcação" && S.f === "Descarga de carga")) o.ce = "";
-      o.destino = S.d; o.finalidade = S.f; o.docs = S.docs.join("; ");
+      Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.closest("[hidden]")) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
+      if(!precisaDoc()) o.ce = "";
+      if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
+      o.destino = S.d; o.finalidade = S.f;
       return o;
     }
     dg.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
-      if(b.hasAttribute("data-tab")){ aba(b.getAttribute("data-tab")); return; }
-      if(b.hasAttribute("data-rm")){ S.docs.splice(+b.getAttribute("data-rm"), 1); pintaDocs(); return; }
-      var a = b.getAttribute("data-a");
-      if(a === "add") adicionar();
-      else if(a === "alt") abrir(cat, {destino: S.d, finalidade: S.f}, function(s2){ S.d = s2.destino; S.f = s2.finalidade; pintaVia(); });
+      if(b.getAttribute("data-a") === "alt") abrir(cat, {destino: S.d, finalidade: S.f}, function(s2){ S.d = s2.destino; S.f = s2.finalidade; pintaVia(); });
     };
-    dg.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "pg-nd"){ e.preventDefault(); adicionar(); } });
+    selEmb.onchange = pintaDocs;
     var ok = dg.querySelector("#pg-ok");
     if(ok) ok.onclick = function(){
       var o = ler();
-      if(!String(o.placa || "").trim()){ aba("v"); say("pg-msg", "Preencha: Placa do veículo.", true); return; }
-      if(!rec && (!S.d || !S.f)){ aba("v"); say("pg-msg", "Escolha o tipo de entrada (destino e finalidade).", true); return; }
+      if(!String(o.placa || "").trim()){ say("pg-msg", "Preencha: Placa do veículo.", true); return; }
+      if(!rec && (!S.d || !S.f)){ say("pg-msg", "Escolha o tipo de entrada (destino e finalidade).", true); return; }
+      if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
+      if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento (DI/DUIMP) da carga.", true); return; }
       ok.disabled = true; say("pg-msg", "Salvando…");
       post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ dg.close(); cb(r); }, function(e){ ok.disabled = false; say("pg-msg", e.message, true); });
     };
-    pintaVia(); pintaDocs();
+    pintaVia();
     var f1 = dg.querySelector('[data-k="placa"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
   return {abrir:abrir, entrada:entrada};
