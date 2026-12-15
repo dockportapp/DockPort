@@ -276,6 +276,22 @@ function motoristasBusca_(q) {
     return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')};
   });
 }
+/* Busca de veículos para o Pré-Gate (digitar a placa). Até 20 do cadastro Veículos: placa (ou placa da carreta) que começa com o texto primeiro, depois as que o contêm.
+   Ignora espaço, hífen e maiúscula/minúscula: "abc-1d23" acha ABC1D23. Devolve placa, carreta, tipo e empresa para o Pré-Gate já preencher o resto. */
+function placaChave_(t) { return String(t == null ? '' : t).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function veiculosBusca_(q) {
+  var k = placaChave_(q);
+  if (k.length < 2) return [];
+  var ini = [], meio = [];
+  cadItens_('veiculos').forEach(function (v) {
+    if (v.ativo === 'nao' || !v.nome) return;
+    var p = placaChave_(v.nome), c = placaChave_(v.carreta);
+    if (p.indexOf(k) === 0 || c.indexOf(k) === 0) ini.push(v); else if (p.indexOf(k) > 0 || c.indexOf(k) > 0) meio.push(v);
+  });
+  return ini.concat(meio).slice(0, 20).map(function (v) {
+    return {p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || ''), e: String(v.empresa || '')};
+  });
+}
 function nomePortoOk_(nome) {
   if (!nome) return 'Escreva o nome do porto.';
   if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
@@ -2367,6 +2383,7 @@ function doPost(e) {
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
+      case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
