@@ -93,7 +93,7 @@ Abas e quem as cria:
 
 - **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)**, **cores do sistema** e **fundo animado** (ligar/desligar as ondas de água do fundo; vale para todos os usuários do porto).
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
-- **Mapa do porto**: desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços.
+- **Mapa do porto** (menu *Acostagem > Line-up*, ao lado de *Comunicado geral*): desenhar os cais (a borda onde ficam os berços) e posicionar as embarcações nos berços. O editor abre em tela cheia, como um programa de desenho: ferramentas com ícone à esquerda (Mover `V`, Traçar o cais `P`, Calibrar escala `R`, imagem de fundo, inverter sentido, apagar ponto), o desenho no centro com zoom (`+`, `−`, `0` = ver tudo) e as propriedades (cais, berços, escala, teste de embarcação, mapa e versões) à direita. `Esc` cancela.
 - **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro único: cada empresa tem um ou mais tipos, como Agência de navegação, Operador portuário e Cliente) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
 - **Comunicado Importante** e **Acesso rápido** (links).
 - Itens "Em construção" no menu são só reservas de espaço.
