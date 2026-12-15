@@ -27,16 +27,16 @@ var DEST = (function(){
     var dg = dlg('<div id="dp-w"></div>');
     var w = dg.querySelector("#dp-w");
 
-    function botoes(lista, atual, attr){
+    function botoes(lista, atual, attr, dicas){   /* dicas (opcional): texto que aparece ao passar o mouse, por posição */
       return lista.map(function(t, i){
-        return '<button type="button" class="dp-op'+(t === atual ? " on" : "")+'" '+attr+'="'+i+'" aria-pressed="'+(t === atual)+'">'+esc(t)+'</button>';
+        return '<button type="button" class="dp-op'+(t === atual ? " on" : "")+'" '+attr+'="'+i+'" aria-pressed="'+(t === atual)+'"'+(dicas && dicas[i] ? ' title="'+esc(dicas[i])+'"' : "")+'>'+esc(t)+'</button>';
       }).join("");
     }
     function ver(){
       var g = grupo(), h = "";
       if(S.p === 1){
         h = '<h2>Para onde o veículo vai?</h2><p class="dp-lead">Passo 1 de 2 · toque no destino</p>'+
-          '<div class="dp-grid" role="group" aria-label="Destino do veículo">'+botoes(cat.map(function(x){ return x.d; }), S.d, "data-d")+'</div>'+
+          '<div class="dp-grid" role="group" aria-label="Destino do veículo">'+botoes(cat.map(function(x){ return x.d; }), S.d, "data-d", cat.map(function(x){ return x.h; }))+'</div>'+
           '<div class="btns"><button class="btn" type="button" data-x>Cancelar</button></div>';
       } else if(S.p === 2){
         h = '<h2>Qual a finalidade da entrada?</h2><p class="dp-lead">Passo 2 de 2 · destino: <b>'+esc(S.d)+'</b></p>'+
@@ -83,7 +83,7 @@ var DEST = (function(){
   /* finalidades que só nascem na Balança (ex.: desembarque de veículo rodando) não aparecem no Pré-Gate */
   function catalogo(j){
     var fora = (j.def && j.def.finBalanca) || [];
-    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
+    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
   }
   function entrada(j, id, cb){
     var cat = catalogo(j), rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;

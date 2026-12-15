@@ -52,11 +52,11 @@ var PORT = (function(){
     S.j.itens.forEach(function(o){ if(o.finalidade && (!dest || o.destino === dest)) m[o.finalidade] = 1; });
     return ordena(m);
   }
-  /* nome curto do destino para listas e cartões: tira o complemento entre parênteses (o nome completo fica no title e nas janelas de escolha) */
-  function destCurto(d){ return String(d || "").replace(/\s*\(.*\)\s*$/, ""); }
+  /* descrição do destino (ex.: "Pátio/Cais/armazém/Administração/oficina"), vinda do servidor: aparece ao passar o mouse */
+  function dicaDest(d){ var g = ((S.j && S.j.def && S.j.def.destinos) || []).filter(function(x){ return x.d === d; })[0]; return g && g.h ? d + ": " + g.h : d || ""; }
   function celDest(o){   /* Tipo de entrada em texto simples: destino, e embaixo a finalidade */
     var sub = [o.finalidade, o.tipo].filter(Boolean).join(" · ");
-    return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(o.destino)+'"' : "")+'>'+esc(destCurto(o.destino) || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
+    return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(dicaDest(o.destino))+'"' : "")+'>'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
   }
   /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
   function formEntrada(id){
@@ -107,7 +107,7 @@ var PORT = (function(){
   function linha(o, btns){
     var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
-    var tipo = o.destino ? '<b title="'+esc(o.destino)+'">'+esc(destCurto(o.destino))+'</b><span class="meta">'+esc([o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
+    var tipo = o.destino ? '<b title="'+esc(dicaDest(o.destino))+'">'+esc(o.destino)+'</b><span class="meta">'+esc([o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
     return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
