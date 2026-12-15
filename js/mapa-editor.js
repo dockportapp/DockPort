@@ -1,13 +1,15 @@
 /* Editor do mapa do porto (só administrador).
-   Mapas (cada um com sua imagem e escala) > CAIS (a borda onde os berços ficam em sequência; no código ainda se chama "linha") > BERÇOS do cais (nome, comprimento em metros).
-   Tudo é desenhado em SVG sobre a imagem, em px da imagem (w × h). O resultado é o desenho v2 descrito no topo de js/mapa.js. */
+   Mapas (cada um com sua imagem e escala) > TRECHOS DE CAIS (no mapa e no código chamam-se "linhas": a borda desenhada onde os berços ficam em sequência) > BERÇOS do trecho.
+   O editor NÃO CADASTRA NADA: cais, trechos, berços (e seus comprimentos) e cabeços vêm de Cadastros > Cais e Cadastros > Berços (j.cad, do servidor).
+   Aqui só se desenha: escolher qual trecho cadastrado cada linha representa, traçar a linha, posicionar as divisões dos berços, escala e imagem de fundo.
+   Tudo é desenhado em SVG sobre a imagem, em px da imagem (w × h). O resultado é o desenho v2 descrito no topo de js/mapa.js (a linha guarda nome = cais e trecho = trecho cadastrado). */
 /* host (opcional): elemento onde o editor é montado, dentro do menu do sistema (sistema.js). Sem host, abre em tela cheia sobre a página.
    cb("salvo" | "cancelar"): avisa o sistema quando o editor fecha. ativo(): diz se a tela do editor ainda é a que está aberta (a pessoa pode ter trocado de tela enquanto carregava). */
 function openMapaEditor(host, cb, ativo){
   if(!(typeof EDIT !== "undefined" && EDIT.on && EDIT.admin)) return;
   post({acao: "mapa_ler"}).then(function(j){
     if(typeof ativo === "function" && !ativo()) return;
-    mpeAbrir(j.hist || [], host, cb);
+    mpeAbrir(j.hist || [], host, cb, j.cad || {cais: [], bercos: {}});
   }, function(e){ toast(e.message, true); if(host) host.innerHTML = '<p class="sis-lead">Não foi possível abrir o editor do mapa.</p>'; });
 }
 function mpeImagem(file){   /* imagem escolhida -> reduzida (até 1600 px de largura) e convertida no navegador, para caber na planilha */
@@ -35,9 +37,10 @@ function mpeImagem(file){   /* imagem escolhida -> reduzida (até 1600 px de lar
 }
 
 
-function mpeAbrir(hist, host, cb){
+function mpeAbrir(hist, host, cb, cad){
   var cp = function(o){ return JSON.parse(JSON.stringify(o)); };
-  function novaLinha(n){ return {id: "l" + n, nome: "Cais " + n, agua: "e", num: "continua", cais: [], bercos: [], cortes: []}; }
+  var CAD = {cais: (cad && cad.cais) || [], bercos: (cad && cad.bercos) || {}};   /* só leitura: o que foi cadastrado */
+  function novaLinha(n){ return {id: "l" + n, nome: "", trecho: "", agua: "e", num: "continua", cais: [], bercos: [], cortes: []}; }   /* linha vazia: ainda sem trecho cadastrado */
   function novoMapa(n){ return {id: "m" + n, nome: "Mapa " + n, w: 1600, h: 640, img: "", imgv: "", pxm: 0, linhas: [novaLinha(1)]}; }
   var base = MAPA_LAYOUT ? cp(MAPA_LAYOUT) : {v: 2, mapas: [Object.assign(novoMapa(1), {nome: "Mapa do porto"})]};
   var S = {L: base, ini: JSON.stringify(base), imgs: {}, mi: Math.min(MAPA_ATIVO || 0, base.mapas.length - 1), li: 0, tool: "mover", sel: -1, selB: 0, view: null, esc: [], simOn: true, simM: 180, drag: null};
@@ -59,22 +62,23 @@ function mpeAbrir(hist, host, cb){
       '<button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar</button></header>' +
     '<div class="mpe-corpo">' +
       '<nav class="mpe-ferr" aria-label="Ferramentas">' +
-        ferr("mover", "mover", "Mover (V)") + ferr("tracar", "tracar", "Traçar o cais (P)") + ferr("escala", "escala", "Calibrar escala (R)") + '<i class="sep"></i>' +
+        ferr("mover", "mover", "Mover (V)") + ferr("tracar", "tracar", "Traçar o trecho (P)") + ferr("escala", "escala", "Calibrar escala (R)") + '<i class="sep"></i>' +
         '<button class="mpe-fb" id="mpe-img" type="button" title="Imagem de fundo" aria-label="Imagem de fundo">' + I(IC.img) + '</button><input type="file" id="mpe-file" accept="image/png,image/jpeg,image/webp" hidden><i class="sep"></i>' +
-        '<button class="mpe-fb" id="mpe-inv" type="button" title="Inverter sentido do cais" aria-label="Inverter sentido do cais">' + I(IC.inv) + '</button>' +
+        '<button class="mpe-fb" id="mpe-inv" type="button" title="Inverter sentido do trecho" aria-label="Inverter sentido do trecho">' + I(IC.inv) + '</button>' +
         '<button class="mpe-fb" id="mpe-delv" type="button" title="Apagar ponto selecionado (Del)" aria-label="Apagar ponto selecionado">' + I(IC.del) + '</button></nav>' +
       '<div class="mpe-tela"><svg class="mpe-svg" id="mpe-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>' +
         '<div class="mpe-stat"><span id="mpe-dica"></span><span class="mpe-msg" id="mpe-msg" role="status"></span></div></div>' +
       '<aside class="mpe-lado">' +
-        '<details class="mpe-sec" open><summary>Cais</summary><div class="mp">' +
-          '<div class="r"><select id="mpe-linha" aria-label="Cais"></select><button class="mpe-ib" id="mpe-lnova" type="button" title="Novo cais" aria-label="Novo cais">+</button><button class="mpe-ib dng" id="mpe-ldel" type="button" title="Remover cais" aria-label="Remover cais">' + I(IC.del) + '</button></div>' +
-          '<div class="r"><input type="text" id="mpe-lnome" maxlength="40" list="mpe-dl-cais" autocomplete="off" aria-label="Nome do cais" placeholder="Nome do cais"><datalist id="mpe-dl-cais"></datalist></div>' +
+        '<details class="mpe-sec" open><summary>Trecho de cais</summary><div class="mp">' +
+          '<div class="r"><select id="mpe-linha" aria-label="Trecho no mapa"></select><button class="mpe-ib" id="mpe-lnova" type="button" title="Colocar outro trecho cadastrado no mapa" aria-label="Colocar outro trecho cadastrado no mapa">+</button><button class="mpe-ib dng" id="mpe-ldel" type="button" title="Tirar este trecho do mapa (não apaga o cadastro)" aria-label="Tirar este trecho do mapa">' + I(IC.del) + '</button></div>' +
+          '<label class="mpe-lb">Trecho cadastrado<select id="mpe-vinc" aria-label="Trecho cadastrado (Cadastros > Cais)"></select></label>' +
+          '<p class="mpe-nota" id="mpe-vnota"></p>' +
           '<div class="r"><div class="mpe-seg" role="group" aria-label="Lado da água"><label title="Água à esquerda do sentido do traçado"><input type="radio" name="mpe-ag" value="e"><span>◀ Água</span></label><label title="Água à direita do sentido do traçado"><input type="radio" name="mpe-ag" value="d"><span>Água ▶</span></label></div></div>' +
-          '<div class="r"><select id="mpe-num" aria-label="Numeração dos cabeços"><option value="continua">Cabeços: contínuo</option><option value="berco">Cabeços: por berço</option></select></div>' +
           '<div class="r"><button class="btn ghost sm" id="mpe-dell" type="button">Limpar traçado</button></div></div></details>' +
         '<details class="mpe-sec" open><summary>Berços</summary><div class="mp">' +
           '<div id="mpe-bl"></div><div class="mpe-tot" id="mpe-tot"></div>' +
-          '<div class="r"><button class="btn sm" id="mpe-add" type="button">+ Berço</button><button class="btn sm" id="mpe-prop" type="button" title="Distribuir proporcional ao comprimento">Proporcional</button><button class="btn sm" id="mpe-dpx" type="button" title="Distribuir pela escala">Pela escala</button></div></div></details>' +
+          '<p class="mpe-nota">Vêm do cadastro (Cadastros &gt; Cais e Berços). Para incluir, tirar ou mudar o comprimento de um berço, altere lá.</p>' +
+          '<div class="r"><button class="btn sm" id="mpe-prop" type="button" title="Distribuir proporcional ao comprimento">Proporcional</button><button class="btn sm" id="mpe-dpx" type="button" title="Distribuir pela escala">Pela escala</button></div></div></details>' +
         '<details class="mpe-sec"><summary>Escala</summary><div class="mp"><div id="mpe-esc"></div></div></details>' +
         '<details class="mpe-sec"><summary>Teste de embarcação</summary><div class="mp"><div class="r"><input type="number" id="mpe-sim" min="10" max="500" value="180" aria-label="Comprimento da embarcação em metros"><span>m</span><label class="chk"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div></div></details>' +
         '<details class="mpe-sec"><summary>Mapa</summary><div class="mp">' +
@@ -84,7 +88,6 @@ function mpeAbrir(hist, host, cb){
       '</aside></div>';
   if(host){ host.innerHTML = ""; host.appendChild(el); } else { document.body.appendChild(el); document.body.classList.add("mpe-on"); }
   window.MPE = {sair: function(forca){ if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return false; fechar(true); return true; }};
-  (function(){ var dl = el.querySelector("#mpe-dl-cais"); if(!dl || typeof CAIS_PUB === "undefined") return; dl.innerHTML = CAIS_PUB.map(function(c){ return '<option value="' + String(c.n).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]; }) + '">'; }).join(""); })();   /* sugere os nomes de Cadastros > Cais */
   var $ = function(s){ return el.querySelector(s); }, svg = $("#mpe-svg");
   var MP = function(){ return S.L.mapas[S.mi]; }, LN = function(){ return MP().linhas[S.li]; };
   function msg(t, ruim){ var m = $("#mpe-msg"); m.textContent = t || ""; m.className = "mpe-msg" + (ruim ? " bad" : ""); }
@@ -140,7 +143,7 @@ function mpeAbrir(hist, host, cb){
       });
     });
     var c = N.cais, n = N.bercos.length, tot = total();
-    if(S.simOn && c.length >= 2 && n && N.bercos[S.selB]){   /* embarcação de teste no berço selecionado */
+    if(S.simOn && c.length >= 2 && n && N.bercos[S.selB] && +N.bercos[S.selB].l > 0 && N.cortes.length === n + 1){   /* embarcação de teste no berço selecionado */
       var b = N.bercos[S.selB], t0 = N.cortes[S.selB], t1 = N.cortes[S.selB+1], sc = (t1 - t0) * tot / b.l, len = S.simM * sc, th = Math.max(len*0.22, 6*u), tm = (t0 + t1)/2, p = ptAt(tm), d = dirEm(N, tm), q = normalAgua(N, d);
       var cx = p[0] + q[0]*(th/2 + 3*u), cy = p[1] + q[1]*(th/2 + 3*u), ang = Math.atan2(d.uy, d.ux)*180/Math.PI, cabe = S.simM <= b.l + 1e-6;
       h += '<rect x="' + (cx - len/2).toFixed(1) + '" y="' + (cy - th/2).toFixed(1) + '" width="' + len.toFixed(1) + '" height="' + th.toFixed(1) + '" rx="' + (th/2).toFixed(1) + '" transform="rotate(' + ang.toFixed(2) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')" fill="' + (cabe ? "rgba(30,140,80,.45)" : "rgba(200,40,40,.45)") + '" stroke="' + (cabe ? "#1E8C50" : "#C82828") + '" stroke-width="' + (1.5*u) + '" pointer-events="none"/>';
@@ -150,7 +153,7 @@ function mpeAbrir(hist, host, cb){
     S.esc.forEach(function(p){ h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (6*u) + '" fill="#C82828" stroke="#fff" stroke-width="' + (2*u) + '" pointer-events="none"/>'; });
     if(S.esc.length === 2) h += '<line x1="' + S.esc[0][0] + '" y1="' + S.esc[0][1] + '" x2="' + S.esc[1][0] + '" y2="' + S.esc[1][1] + '" stroke="#C82828" stroke-width="' + (2.5*u) + '" stroke-dasharray="' + (6*u) + " " + (4*u) + '" pointer-events="none"/>';
     if(c.length && S.tool !== "escala"){
-      if(n) for(var j = 0; j <= n; j++){ var pc = ptAt(N.cortes[j]), r = 9*u; h += '<polygon data-k="c" data-i="' + j + '" points="' + pts([[pc[0], pc[1]-r], [pc[0]+r, pc[1]], [pc[0], pc[1]+r], [pc[0]-r, pc[1]]]) + '" fill="#fff" stroke="#D98200" stroke-width="' + (2.2*u) + '" style="cursor:ew-resize"/><circle data-k="c" data-i="' + j + '" cx="' + pc[0].toFixed(1) + '" cy="' + pc[1].toFixed(1) + '" r="' + (16*u) + '" fill="transparent" style="cursor:ew-resize"/>'; }
+      if(n && c.length >= 2 && N.cortes.length === n + 1) for(var j = 0; j <= n; j++){ var pc = ptAt(N.cortes[j]), r = 9*u; h += '<polygon data-k="c" data-i="' + j + '" points="' + pts([[pc[0], pc[1]-r], [pc[0]+r, pc[1]], [pc[0], pc[1]+r], [pc[0]-r, pc[1]]]) + '" fill="#fff" stroke="#D98200" stroke-width="' + (2.2*u) + '" style="cursor:ew-resize"/><circle data-k="c" data-i="' + j + '" cx="' + pc[0].toFixed(1) + '" cy="' + pc[1].toFixed(1) + '" r="' + (16*u) + '" fill="transparent" style="cursor:ew-resize"/>'; }
       c.forEach(function(q, i){ h += '<circle data-k="v" data-i="' + i + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (6.5*u) + '" fill="' + (i === S.sel ? "#D98200" : "#fff") + '" stroke="var(--c-0b2d50,#0B2D50)" stroke-width="' + (2*u) + '"/><circle data-k="v" data-i="' + i + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (15*u) + '" fill="transparent" style="cursor:move"/>'; });
       h += '<text x="' + (c[0][0] + 10*u) + '" y="' + (c[0][1] - 10*u) + '" font-size="' + (11*u) + '" font-weight="700" fill="var(--c-0b2d50,#0B2D50)" font-family="Montserrat,Arial,sans-serif" pointer-events="none">início</text>';
     }
@@ -158,7 +161,7 @@ function mpeAbrir(hist, host, cb){
     svg.setAttribute("class", "mpe-svg" + (S.tool === "tracar" ? " tracando" : S.tool === "escala" ? " calibrando" : ""));
   }
   function ponto(e){ var q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; var m = svg.getScreenCTM(); if(!m) return [0, 0]; var r = q.matrixTransform(m.inverse()); return [r.x, r.y]; }
-  var DICAS = {mover: "Arraste pontos e losangos · arraste o fundo para mover a vista · roda do mouse: zoom", tracar: "Clique ao longo do cais, no sentido da numeração · clique no traço para inserir um ponto", escala: "Clique em dois pontos de distância real conhecida"};
+  var DICAS = {mover: "Arraste pontos e losangos · arraste o fundo para mover a vista · roda do mouse: zoom", tracar: "Clique ao longo do trecho de cais, no sentido da numeração · clique no traço para inserir um ponto", escala: "Clique em dois pontos de distância real conhecida"};
   function ferramenta(t){ S.tool = t; if(t === "escala") S.esc = []; Array.prototype.forEach.call(el.querySelectorAll("[data-t]"), function(b){ b.classList.toggle("on", b.getAttribute("data-t") === t); }); $("#mpe-dica").textContent = DICAS[t]; escPintar(); pintar(); }
 
   /* ---- escala ---- */
@@ -171,15 +174,51 @@ function mpeAbrir(hist, host, cb){
   }
 
   /* ---- berços do cais ---- */
-  function distProp(){ var N = LN(), tt = N.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), cum = 0; N.cortes = []; if(!N.bercos.length) return; N.cortes.push(0); N.bercos.forEach(function(b){ cum += (+b.l || 0); N.cortes.push(tt ? cum/tt : 1); }); for(var i = 1; i < N.cortes.length; i++) if(N.cortes[i] <= N.cortes[i-1]) N.cortes[i] = Math.min(1, N.cortes[i-1] + 0.001); }
+  function distProp(N){ N = N || LN(); var tt = N.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), cum = 0; N.cortes = []; if(!N.bercos.length) return; N.cortes.push(0); N.bercos.forEach(function(b){ cum += (+b.l || 0); N.cortes.push(tt ? cum/tt : 1); }); for(var i = 1; i < N.cortes.length; i++) if(N.cortes[i] <= N.cortes[i-1]) N.cortes[i] = Math.min(1, N.cortes[i-1] + 0.001); }
   function distEscala(){
     var M = MP(), N = LN(), tot = total(); if(!(M.pxm > 0) || !tot) return false;
     var cum = 0, cs = [0]; N.bercos.forEach(function(b){ cum += (+b.l || 0) * M.pxm; cs.push(cum / tot); });
     if(cs[cs.length-1] > 1.0001) return false;
     N.cortes = cs; return true;
   }
+  /* ---- vínculo com o cadastro (somente leitura) ---- */
+  function ch(t){ return String(t == null ? "" : t).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, " ").trim(); }
+  function fontes(){ var o = []; CAD.cais.forEach(function(c){ c.t.forEach(function(t){ o.push({cais: c.n, trecho: t.n, b: t.b, solto: c.solto || [], k: ch(c.n) + "|" + ch(t.n), rot: c.n + (t.n ? " — " + t.n : "")}); }); }); return o; }
+  function chaveL(ln){ return ch(ln.nome) + "|" + ch(ln.trecho); }
+  function fonteDe(ln){ if(!ln.nome) return null; var k = chaveL(ln); return fontes().filter(function(f){ return f.k === k; })[0] || null; }
+  function usadas(exceto){ var u = {}; S.L.mapas.forEach(function(m){ m.linhas.forEach(function(l){ if(l !== exceto && l.nome) u[chaveL(l)] = 1; }); }); return u; }
+  function livres(){ var u = usadas(null); return fontes().filter(function(f){ return !u[f.k]; }); }
+  function rotL(ln){ return ln.nome ? ln.nome + (ln.trecho ? " — " + ln.trecho : "") : ""; }
+  function compL(n){ return Math.round((CAD.bercos[n] || 0) * 100) / 100; }
+  function sync(ln){   /* traz do cadastro os berços do trecho (e os comprimentos); devolve true se algo mudou. A ordem dos berços no desenho é a do traçado (pode estar invertida). */
+    var f = fonteDe(ln); if(!f) return false;
+    var atual = ln.bercos.map(function(b){ return b.n; }), mesmo = atual.length === f.b.length && f.b.every(function(n){ return atual.indexOf(n) >= 0; }), mud = false;
+    if(mesmo){ ln.bercos.forEach(function(b){ var l = compL(b.n); if(Math.abs((+b.l || 0) - l) > 1e-9){ b.l = l; mud = true; } }); return mud; }
+    var velhos = {}; ln.bercos.forEach(function(b){ velhos[b.n] = b; });
+    ln.bercos = f.b.map(function(n){ var o = velhos[n]; return {n: n, l: compL(n), cab: o && o.cab ? o.cab : [], def: o && o.def ? o.def : []}; });
+    distProp(ln); return true;
+  }
+  function vincular(ln, f){ ln.nome = f.cais; ln.trecho = f.trecho; sync(ln); }
+  function reconciliar(){   /* abertura do editor (e versão antiga carregada): liga as linhas aos trechos cadastrados e atualiza os berços pelo cadastro. Devolve {mud, sem} */
+    var mud = 0, sem = 0, uso = {};
+    S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(fonteDe(ln)) uso[chaveL(ln)] = 1; }); });
+    S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){
+      if(!ln.nome && !ln.bercos.length) return;                       /* linha vazia, esperando um trecho */
+      var mexeu = false;
+      if(!fonteDe(ln)){                                               /* desenho antigo ou trecho que mudou de nome: procura o trecho que tem os mesmos berços */
+        var nomes = ln.bercos.map(function(b){ return b.n; }), melhor = null, mx = 0;
+        fontes().forEach(function(f){ if(uso[f.k]) return; var k = f.b.filter(function(x){ return nomes.indexOf(x) >= 0; }).length * 2 + (ch(f.cais) === ch(ln.nome) ? 1 : 0); if(k > mx && k >= 2){ mx = k; melhor = f; } });
+        if(melhor){ ln.nome = melhor.cais; ln.trecho = melhor.trecho; uso[melhor.k] = 1; mexeu = true; }
+      }
+      if(fonteDe(ln)){ if(sync(ln) || mexeu) mud++; } else sem++;
+    }); });
+    return {mud: mud, sem: sem};
+  }
+  function avisoCad(r){ var t = []; if(r.mud) t.push(r.mud + (r.mud === 1 ? " trecho foi atualizado" : " trechos foram atualizados") + " pelo cadastro (salve para aplicar)"); if(r.sem) t.push(r.sem + (r.sem === 1 ? " linha está sem trecho cadastrado" : " linhas estão sem trecho cadastrado") + ": escolha o trecho em “Trecho de cais”"); if(t.length) msg(t.join(" · ") + ".", !!r.sem); }
   function info(i){
-    var M = MP(), N = LN(), b = N.bercos[i], tot = total(); if(!tot || N.cortes.length < N.bercos.length + 1) return "";
+    var M = MP(), N = LN(), b = N.bercos[i], tot = total(); if(!b) return "";
+    if(!(+b.l > 0)) return "⚠ Sem comprimento em Cadastros > Berços.";
+    if(!tot || N.cortes.length < N.bercos.length + 1) return "";
     var sc = (N.cortes[i+1] - N.cortes[i]) * tot / (+b.l || 1);
     if(!(M.pxm > 0)) return "";
     var r = sc / M.pxm; if(r < 0.85) return "⚠ O desenho está " + fmt((1-r)*100, 0) + "% mais curto que a metragem.";
@@ -189,11 +228,9 @@ function mpeAbrir(hist, host, cb){
     var N = LN();
     $("#mpe-bl").innerHTML = N.bercos.map(function(b, i){
       var t = info(i);
-      return '<div class="mpe-b' + (i === S.selB ? " sel" : "") + '" data-i="' + i + '"><input type="text" data-f="n" maxlength="12" value="' + esc(b.n) + '" aria-label="Nome do berço ' + (i+1) + '" placeholder="Nome">' +
-        '<label style="display:flex;gap:6px;align-items:center"><input type="number" data-f="l" min="1" step="any" value="' + esc(b.l) + '" aria-label="Comprimento do berço ' + esc(b.n) + ' em metros"> m</label>' +
-        '<span class="bt"><button type="button" data-a="up" title="Subir"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-a="dn" title="Descer"' + (i === N.bercos.length-1 ? " disabled" : "") + '>↓</button><button type="button" data-a="del" title="Remover">✕</button></span>' +
+      return '<div class="mpe-b' + (i === S.selB ? " sel" : "") + '" data-i="' + i + '"><b class="mpe-bn">' + esc(b.n) + '</b><span class="mpe-bm">' + (+b.l > 0 ? fmt(b.l, 2) + ' m' : '—') + '</span>' +
         '<span class="mpe-inf' + (/^⚠/.test(t) ? " av" : "") + '" data-info="' + i + '">' + esc(t) + '</span></div>';
-    }).join("") || '<p class="mpe-nota">Sem berços</p>';
+    }).join("") || '<p class="mpe-nota">' + (N.nome ? 'Sem berços' : 'Escolha o trecho cadastrado') + '</p>';
     totPintar();
   }
   function totPintar(){
@@ -201,16 +238,27 @@ function mpeAbrir(hist, host, cb){
     t.textContent = N.bercos.length ? "Soma: " + fmt(soma, 1) + " m" + (M.pxm > 0 && total() ? " · cais pela escala: " + fmt(total()/M.pxm, 0) + " m" : "") : "";
   }
   function atualizaInfos(){ Array.prototype.forEach.call(el.querySelectorAll("[data-info]"), function(s){ var t = info(+s.getAttribute("data-info")); s.textContent = t; s.className = "mpe-inf" + (/^⚠/.test(t) ? " av" : ""); }); totPintar(); }
-  function proximoNome(){ var m = 0; S.L.mapas.forEach(function(mp){ mp.linhas.forEach(function(ln){ ln.bercos.forEach(function(b){ if(/^\d+$/.test(b.n)) m = Math.max(m, +b.n); }); }); }); return String(m + 1); }
 
   /* ---- mapas e linhas (seletores) ---- */
   function seletores(){
     var M = MP(), N = LN();
     $("#mpe-mapa").innerHTML = S.L.mapas.map(function(m, i){ return '<option value="' + i + '"' + (i === S.mi ? " selected" : "") + '>' + esc(m.nome) + '</option>'; }).join("");
     $("#mpe-mnome").value = M.nome;
-    $("#mpe-linha").innerHTML = M.linhas.map(function(l, i){ return '<option value="' + i + '"' + (i === S.li ? " selected" : "") + '>' + esc(l.nome) + ' (' + l.bercos.length + ' berços)</option>'; }).join("");
-    $("#mpe-lnome").value = N.nome; $("#mpe-num").value = N.num;
+    $("#mpe-linha").innerHTML = M.linhas.map(function(l, i){ return '<option value="' + i + '"' + (i === S.li ? " selected" : "") + '>' + esc(rotL(l) || "(escolha o trecho)") + (l.nome ? ' (' + l.bercos.length + ' berços)' : '') + (l.nome && !fonteDe(l) ? ' ⚠' : '') + '</option>'; }).join("");
     el.querySelector('input[name="mpe-ag"][value="' + N.agua + '"]').checked = true;
+    vincPintar();
+  }
+  function vincPintar(){   /* qual trecho cadastrado esta linha representa (só os que ainda não estão no mapa) */
+    var N = LN(), cur = fonteDe(N), uso = usadas(N), h = '<option value="">— Escolha o trecho cadastrado —</option>';
+    if(N.nome && !cur) h += '<option value="__atual" selected>' + esc(rotL(N)) + ' (fora do cadastro)</option>';
+    fontes().forEach(function(f){ if(uso[f.k]) return; h += '<option value="' + esc(f.k) + '"' + (cur && cur.k === f.k ? " selected" : "") + '>' + esc(f.rot) + '</option>'; });
+    $("#mpe-vinc").innerHTML = h;
+    var n = [];
+    if(!CAD.cais.length) n.push("Nenhum cais com berços cadastrado. Cadastre em Cadastros > Cais.");
+    else if(!N.nome) n.push("Escolha o trecho que esta linha representa.");
+    else if(!cur) n.push("⚠ Este trecho não existe mais no cadastro. Escolha outro acima (o traçado é mantido).");
+    else if(cur.solto.length) n.push("Berços do cais " + cur.cais + " sem trecho (não entram no mapa): " + cur.solto.join(", ") + ". Atribua em Cadastros > Cais.");
+    var v = $("#mpe-vnota"); v.textContent = n.join(" "); v.hidden = !n.length;
   }
   function trocar(mi, li){ S.mi = mi; S.li = Math.max(0, Math.min(li, MP().linhas.length-1)); S.selB = 0; S.sel = -1; S.esc = []; S.drag = null; }
   function tudo(){ var M = MP(); S.view = {x: 0, y: 0, w: M.w, h: M.h}; pintar(); }
@@ -259,30 +307,29 @@ function mpeAbrir(hist, host, cb){
 
   /* ---- painel ---- */
   el.addEventListener("click", function(e){
-    var b = e.target.closest ? e.target.closest("button") : null; if(!b) return;
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if(!b){ var rw = e.target.closest ? e.target.closest(".mpe-b") : null; if(rw){ S.selB = +rw.getAttribute("data-i"); Array.prototype.forEach.call(el.querySelectorAll(".mpe-b"), function(r){ r.classList.toggle("sel", r === rw); }); pintar(); } return; }   /* clicar no berço da lista só o seleciona */
     var t = b.getAttribute("data-t"); if(t){ ferramenta(t); return; }
-    var M = MP(), N = LN(), id = b.id, row = b.closest(".mpe-b");
-    if(row && b.getAttribute("data-a")){
-      var i = +row.getAttribute("data-i"), a = b.getAttribute("data-a");
-      if(a === "up" && i > 0){ N.bercos.splice(i-1, 0, N.bercos.splice(i, 1)[0]); S.selB = i-1; }
-      else if(a === "dn" && i < N.bercos.length-1){ N.bercos.splice(i+1, 0, N.bercos.splice(i, 1)[0]); S.selB = i+1; }
-      else if(a === "del"){ N.bercos.splice(i, 1); S.selB = Math.max(0, Math.min(S.selB, N.bercos.length-1)); }
-      distProp(); listaB(); pintar(); msg("As divisões voltaram à distribuição proporcional. Ajuste arrastando os losangos."); return;
-    }
-    if(id === "mpe-add"){ if(N.bercos.length >= 80){ msg("No máximo 80 berços por cais.", true); return; } N.bercos.push({n: proximoNome(), l: 150, cab: [], def: []}); S.selB = N.bercos.length-1; distProp(); listaB(); seletores(); pintar(); msg("Berço adicionado. As divisões voltaram à distribuição proporcional."); }
-    else if(id === "mpe-prop"){ distProp(); listaB(); pintar(); msg("Berços distribuídos de forma proporcional ao comprimento, ao longo de todo o cais."); }
-    else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro.", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início do cais."); } else msg("Pela escala, os berços não cabem no cais desenhado. Estenda o cais ou use a distribuição proporcional.", true); }
-    else if(id === "mpe-inv"){ if(N.cais.length < 2) return; N.cais.reverse(); N.bercos.reverse(); N.bercos.forEach(function(x){ var L = +x.l || 0; (x.cab || []).forEach(function(c){ c.m = Math.max(0, L - c.m); }); (x.def || []).forEach(function(d){ d.m = Math.max(0, L - d.m); }); x.cab && x.cab.reverse(); x.def && x.def.reverse(); }); N.cortes = N.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, N.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido do cais invertido; a ordem dos berços acompanhou."); }
+    var M = MP(), N = LN(), id = b.id;
+    if(id === "mpe-prop"){ distProp(); listaB(); pintar(); msg("Berços distribuídos de forma proporcional ao comprimento, ao longo de todo o trecho."); }
+    else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro.", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início do trecho."); } else msg("Pela escala, os berços não cabem no trecho desenhado. Estenda o traço ou use a distribuição proporcional.", true); }
+    else if(id === "mpe-inv"){ if(N.cais.length < 2) return; N.cais.reverse(); N.bercos.reverse(); N.bercos.forEach(function(x){ var L = +x.l || 0; (x.cab || []).forEach(function(c){ c.m = Math.max(0, L - c.m); }); (x.def || []).forEach(function(d){ d.m = Math.max(0, L - d.m); }); x.cab && x.cab.reverse(); x.def && x.def.reverse(); }); N.cortes = N.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, N.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido do trecho invertido; a ordem dos berços acompanhou."); }
     else if(id === "mpe-delv"){ if(S.sel < 0){ msg("Clique num ponto do cais para selecioná-lo.", true); return; } if(N.cais.length <= 2){ msg("O cais precisa de pelo menos 2 pontos.", true); return; } N.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
-    else if(id === "mpe-dell"){ if(!N.cais.length || !confirm("Apagar todos os pontos deste cais? Os berços continuam na lista.")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
+    else if(id === "mpe-dell"){ if(!N.cais.length || !confirm("Apagar todos os pontos deste trecho? Os berços continuam na lista (vêm do cadastro).")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
     else if(id === "mpe-aesc"){ var m = parseFloat(String($("#mpe-dm").value).replace(",", ".")); if(!(m > 0)){ msg("Informe a distância real em metros.", true); return; } var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); M.pxm = Math.round(dpx/m*1e4)/1e4; S.esc = []; ferramenta("mover"); listaB(); msg("Escala definida: 100 m = " + fmt(M.pxm*100, 0) + " px."); }
     else if(id === "mpe-lesc"){ M.pxm = 0; escPintar(); listaB(); pintar(); }
     else if(id === "mpe-img"){ $("#mpe-file").click(); }
     else if(id === "mpe-noimg"){ M.img = ""; (S.imgs[M.id] = S.imgs[M.id] || {}).novo = ""; S.imgs[M.id].href = ""; pintar(); msg("Sem imagem de fundo neste mapa."); }
-    else if(id === "mpe-mnovo"){ if(S.L.mapas.length >= 8){ msg("No máximo 8 mapas.", true); return; } var k = S.L.mapas.length + 1; while(S.L.mapas.some(function(x){ return x.id === "m" + k; })) k++; var nm = novoMapa(k); S.L.mapas.push(nm); trocar(S.L.mapas.length-1, 0); tudoCompleto(); ferramenta("tracar"); msg("Mapa novo. Escolha a imagem, trace o cais e cadastre os berços."); }
-    else if(id === "mpe-mdel"){ if(S.L.mapas.length <= 1){ msg("O porto precisa de pelo menos um mapa.", true); return; } if(!confirm("Remover o mapa \"" + M.nome + "\" com todos os seus cais e berços?")) return; S.L.mapas.splice(S.mi, 1); trocar(Math.max(0, S.mi-1), 0); tudoCompleto(); ferramenta("mover"); }
-    else if(id === "mpe-lnova"){ if(M.linhas.length >= 12){ msg("No máximo 12 cais por mapa.", true); return; } var q = M.linhas.length + 1; while(M.linhas.some(function(x){ return x.id === "l" + q; })) q++; M.linhas.push(novaLinha(q)); S.li = M.linhas.length-1; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); ferramenta("tracar"); msg("Cais novo. Clique no mapa para traçá-lo e depois cadastre os berços."); }
-    else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos um cais.", true); return; } if(!confirm("Remover o cais \"" + N.nome + "\" e os seus berços?")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
+    else if(id === "mpe-mnovo"){ if(S.L.mapas.length >= 8){ msg("No máximo 8 mapas.", true); return; } var k = S.L.mapas.length + 1; while(S.L.mapas.some(function(x){ return x.id === "m" + k; })) k++; var nm = novoMapa(k); S.L.mapas.push(nm); var f0 = livres()[0]; if(f0) vincular(nm.linhas[0], f0); trocar(S.L.mapas.length-1, 0); tudoCompleto(); ferramenta("tracar"); msg(f0 ? "Mapa novo. Escolha a imagem e trace o trecho " + f0.rot + "." : "Mapa novo. Todos os trechos cadastrados já estão em outros mapas; cadastre mais em Cadastros > Cais.", !f0); }
+    else if(id === "mpe-mdel"){ if(S.L.mapas.length <= 1){ msg("O porto precisa de pelo menos um mapa.", true); return; } if(!confirm("Remover o mapa \"" + M.nome + "\" com todos os seus trechos? O cadastro (cais, berços) não é alterado.")) return; S.L.mapas.splice(S.mi, 1); trocar(Math.max(0, S.mi-1), 0); tudoCompleto(); ferramenta("mover"); }
+    else if(id === "mpe-lnova"){
+      if(M.linhas.length >= 12){ msg("No máximo 12 trechos por mapa.", true); return; }
+      var lv = livres(); if(!lv.length){ msg("Todos os trechos cadastrados já estão no mapa. Para ter outro, cadastre em Cadastros > Cais.", true); return; }
+      var q = M.linhas.length + 1; while(M.linhas.some(function(x){ return x.id === "l" + q; })) q++;
+      var nl = novaLinha(q); vincular(nl, lv[0]); M.linhas.push(nl); S.li = M.linhas.length-1; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); ferramenta("tracar");
+      msg("Trecho " + lv[0].rot + " colocado no mapa. Trace-o no mapa (ou troque o trecho em “Trecho cadastrado”).");
+    }
+    else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos um trecho.", true); return; } if(!confirm("Tirar o trecho \"" + (rotL(N) || "sem nome") + "\" deste mapa? Só o desenho sai do mapa; o cadastro não é alterado.")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
     else if(id === "mpe-zp") ver(1.3); else if(id === "mpe-zm") ver(1/1.3); else if(id === "mpe-zf") tudo();
     else if(id === "mpe-x") fechar(false, "cancelar");
     else if(id === "mpe-ok") salvar();
@@ -290,21 +337,22 @@ function mpeAbrir(hist, host, cb){
     else if(id === "mpe-hist") carregarVersao();
   });
   el.addEventListener("input", function(e){
-    var t = e.target, row = t.closest ? t.closest(".mpe-b") : null, M = MP(), N = LN();
-    if(row){ var i = +row.getAttribute("data-i"), f = t.getAttribute("data-f"); if(f === "n") N.bercos[i].n = t.value.trim().toUpperCase(); else if(f === "l"){ N.bercos[i].l = parseFloat(String(t.value).replace(",", ".")) || 0; atualizaInfos(); } S.selB = i; pintar(); return; }
+    var t = e.target, M = MP(), N = LN();
     if(t.id === "mpe-sim"){ S.simM = parseFloat(t.value) || 0; pintar(); }
     else if(t.id === "mpe-simon"){ S.simOn = t.checked; pintar(); }
     else if(t.name === "mpe-ag"){ N.agua = t.value; pintar(); }
-    else if(t.id === "mpe-num"){ N.num = t.value; }
     else if(t.id === "mpe-mnome"){ M.nome = t.value; var o = $("#mpe-mapa").options[S.mi]; if(o) o.textContent = t.value || "Mapa"; }
-    else if(t.id === "mpe-lnome"){ N.nome = t.value; var o2 = $("#mpe-linha").options[S.li]; if(o2) o2.textContent = (t.value || "Cais") + " (" + N.bercos.length + " berços)"; }
   });
   el.addEventListener("change", function(e){
     var t = e.target;
     if(t.id === "mpe-mapa"){ trocar(+t.value, 0); tudoCompleto(); }
     else if(t.id === "mpe-linha"){ S.li = +t.value; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
+    else if(t.id === "mpe-vinc"){
+      var f = fontes().filter(function(x){ return x.k === t.value; })[0], N0 = LN();
+      if(f){ vincular(N0, f); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); msg("Trecho vinculado: " + f.rot + ". Os berços vieram do cadastro" + (N0.cais.length >= 2 ? "." : "; trace o trecho no mapa.")); }
+      else vincPintar();   /* "escolha…" ou o valor fora do cadastro: nada muda */
+    }
   });
-  el.addEventListener("focusin", function(e){ var row = e.target.closest ? e.target.closest(".mpe-b") : null; if(row){ var i = +row.getAttribute("data-i"); if(i !== S.selB){ S.selB = i; Array.prototype.forEach.call(el.querySelectorAll(".mpe-b"), function(r){ r.classList.toggle("sel", +r.getAttribute("data-i") === i); }); pintar(); } } });
   $("#mpe-file").onchange = function(){
     var f = this.files && this.files[0]; if(!f) return; msg("Preparando a imagem…"); var inp = this;
     mpeImagem(f).then(function(r){
@@ -328,7 +376,7 @@ function mpeAbrir(hist, host, cb){
   function carregarVersao(){
     var x = hist[+$("#mpe-hs").value]; if(!x) return;
     if(mudou() && !confirm("Trocar o desenho do editor por essa versão? As alterações feitas agora serão perdidas.")) return;
-    S.L = cp(x.layout); S.imgs = {}; S.L.mapas.forEach(carregaImagem); trocar(0, 0); tudoCompleto(); ferramenta("mover"); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar.");
+    S.L = cp(x.layout); S.imgs = {}; S.L.mapas.forEach(carregaImagem); var rc = reconciliar(); S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(ln.cortes.length !== ln.bercos.length + 1) distProp(ln); }); }); trocar(0, 0); tudoCompleto(); ferramenta("mover"); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar."); if(rc.mud || rc.sem) avisoCad(rc);
   }
   function mudou(){ return JSON.stringify(S.L) !== S.ini || Object.keys(S.imgs).some(function(k){ return S.imgs[k].novo; }); }
   function fechar(forca, motivo){
@@ -342,17 +390,15 @@ function mpeAbrir(hist, host, cb){
     if(!confirm(fab ? "Voltar ao desenho original do site? O desenho salvo deixa de valer (a versão fica no histórico)." : "Remover o mapa deste porto? A seção do mapa deixa de aparecer na página.")) return;
     post({acao: "mapa_padrao"}).then(function(){ mapaAplicar(null); fechar(true, "salvo"); toast(fab ? "Desenho original restaurado." : "Mapa removido."); }, function(er){ msg(er.message, true); });
   }
-  function nomeOk(n){ n = String(n || "").trim().toUpperCase(); if(/^\d+$/.test(n)) n = /^0+$/.test(n) ? "" : String(parseInt(n, 10)); return /^[A-Z0-9][A-Z0-9._-]{0,11}$/.test(n) && !/^(CB|E|TA)$/.test(n) ? n : ""; }
   function salvar(){
     var vistos = {}, L = S.L;
     for(var mi = 0; mi < L.mapas.length; mi++){ var M = L.mapas[mi];
-      for(var li = 0; li < M.linhas.length; li++){ var N = M.linhas[li], rot = '"' + N.nome + '" (' + M.nome + ')';
-        if(N.cais.length < 2){ trocar(mi, li); tudoCompleto(); msg("Trace o cais " + rot + " com pelo menos 2 pontos.", true); return; }
-        if(!N.bercos.length){ trocar(mi, li); tudoCompleto(); msg("Cadastre pelo menos um berço no cais " + rot + ".", true); return; }
-        for(var i = 0; i < N.bercos.length; i++){ var b = N.bercos[i], n = nomeOk(b.n);
-          if(!n){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O nome do berço " + (i+1) + " do cais " + rot + " não vale. Use letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA).", true); return; }
-          if(vistos[n]){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O berço " + n + " aparece duas vezes. Os nomes são únicos no porto todo.", true); return; } vistos[n] = 1; b.n = n;
-          if(!(+b.l > 0)){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("Informe o comprimento (em metros) do berço " + n + ".", true); return; } }
+      for(var li = 0; li < M.linhas.length; li++){ var N = M.linhas[li], rot = '"' + (rotL(N) || "sem trecho") + '" (' + M.nome + ')';
+        if(!fonteDe(N)){ trocar(mi, li); tudoCompleto(); msg(N.nome ? "O trecho " + rot + " não existe mais em Cadastros > Cais. Escolha outro em “Trecho cadastrado” ou tire-o do mapa." : "Escolha, em “Trecho cadastrado”, o trecho que a linha " + (li + 1) + " do mapa " + M.nome + " representa (ou tire-a do mapa).", true); return; }
+        if(N.cais.length < 2){ trocar(mi, li); tudoCompleto(); msg("Trace o trecho " + rot + " com pelo menos 2 pontos.", true); return; }
+        for(var i = 0; i < N.bercos.length; i++){ var b = N.bercos[i], n = b.n;
+          if(vistos[n]){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O berço " + n + " aparece duas vezes no mapa. Cada berço fica em um trecho só (Cadastros > Cais).", true); return; } vistos[n] = 1;
+          if(!(+b.l > 0)){ trocar(mi, li); S.selB = i; tudoCompleto(); msg("O berço " + n + " não tem comprimento. Informe em Cadastros > Berços.", true); return; } }
       } }
     var corpo = {acao: "mapa_salvar", layout: cp(L), imagens: {}};
     corpo.layout.mapas.forEach(function(m){ m.img = String(m.img || "").replace(/\?.*$/, ""); var im = S.imgs[m.id]; if(m.img === "enviada" && im && im.novo) corpo.imagens[m.id] = im.novo; });
@@ -373,9 +419,10 @@ function mpeAbrir(hist, host, cb){
   document.addEventListener("keydown", tecla); window.addEventListener("resize", pintar);
 
   /* ---- partida ---- */
-  S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(ln.cortes.length !== ln.bercos.length + 1){ var keep = S.li; S.mi = S.L.mapas.indexOf(m); S.li = m.linhas.indexOf(ln); distProp(); S.li = keep; } }); });
+  var rc0 = reconciliar();   /* liga as linhas aos trechos cadastrados e traz os berços/comprimentos do cadastro */
+  S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(ln.cortes.length !== ln.bercos.length + 1) distProp(ln); }); });
   S.mi = Math.max(0, Math.min(S.mi, S.L.mapas.length - 1)); S.li = 0;
   S.L.mapas.forEach(carregaImagem);
   S.tool = LN().cais.length ? "mover" : "tracar";
-  histPintar(); tudoCompleto(); ferramenta(S.tool);
+  histPintar(); tudoCompleto(); ferramenta(S.tool); avisoCad(rc0);
 }
