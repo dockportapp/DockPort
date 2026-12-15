@@ -133,7 +133,8 @@ var DEST = (function(){
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
         '<label class="w" id="pg-ce-w" hidden><span>Documento da carga (DI/DUIMP liberada) *</span><select data-k="ce" id="pg-ce"' + dis + '>' + lotes(j, r0.embarcacao, r0.ce) + '</select></label>' +
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
-        '<label class="w"><span>Motorista</span><input data-k="motorista" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off"' + dis + '></label>' +
+        '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
+          '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
         '<label><span>Placa *</span><input data-k="placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
         '<label><span>Placa da carreta (boogie)</span><input data-k="carreta" maxlength="12" value="' + esc(r0.carreta) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
@@ -169,6 +170,44 @@ var DEST = (function(){
       if(b.getAttribute("data-a") === "alt") abrir(cat, {destino: S.d, finalidade: S.f}, function(s2){ S.d = s2.destino; S.f = s2.finalidade; pintaVia(); });
     };
     selEmb.onchange = pintaDocs;
+
+    /* Motorista: ao digitar (nome ou CPF) o servidor procura no cadastro; escolher um da lista grava também o CPF, que separa os homônimos. Nome digitado e não escolhido segue valendo, sem CPF. */
+    var inMot = dg.querySelector("#pg-mot"), inCpf = dg.querySelector("#pg-cpf"), ul = dg.querySelector("#pg-sug"), cpfI = dg.querySelector("#pg-cpf-i"), tm = 0, nm = 0, res = [], ativo = -1;
+    function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
+    function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
+    function fecha(){ ul.hidden = true; inMot.setAttribute("aria-expanded", "false"); ativo = -1; }
+    function marca(){ Array.prototype.forEach.call(ul.children, function(li, i){ li.classList.toggle("on", i === ativo); li.setAttribute("aria-selected", i === ativo); }); if(ul.children[ativo] && ul.children[ativo].scrollIntoView) ul.children[ativo].scrollIntoView({block:"nearest"}); }
+    function escolhe(i){
+      var m = res[i]; if(!m) return;
+      inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); fecha();
+      var tr = dg.querySelector('[data-k="transp"]'); if(m.e && tr && !tr.value && Array.prototype.some.call(tr.options, function(o){ return o.value === m.e; })) tr.value = m.e;   /* a empresa do motorista preenche a transportadora, se ainda estiver em branco */
+    }
+    function lista(){
+      if(!res.length){ ul.innerHTML = '<li class="pg-sug-vz">Ninguém encontrado no cadastro. O nome digitado será usado assim mesmo.</li>'; }
+      else ul.innerHTML = res.map(function(m, i){ return '<li role="option" data-i="' + i + '"><b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span></li>'; }).join("");
+      ul.hidden = false; inMot.setAttribute("aria-expanded", "true"); ativo = -1;
+    }
+    if(inMot && !ro){
+      infoCpf();
+      inMot.addEventListener("input", function(){
+        inCpf.value = ""; infoCpf();   /* mudou o texto: o CPF escolhido antes não vale mais */
+        clearTimeout(tm); var q = inMot.value.trim();
+        if(q.replace(/\D/g, "").length < 3 && q.length < 2){ fecha(); return; }
+        var n = ++nm;
+        tm = setTimeout(function(){
+          post({acao: "motorista_buscar", q: q}).then(function(r){ if(n !== nm) return; res = r.motoristas || []; lista(); }, function(){ if(n === nm) fecha(); });
+        }, 250);
+      });
+      inMot.addEventListener("keydown", function(e){
+        if(ul.hidden || !res.length) return;
+        if(e.key === "ArrowDown"){ e.preventDefault(); ativo = Math.min(res.length - 1, ativo + 1); marca(); }
+        else if(e.key === "ArrowUp"){ e.preventDefault(); ativo = Math.max(0, ativo - 1); marca(); }
+        else if(e.key === "Enter" && ativo >= 0){ e.preventDefault(); escolhe(ativo); }
+        else if(e.key === "Escape"){ e.stopPropagation(); fecha(); }
+      });
+      ul.addEventListener("mousedown", function(e){ var li = e.target.closest("li[data-i]"); if(li){ e.preventDefault(); escolhe(+li.getAttribute("data-i")); } });   /* mousedown: antes de o campo perder o foco */
+      inMot.addEventListener("blur", function(){ setTimeout(fecha, 150); });
+    } else infoCpf();
     var ok = dg.querySelector("#pg-ok");
     if(ok) ok.onclick = function(){
       var o = ler();
