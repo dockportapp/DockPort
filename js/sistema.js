@@ -299,6 +299,32 @@ var SIS = (function(){
     post(ent === "portos" ? Object.assign({acao:"cad_lista", ent:ent}, portosArgs()) : {acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
   }
+  /* lê o XML no navegador, mostra o resumo e manda só os lotes de desembarque (Sentido 1) */
+  function importaXml(j){
+    var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
+    var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
+      '<label class="w"><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
+    var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
+    d.querySelector("#ix-f").onchange = function(){
+      var f = this.files[0]; if(!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){
+        var x = new DOMParser().parseFromString(fr.result, "text/xml"), at = x.getElementsByTagNameNS("*", "Atracacao")[0];
+        if(!at){ say("ix-m", "Este arquivo não parece ser do ANTAQ (sem Atracacao).", true); return; }
+        var todos = Array.prototype.map.call(x.getElementsByTagNameNS("*", "Carga"), function(c){ return {ce:t(c,"CEMercante"), cod:t(c,"CodigoCarga"), peso:parseFloat(t(c,"PesoCargaBruta")) || 0, cnpj:t(c,"CnpjOperador"), sent:t(c,"Sentido")}; });
+        var lotes = todos.filter(function(l){ return l.sent === "1" && l.ce; }), tot = lotes.reduce(function(s, l){ return s + l.peso; }, 0);
+        dados = {atrac:t(at,"NumeroAtracacao"), lotes:lotes};
+        d.querySelector("#ix-r").innerHTML = '<p>Atracação <b>'+esc(dados.atrac)+'</b> · berço '+esc(t(at,"LocalAtracacao"))+' · IMO '+esc(t(at,"IMON"))+'<br><b>'+lotes.length+'</b> lotes de desembarque · <b>'+tot.toLocaleString("pt-BR",{maximumFractionDigits:3})+' t</b>'+(todos.length > lotes.length ? ' · '+(todos.length - lotes.length)+' de outro sentido ignorados' : "")+'</p>';
+        d.querySelector("#ix-ok").disabled = !lotes.length; say("ix-m", "");
+      };
+      fr.readAsText(f);
+    };
+    d.querySelector("#ix-ok").onclick = function(){
+      var e = d.querySelector("#ix-e").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true);
+      this.disabled = true; say("ix-m", "Importando…");
+      post({acao:"duimp_importar", embarcacao:e, atrac:dados.atrac, lotes:dados.lotes}).then(function(r){ st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
+    };
+  }
   function cadTela(ent){
     if(ent === "paises") return paisesDesenha();
     if(ent === "portos") return portosDesenha();
@@ -308,6 +334,10 @@ var SIS = (function(){
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Um cais pode ter vários trechos (cada trecho agrupa alguns dos seus berços e, no Mapa do porto, é desenhado como uma linha). Os cabeços de amarração e as defensas ficam no cais. O Editor do mapa não cadastra nada: ele só usa o que está aqui (cais, trechos, berços e seus comprimentos). Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '' : "");
     var q = $("cd-q");
+    if(ent === "duimps" && j.podeEditar){
+      q.parentNode.insertAdjacentHTML("beforeend", '<button class="btn pri" type="button" id="cd-xml">Importar arquivo ANTAQ (XML)</button>');
+      $("cd-xml").onclick = function(){ importaXml(j); };
+    }
     function lista(){
       st.busca = q.value; var t = norm2(q.value);
       var tpf = tcol && $("cd-tp") ? $("cd-tp").value : "";
@@ -681,7 +711,7 @@ var SIS = (function(){
       if(c.lbl){   /* DI/DUIMP liberadas e com saldo, agrupadas por embarcação */
         var at = String(o[c.k] || ""), gs = {};
         c.lbl.forEach(function(x){ (gs[x.g] = gs[x.g] || []).push(x); });
-        return '<label class="w"><span>DI / DUIMP (por embarcação)</span><select data-k="'+c.k+'"><option value="">—</option>'+(at && !c.lbl.some(function(x){ return x.v === at; }) ? '<option value="'+esc(at)+'" selected>'+esc(at)+'</option>' : "")+Object.keys(gs).map(function(g){ return '<optgroup label="'+esc(g)+'">'+gs[g].map(function(x){ return '<option value="'+esc(x.v)+'"'+(x.v === at ? " selected" : "")+'>'+esc(x.t)+'</option>'; }).join("")+'</optgroup>'; }).join("")+'</select></label>';
+        return '<label class="w"><span>Lote / DI-DUIMP (por embarcação)</span><select data-k="'+c.k+'"><option value="">—</option>'+(at && !c.lbl.some(function(x){ return x.v === at; }) ? '<option value="'+esc(at)+'" selected>'+esc(at)+'</option>' : "")+Object.keys(gs).map(function(g){ return '<optgroup label="'+esc(g)+'">'+gs[g].map(function(x){ return '<option value="'+esc(x.v)+'"'+(x.v === at ? " selected" : "")+'>'+esc(x.t)+'</option>'; }).join("")+'</optgroup>'; }).join("")+'</select></label>';
       }
       if(ent === "movimentos" && (c.k === "tipo" || c.k === "orig1" || c.k === "orig2")) return "";   /* preenchidos pelo servidor (tipo: a partir da operação; origem do peso: ver movAntes_) */
       if(ent === "movimentos" && d.destinos && (c.k === "destino" || c.k === "finalidade")){   /* Pré-Gate: destino e finalidade (a lista vem do servidor); a finalidade só mostra as do destino escolhido */

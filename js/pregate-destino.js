@@ -92,6 +92,13 @@ var DEST = (function(){
     abrir(cat, null, function(sel){ formulario(j, null, sel, cb); });   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
   }
 
+  /* lotes liberados e com saldo, agrupados por embarcação (vêm do servidor em def.cols[ce].lbl) */
+  function lotes(j, atual){
+    var l = col(j, "ce").lbl || [], g = {};
+    l.forEach(function(x){ (g[x.g] = g[x.g] || []).push(x); });
+    return '<option value="">Selecione…</option>' + (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
+      Object.keys(g).map(function(k){ return '<optgroup label="' + esc(k) + '">' + g[k].map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t) + '</option>'; }).join("") + '</optgroup>'; }).join("");
+  }
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", f: sel.finalidade || "", docs: partes(r0.docs)};
@@ -104,6 +111,7 @@ var DEST = (function(){
         '<label><span>Entrada nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<div class="w pg-tipo"><span class="pg-lb">Tipo de entrada</span><div class="pg-tipo-in"><div id="pg-via"></div>' + (ro ? "" : '<button class="btn" type="button" data-a="alt" id="pg-alt"></button>') + '</div></div>' +
+        '<label class="w" id="pg-ce-w" hidden><span>Lote da carga (DI/DUIMP liberada, por embarcação)</span><select data-k="ce"' + dis + '>' + lotes(j, r0.ce) + '</select></label>' +
         '<label><span>Gate</span><select data-k="gate_ent"' + dis + '>' + opcoes(gates, gate0, "Selecione…") + '</select></label>' +
         '<label><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w"><span>Motorista</span><input data-k="motorista" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off"' + dis + '></label>' +
@@ -125,6 +133,7 @@ var DEST = (function(){
 
     function pintaVia(){
       dg.querySelector("#pg-via").innerHTML = S.d && S.f ? via(S.d, S.f) : '<span class="dp-vazio">Não informado</span>';
+      var cw = dg.querySelector("#pg-ce-w"); if(cw) cw.hidden = !(S.d === "Embarcação" && S.f === "Descarga de carga");
       var b = dg.querySelector("#pg-alt"); if(b) b.textContent = S.d && S.f ? "Alterar" : "Escolher";
     }
     function pintaDocs(){
@@ -145,6 +154,7 @@ var DEST = (function(){
     function ler(){
       var o = {}; if(rec) Object.keys(rec).forEach(function(k){ o[k] = rec[k]; });   /* o servidor grava o registro inteiro: o que não está nesta tela segue como estava */
       Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
+      if(!(S.d === "Embarcação" && S.f === "Descarga de carga")) o.ce = "";
       o.destino = S.d; o.finalidade = S.f; o.docs = S.docs.join("; ");
       return o;
     }
