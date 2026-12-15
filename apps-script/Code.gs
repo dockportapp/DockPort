@@ -1427,17 +1427,17 @@ var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque
    O desembarque não passa pelo Pré-Gate: nasce na Balança (FIN_SO_BALANCA_) e só sai do porto depois da autorização no Portão Principal. */
 var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
 var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
-var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Outros'];
+var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços'];
 var DEST_PORTO_ = 'Instalação portuária', DEST_TERC_ = 'Instalação de terceiros';   /* nome curto no botão; a descrição (h) aparece ao passar o mouse */
 var DESTINOS_FIN_ = [
-  {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', FIN_EMB_, FIN_DESEMB_, 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Outros']},
-  {d: DEST_PORTO_, h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência de carga', 'Recebimento de mercadoria', 'Remanejamento de carga', 'Armazenagem', 'Entrega de materiais e suprimentos', 'Outros']},
+  {d: 'Embarcação', f: ['Embarque de carga', 'Descarga de carga', FIN_EMB_, FIN_DESEMB_, 'Serviços e manutenção naval', 'Entrega de materiais e suprimentos', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
+  {d: DEST_PORTO_, h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Entrega de materiais e suprimentos', 'Serviços']},
   {d: DEST_TERC_, h: 'Pátio/armazém', f: FIN_TERC_},
-  {d: 'Balança/aferição', f: ['Pesagem de entrada', 'Pesagem de saída', 'Aferição de equipamentos', 'Outros']}];
+  {d: 'Balança', f: ['Pesagem']}];   /* destino com uma única finalidade: a tela não pergunta, já vai para o formulário */
 /* Nomes de destino que mudaram: as entradas já gravadas com o nome antigo passam a aparecer (e a ser regravadas) com o novo, sem mexer na planilha.
    Todas as finalidades desses destinos antigos continuam valendo nos novos. Os destinos que foram retirados da lista (Área operacional, Área de
    inspeção/fiscalização, Oficina/manutenção, Área administrativa, Outros) não têm equivalente: ficam só como histórico, e quem editar uma entrada antiga escolhe um destino novo. */
-var DESTINOS_ANTIGOS_ = {'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_,
+var DESTINOS_ANTIGOS_ = {'Balança/aferição': 'Balança', 'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_,
   'Instalação portuária (pátio/armazém)': DEST_PORTO_, 'Instalação portuária (Pátio/Cais/armazém/Administração)': DEST_PORTO_, 'Instalação de terceiros (pátio/armazém)': DEST_TERC_};   /* nomes intermediários, caso alguma entrada já tenha sido gravada com eles */
 var CAD_ = {
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
