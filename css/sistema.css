@@ -456,3 +456,7 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .tre-av{color:#9A5B00}
 
 .pg-tipo .dp-via{justify-content:center}
+/* Tipo de entrada: ocupa a linha inteira do formulário (o .w do sistema só vale para <label>), com o conteúdo centralizado */
+dialog .fg>.pg-tipo{grid-column:1/-1;width:100%}
+.pg-tipo-in{width:100%;box-sizing:border-box;justify-content:center;gap:10px 14px}
+.pg-tipo-in>div{display:flex;justify-content:center}
