@@ -42,31 +42,46 @@ function mpeAbrir(hist, host, cb){
   var base = MAPA_LAYOUT ? cp(MAPA_LAYOUT) : {v: 2, mapas: [Object.assign(novoMapa(1), {nome: "Mapa do porto"})]};
   var S = {L: base, ini: JSON.stringify(base), imgs: {}, mi: Math.min(MAPA_ATIVO || 0, base.mapas.length - 1), li: 0, tool: "mover", sel: -1, selB: 0, view: null, esc: [], simOn: true, simM: 180, drag: null};
   var el = document.createElement("div"); el.className = host ? "mpe mpe-in" : "mpe"; el.setAttribute("role", host ? "region" : "dialog"); if(!host) el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Editor do mapa do porto");
+  var I = function(d){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var IC = {
+    mover: '<path d="M5 3.5 18.5 10l-5.6 1.9L10.7 18z"/>',
+    tracar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    escala: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',
+    img: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    inv: '<path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/>',
+    del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>'
+  };
+  var ferr = function(t, ic, nome){ return '<button class="mpe-fb" data-t="' + t + '" type="button" title="' + nome + '" aria-label="' + nome + '">' + I(IC[ic]) + '</button>'; };
   el.innerHTML =
-    '<div class="mpe-top"><h2>Mapa do porto</h2><span class="mpe-dica" id="mpe-dica"></span><button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar mapa</button></div>' +
-    '<div class="mpe-corpo"><div class="mpe-tela"><div class="mpe-tools">' +
-      '<button class="btn" data-t="mover" type="button">Mover</button><button class="btn" data-t="tracar" type="button">Traçar o cais</button><button class="btn" data-t="escala" type="button">Calibrar escala</button><span class="sp"></span>' +
-      '<button class="btn" id="mpe-zm" type="button" aria-label="Afastar">−</button><button class="btn" id="mpe-zp" type="button" aria-label="Aproximar">+</button><button class="btn" id="mpe-zf" type="button">Ver tudo</button></div>' +
-      '<svg class="mpe-svg" id="mpe-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg></div>' +
-    '<aside class="mpe-lado">' +
-      '<h3>1. Mapa</h3><p>Um porto pode ter vários mapas (por exemplo, cada margem), cada um com a sua imagem e a sua escala.</p>' +
-      '<div class="linha"><select id="mpe-mapa" aria-label="Mapa"></select></div><div class="linha"><input type="text" id="mpe-mnome" maxlength="40" aria-label="Nome do mapa" placeholder="Nome do mapa"><button class="btn" id="mpe-mnovo" type="button">+ Novo mapa</button><button class="btn dng" id="mpe-mdel" type="button">Remover mapa</button></div>' +
-      '<h3>2. Imagem de fundo</h3><p>Foto de satélite, planta ou desenho. Ela é reduzida automaticamente. Sem imagem, o mapa mostra só os cais.</p>' +
-      '<div class="linha"><button class="btn" id="mpe-img" type="button">Escolher imagem</button><button class="btn ghost" id="mpe-noimg" type="button">Sem imagem</button></div><input type="file" id="mpe-file" accept="image/png,image/jpeg,image/webp" hidden>' +
-      '<h3>3. Cais</h3><p>O cais é a borda onde os berços ficam em sequência; cada berço pertence a um cais. Cada mapa pode ter vários (píeres, margens, trechos separados). Use o mesmo nome de Cadastros &gt; Cais.</p>' +
-      '<div class="linha"><select id="mpe-linha" aria-label="Cais"></select></div><div class="linha"><input type="text" id="mpe-lnome" maxlength="40" list="mpe-dl-cais" autocomplete="off" aria-label="Nome do cais" placeholder="Nome do cais"><datalist id="mpe-dl-cais"></datalist><button class="btn" id="mpe-lnova" type="button">+ Novo cais</button><button class="btn dng" id="mpe-ldel" type="button">Remover cais</button></div>' +
-      '<p>Use <b>Traçar o cais</b> e clique ao longo da borda, no sentido da numeração dos berços. Depois ajuste arrastando os pontos.</p>' +
-      '<p><b>De que lado fica a água?</b> Olhando no sentido do desenho (a seta mostra):</p>' +
-      '<label class="r"><input type="radio" name="mpe-ag" value="e"> À esquerda</label><label class="r"><input type="radio" name="mpe-ag" value="d"> À direita</label>' +
-      '<p><b>Numeração dos cabeços neste cais:</b></p><div class="linha"><select id="mpe-num"><option value="continua">Contínua (o número não se repete no cais)</option><option value="berco">Recomeça em cada berço</option></select></div>' +
-      '<div class="linha"><button class="btn" id="mpe-inv" type="button">Inverter sentido</button><button class="btn" id="mpe-delv" type="button">Apagar ponto</button><button class="btn dng" id="mpe-dell" type="button">Apagar pontos do cais</button></div>' +
-      '<h3>4. Escala deste mapa</h3><div id="mpe-esc"></div>' +
-      '<h3>5. Berços deste cais</h3><p>Na ordem do cais, com o comprimento em metros. Depois arraste os losangos <b>◆</b> no mapa para acertar onde cada berço começa e termina. Nome: letras, números, ponto ou hífen, sem espaço (ex.: 5, T-37, 00-TA). O nome é único no porto todo e deve ser o mesmo listado em Cadastros &gt; Cais.</p>' +
-      '<div id="mpe-bl"></div><div class="linha"><button class="btn" id="mpe-add" type="button">+ Adicionar berço</button><button class="btn" id="mpe-prop" type="button">Distribuir proporcionalmente</button><button class="btn" id="mpe-dpx" type="button">Distribuir pela escala</button></div><p id="mpe-tot"></p>' +
-      '<h3>6. Conferir com uma embarcação</h3><p>Desenha no berço selecionado uma embarcação do tamanho informado, para ver se cabe.</p>' +
-      '<div class="linha"><label>Comprimento (m) <input type="number" id="mpe-sim" min="10" max="500" value="180" style="width:90px"></label><label class="r"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div>' +
-      '<h3>Versões e original</h3><div class="linha" id="mpe-hv"></div>' +
-      '<div class="mpe-msg" id="mpe-msg" role="status"></div></aside></div>';
+    '<header class="mpe-bar"><h2>Mapa do porto</h2>' +
+      '<select id="mpe-mapa" aria-label="Mapa" title="Mapa"></select><button class="mpe-ib" id="mpe-mnovo" type="button" title="Novo mapa" aria-label="Novo mapa">+</button><span class="sp"></span>' +
+      '<div class="mpe-zoom"><button class="mpe-ib" id="mpe-zm" type="button" title="Afastar (−)" aria-label="Afastar">−</button><button class="mpe-zv" id="mpe-zf" type="button" title="Ver tudo (0)"><span id="mpe-zv">100%</span></button><button class="mpe-ib" id="mpe-zp" type="button" title="Aproximar (+)" aria-label="Aproximar">+</button></div><span class="sp"></span>' +
+      '<button class="btn" id="mpe-x" type="button">Cancelar</button><button class="btn pri" id="mpe-ok" type="button">Salvar</button></header>' +
+    '<div class="mpe-corpo">' +
+      '<nav class="mpe-ferr" aria-label="Ferramentas">' +
+        ferr("mover", "mover", "Mover (V)") + ferr("tracar", "tracar", "Traçar o cais (P)") + ferr("escala", "escala", "Calibrar escala (R)") + '<i class="sep"></i>' +
+        '<button class="mpe-fb" id="mpe-img" type="button" title="Imagem de fundo" aria-label="Imagem de fundo">' + I(IC.img) + '</button><input type="file" id="mpe-file" accept="image/png,image/jpeg,image/webp" hidden><i class="sep"></i>' +
+        '<button class="mpe-fb" id="mpe-inv" type="button" title="Inverter sentido do cais" aria-label="Inverter sentido do cais">' + I(IC.inv) + '</button>' +
+        '<button class="mpe-fb" id="mpe-delv" type="button" title="Apagar ponto selecionado (Del)" aria-label="Apagar ponto selecionado">' + I(IC.del) + '</button></nav>' +
+      '<div class="mpe-tela"><svg class="mpe-svg" id="mpe-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>' +
+        '<div class="mpe-stat"><span id="mpe-dica"></span><span class="mpe-msg" id="mpe-msg" role="status"></span></div></div>' +
+      '<aside class="mpe-lado">' +
+        '<details class="mpe-sec" open><summary>Cais</summary><div class="mp">' +
+          '<div class="r"><select id="mpe-linha" aria-label="Cais"></select><button class="mpe-ib" id="mpe-lnova" type="button" title="Novo cais" aria-label="Novo cais">+</button><button class="mpe-ib dng" id="mpe-ldel" type="button" title="Remover cais" aria-label="Remover cais">' + I(IC.del) + '</button></div>' +
+          '<div class="r"><input type="text" id="mpe-lnome" maxlength="40" list="mpe-dl-cais" autocomplete="off" aria-label="Nome do cais" placeholder="Nome do cais"><datalist id="mpe-dl-cais"></datalist></div>' +
+          '<div class="r"><div class="mpe-seg" role="group" aria-label="Lado da água"><label title="Água à esquerda do sentido do traçado"><input type="radio" name="mpe-ag" value="e"><span>◀ Água</span></label><label title="Água à direita do sentido do traçado"><input type="radio" name="mpe-ag" value="d"><span>Água ▶</span></label></div></div>' +
+          '<div class="r"><select id="mpe-num" aria-label="Numeração dos cabeços"><option value="continua">Cabeços: contínuo</option><option value="berco">Cabeços: por berço</option></select></div>' +
+          '<div class="r"><button class="btn ghost sm" id="mpe-dell" type="button">Limpar traçado</button></div></div></details>' +
+        '<details class="mpe-sec" open><summary>Berços</summary><div class="mp">' +
+          '<div id="mpe-bl"></div><div class="mpe-tot" id="mpe-tot"></div>' +
+          '<div class="r"><button class="btn sm" id="mpe-add" type="button">+ Berço</button><button class="btn sm" id="mpe-prop" type="button" title="Distribuir proporcional ao comprimento">Proporcional</button><button class="btn sm" id="mpe-dpx" type="button" title="Distribuir pela escala">Pela escala</button></div></div></details>' +
+        '<details class="mpe-sec"><summary>Escala</summary><div class="mp"><div id="mpe-esc"></div></div></details>' +
+        '<details class="mpe-sec"><summary>Teste de embarcação</summary><div class="mp"><div class="r"><input type="number" id="mpe-sim" min="10" max="500" value="180" aria-label="Comprimento da embarcação em metros"><span>m</span><label class="chk"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div></div></details>' +
+        '<details class="mpe-sec"><summary>Mapa</summary><div class="mp">' +
+          '<div class="r"><input type="text" id="mpe-mnome" maxlength="40" aria-label="Nome do mapa" placeholder="Nome do mapa"><button class="mpe-ib dng" id="mpe-mdel" type="button" title="Remover mapa" aria-label="Remover mapa">' + I(IC.del) + '</button></div>' +
+          '<div class="r"><button class="btn ghost sm" id="mpe-noimg" type="button">Sem imagem de fundo</button></div></div></details>' +
+        '<details class="mpe-sec"><summary>Versões</summary><div class="mp"><div class="r col" id="mpe-hv"></div></div></details>' +
+      '</aside></div>';
   if(host){ host.innerHTML = ""; host.appendChild(el); } else { document.body.appendChild(el); document.body.classList.add("mpe-on"); }
   window.MPE = {sair: function(forca){ if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return false; fechar(true); return true; }};
   (function(){ var dl = el.querySelector("#mpe-dl-cais"); if(!dl || typeof CAIS_PUB === "undefined") return; dl.innerHTML = CAIS_PUB.map(function(c){ return '<option value="' + String(c.n).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]; }) + '">'; }).join(""); })();   /* sugere os nomes de Cadastros > Cais */
@@ -101,6 +116,7 @@ function mpeAbrir(hist, host, cb){
   function pintar(){
     var M = MP(), N = LN(), v = S.view; if(!v) return; var h = "";
     svg.setAttribute("viewBox", [v.x, v.y, v.w, v.h].join(" "));
+    var zv = $("#mpe-zv"); if(zv) zv.textContent = Math.round(M.w / v.w * 100) + "%";
     var u = px(), href = (S.imgs[M.id] || {}).href;
     h += '<defs><pattern id="mpe-grade" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#C9D6E3" stroke-width="1"/></pattern></defs>';
     h += '<rect x="0" y="0" width="' + M.w + '" height="' + M.h + '" fill="' + (href ? "#fff" : "#EAF1F7") + '"/>';
@@ -142,15 +158,15 @@ function mpeAbrir(hist, host, cb){
     svg.setAttribute("class", "mpe-svg" + (S.tool === "tracar" ? " tracando" : S.tool === "escala" ? " calibrando" : ""));
   }
   function ponto(e){ var q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; var m = svg.getScreenCTM(); if(!m) return [0, 0]; var r = q.matrixTransform(m.inverse()); return [r.x, r.y]; }
-  var DICAS = {mover: "Arraste os pontos ou os losangos. Clique noutro cais para selecioná-lo. Arraste o fundo para mover a vista; a roda do mouse amplia.", tracar: "Clique ao longo da borda do cais, no sentido da numeração dos berços. Clique sobre o traço do cais para inserir um ponto.", escala: "Clique em dois pontos cuja distância real você conhece, como as pontas de um berço."};
+  var DICAS = {mover: "Arraste pontos e losangos · arraste o fundo para mover a vista · roda do mouse: zoom", tracar: "Clique ao longo do cais, no sentido da numeração · clique no traço para inserir um ponto", escala: "Clique em dois pontos de distância real conhecida"};
   function ferramenta(t){ S.tool = t; if(t === "escala") S.esc = []; Array.prototype.forEach.call(el.querySelectorAll("[data-t]"), function(b){ b.classList.toggle("on", b.getAttribute("data-t") === t); }); $("#mpe-dica").textContent = DICAS[t]; escPintar(); pintar(); }
 
   /* ---- escala ---- */
   function escPintar(){
     var M = MP(), b = $("#mpe-esc"), h = "", tot = total();
-    if(M.pxm > 0) h += '<p>Escala atual: <b>100 m = ' + fmt(M.pxm*100, 0) + ' px</b> no desenho' + (tot ? '. O cais selecionado tem cerca de <b>' + fmt(tot/M.pxm, 0) + ' m</b>.' : '.') + '</p>'; else h += '<p>Ainda sem escala. Calibrar permite conferir se o desenho bate com os comprimentos dos berços.</p>';
-    if(S.tool === "escala" && S.esc.length === 2){ var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); h += '<div class="linha"><label>Distância real (m) <input type="number" id="mpe-dm" min="1" step="any" style="width:100px"></label><button class="btn pri" id="mpe-aesc" type="button">Aplicar</button></div><small>Os dois pontos estão a ' + fmt(dpx, 0) + ' px.</small>'; }
-    else h += '<div class="linha"><button class="btn" data-t="escala" type="button">Calibrar escala</button>' + (M.pxm > 0 ? '<button class="btn ghost" id="mpe-lesc" type="button">Limpar escala</button>' : "") + '</div>';
+    h += M.pxm > 0 ? '<p class="mpe-nota">100 m = <b>' + fmt(M.pxm*100, 0) + ' px</b>' + (tot ? ' · cais ≈ <b>' + fmt(tot/M.pxm, 0) + ' m</b>' : '') + '</p>' : '<p class="mpe-nota">Sem escala</p>';
+    if(S.tool === "escala" && S.esc.length === 2){ h += '<div class="r"><input type="number" id="mpe-dm" min="1" step="any" placeholder="Distância real (m)" aria-label="Distância real em metros"><button class="btn pri sm" id="mpe-aesc" type="button">Aplicar</button></div>'; }
+    else h += '<div class="r"><button class="btn sm" data-t="escala" type="button">Calibrar</button>' + (M.pxm > 0 ? '<button class="btn ghost sm" id="mpe-lesc" type="button">Limpar</button>' : "") + '</div>';
     b.innerHTML = h;
   }
 
@@ -165,7 +181,7 @@ function mpeAbrir(hist, host, cb){
   function info(i){
     var M = MP(), N = LN(), b = N.bercos[i], tot = total(); if(!tot || N.cortes.length < N.bercos.length + 1) return "";
     var sc = (N.cortes[i+1] - N.cortes[i]) * tot / (+b.l || 1);
-    if(!(M.pxm > 0)) return "Ocupa " + fmt((N.cortes[i+1] - N.cortes[i])*100, 1) + "% do cais.";
+    if(!(M.pxm > 0)) return "";
     var r = sc / M.pxm; if(r < 0.85) return "⚠ O desenho está " + fmt((1-r)*100, 0) + "% mais curto que a metragem.";
     if(r > 1.15) return "⚠ O desenho está " + fmt((r-1)*100, 0) + "% mais longo que a metragem."; return "✓ Confere com a escala.";
   }
@@ -177,12 +193,12 @@ function mpeAbrir(hist, host, cb){
         '<label style="display:flex;gap:6px;align-items:center"><input type="number" data-f="l" min="1" step="any" value="' + esc(b.l) + '" aria-label="Comprimento do berço ' + esc(b.n) + ' em metros"> m</label>' +
         '<span class="bt"><button type="button" data-a="up" title="Subir"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-a="dn" title="Descer"' + (i === N.bercos.length-1 ? " disabled" : "") + '>↓</button><button type="button" data-a="del" title="Remover">✕</button></span>' +
         '<span class="mpe-inf' + (/^⚠/.test(t) ? " av" : "") + '" data-info="' + i + '">' + esc(t) + '</span></div>';
-    }).join("") || '<p>Nenhum berço neste cais ainda. Clique em “+ Adicionar berço”.</p>';
+    }).join("") || '<p class="mpe-nota">Sem berços</p>';
     totPintar();
   }
   function totPintar(){
     var M = MP(), N = LN(), soma = N.bercos.reduce(function(s, b){ return s + (+b.l || 0); }, 0), t = $("#mpe-tot");
-    t.textContent = N.bercos.length ? "Soma dos berços: " + fmt(soma, 1) + " m" + (M.pxm > 0 && total() ? ". Cais pela escala: " + fmt(total()/M.pxm, 0) + " m." : ".") : "";
+    t.textContent = N.bercos.length ? "Soma: " + fmt(soma, 1) + " m" + (M.pxm > 0 && total() ? " · cais pela escala: " + fmt(total()/M.pxm, 0) + " m" : "") : "";
   }
   function atualizaInfos(){ Array.prototype.forEach.call(el.querySelectorAll("[data-info]"), function(s){ var t = info(+s.getAttribute("data-info")); s.textContent = t; s.className = "mpe-inf" + (/^⚠/.test(t) ? " av" : ""); }); totPintar(); }
   function proximoNome(){ var m = 0; S.L.mapas.forEach(function(mp){ mp.linhas.forEach(function(ln){ ln.bercos.forEach(function(b){ if(/^\d+$/.test(b.n)) m = Math.max(m, +b.n); }); }); }); return String(m + 1); }
@@ -255,7 +271,7 @@ function mpeAbrir(hist, host, cb){
     }
     if(id === "mpe-add"){ if(N.bercos.length >= 80){ msg("No máximo 80 berços por cais.", true); return; } N.bercos.push({n: proximoNome(), l: 150, cab: [], def: []}); S.selB = N.bercos.length-1; distProp(); listaB(); seletores(); pintar(); msg("Berço adicionado. As divisões voltaram à distribuição proporcional."); }
     else if(id === "mpe-prop"){ distProp(); listaB(); pintar(); msg("Berços distribuídos de forma proporcional ao comprimento, ao longo de todo o cais."); }
-    else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro (passo 4).", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início do cais."); } else msg("Pela escala, os berços não cabem no cais desenhado. Estenda o cais ou use a distribuição proporcional.", true); }
+    else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro.", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início do cais."); } else msg("Pela escala, os berços não cabem no cais desenhado. Estenda o cais ou use a distribuição proporcional.", true); }
     else if(id === "mpe-inv"){ if(N.cais.length < 2) return; N.cais.reverse(); N.bercos.reverse(); N.bercos.forEach(function(x){ var L = +x.l || 0; (x.cab || []).forEach(function(c){ c.m = Math.max(0, L - c.m); }); (x.def || []).forEach(function(d){ d.m = Math.max(0, L - d.m); }); x.cab && x.cab.reverse(); x.def && x.def.reverse(); }); N.cortes = N.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, N.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido do cais invertido; a ordem dos berços acompanhou."); }
     else if(id === "mpe-delv"){ if(S.sel < 0){ msg("Clique num ponto do cais para selecioná-lo.", true); return; } if(N.cais.length <= 2){ msg("O cais precisa de pelo menos 2 pontos.", true); return; } N.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
     else if(id === "mpe-dell"){ if(!N.cais.length || !confirm("Apagar todos os pontos deste cais? Os berços continuam na lista.")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
@@ -304,9 +320,9 @@ function mpeAbrir(hist, host, cb){
   /* ---- versões, original, salvar, fechar ---- */
   function histPintar(){
     var h = "";
-    if(hist.length) h += '<select id="mpe-hs" style="max-width:100%">' + hist.map(function(x, i){ return '<option value="' + i + '">' + esc(x.em + (x.por ? " — " + x.por : "")) + '</option>'; }).join("") + '</select><button class="btn" id="mpe-hist" type="button">Carregar no editor</button>';
-    else h += '<small>Ainda não há versões anteriores. A cada salvamento, a versão anterior fica guardada (as 5 últimas). As imagens de fundo não entram nesse histórico.</small>';
-    h += '<button class="btn ghost" id="mpe-orig" type="button">' + (MAPA_PADRAO[PORTO.id] ? "Voltar ao desenho original" : "Remover o mapa deste porto") + '</button>';
+    if(hist.length) h += '<select id="mpe-hs" aria-label="Versão anterior">' + hist.map(function(x, i){ return '<option value="' + i + '">' + esc(x.em + (x.por ? " — " + x.por : "")) + '</option>'; }).join("") + '</select><button class="btn sm" id="mpe-hist" type="button">Carregar versão</button>';
+    else h += '<p class="mpe-nota">Sem versões anteriores</p>';
+    h += '<button class="btn ghost sm" id="mpe-orig" type="button">' + (MAPA_PADRAO[PORTO.id] ? "Voltar ao desenho original" : "Remover o mapa deste porto") + '</button>';
     $("#mpe-hv").innerHTML = h;
   }
   function carregarVersao(){
@@ -350,6 +366,8 @@ function mpeAbrir(hist, host, cb){
   function tecla(e){
     if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if(e.key === "Escape"){ e.preventDefault(); fechar(false, "cancelar"); }
+    else if(!e.ctrlKey && !e.metaKey && !e.altKey && /^[vVpPrR]$/.test(e.key)){ ferramenta({v: "mover", p: "tracar", r: "escala"}[e.key.toLowerCase()]); }
+    else if(e.key === "+" || e.key === "="){ ver(1.3); } else if(e.key === "-" || e.key === "_"){ ver(1/1.3); } else if(e.key === "0"){ tudo(); }
     else if((e.key === "Delete" || e.key === "Backspace") && S.sel >= 0 && LN().cais.length > 2){ e.preventDefault(); LN().cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
   }
   document.addEventListener("keydown", tecla); window.addEventListener("resize", pintar);
