@@ -134,7 +134,8 @@ var DEST = (function(){
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
           '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
-        '<label><span>Placa *</span><input data-k="placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
+        '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
+          '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
         '<label><span>Placa da carreta (boogie)</span><input data-k="carreta" maxlength="12" value="' + esc(r0.carreta) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label><span>Bi-trem</span><input data-k="bitrem" maxlength="12" value="' + esc(r0.bitrem) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
@@ -168,34 +169,30 @@ var DEST = (function(){
     };
     selEmb.onchange = pintaDocs;
 
-    /* Motorista: ao digitar (nome ou CPF) o servidor procura no cadastro; escolher um da lista grava também o CPF, que separa os homônimos. Nome digitado e não escolhido segue valendo, sem CPF. */
-    var inMot = dg.querySelector("#pg-mot"), inCpf = dg.querySelector("#pg-cpf"), ul = dg.querySelector("#pg-sug"), cpfI = dg.querySelector("#pg-cpf-i"), tm = 0, nm = 0, res = [], ativo = -1;
-    function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
-    function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
-    function fecha(){ ul.hidden = true; inMot.setAttribute("aria-expanded", "false"); ativo = -1; }
-    function marca(){ Array.prototype.forEach.call(ul.children, function(li, i){ li.classList.toggle("on", i === ativo); li.setAttribute("aria-selected", i === ativo); }); if(ul.children[ativo] && ul.children[ativo].scrollIntoView) ul.children[ativo].scrollIntoView({block:"nearest"}); }
-    function escolhe(i){
-      var m = res[i]; if(!m) return;
-      inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); fecha();
-      var tr = dg.querySelector('[data-k="transp"]'); if(m.e && tr && !tr.value && Array.prototype.some.call(tr.options, function(o){ return o.value === m.e; })) tr.value = m.e;   /* a empresa do motorista preenche a transportadora, se ainda estiver em branco */
-    }
-    function lista(){
-      if(!res.length){ ul.innerHTML = '<li class="pg-sug-vz">Ninguém encontrado no cadastro. O nome digitado será usado assim mesmo.</li>'; }
-      else ul.innerHTML = res.map(function(m, i){ return '<li role="option" data-i="' + i + '"><b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span></li>'; }).join("");
-      ul.hidden = false; inMot.setAttribute("aria-expanded", "true"); ativo = -1;
-    }
-    if(inMot && !ro){
-      infoCpf();
-      inMot.addEventListener("input", function(){
-        inCpf.value = ""; infoCpf();   /* mudou o texto: o CPF escolhido antes não vale mais */
-        clearTimeout(tm); var q = inMot.value.trim();
-        if(q.replace(/\D/g, "").length < 3 && q.length < 2){ fecha(); return; }
-        var n = ++nm;
+    /* Sugestões do cadastro (Motorista e Placa). Ao digitar, o servidor procura em Cadastros e a lista aparece embaixo do campo; escolher um item preenche o campo e o que dá para completar.
+       Enquanto busca aparece "Buscando…"; se der erro (sem conexão, servidor desatualizado) o motivo aparece na própria lista, em vez de não acontecer nada. Texto digitado e não escolhido segue valendo. */
+    function sugestao(cf){
+      var input = cf.input, ul = cf.ul, tm = 0, nm = 0, res = [], ativo = -1;
+      function fecha(){ ul.hidden = true; input.setAttribute("aria-expanded", "false"); ativo = -1; }
+      function abre(){ ul.hidden = false; input.setAttribute("aria-expanded", "true"); ativo = -1; if(ul.scrollIntoView) ul.scrollIntoView({block:"nearest"}); }
+      function aviso(t){ ul.innerHTML = '<li class="pg-sug-vz">' + esc(t) + '</li>'; abre(); }
+      function marca(){ Array.prototype.forEach.call(ul.children, function(li, i){ li.classList.toggle("on", i === ativo); li.setAttribute("aria-selected", i === ativo); }); if(ul.children[ativo] && ul.children[ativo].scrollIntoView) ul.children[ativo].scrollIntoView({block:"nearest"}); }
+      function escolhe(i){ var x = res[i]; if(!x) return; fecha(); cf.escolhe(x); }
+      input.addEventListener("input", function(){
+        clearTimeout(tm); var q = input.value.trim();
+        if(!cf.minimo(q)){ nm++; res = []; fecha(); return; }
+        var n = ++nm; res = []; aviso("Buscando…");
         tm = setTimeout(function(){
-          post({acao: "motorista_buscar", q: q}).then(function(r){ if(n !== nm) return; res = r.motoristas || []; lista(); }, function(){ if(n === nm) fecha(); });
+          post(cf.pedido(q)).then(function(r){
+            if(n !== nm) return;
+            res = cf.lista(r) || [];
+            if(!res.length){ aviso(cf.vazio); return; }
+            ul.innerHTML = res.map(function(x, i){ return '<li role="option" data-i="' + i + '">' + cf.linha(x) + '</li>'; }).join("");
+            abre();
+          }, function(e){ if(n === nm){ res = []; aviso("Não foi possível buscar agora: " + (e && e.message ? e.message : "erro desconhecido") + "."); } });
         }, 250);
       });
-      inMot.addEventListener("keydown", function(e){
+      input.addEventListener("keydown", function(e){
         if(ul.hidden || !res.length) return;
         if(e.key === "ArrowDown"){ e.preventDefault(); ativo = Math.min(res.length - 1, ativo + 1); marca(); }
         else if(e.key === "ArrowUp"){ e.preventDefault(); ativo = Math.max(0, ativo - 1); marca(); }
@@ -203,8 +200,40 @@ var DEST = (function(){
         else if(e.key === "Escape"){ e.stopPropagation(); fecha(); }
       });
       ul.addEventListener("mousedown", function(e){ var li = e.target.closest("li[data-i]"); if(li){ e.preventDefault(); escolhe(+li.getAttribute("data-i")); } });   /* mousedown: antes de o campo perder o foco */
-      inMot.addEventListener("blur", function(){ setTimeout(fecha, 150); });
-    } else infoCpf();
+      input.addEventListener("blur", function(){ setTimeout(fecha, 150); });
+    }
+    function preenche(k, v){   /* completa o campo só se estiver em branco (e, nas listas, só se o valor existir nas opções) */
+      var f = dg.querySelector('[data-k="' + k + '"]'); if(!f || !v || f.value) return;
+      if(f.tagName === "SELECT"){ if(Array.prototype.some.call(f.options, function(o){ return o.value === v; })) f.value = v; } else f.value = v;
+    }
+    var inMot = dg.querySelector("#pg-mot"), inCpf = dg.querySelector("#pg-cpf"), cpfI = dg.querySelector("#pg-cpf-i");
+    function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
+    function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
+    infoCpf();
+    if(!ro){
+      /* Motorista: nome ou CPF. Escolher grava também o CPF, que separa os homônimos. */
+      inMot.addEventListener("input", function(){ inCpf.value = ""; infoCpf(); });   /* mudou o texto: o CPF escolhido antes não vale mais */
+      sugestao({
+        input: inMot, ul: dg.querySelector("#pg-sug"),
+        minimo: function(q){ return q.replace(/\D/g, "").length >= 3 || q.length >= 2; },
+        pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
+        lista: function(r){ return r.motoristas; },
+        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
+        vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será usado assim mesmo.",
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
+      });
+      /* Placa: placa do cavalo (ou da carreta). Escolher preenche também carreta, tipo de veículo e transportadora, se estiverem em branco. */
+      var inPla = dg.querySelector("#pg-placa");
+      sugestao({
+        input: inPla, ul: dg.querySelector("#pg-sug-p"),
+        minimo: function(q){ return q.replace(/[^A-Za-z0-9]/g, "").length >= 2; },
+        pedido: function(q){ return {acao: "veiculo_buscar", q: q.toUpperCase()}; },
+        lista: function(r){ return r.veiculos; },
+        linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t), esc(v.e)].filter(Boolean).join(" · ") + '</span>'; },
+        vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será usada assim mesmo.",
+        escolhe: function(v){ inPla.value = v.p; preenche("carreta", v.r); preenche("tipo_veic", v.t); preenche("transp", v.e); }
+      });
+    }
     var ok = dg.querySelector("#pg-ok");
     if(ok) ok.onclick = function(){
       var o = ler();
