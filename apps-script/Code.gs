@@ -258,6 +258,24 @@ function portosBusca_(q) {   /* até 30 portos ativos: primeiro os que começam 
   });
   return ini.concat(meio).slice(0, 30);
 }
+/* Busca de motoristas para o Pré-Gate (digitar o nome ou o CPF). Até 20 do cadastro Motoristas: nome que começa com o texto primeiro, depois os que o contêm
+   (todas as palavras digitadas precisam aparecer, em qualquer ordem). Só com números (3 ou mais), procura no CPF. Homônimos se distinguem pelo CPF e pela empresa. */
+function motoristasBusca_(q) {
+  var t = norm(q), dig = String(q == null ? '' : q).replace(/\D/g, ''), soNum = /^[\d.\-\s]+$/.test(String(q || '')) && dig.length >= 3;
+  if (!soNum && t.length < 2) return [];
+  var ps = t.split(/\s+/).filter(Boolean), ini = [], meio = [];
+  cadItens_('motoristas').forEach(function (m) {
+    if (m.ativo === 'nao' || !m.nome) return;
+    var cd = String(m.cpf || '').replace(/\D/g, ''), n = norm(m.nome);
+    if (soNum) { if (cd.indexOf(dig) >= 0) ini.push(m); return; }
+    if (!ps.every(function (p) { return n.indexOf(p) >= 0; })) return;
+    if (n.indexOf(ps[0]) === 0) ini.push(m); else meio.push(m);
+  });
+  return ini.concat(meio).slice(0, 20).map(function (m) {
+    var cd = String(m.cpf || '').replace(/\D/g, '');
+    return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')};
+  });
+}
 function nomePortoOk_(nome) {
   if (!nome) return 'Escreva o nome do porto.';
   if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
@@ -1655,7 +1673,8 @@ var CAD_ = {
     /* motivo de a saída não ter sido autorizada (Autorizar Saída): obrigatório ao marcar "Não autorizada", ver movAntes_ */
     {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'},
     {k: 'ce', h: 'Lote (CE)', r: 'Lote da carga (CE Mercante)', max: 30, lbl: 1, sec: 'Entrada'},
-    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (vem do lote)', max: 20, ro: 1, sec: 'Entrada'}])},
+    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (vem do lote)', max: 20, ro: 1, sec: 'Entrada'},
+    {k: 'mot_cpf', h: 'CPF do motorista', r: 'CPF do motorista (quando escolhido do cadastro)', max: 20, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -2344,6 +2363,7 @@ function doPost(e) {
       case 'mapa_padrao': return json(mapaPadrao_(u));
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
+      case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
