@@ -8,20 +8,18 @@
    Uso: DEST.abrir(catalogo, {destino, finalidade} ou null, function(sel){ ... })  → sel = {destino, finalidade}
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
    · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate (igual ao sistema antigo):
-     aba "Registro do veículo" (Entrada nº, Data, Tipo de entrada, Gate, Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta,
+     aba "Registro do veículo" (Registro nº, Data, Tipo de entrada, Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta,
      Bi-trem, OOG) e aba "Documentos" (Tipo, Nº dos documentos, Lacre, Observações). Entrada nova começa pelas duas perguntas.
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.dp-* e .pg-*).
    ===================================================================================== */
 var DEST = (function(){
   /* Descrições curtas (aparecem embaixo do botão). A do destino vem do servidor (h) quando existir; estas são o complemento. Para mudar o texto, edite aqui. */
-  var DESC_D = {"Embarcação":"Navio atracado ou fundeado", "Instalação portuária":"Pátio, cais, armazém, administração ou oficina", "Instalação de terceiros":"Pátio ou armazém de terceiros", "Balança/aferição":"Pesagem avulsa ou aferição da balança"};
+  var DESC_D = {"Embarcação":"Navio atracado ou fundeado", "Instalação portuária":"Pátio, cais, armazém, administração ou oficina", "Instalação de terceiros":"Pátio ou armazém de terceiros", "Balança":"Pesagem avulsa de veículo"};
   var DESC_F = {"Embarque de carga":"Carga do veículo vai para o navio", "Descarga de carga":"Carga do navio vem para o veículo",
     "Embarque de veículo (rodando)":"O próprio veículo embarca no navio", "Desembarque de veículo (rodando)":"O próprio veículo desembarca do navio",
     "Serviços e manutenção naval":"Equipe ou material para serviço no navio", "Entrega de materiais e suprimentos":"Provisões, peças e insumos",
-    "Abastecimento":"Fornecimento de combustível ou água", "Entrega de carga":"Veículo traz carga para deixar", "Retirada de carga":"Veículo vem buscar carga",
-    "Transferência de carga":"Carga passa de um local para outro", "Recebimento de mercadoria":"Mercadoria recebida no destino",
-    "Remanejamento de carga":"Troca de lugar dentro do porto", "Armazenagem":"Guarda da carga em armazém ou pátio",
-    "Pesagem de entrada":"Pesar o veículo ao entrar", "Pesagem de saída":"Pesar o veículo ao sair", "Aferição de equipamentos":"Teste e calibração da balança",
+    "Abastecimento":"Fornecimento de combustível ou água", "Retirada de óleo":"Recolhimento de resíduo oleoso da embarcação", "Retirada de lixo":"Recolhimento de lixo da embarcação", "Entrega de carga":"Veículo traz carga para deixar", "Retirada de carga":"Veículo vem buscar carga",
+    "Transferência/remanejamento de carga":"Carga muda de local ou de posição", "Serviços":"Serviço prestado no local",
     "Outros":"Não se enquadra nas demais opções"};
   /* Tipo de entrada = Destino → Finalidade */
   function via(d, f){ return '<div class="dp-via" role="group" aria-label="Tipo de entrada: '+esc(d)+' para '+esc(f)+'"><b>'+esc(d)+'</b><i class="dp-seta" aria-hidden="true">→</i><b>'+esc(f)+'</b></div>'; }
@@ -31,7 +29,8 @@ var DEST = (function(){
     function grupo(){ return cat.filter(function(x){ return x.d === S.d; })[0]; }
     /* a finalidade guardada só vale se pertence ao destino escolhido */
     function limpa(){ var g = grupo(); if(!g || g.f.indexOf(S.f) < 0) S.f = ""; }
-    limpa();
+    function unica(){ var g = grupo(); if(g && g.f.length === 1) S.f = g.f[0]; }   /* destino com uma só finalidade (ex.: Balança): não pergunta, já assume */
+    limpa(); unica();
     if(S.d && S.f) S.p = 3;   /* já tem os dois (ex.: ao alterar): abre direto no resumo, com "Voltar e corrigir" */
 
     var dg = dlg('<div id="dp-w"></div>');
@@ -69,6 +68,8 @@ var DEST = (function(){
       if(b.hasAttribute("data-d")){
         var novo = cat[+b.getAttribute("data-d")].d;
         if(novo !== S.d){ S.d = novo; limpa(); }   /* trocou de destino: a finalidade anterior que não serve mais sai */
+        unica();
+        if(S.f && grupo().f.length === 1){ dg.close(); cb({destino:S.d, finalidade:S.f}); return; }   /* só uma finalidade: vai direto para o formulário */
         S.p = 2; ver(); return;
       }
       if(b.hasAttribute("data-f")){
@@ -115,18 +116,17 @@ var DEST = (function(){
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", f: sel.finalidade || "", docs: partes(r0.docs)};
-    var gates = col(j, "gate_ent").op || [], transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").op || col(j, "doc_tipo").o || [];
-    var gate0 = r0.gate_ent || (!rec && gates.length === 1 ? gates[0] : ""), dis = ro ? " disabled" : "";
+    var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], tiposD = col(j, "doc_tipo").op || col(j, "doc_tipo").o || [];
+    var dis = ro ? " disabled" : "";
     var ck = function(k, txt){ return '<label class="w cd-chk"><input type="checkbox" data-k="' + k + '"' + (r0[k] === "Sim" ? " checked" : "") + dis + '><span>' + esc(txt) + '</span></label>'; };
-    var dg = dlg('<h2>' + (rec ? "Entrada nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
+    var dg = dlg('<h2>' + (rec ? "Registro nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
       '<div class="pg-tabs" role="tablist"><button type="button" class="pg-tab on" role="tab" data-tab="v">Registro do veículo</button><button type="button" class="pg-tab" role="tab" data-tab="d">Documentos</button></div>' +
       '<div class="pg-pane" data-pane="v"><div class="fg">' +
-        '<label><span>Entrada nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
+        '<label><span>Registro nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<div class="w pg-tipo"><span class="pg-lb">Tipo de entrada</span><div class="pg-tipo-in"><div id="pg-via"></div>' + (ro ? "" : '<button class="btn" type="button" data-a="alt" id="pg-alt"></button>') + '</div></div>' +
         '<label class="w" id="pg-ce-w" hidden><span>Lote da carga (DI/DUIMP liberada, por embarcação)</span><select data-k="ce"' + dis + '>' + lotes(j, r0.ce) + '</select></label>' +
-        '<label><span>Gate</span><select data-k="gate_ent"' + dis + '>' + opcoes(gates, gate0, "Selecione…") + '</select></label>' +
-        '<label><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
+        '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w"><span>Motorista</span><input data-k="motorista" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off"' + dis + '></label>' +
         '<label><span>Placa *</span><input data-k="placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
