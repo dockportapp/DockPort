@@ -1409,7 +1409,7 @@ var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Cont
 var ATIV_OP_ = ['Estiva', 'Capatazia ao costado', 'Capatazia em recinto portuário'];   /* atividades portuárias para as quais o operador é pré-qualificado */
 var TIPOS_EMPRESA_ = ['Resíduos sólidos e/ou oleosos', 'Abastecimento de água', 'Abastecimento de combustível', 'Controle de pragas', 'Arrendatário', 'Agência de navegação', 'Armador', 'Operador portuário', 'Órgão interveniente', 'Prestador de serviços', 'Cliente', 'Transportadora'];   /* tipos do cadastro geral de Empresas (acrescente aqui para ampliar a lista) */
 var TAM_CONT_ = ["20'", "40'", "40' HC", "45'", 'Outro'];   /* tamanhos de contêiner */
-var TIPOS_DOC_ = ['Transporte', 'Fiscal', 'Aduaneiro', 'Operacional', 'Outro'];   /* grupos de tipos de documento */
+var GRUPOS_DOC_ = ['Transporte', 'Fiscal', 'Aduaneiro', 'Operacional', 'Outro'];   /* grupos de tipos de documento */
 var TIPOS_GATE_ = ['Entrada', 'Saída', 'Entrada e saída'];
 var SIT_MOV_ = ['Autorizada', 'Não autorizada'];
 /* tipos de operação da balança e o que cada um exige: c=cliente e mercadoria, e=embarcação, d=DI */
@@ -1423,7 +1423,6 @@ var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo *
    finalidade nova, basta acrescentar aqui. O que já foi gravado nas entradas é texto e não muda, mesmo que a lista mude depois (histórico). */
 /* Listas do registro de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
 var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'];
-var TIPOS_DOC_ = ['Nota fiscal', 'CT-e', 'DI', 'DUIMP', 'Manifesto', 'Ordem de serviço', 'Outro'];
 /* Veículo que embarca/desembarca rodando: o próprio veículo é a "carga". Na balança zera-se o equipamento, então 1ª e 2ª pesagem iguais (líquido 0) são válidas.
    O desembarque não passa pelo Pré-Gate: nasce na Balança (FIN_SO_BALANCA_) e só sai do porto depois da autorização no Portão Principal. */
 var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
@@ -1541,14 +1540,35 @@ var CAD_ = {
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   /* TIPOS DE DOCUMENTO (antigo CD0019): "Inativo" do sistema antigo = desmarcar "Cadastro ativo". */
   tiposdocumento: {aba: 'CAD_TIPOS_DOCUMENTO', rot: 'Tipos de documento', un: 'tipo de documento', semente2: [
-    {nome: 'Conhecimento de embarque (BL)', abrev: 'BL', tipo: 'Transporte'}, {nome: 'Conhecimento de embarque house (BL house)', abrev: 'BLH', tipo: 'Transporte'},
-    {nome: 'DTA - Declaração de trânsito aduaneiro', abrev: 'DTA', tipo: 'Aduaneiro'}, {nome: 'DI - Declaração de importação', abrev: 'DI', tipo: 'Aduaneiro'},
-    {nome: 'DUIMP - Declaração única de importação', abrev: 'DUIMP', tipo: 'Aduaneiro'}, {nome: 'DU-E - Declaração única de exportação', abrev: 'DUE', tipo: 'Aduaneiro'},
-    {nome: 'Nota fiscal eletrônica (NF-e)', abrev: 'NF-e', tipo: 'Fiscal'}, {nome: 'Conhecimento de transporte eletrônico (CT-e)', abrev: 'CT-e', tipo: 'Transporte'},
-    {nome: 'Manifesto eletrônico de documentos fiscais (MDF-e)', abrev: 'MDF-e', tipo: 'Transporte'}], cols: sisCols_().concat([
+    {nome: 'Conhecimento de embarque (BL)', abrev: 'BL', tipo: 'Transporte'},
+    {nome: 'Conhecimento de embarque house (BL house)', abrev: 'BLH', tipo: 'Transporte'},
+    {nome: 'DTA - Declaração de trânsito aduaneiro', abrev: 'DTA', tipo: 'Aduaneiro'},
+    {nome: 'DI - Declaração de importação', abrev: 'DI', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-D. Ex.: 26/0123456-7. Em transição: substituída pela DUIMP.'},
+    {nome: 'DUIMP - Declaração única de importação', abrev: 'DUIMP', tipo: 'Aduaneiro', obs: 'Formato AABRNNNNNNNNNN-D. Ex.: 26BR0000123456-7. Vigente.'},
+    {nome: 'DU-E - Declaração única de exportação', abrev: 'DUE', tipo: 'Aduaneiro', obs: 'Formato AABRNNNNNNNNNN (14 caracteres). Ex.: 26BR0001234567. Vigente.'},
+    {nome: 'Nota fiscal eletrônica (NF-e)', abrev: 'NF-e', tipo: 'Fiscal', obs: 'Chave de acesso de 44 dígitos numéricos.'},
+    {nome: 'Conhecimento de transporte eletrônico (CT-e)', abrev: 'CT-e', tipo: 'Transporte'},
+    {nome: 'Manifesto eletrônico de documentos fiscais (MDF-e)', abrev: 'MDF-e', tipo: 'Transporte'},
+    {nome: 'DSI - Declaração simplificada de importação', abrev: 'DSI', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-D. Em transição: substituída pela DUIMP.'},
+    {nome: 'LI - Licença de importação', abrev: 'LI', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-D. Em transição: substituída pelo LPCO.'},
+    {nome: 'LPCO - Licenças, permissões, certificados e outros', abrev: 'LPCO', tipo: 'Aduaneiro', obs: 'Importação: I + AA + 7 dígitos (ex.: I260054321). Exportação: E + AA + 7 dígitos (ex.: E260012345).'},
+    {nome: 'CE-Mercante - Conhecimento eletrônico (marítimo)', abrev: 'CE-M', tipo: 'Transporte', obs: '15 dígitos numéricos. Identifica o lote da carga marítima.'},
+    {nome: 'DIR - Declaração de importação de remessa', abrev: 'DIR', tipo: 'Aduaneiro', obs: 'Formato AA + 9 dígitos (11 dígitos). Remessas expressas e postais.'},
+    {nome: 'RUC - Referência única da carga', abrev: 'RUC', tipo: 'Aduaneiro', obs: 'Até 35 caracteres alfanuméricos. Identificador da carga na exportação.'},
+    {nome: 'DRE - Declaração de remessa expressa', abrev: 'DRE', tipo: 'Aduaneiro', obs: 'Formato AA + 9 dígitos (11 dígitos). Remessas courier.'},
+    {nome: 'RE - Registro de exportação', abrev: 'RE', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-NNN. Extinto: substituído pela DU-E.', ativo: 'nao'},
+    {nome: 'DE - Declaração de exportação', abrev: 'DE', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-D. Extinto: substituído pela DU-E.', ativo: 'nao'},
+    {nome: 'DSE - Declaração simplificada de exportação', abrev: 'DSE', tipo: 'Aduaneiro', obs: 'Formato AA/NNNNNNN-D. Extinto: substituído pela DU-E.', ativo: 'nao'},
+    {nome: 'CTRC - Conhecimento de transporte rodoviário de carga', abrev: 'CTRC', tipo: 'Transporte', obs: 'Do sistema antigo. Substituído pelo CT-e.'},
+    {nome: 'DTA-E - Declaração de trânsito aduaneiro (exportação)', abrev: 'DTA-E', tipo: 'Aduaneiro', obs: 'Do sistema antigo. Confirmar o nome com o responsável.'},
+    {nome: 'MIC-DTA - Manifesto internacional de carga / DTA', abrev: 'MIC-DTA', tipo: 'Transporte', obs: 'Do sistema antigo.'},
+    {nome: 'DCI', abrev: 'DCI', tipo: 'Outro', obs: 'Do sistema antigo. Confirmar o nome completo com o responsável.'},
+    {nome: 'DD', abrev: 'DD', tipo: 'Outro', obs: 'Do sistema antigo. Confirmar o nome completo com o responsável.'},
+    {nome: 'DST', abrev: 'DST', tipo: 'Outro', obs: 'Do sistema antigo. Confirmar o nome completo com o responsável.'},
+    {nome: 'GR', abrev: 'GR', tipo: 'Outro', obs: 'Do sistema antigo. Confirmar o nome completo com o responsável.'}], cols: sisCols_().concat([
     {k: 'nome', h: 'Descrição', r: 'Descrição do documento', req: 1, l: 1, max: 100},
     {k: 'abrev', h: 'Abreviatura', r: 'Abreviatura', max: 12, l: 1},
-    {k: 'tipo', h: 'Tipo de documento', r: 'Tipo de documento', t: 'sel', o: TIPOS_DOC_, l: 1},
+    {k: 'tipo', h: 'Grupo', r: 'Grupo do documento', t: 'sel', o: GRUPOS_DOC_, l: 1},
     {k: 'cct', h: 'Código CCT', r: 'Código CCT', max: 20, l: 1},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   /* TIPOS DE OCORRÊNCIA (antigo CD0005): o título é o nome; a abreviatura é um código curto livre. */
@@ -1624,7 +1644,7 @@ var CAD_ = {
     /* registro de entrada do Pré-Gate (colunas novas, sempre no fim) */
     {k: 'tipo_veic', h: 'Tipo de veículo', r: 'Tipo de veículo', t: 'sel', o: TIPOS_VEIC_, sec: 'Entrada'},
     {k: 'bitrem', h: 'Bi-trem', r: 'Placa do bi-trem', max: 12, sec: 'Entrada'},
-    {k: 'doc_tipo', h: 'Tipo de documento', r: 'Tipo de documento', t: 'sel', o: TIPOS_DOC_, sec: 'Documentos'},
+    {k: 'doc_tipo', h: 'Tipo de documento', r: 'Tipo de documento', ref: 'tiposdocumento', max: 100, sec: 'Documentos'},   /* a lista vem de Cadastros > Tipos de documento */
     {k: 'docs', h: 'Nº dos documentos', r: 'Nº dos documentos (separe por ponto e vírgula)', max: 400, sec: 'Documentos'},
     {k: 'doc_qtd', h: 'Qtd. documentos', r: 'Quantidade de documentos: calculada', t: 'num', ro: 1, sec: 'Documentos'},
     {k: 'lacre', h: 'Lacre da carga', r: 'Lacre da carga', max: 40, sec: 'Documentos'},
@@ -2138,6 +2158,11 @@ function cadSalvar_(u, b) {
     if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera DI/DUIMP.');
     var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
     if (novo.sit === 'Liberada' && !(novo.di && novo.cliente && novo.produto && novo.embarcacao)) throw erro('Para liberar o lote, informe a DI/DUIMP, o cliente e a mercadoria.');
+    if (novo.di) {   /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 */
+      var dn = novo.di.toUpperCase().replace(/\s+/g, ''), m1 = /^(\d{2})BR(\d{10})-?(\d)$/.exec(dn), m2 = /^(\d{2})\/?(\d{7})-?(\d)$/.exec(dn);
+      if (m1) novo.di = m1[1] + 'BR' + m1[2] + '-' + m1[3]; else if (m2) novo.di = m2[1] + '/' + m2[2] + '-' + m2[3];
+      else throw erro('Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
+    }
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
