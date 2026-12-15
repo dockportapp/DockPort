@@ -3,7 +3,7 @@
    Passo a passo em uma janela: 1) Para onde o veículo vai?  2) Qual a finalidade da entrada?  3) Resumo da operação.
    · O veículo do Pré-Gate sempre vem de fora do porto: não existe "origem".
    · A lista de destinos e finalidades NÃO fica aqui: vem do servidor (DESTINOS_FIN_ em apps-script/Code.gs, entregue em def.destinos),
-     então a tela e a validação usam sempre a mesma lista. Formato: [{d:"Embarcação", f:["Embarque de carga", ...]}, ...]
+     então a tela e a validação usam sempre a mesma lista. Formato: [{d:"Embarcação", f:["Embarque de Produtos", ...]}, ...]
    · As finalidades mostradas são só as do destino escolhido. Ao trocar de destino, uma finalidade que não vale mais é limpa.
    Uso: DEST.abrir(catalogo, {destino, finalidade} ou null, function(sel){ ... })  → sel = {destino, finalidade}
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
@@ -15,9 +15,9 @@
 var DEST = (function(){
   /* Descrições curtas (aparecem embaixo do botão). A do destino vem do servidor (h) quando existir; estas são o complemento. Para mudar o texto, edite aqui. */
   var DESC_D = {"Embarcação":"Navio atracado ou fundeado", "Instalação portuária":"Pátio, cais, armazém, administração ou oficina", "Instalação de terceiros":"Pátio ou armazém de terceiros", "Balança":"Pesagem avulsa de veículo"};
-  var DESC_F = {"Embarque de carga":"Carga do veículo vai para o navio", "Descarga de carga":"Carga do navio vem para o veículo",
+  var DESC_F = {"Embarque de Produtos":"Produtos do veículo vão para o navio", "Descarga de Produtos":"Produtos do navio vêm para o veículo",
     "Embarque de veículo (rodando)":"O próprio veículo embarca no navio", "Desembarque de veículo (rodando)":"O próprio veículo desembarca do navio",
-    "Serviços e manutenção naval":"Equipe ou material para serviço no navio", "Entrega de materiais e suprimentos":"Provisões, peças e insumos",
+    "Reparo":"Provisões, peças e serviços de manutenção",
     "Abastecimento":"Fornecimento de combustível ou água", "Retirada de óleo":"Recolhimento de resíduo oleoso da embarcação", "Retirada de lixo":"Recolhimento de lixo da embarcação", "Entrega de carga":"Veículo traz carga para deixar", "Retirada de carga":"Veículo vem buscar carga",
     "Transferência/remanejamento de carga":"Carga muda de local ou de posição", "Serviços":"Serviço prestado no local",
     "Outros":"Não se enquadra nas demais opções"};
@@ -144,7 +144,7 @@ var DEST = (function(){
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
 
     var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
-    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de carga"; }   /* só a descarga de carga busca documento (DI/DUIMP) */
+    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos"; }   /* só a descarga de produtos busca documento (DI/DUIMP) */
     function pintaVia(){
       dg.querySelector("#pg-via").innerHTML = S.d && S.f ? via(S.d, S.f) : '<span class="dp-vazio">Não informado</span>';
       dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
