@@ -17,7 +17,7 @@ var DEST = (function(){
   var DESC_D = {"Embarcação":"Navio atracado ou fundeado", "Instalação portuária":"Pátio, cais, armazém, administração ou oficina", "Instalação de terceiros":"Pátio ou armazém de terceiros", "Balança":"Pesagem avulsa de veículo"};
   var DESC_F = {"Embarque de Produtos":"Produtos do veículo vão para o navio", "Descarga de Produtos":"Produtos do navio vêm para o veículo",
     "Embarque de veículo (rodando)":"O próprio veículo embarca no navio", "Desembarque de veículo (rodando)":"O próprio veículo desembarca do navio",
-    "Reparo":"Provisões, peças e serviços de manutenção",
+    "Embarque de Passageiros":"Ônibus ou van levando passageiros para o navio", "Reparo":"Provisões, peças e serviços de manutenção",
     "Abastecimento":"Fornecimento de combustível ou água", "Retirada de óleo":"Recolhimento de resíduo oleoso da embarcação", "Retirada de lixo":"Recolhimento de lixo da embarcação", "Entrega de carga":"Veículo traz carga para deixar", "Retirada de carga":"Veículo vem buscar carga",
     "Transferência/remanejamento de carga":"Carga muda de local ou de posição", "Serviços":"Serviço prestado no local",
     "Outros":"Não se enquadra nas demais opções"};
