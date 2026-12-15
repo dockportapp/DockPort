@@ -211,6 +211,11 @@ var DEST = (function(){
         clearTimeout(tm); var q = input.value.trim();
         if(!cf.minimo(q)){ nm++; res = []; fecha(); return; }
         clearTimeout(tm);
+        if(!LST && cf.local && LST_P){   /* lista ainda baixando: espera (não dispara uma busca lenta por letra) e refaz a busca quando chegar */
+          var n0 = ++nm; res = []; aviso("Carregando o cadastro…");
+          LST_P.then(function(){ if(n0 === nm) input.dispatchEvent(new Event("input")); });
+          return;
+        }
         if(LST && cf.local){ res = cf.local(q); if(res.length){ nm++; mostra(); return; } }   /* lista já baixada: filtra na hora; se não achou nada, confere no servidor (pode ter sido cadastrado há pouco) */
         var n = ++nm; res = []; aviso("Buscando…");
         tm = setTimeout(function(){
@@ -279,5 +284,5 @@ var DEST = (function(){
     pintaVia();
     var f1 = dg.querySelector('[data-k="placa"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
-  return {abrir:abrir, entrada:entrada};
+  return {abrir:abrir, entrada:entrada, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
 })();
