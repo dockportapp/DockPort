@@ -119,7 +119,7 @@ var DEST = (function(){
   /* finalidades que só nascem na Balança (ex.: desembarque de veículo rodando) não aparecem no Pré-Gate */
   function catalogo(j){
     var fora = (j.def && j.def.finBalanca) || [];
-    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
+    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, inst: g.inst || "", f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
   }
   /* Listas de motoristas e veículos: baixadas UMA vez ao abrir a entrada (enquanto a pessoa ainda escolhe destino e finalidade) e filtradas aqui mesmo, letra por letra, sem esperar o servidor. */
   var LST = null, LST_T = 0, LST_P = null;
