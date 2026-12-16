@@ -43,11 +43,11 @@ var BAL = (function(){
         b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
         b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
       }
-      b += I("re", o, ic.reg, "Registro de entrada", "", "Registro");
+      b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
       if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Ticket de pesagem", "", "Ticket");
       if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
       return PORT.linha(o, b);
-    }).join("")+'</div>' : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após o Registro de Entrada no Pré-Gate.</div>';
+    }).join("")+'</div>' : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após a Autorização de Entrada no Pré-Gate.</div>';
   }
   function acao(e){
     var b = e.target.closest("[data-b]"); if(!b) return;

@@ -10,7 +10,7 @@
      finalidade: escolher QUAL instalação. A lista vem de Cadastros > Áreas (servidor: def.instalacoes = {porto:[...], terc:[...]}); terceiros = áreas com contrato
      (arrendadas, cedidas...) dentro da zona primária. O Tipo de entrada então fica  Destino → Instalação → Finalidade.
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
-   · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate, numa tela só: Registro nº, Data, Tipo de entrada,
+   · DEST.entrada(lista, id, function(r){ ... }) abre a AUTORIZAÇÃO DE ENTRADA enxuta do Pré-Gate, numa tela só: Autorização nº, Data, Tipo de entrada,
      Embarcação (se o destino for embarcação: lista do line-up programada/ao largo/atracada), Documento da carga (DI/DUIMP liberada daquela embarcação,
      só na descarga de carga), Transportadora, Motorista, Placa, Tipo de veículo, Placa da carreta, Bi-trem, Lacre e Observações. Entrada nova começa pelas duas perguntas.
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.dp-* e .pg-*).
@@ -107,7 +107,7 @@ var DEST = (function(){
     return dg;
   }
 
-  /* ---------- registro de entrada do Pré-Gate ---------- */
+  /* ---------- autorização de entrada do Pré-Gate ---------- */
   function agoraBr(){ var n = new Date(), p = function(x){ return ("0" + x).slice(-2); }; return p(n.getDate()) + "/" + p(n.getMonth() + 1) + "/" + n.getFullYear() + " " + p(n.getHours()) + ":" + p(n.getMinutes()); }
   function col(j, k){ return j.def.cols.filter(function(c){ return c.k === k; })[0] || {}; }
   function opcoes(lista, atual, vazio){
@@ -177,9 +177,9 @@ var DEST = (function(){
     var S = {d: sel.destino || "", i: sel.instalacao || "", f: sel.finalidade || ""};
     function tipoInst(){ var g = cat.filter(function(x){ return x.d === S.d; })[0]; return g && g.inst || ""; }   /* "porto", "terc" ou "" */
     var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], dis = ro ? " disabled" : "";
-    var dg = dlg('<h2>' + (rec ? "Registro nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
+    var dg = dlg('<h2>' + (rec ? "Autorização nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
       '<div class="pg-pane"><div class="fg">' +
-        '<label><span>Registro nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
+        '<label><span>Autorização nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<div class="w pg-tipo"><span class="pg-lb">Tipo de entrada</span><div class="pg-tipo-in"><div id="pg-via"></div>' + (ro ? "" : '<button class="btn" type="button" data-a="alt" id="pg-alt"></button>') + '</div></div>' +
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +

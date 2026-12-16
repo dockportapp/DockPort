@@ -449,7 +449,7 @@ function openSenha(){
    USUÁRIOS (só o administrador): cadastrar, editar, trocar a senha e ativar/desativar, direto no site.
    O servidor (Apps Script) confere de novo: quem não é administrador não consegue nem listar.
    ===================================================================================== */
-var ETAPAS_USU = [["coordenador","Coordenador de operações","cadastra e libera DI/DUIMP"],["pregate","Pré-Gate","acesso só ao Pré-Gate (registro de entrada)"],["balanca","Balança","acesso só à balança"],["portao","Portão Principal","acesso só ao portão"],["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra embarcações fundeadas"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída da embarcação"]];
+var ETAPAS_USU = [["coordenador","Coordenador de operações","cadastra e libera DI/DUIMP"],["pregate","Pré-Gate","acesso só ao Pré-Gate (autorização de entrada)"],["balanca","Balança","acesso só à balança"],["portao","Portão Principal","acesso só ao portão"],["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra embarcações fundeadas"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída da embarcação"]];
 function senhaAleatoria(){
   var al = "abcdefghjkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(8);
   (window.crypto || window.msCrypto).getRandomValues(a);

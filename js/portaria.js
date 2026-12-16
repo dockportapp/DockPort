@@ -1,6 +1,6 @@
 /* =====================================================================================
    PORTARIA E BALANÇA (js/portaria.js)
-   Registro de Entrada (Pré-Gate), Registro de Saída e Trânsito no Terminal (Portão Principal), Pesagem, Ticket e Relatórios de Pesagem (Balança),
+   Autorização de Entrada (Pré-Gate), Registro de Saída e Trânsito no Terminal (Portão Principal), Pesagem, Ticket e Relatórios de Pesagem (Balança),
    Autorizar Saída (Portão Principal) e Veículos no Terminal (Relatórios, só consulta).
    · Os dados são a aba MOVIMENTOS (cadastro "movimentos" de apps-script/Code.gs; as regras ficam em movAntes_).
      Uma linha = uma passagem de veículo: Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída.
@@ -58,7 +58,7 @@ var PORT = (function(){
     var sub = [o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" · ");
     return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(dicaDest(o.destino))+'"' : "")+'>'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
   }
-  /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
+  /* Autorização de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
   function formEntrada(id){
     if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
     DEST.entrada(S.j, id, function(r){ SIS.guarda(r); atualiza(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); });
@@ -129,7 +129,7 @@ var PORT = (function(){
       if(foco === "Saída") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri", "Saída");
       h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
     }
-    h += b("registro", IC.reg, "Imprimir o registro de entrada", "", "Registro");
+    h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
     if(o.peso1 !== "") h += b("ticket", IC.ticket, "Imprimir o ticket de pesagem", foco === "Ticket" ? "pri" : "", "Ticket");
     if(pode) h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
     if(S.j.podeExcluir) h += b("excluir", BICO_LIXO, "Excluir a entrada", "dng", "Excluir");
@@ -187,7 +187,7 @@ var PORT = (function(){
       return true;
     }).sort(function(a, b){ return ((dh(b.ent_em) || 0) - (dh(a.ent_em) || 0)) || ((+b.nome) - (+a.nome)); });
   }
-  /* ---------- filtros recolhíveis (Registro de Entrada): atalhos de período, chips dos filtros ativos ---------- */
+  /* ---------- filtros recolhíveis (Autorização de Entrada): atalhos de período, chips dos filtros ativos ---------- */
   var PRE = [["Hoje", 0, 0], ["Últimos 7 dias", -7, 0], ["Últimos 30 dias", -30, 0]];
   function fpre(p){ var h = new Date(); return [iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[1])), iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[2]))]; }
   function brd(v){ return v ? v.split("-").reverse().join("/") : ""; }
@@ -217,7 +217,7 @@ var PORT = (function(){
   }
   function telaLista(){
     var cfg = ETAPAS[S.item], j = S.j, f = S.f, pode = j.podeEditar;
-    var novo = cfg.hoje || cfg.completo;   /* o botão de nova entrada aparece no Registro de Entrada e no Trânsito */
+    var novo = cfg.hoje || cfg.completo;   /* o botão de nova entrada aparece no Autorização de Entrada e no Trânsito */
     var temDest = !!S.j.def.destinos;
     var cQ = '<input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">';
     var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
@@ -373,7 +373,7 @@ var PORT = (function(){
 
   function registroEntrada(o){
     var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", o.destino ? o.destino + (o.instalacao ? " → " + o.instalacao : "") + (o.finalidade ? " → " + o.finalidade : "") : ""], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
-    imprimir("Registro de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
+    imprimir("Autorização de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
   }
 
   /* ---------- reimpressão de ticket (antigo OP0003): lista de entradas pesadas, em cartões, com busca ---------- */
