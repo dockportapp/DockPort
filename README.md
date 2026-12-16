@@ -284,9 +284,8 @@ Passo a passo no computador da balança:
 - A tela Ticket virou lista de cartões dos veículos já pesados; o ticket e o registro impressos usam o cabeçalho com logo e faixa azul do Line-up.
 
 
-## Autorização de Entrada: instalação, DI/DUIMP e cliente
+## Autorização de Entrada: instalação, cliente e documento
 
 - Destino **Instalação portuária** ou **Instalação de terceiros**: depois do destino há uma etapa para escolher a instalação (áreas de Cadastros > Áreas; terceiros = áreas com contrato).
-- **Instalação portuária + Retirada de carga**: a carga ainda é do Porto, então é obrigatório informar a **DI/DUIMP** (lotes liberados) e/ou o **cliente**. Escolhendo a DI/DUIMP, cliente e produto vêm dela; escolhendo só o cliente, a lista de DI/DUIMP mostra as dele.
-- Outras finalidades de carga em instalação portuária (entrega, transferência): DI/DUIMP, cliente e produto são opcionais (controle do que fica armazenado). Em "Serviços" esses campos não aparecem.
-- **Instalação de terceiros**: a DI/DUIMP nunca é vinculada (a carga não é mais responsabilidade do Porto); cliente e produto são opcionais, só para controle.
+- **Instalação portuária + carga**: escolhe-se o **cliente**; aparecem os **documentos** liberados dele (DI, DUIMP ou outro documento de liberação) e, ao escolher o documento, o **produto** é preenchido por ele. Na **Retirada de carga** o cliente é obrigatório; o documento é opcional. Em "Serviços" esses campos não aparecem.
+- **Instalação de terceiros**: o documento nunca é vinculado (a carga não é mais responsabilidade do Porto); cliente e produto são opcionais, só para controle do que fica armazenado.
