@@ -12,6 +12,7 @@ var SIS = (function(){
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
+  var ABA_AGENDA = "ec-solicitacoes-e-agendamentos";   /* aba do Pré-Gate (id gerado por ec) */
   var ABAS = ["rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
   /* Armazenagem: os itens dos armazéns e, como submenu, os de Contêineres */
   var ARM_ = ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"]),
@@ -28,7 +29,7 @@ var SIS = (function(){
       grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
     {id:"mapa", oculta:true, direto:"editor", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
-    {id:"pregate", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:ec(["Agendamento de Veículos"]).concat([["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]])},
+    {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]].concat(ec(["Solicitações e Agendamentos"]))},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", nome:"Balança", desc:"Pesagem de veículos, tickets e relatórios de pesagem.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","1ª e 2ª pesagem, com o trânsito no terminal"],["mv-ticket","Reimpressão de Ticket de Pesagem","Segunda via do ticket de um veículo"],["mv-rel","Relatório de Pesagem","Pesagens por período, cliente, produto e tipo"],["mv-relterc","Relatório de Pesagem de Terceiros","Pesagens de uma transportadora no período"]] },
     {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", duimps:"Cargas dos navios", editor:"Line-up"}, itens:[
@@ -183,6 +184,7 @@ var SIS = (function(){
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     var so = setores();
     if(so && s !== "sobre" && so.indexOf(s) < 0){ s = so.length === 1 ? so[0] : ""; i = s === "balanca" ? "mv-balanca" : ""; }
+    if(s === "pregate" && i !== ABA_AGENDA) i = "mv-entrada";   /* o Pré-Gate abre direto na Autorização de Entrada (inclui rotas antigas guardadas na sessão) */
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = ""; naPagina = false; vazio(false);
     if(TOPO.matches){ st.aberta = ""; if(document.activeElement && el.menu.contains(document.activeElement)) document.activeElement.blur(); }
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
@@ -197,15 +199,26 @@ var SIS = (function(){
     if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* lotes da carga: mesma tela de lista dos cadastros */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
+    if(s === "pregate") return pregateTela(i);
     if(/^mv-/.test(i || "")){
       titulo(itemNome(x, i), true);
-      if(!/^mv-(balanca|entrada|autorizar|saida)$/.test(i)) return PORT.tela(el.in, i);
+      if(!/^mv-(balanca|autorizar|saida)$/.test(i)) return PORT.tela(el.in, i);
       el.in.innerHTML = '<div id="mv-form"></div>';
       return PORT.tela($("mv-form"), i);
     }   /* Portaria e balança: js/portaria.js */
     var obra = i && x.itens.filter(function(it){ return it[0] === i && it[4]; })[0];
     if(obra) return construcao(obra[1]);
     inicio();
+  }
+  /* Pré-Gate: uma tela só (Autorização de Entrada), com abas */
+  function pregateTela(i){
+    titulo("Autorização de Entrada", true);
+    var abasPG = [["mv-entrada", "Entradas autorizadas"], [ABA_AGENDA, "Solicitações e agendamentos"]];
+    el.in.innerHTML = '<div class="sis-abas" role="tablist" aria-label="Autorização de Entrada">'+abasPG.map(function(a){ return '<button type="button" role="tab" data-aba="'+a[0]+'" aria-selected="'+(a[0] === i)+'">'+a[1]+'</button>'; }).join("")+'</div><div id="mv-form" role="tabpanel"></div>';
+    Array.prototype.forEach.call(el.in.querySelectorAll("[data-aba]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-aba"); if(k !== st.item) ir("pregate", k); }; });
+    if(i === "mv-entrada") return PORT.tela($("mv-form"), i);
+    PORT.sair();   /* descarta um carregamento da outra aba que ainda esteja a caminho */
+    $("mv-form").innerHTML = '<div class="cd-vazio"><b>Em construção</b></div>';
   }
   function mapaTela(){   /* o editor do mapa abre dentro do sistema, com o menu lateral */
     titulo("Mapa do porto", false);
