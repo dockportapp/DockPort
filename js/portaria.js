@@ -13,7 +13,7 @@ var PORT = (function(){
   var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-entrada":  {tit:"Entradas registradas", lead:"Entradas de hoje. Use “+ Nova entrada” quando um veículo chegar.", foco:"Entrada", so:null, hoje:true},
+    "mv-entrada":  {tit:"Entradas autorizadas", lead:"Entradas autorizadas de hoje. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
     "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-saida":    {tit:"Veículos com saída autorizada", lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
@@ -221,6 +221,7 @@ var PORT = (function(){
     var temDest = !!S.j.def.destinos;
     var cQ = '<input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">';
     var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
+    var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados">Imprimir</button>' : "";
     var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
     var cabeca = '<p class="sis-lead">'+esc(cfg.lead)+'</p><div class="mv-cont" id="mv-cont"></div>';
     {
@@ -235,7 +236,7 @@ var PORT = (function(){
       S.root.innerHTML = cabeca+
         '<div class="cd-top mv-tools">'+cQ+
         '<button class="btn-f ibtn mv-fbtn'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel" title="Filtros" aria-label="Filtros"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span class="badge" id="mv-fbadge" hidden>0</span></button>'+
-        '<span class="n" id="mv-n"></span>'+bNovo+bLeit+'</div>'+
+        '<span class="n" id="mv-n"></span>'+bImpA+bNovo+bLeit+'</div>'+
         '<div class="fpanel mv-fpanel" id="mv-fpanel"'+(S.fopen ? "" : " hidden")+'>'+painel+'</div>'+
         '<div class="fsum mv-fsum" id="mv-fsum" aria-live="polite"></div>'+
         '<section class="mv-bloco"><h3 class="mv-h">'+esc(cfg.tit)+' <small id="mv-hn"></small></h3><div id="mv-lista"></div></section>';
@@ -264,11 +265,23 @@ var PORT = (function(){
       $("mv-fin").onchange = function(){ f.fin = this.value; lista(); };
     }
     if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
+    if($("mv-impa")) $("mv-impa").onclick = impLista;
     if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
     if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Trânsito de Veículos no Porto", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc((o.destino || "") + (o.instalacao ? " · " + o.instalacao : ""))+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
     if(cfg.leitura) return lista();
     if(!cfg.leitura) $("mv-lista").onclick = acaoLinha;
     lista();
+  }
+  /* Imprimir a lista de Entradas autorizadas, respeitando busca e filtros (período, transportadora, tipo, destino, finalidade) */
+  function impLista(){
+    var its = filtra(), f = S.f, ch = chipsF().map(function(c){ return c[1]; });
+    if(f.q) ch.unshift("Busca: " + f.q);
+    if(!its.length) return toast("Não há entradas na lista para imprimir.", true);
+    imprimir("Entradas autorizadas",
+      (ch.length ? '<p class="foot">Filtros: '+esc(ch.join(" · "))+'</p>' : "")+
+      '<table><thead><tr><th>Autorização nº</th><th>Autorizada em</th><th>Placa</th><th>Transportadora</th><th>Motorista</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Instalação</th><th>Finalidade</th></tr></thead><tbody>'+
+      its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.placa)+(o.carreta ? " / " + esc(o.carreta) : "")+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.motorista || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.instalacao || "")+'</td><td>'+esc(o.finalidade || "")+'</td></tr>'; }).join("")+
+      '</tbody></table><p class="foot">'+its.length+' entrada'+(its.length === 1 ? "" : "s")+' · impresso em '+new Date().toLocaleString("pt-BR")+'</p>');
   }
   function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
 
