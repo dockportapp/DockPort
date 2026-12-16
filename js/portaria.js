@@ -279,7 +279,7 @@ var PORT = (function(){
     if(!its.length) return toast("Não há entradas na lista para imprimir.", true);
     imprimir("Entradas autorizadas",
       (ch.length ? '<p class="foot">Filtros: '+esc(ch.join(" · "))+'</p>' : "")+
-      '<table><thead><tr><th>Autorização nº</th><th>Autorizada em</th><th>Placa</th><th>Transportadora</th><th>Motorista</th><th>Produto</th><th>Cliente</th><th>DI/DUIMP</th><th>Destino</th><th>Instalação</th><th>Finalidade</th></tr></thead><tbody>'+
+      '<table><thead><tr><th>Autorização nº</th><th>Autorizada em</th><th>Placa</th><th>Transportadora</th><th>Motorista</th><th>Produto</th><th>Cliente</th><th>Documento</th><th>Destino</th><th>Instalação</th><th>Finalidade</th></tr></thead><tbody>'+
       its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.placa)+(o.carreta ? " / " + esc(o.carreta) : "")+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.motorista || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.di || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.instalacao || "")+'</td><td>'+esc(o.finalidade || "")+'</td></tr>'; }).join("")+
       '</tbody></table><p class="foot">'+its.length+' entrada'+(its.length === 1 ? "" : "s")+' · impresso em '+new Date().toLocaleString("pt-BR")+'</p>');
   }
@@ -376,7 +376,7 @@ var PORT = (function(){
     var L = function(r, v){ return v === "" || v == null ? "" : '<tr><td>'+esc(r)+'</td><td>'+esc(v)+'</td></tr>'; };
     var b = bruto(o), t = tara(o);
     imprimir("Ticket de pesagem · Entrada nº " + o.nome, '<table class="t"><tbody>'+
-      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("DI / DUIMP", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
+      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("Documento", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
       L("Produto", o.produto) + L("Cliente", o.cliente) + L("Operador portuário", o.operador) + L("Solicitação", o.solicit) +
       L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") + (o.orig1 === "Balança" ? " · leitura automática" : o.orig1 === "Manual" ? " · manual" : "") : "") +
       L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") + (o.orig2 === "Balança" ? " · leitura automática" : o.orig2 === "Manual" ? " · manual" : "") : "") +
