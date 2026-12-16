@@ -1475,7 +1475,7 @@ var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo *
 /* PRÉ-GATE: DESTINO do veículo e FINALIDADE da entrada. Todo veículo do Pré-Gate vem de fora do porto, por isso NÃO existe "origem".
    Esta é a ÚNICA lista do sistema: a tela recebe daqui (cadDefApi_) e o servidor valida por aqui (movAntes_). Para criar um destino ou uma
    finalidade nova, basta acrescentar aqui. O que já foi gravado nas entradas é texto e não muda, mesmo que a lista mude depois (histórico). */
-/* Listas do registro de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
+/* Listas da autorização de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
 var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'];
 /* Veículo que embarca/desembarca rodando: o próprio veículo é a "carga". Na balança zera-se o equipamento, então 1ª e 2ª pesagem iguais (líquido 0) são válidas.
    O desembarque não passa pelo Pré-Gate: nasce na Balança (FIN_SO_BALANCA_) e só sai do porto depois da autorização no Portão Principal. */
@@ -1699,7 +1699,7 @@ var CAD_ = {
     /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
     {k: 'destino', h: 'Destino do veículo', r: 'Destino do veículo', max: 40, sec: 'Entrada'},
     {k: 'finalidade', h: 'Finalidade da entrada', r: 'Finalidade da entrada', max: 60, sec: 'Entrada'},
-    /* registro de entrada do Pré-Gate (colunas novas, sempre no fim) */
+    /* autorização de entrada do Pré-Gate (colunas novas, sempre no fim) */
     {k: 'tipo_veic', h: 'Tipo de veículo', r: 'Tipo de veículo', t: 'sel', o: TIPOS_VEIC_, sec: 'Entrada'},
     {k: 'bitrem', h: 'Bi-trem', r: 'Placa do bi-trem', max: 12, sec: 'Entrada'},
     {k: 'doc_tipo', h: 'Tipo de documento', r: 'Tipo de documento', ref: 'tiposdocumento', max: 100, sec: 'Documentos'},   /* a lista vem de Cadastros > Tipos de documento */
