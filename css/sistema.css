@@ -334,7 +334,7 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 
 
 
-/* ---------- Pré-Gate: janela de destino/finalidade (js/pregate-destino.js) e registro de entrada ---------- */
+/* ---------- Pré-Gate: janela de destino/finalidade (js/pregate-destino.js) e autorização de entrada ---------- */
 .dp-lead{margin:4px 0 14px;color:var(--muted);font-size:14px}
 .dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 6px}
 .dp-lista{max-height:52vh;overflow:auto;padding:2px}
@@ -371,7 +371,7 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .pg-x{border:0;background:none;color:#B3261E;font-size:20px;line-height:1;cursor:pointer;padding:0 6px}
 @media (max-width:700px){.dp-grid{grid-template-columns:1fr}.dp-d{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 
-/* Registro de Entrada: filtros recolhidos atrás de um ícone, no mesmo padrão do line-up (botão com contador, painel e chips dos filtros ativos) */
+/* Autorização de Entrada: filtros recolhidos atrás de um ícone, no mesmo padrão do line-up (botão com contador, painel e chips dos filtros ativos) */
 .mv-tools .q{flex:1 1 220px}
 .mv-tools .mv-fbtn{flex:none}
 .mv-fpanel{margin:-4px 0 14px}
