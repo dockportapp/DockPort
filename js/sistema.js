@@ -49,7 +49,7 @@ var SIS = (function(){
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
-    {id:"sistema", ver:function(){ return !!EDIT.admin; }, nome:"Sistema", desc:"Configurações do sistema e dos equipamentos (administrador).", ic:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'), itens:[
+    {id:"sistema", oculta:true, ver:function(){ return !!EDIT.admin; }, nome:"Sistema", desc:"Configurações do sistema e dos equipamentos (administrador).", ic:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'), itens:[
       ["cfg-aparencia","Aparência","Cores do porto e fundo animado da tela"],
       ["cfg-acesso","Acesso","Consulta pública do Line-up"],
       ["cfg-balanca","Balança","Faixa de peso e leitura automática do indicador"],
