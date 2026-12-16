@@ -55,7 +55,7 @@ var PORT = (function(){
   /* descrição do destino (ex.: "Pátio/Cais/armazém/Administração/oficina"), vinda do servidor: aparece ao passar o mouse */
   function dicaDest(d){ var g = ((S.j && S.j.def && S.j.def.destinos) || []).filter(function(x){ return x.d === d; })[0]; return g && g.h ? d + ": " + g.h : d || ""; }
   function celDest(o){   /* Tipo de entrada em texto simples: destino, e embaixo a finalidade */
-    var sub = [o.finalidade, o.tipo].filter(Boolean).join(" · ");
+    var sub = [o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" · ");
     return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(dicaDest(o.destino))+'"' : "")+'>'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
   }
   /* Registro de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
@@ -108,7 +108,7 @@ var PORT = (function(){
   function linha(o, btns){
     var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
-    var tipo = o.destino ? '<b title="'+esc(dicaDest(o.destino))+'">'+esc(o.destino)+'</b><span class="meta">'+esc([o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
+    var tipo = o.destino ? '<b title="'+esc(dicaDest(o.destino))+'">'+esc(o.destino)+'</b><span class="meta">'+esc([o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
     return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
@@ -265,7 +265,7 @@ var PORT = (function(){
     }
     if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
     if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
-    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Trânsito de Veículos no Porto", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
+    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Trânsito de Veículos no Porto", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc((o.destino || "") + (o.instalacao ? " · " + o.instalacao : ""))+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
     if(cfg.leitura) return lista();
     if(!cfg.leitura) $("mv-lista").onclick = acaoLinha;
     lista();
@@ -276,7 +276,7 @@ var PORT = (function(){
   function resumoVeic(o){   /* quadro com os dados do veículo, usado nas janelas de Autorizar Saída e Registro de Saída */
     var L = function(r, v){ return v === "" || v == null ? "" : '<div><dt>'+esc(r)+'</dt><dd>'+esc(v)+'</dd></div>'; };
     return '<dl class="au-res">'+L("Placa", o.placa + (o.carreta ? " / " + o.carreta : "")) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Produto", o.produto) + L("Cliente", o.cliente) +
-      L("Tipo de entrada", [o.destino, o.finalidade].filter(Boolean).join(" → ")) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
+      L("Tipo de entrada", [o.destino, o.instalacao, o.finalidade].filter(Boolean).join(" → ")) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
       L("Autorizada em", o.aut_em) + L("Peso líquido", o.liquido !== "" && o.liquido != null ? nf(o.liquido) + " kg" : "") + '</dl>';
   }
   function salvaDecisao(dg, o, mudancas, ok){   /* grava o registro inteiro com só as mudanças desta janela; erro mantém a janela aberta */
@@ -372,7 +372,7 @@ var PORT = (function(){
   }
 
   function registroEntrada(o){
-    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", o.destino ? o.destino + (o.finalidade ? " → " + o.finalidade : "") : ""], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
+    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", o.destino ? o.destino + (o.instalacao ? " → " + o.instalacao : "") + (o.finalidade ? " → " + o.finalidade : "") : ""], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
     imprimir("Registro de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
   }
 

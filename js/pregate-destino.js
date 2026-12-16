@@ -5,7 +5,10 @@
    · A lista de destinos e finalidades NÃO fica aqui: vem do servidor (DESTINOS_FIN_ em apps-script/Code.gs, entregue em def.destinos),
      então a tela e a validação usam sempre a mesma lista. Formato: [{d:"Embarcação", f:["Embarque de Produtos", ...]}, ...]
    · As finalidades mostradas são só as do destino escolhido. Ao trocar de destino, uma finalidade que não vale mais é limpa.
-   Uso: DEST.abrir(catalogo, {destino, finalidade} ou null, function(sel){ ... })  → sel = {destino, finalidade}
+   Uso: DEST.abrir(catalogo, {destino, instalacao, finalidade} ou null, function(sel){ ... }, instalacoes)  → sel = {destino, instalacao, finalidade}
+   · Destino "Instalação portuária" ou "Instalação de terceiros" (no servidor: inst:'porto'|'terc' em DESTINOS_FIN_) ganha uma etapa a mais, entre o destino e a
+     finalidade: escolher QUAL instalação. A lista vem de Cadastros > Áreas (servidor: def.instalacoes = {porto:[...], terc:[...]}); terceiros = áreas com contrato
+     (arrendadas, cedidas...) dentro da zona primária. O Tipo de entrada então fica  Destino → Instalação → Finalidade.
    · O "Tipo de entrada" é o resultado das duas escolhas, mostrado sempre como  Destino → Finalidade  (seta entre eles).
    · DEST.entrada(lista, id, function(r){ ... }) abre o REGISTRO DE ENTRADA enxuto do Pré-Gate, numa tela só: Registro nº, Data, Tipo de entrada,
      Embarcação (se o destino for embarcação: lista do line-up programada/ao largo/atracada), Documento da carga (DI/DUIMP liberada daquela embarcação,
@@ -22,16 +25,22 @@ var DEST = (function(){
     "Transferência/remanejamento de carga":"Carga muda de local ou de posição", "Serviços":"Serviço prestado no local",
     "Outros":"Não se enquadra nas demais opções"};
   /* Tipo de entrada = Destino → Finalidade */
-  function via(d, f){ return '<div class="dp-via" role="group" aria-label="Tipo de entrada: '+esc(d)+' para '+esc(f)+'"><b>'+esc(d)+'</b><i class="dp-seta" aria-hidden="true">→</i><b>'+esc(f)+'</b></div>'; }
-  function abrir(cat, ini, cb){
-    cat = cat || [];
-    var S = {d: ini && ini.destino || "", f: ini && ini.finalidade || "", p: 1};
+  var SETA = '<i class="dp-seta" aria-hidden="true">→</i>';
+  function via(d, f, i){ return '<div class="dp-via" role="group" aria-label="Tipo de entrada: '+esc(d)+(i ? ', '+esc(i) : '')+' para '+esc(f)+'"><b>'+esc(d)+'</b>'+(i ? SETA+'<b>'+esc(i)+'</b>' : '')+SETA+'<b>'+esc(f)+'</b></div>'; }
+  function abrir(cat, ini, cb, inst){
+    cat = cat || []; inst = inst || {};
+    var S = {d: ini && ini.destino || "", i: ini && ini.instalacao || "", f: ini && ini.finalidade || "", p: 1};   /* p: 1 destino · 2 instalação (só instalações) · 3 finalidade · 4 resumo */
     function grupo(){ return cat.filter(function(x){ return x.d === S.d; })[0]; }
+    function tipoInst(){ var g = grupo(); return g && g.inst || ""; }   /* "porto", "terc" ou "" (destino sem escolha de instalação) */
+    function listaInst(){ return inst[tipoInst()] || []; }
+    function total(){ return tipoInst() ? 3 : 2; }
+    function nomeInst(){ return tipoInst() === "terc" ? "instalação de terceiros" : "instalação portuária"; }
     /* a finalidade guardada só vale se pertence ao destino escolhido */
     function limpa(){ var g = grupo(); if(!g || g.f.indexOf(S.f) < 0) S.f = ""; }
     function unica(){ var g = grupo(); if(g && g.f.length === 1) S.f = g.f[0]; }   /* destino com uma só finalidade (ex.: Balança): não pergunta, já assume */
     limpa(); unica();
-    if(S.d && S.f) S.p = 3;   /* já tem os dois (ex.: ao alterar): abre direto no resumo, com "Voltar e corrigir" */
+    if(!tipoInst()) S.i = "";
+    if(S.d && S.f && (!tipoInst() || S.i)) S.p = 4;   /* já tem tudo (ex.: ao alterar): abre direto no resumo, com "Voltar e corrigir" */
 
     var dg = dlg('<div id="dp-w"></div>');
     var w = dg.querySelector("#dp-w");
@@ -44,19 +53,27 @@ var DEST = (function(){
           '<span class="dp-t">'+esc(t)+'</span>'+(d ? '<span class="dp-d">'+esc(d)+'</span>' : "")+'</button>';
       }).join("");
     }
+    /* texto pequeno embaixo do nome da instalação: tipo da área, código do PDZ e, em terceiros, arrendatária e contrato */
+    function descInst(x){ return [x.t, x.k ? "PDZ " + x.k : "", x.e, x.c].filter(Boolean).join(" · "); }
     function ver(){
       var g = grupo(), h = "";
       if(S.p === 1){
-        h = '<h2>Para onde o veículo vai?</h2><p class="dp-lead">Passo 1 de 2 · toque no destino</p>'+
+        h = '<h2>Para onde o veículo vai?</h2><p class="dp-lead">Passo 1 de '+total()+' · toque no destino</p>'+
           '<div class="dp-grid" role="group" aria-label="Destino do veículo">'+botoes(cat.map(function(x){ return x.d; }), S.d, "data-d", cat.map(function(x){ return x.h || DESC_D[x.d] || ""; }))+'</div>'+
           '<div class="btns"><button class="btn" type="button" data-x>Cancelar</button></div>';
       } else if(S.p === 2){
-        h = '<h2>Qual a finalidade da entrada?</h2><p class="dp-lead">Passo 2 de 2 · destino: <b>'+esc(S.d)+'</b></p>'+
-          '<div class="dp-grid dp-lista" role="group" aria-label="Finalidade da entrada">'+botoes(g ? g.f : [], S.f, "data-f", g ? g.f.map(function(t){ return DESC_F[t] || ""; }) : [])+'</div>'+
+        var li = listaInst(), lead = '<p class="dp-lead">Passo 2 de 3 · destino: <b>'+esc(S.d)+'</b></p>';
+        h = '<h2>Qual '+nomeInst()+'?</h2>'+lead+
+          (li.length ? '<div class="dp-grid dp-lista" role="group" aria-label="Instalação de destino">'+botoes(li.map(function(x){ return x.n; }), S.i, "data-i", li.map(descInst))+'</div>'
+            : '<p class="dp-lead">Nenhuma '+nomeInst()+' cadastrada. Peça ao administrador para cadastrá-la em Cadastros &gt; Áreas'+(tipoInst() === "terc" ? ' (área com "Possui contrato" = Sim, arrendada ou cedida)' : ' (área sem contrato)')+'.</p>')+
           '<div class="btns"><button class="btn" type="button" data-a="v1">← Voltar</button><button class="btn" type="button" data-x>Cancelar</button></div>';
+      } else if(S.p === 3){
+        h = '<h2>Qual a finalidade da entrada?</h2><p class="dp-lead">Passo '+total()+' de '+total()+' · destino: <b>'+esc(S.d)+'</b>'+(S.i ? ' · <b>'+esc(S.i)+'</b>' : "")+'</p>'+
+          '<div class="dp-grid dp-lista" role="group" aria-label="Finalidade da entrada">'+botoes(g ? g.f : [], S.f, "data-f", g ? g.f.map(function(t){ return DESC_F[t] || ""; }) : [])+'</div>'+
+          '<div class="btns"><button class="btn" type="button" data-a="vf">← Voltar</button><button class="btn" type="button" data-x>Cancelar</button></div>';
       } else {
         h = '<h2>Resumo da operação</h2>'+
-          '<p class="dp-lead" style="margin-bottom:6px">Tipo de entrada</p>'+via(S.d, S.f)+
+          '<p class="dp-lead" style="margin-bottom:6px">Tipo de entrada</p>'+via(S.d, S.f, S.i)+
           '<p class="dp-lead">Depois de confirmar, informe os dados do veículo e salve a entrada.</p>'+
           '<div class="btns"><button class="btn" type="button" data-a="v1">Voltar e corrigir</button><button class="btn pri" type="button" data-a="ok">Confirmar cadastro</button></div>';
       }
@@ -67,18 +84,24 @@ var DEST = (function(){
       var b = e.target.closest("button"); if(!b) return;
       if(b.hasAttribute("data-d")){
         var novo = cat[+b.getAttribute("data-d")].d;
-        if(novo !== S.d){ S.d = novo; limpa(); }   /* trocou de destino: a finalidade anterior que não serve mais sai */
+        if(novo !== S.d){ S.d = novo; S.i = ""; limpa(); }   /* trocou de destino: a instalação e a finalidade anteriores que não servem mais saem */
         unica();
-        if(S.f && grupo().f.length === 1){ dg.close(); cb({destino:S.d, finalidade:S.f}); return; }   /* só uma finalidade: vai direto para o formulário */
-        S.p = 2; ver(); return;
+        if(tipoInst()){ S.p = 2; ver(); return; }   /* instalação portuária ou de terceiros: antes da finalidade, escolhe qual instalação */
+        if(S.f && grupo().f.length === 1){ dg.close(); cb({destino:S.d, instalacao:"", finalidade:S.f}); return; }   /* só uma finalidade: vai direto para o formulário */
+        S.p = 3; ver(); return;
+      }
+      if(b.hasAttribute("data-i")){
+        var it = listaInst()[+b.getAttribute("data-i")]; if(!it) return;
+        S.i = it.n; S.p = 3; ver(); return;
       }
       if(b.hasAttribute("data-f")){
         var g = grupo(); if(!g) return;
-        S.f = g.f[+b.getAttribute("data-f")]; S.p = 3; ver(); return;
+        S.f = g.f[+b.getAttribute("data-f")]; S.p = 4; ver(); return;
       }
       var a = b.getAttribute("data-a");
       if(a === "v1"){ S.p = 1; ver(); return; }
-      if(a === "ok"){ if(!S.d || !S.f) return; dg.close(); cb({destino:S.d, finalidade:S.f}); }
+      if(a === "vf"){ S.p = tipoInst() ? 2 : 1; ver(); return; }   /* voltar da finalidade: para a instalação, se houver essa etapa */
+      if(a === "ok"){ if(!S.d || !S.f || (tipoInst() && !S.i)) return; dg.close(); cb({destino:S.d, instalacao:S.i, finalidade:S.f}); }
     };
     ver();
     return dg;
@@ -129,10 +152,11 @@ var DEST = (function(){
     var cat = catalogo(j), rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     if(j.podeEditar) carregaListas();
-    if(rec) return formulario(j, rec, {destino: rec.destino || "", finalidade: rec.finalidade || ""}, cb);
-    abrir(cat, null, function(sel){ formulario(j, null, sel, cb); });   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
+    if(rec) return formulario(j, rec, {destino: rec.destino || "", instalacao: rec.instalacao || "", finalidade: rec.finalidade || ""}, cb);
+    abrir(cat, null, function(sel){ formulario(j, null, sel, cb); }, instalacoes(j));   /* entrada nova: primeiro as duas perguntas, depois os dados do veículo */
   }
 
+  function instalacoes(j){ return (j.def && j.def.instalacoes) || {porto: [], terc: []}; }
   /* Embarcações do line-up que ainda estão no porto ou chegando (programada, ao largo, atracada): vêm do servidor em def.navios = [{n, s}] */
   function norm(t){ return String(t || "").trim().toLowerCase(); }
   function navios(j, atual){
@@ -150,7 +174,8 @@ var DEST = (function(){
   }
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
-    var S = {d: sel.destino || "", f: sel.finalidade || ""};
+    var S = {d: sel.destino || "", i: sel.instalacao || "", f: sel.finalidade || ""};
+    function tipoInst(){ var g = cat.filter(function(x){ return x.d === S.d; })[0]; return g && g.inst || ""; }   /* "porto", "terc" ou "" */
     var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], dis = ro ? " disabled" : "";
     var dg = dlg('<h2>' + (rec ? "Registro nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
       '<div class="pg-pane"><div class="fg">' +
@@ -175,7 +200,8 @@ var DEST = (function(){
     var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
     function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos"; }   /* só a descarga de produtos busca documento (DI/DUIMP) */
     function pintaVia(){
-      dg.querySelector("#pg-via").innerHTML = S.d && S.f ? via(S.d, S.f) : '<span class="dp-vazio">Não informado</span>';
+      if(!tipoInst()) S.i = "";
+      dg.querySelector("#pg-via").innerHTML = S.d && S.f ? via(S.d, S.f, S.i) : '<span class="dp-vazio">Não informado</span>';
       dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
       dg.querySelector("#pg-ce-w").hidden = !precisaDoc();
       if(S.d !== "Embarcação") selEmb.value = "";
@@ -188,12 +214,12 @@ var DEST = (function(){
       Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.closest("[hidden]")) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
       if(!precisaDoc()) o.ce = "";
       if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
-      o.destino = S.d; o.finalidade = S.f;
+      o.destino = S.d; o.finalidade = S.f; o.instalacao = tipoInst() ? S.i : "";
       return o;
     }
     dg.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
-      if(b.getAttribute("data-a") === "alt") abrir(cat, {destino: S.d, finalidade: S.f}, function(s2){ S.d = s2.destino; S.f = s2.finalidade; pintaVia(); });
+      if(b.getAttribute("data-a") === "alt") abrir(cat, {destino: S.d, instalacao: S.i, finalidade: S.f}, function(s2){ S.d = s2.destino; S.i = s2.instalacao || ""; S.f = s2.finalidade; pintaVia(); }, instalacoes(j));
     };
     selEmb.onchange = pintaDocs;
 
@@ -276,6 +302,7 @@ var DEST = (function(){
       var o = ler();
       if(!String(o.placa || "").trim()){ say("pg-msg", "Preencha: Placa do veículo.", true); return; }
       if(!rec && (!S.d || !S.f)){ say("pg-msg", "Escolha o tipo de entrada (destino e finalidade).", true); return; }
+      if(!ro && tipoInst() && !S.i && (!rec || S.d !== rec.destino)){ say("pg-msg", "Escolha a " + (tipoInst() === "terc" ? "instalação de terceiros" : "instalação portuária") + " de destino (botão Alterar).", true); return; }
       if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
       if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento (DI/DUIMP) da carga.", true); return; }
       ok.disabled = true; say("pg-msg", "Salvando…");
