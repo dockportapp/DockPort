@@ -1483,10 +1483,11 @@ var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de v
 var FIN_RODANDO_ = [FIN_EMB_, FIN_DESEMB_], FIN_SO_BALANCA_ = [FIN_DESEMB_];
 var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços'];
 var DEST_PORTO_ = 'Instalação portuária', DEST_TERC_ = 'Instalação de terceiros';   /* nome curto no botão; a descrição (h) aparece ao passar o mouse */
+/* inst: 'porto' | 'terc' = depois do destino a tela pergunta QUAL instalação (lista vinda de Cadastros > Áreas, ver instalacoesPregate_) */
 var DESTINOS_FIN_ = [
   {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Embarque de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
-  {d: DEST_PORTO_, h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços']},
-  {d: DEST_TERC_, h: 'Pátio/armazém', f: FIN_TERC_},
+  {d: DEST_PORTO_, inst: 'porto', h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços']},
+  {d: DEST_TERC_, inst: 'terc', h: 'Pátio/armazém', f: FIN_TERC_},
   {d: 'Balança', f: ['Pesagem']}];   /* destino com uma única finalidade: a tela não pergunta, já vai para o formulário */
 /* Nomes de destino que mudaram: as entradas já gravadas com o nome antigo passam a aparecer (e a ser regravadas) com o novo, sem mexer na planilha.
    Todas as finalidades desses destinos antigos continuam valendo nos novos. Os destinos que foram retirados da lista (Área operacional, Área de
@@ -1712,7 +1713,9 @@ var CAD_ = {
     {k: 'aut_motivo', h: 'Motivo da não autorização', r: 'Motivo da não autorização', max: 200, sec: 'Autorização de saída'},
     {k: 'ce', h: 'Lote (CE)', r: 'Lote da carga (CE Mercante)', max: 30, lbl: 1, sec: 'Entrada'},
     {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (vem do lote)', max: 20, ro: 1, sec: 'Entrada'},
-    {k: 'mot_cpf', h: 'CPF do motorista', r: 'CPF do motorista (quando escolhido do cadastro)', max: 20, sec: 'Entrada'}])},
+    {k: 'mot_cpf', h: 'CPF do motorista', r: 'CPF do motorista (quando escolhido do cadastro)', max: 20, sec: 'Entrada'},
+    /* instalação escolhida quando o destino é "Instalação portuária" ou "Instalação de terceiros" (nome da área em Cadastros > Áreas); quem valida é movAntes_ */
+    {k: 'instalacao', h: 'Instalação', r: 'Instalação de destino (escolhida no Pré-Gate, a partir de Cadastros > Áreas)', max: 100, ro: 1, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1899,6 +1902,18 @@ function movAntes_(novo, velha, pos, vals) {
     if (!gd) throw erro('Destino inválido: ' + novo.destino + '.');
     if (!novo.finalidade) throw erro('Escolha a finalidade da entrada.');
     if (gd.f.indexOf(novo.finalidade) < 0) throw erro('A finalidade "' + novo.finalidade + '" não vale para o destino "' + novo.destino + '".');
+  }
+  /* Instalação (só para destino "Instalação portuária" ou "Instalação de terceiros"): tem de ser uma área de Cadastros > Áreas do tipo certo.
+     Só se valida quando é entrada nova ou quando mudou destino/instalação; entrada antiga sem instalação continua editável. Destino de outro tipo: limpa. */
+  var iIn = pos.indexOf('instalacao'), inAnt = velha && iIn >= 0 ? txt_(velha[iIn], 100) : '';
+  var gdI = DESTINOS_FIN_.filter(function (x) { return x.d === novo.destino; })[0];
+  novo.instalacao = String(novo.instalacao || '').trim();
+  if (!gdI || !gdI.inst) novo.instalacao = '';
+  else if (!velha || novo.destino !== deAnt || novo.instalacao !== inAnt) {
+    if (!novo.instalacao) throw erro('Escolha a ' + (gdI.inst === 'terc' ? 'instalação de terceiros' : 'instalação portuária') + ' de destino.');
+    var achI = instalacoesPregate_()[gdI.inst].filter(function (x) { return chavePorto_(x.n) === chavePorto_(novo.instalacao); })[0];
+    if (!achI) throw erro('"' + novo.instalacao + '" não está em Cadastros > Áreas como ' + (gdI.inst === 'terc' ? 'instalação de terceiros (área com contrato de arrendamento ou cessão)' : 'instalação portuária (área sem contrato)') + ', ou está inativa.');
+    novo.instalacao = achI.n;
   }
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
@@ -2140,10 +2155,26 @@ function naviosPregate_() {
   } catch (x) { }
   return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s}; });
 }
+/* Instalações para o destino do Pré-Gate, tiradas de Cadastros > Áreas (só as ativas; área com "Zona primária = Não" fica de fora).
+   terc = área com contrato (arrendada ou cedida: campo "Possui contrato" = Sim); porto = as demais, do próprio porto.
+   Cada item: n = nome, t = tipo da área, k = código PDZ, e = arrendatária/cessionária, c = tipo de contrato. */
+function instalacoesPregate_() {
+  var out = {porto: [], terc: []};
+  try {
+    cadItens_('areas').forEach(function (o) {
+      var n = String(o.nome || '').trim(); if (!n || o.ativo === 'nao' || o.zp === 'Não') return;
+      var terc = o.arr === 'Sim';
+      (terc ? out.terc : out.porto).push({n: n, t: String(o.tipo || ''), k: String(o.cod || ''), e: terc ? String(o.arrend || '') : '', c: terc ? String(o.tcont || '') : ''});
+    });
+  } catch (x) { }
+  var ord = function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; };
+  out.porto.sort(ord); out.terc.sort(ord);
+  return out;
+}
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
