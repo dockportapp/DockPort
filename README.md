@@ -202,7 +202,7 @@ Veio das telas do sistema antigo (Autorização de Entrada / Registro de Saída,
 
 | Menu | O que faz |
 |---|---|
-| Pré-Gate › Autorização de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
+| Pré-Gate › Autorização de Entrada | Lista as entradas autorizadas de hoje (com busca, filtros, **Imprimir** e botões de comando em cada entrada) e o botão **+ Nova entrada** (o nº da entrada é automático) |
 | Balança › Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
 | Portão Principal › Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
 | Portão Principal › Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
