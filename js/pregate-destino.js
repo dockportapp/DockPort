@@ -1,11 +1,10 @@
 /* =====================================================================================
    PRÉ-GATE: AUTORIZAÇÃO DE ENTRADA (js/pregate-destino.js)
    Tudo em um formulário só, nesta ordem: Motorista e Placa → veículo e transportadora → Tipo de entrada → dados da carga.
-   · "Tipo de entrada" é um único selectbox com "Destino - Finalidade", agrupado por destino.
+   · "Tipo de entrada" é um único selectbox, sem repetir o destino: "Embarque de Produtos", "Retirada de carga no Armazém 1".
    · A lista NÃO fica aqui: vem do servidor (DESTINOS_FIN_ em apps-script/Code.gs, entregue em def.destinos), então a tela e a validação usam
      sempre a mesma lista. Formato: [{d:"Embarcação", f:["Embarque de Produtos", ...]}, ...]
-   · Destino "Instalação portuária" ou "Instalação de terceiros" (no servidor: inst:'porto'|'terc') mostra mais um campo: QUAL instalação.
-     A lista vem de Cadastros > Áreas (servidor: def.instalacoes = {porto:[...], terc:[...]}).
+   · Instalações (portuárias e de terceiros) vêm de Cadastros > Áreas (def.instalacoes = {porto:[...], terc:[...]}) e entram no próprio selectbox.
    Uso: DEST.entrada(lista, id, function(r){ ... })
    Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.pg-*).
    ===================================================================================== */
@@ -81,15 +80,27 @@ var DEST = (function(){
       (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
       l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t + (x.e ? " · " + x.e : "")) + '</option>'; }).join("");
   }
-  /* opções do selectbox "Tipo de entrada": "Destino - Finalidade", agrupadas por destino; valor antigo fora da lista continua selecionado */
-  function opcoesTipo(cat, d, f){
-    var achou = false, h = cat.map(function(g){
-      return '<optgroup label="' + esc(g.d) + '">' + g.f.map(function(x){
-        var on = g.d === d && x === f; if(on) achou = true;
-        return '<option value="' + esc(g.d + "|" + x) + '"' + (on ? " selected" : "") + '>' + esc(g.d + " - " + x) + '</option>';
-      }).join("") + '</optgroup>';
+  /* Texto do tipo de entrada, sem repetir o título do grupo: "Embarque de Produtos", "Retirada de carga no Armazém 1" */
+  function rotulo(d, f, i){
+    if(!i) return f || d || "";
+    var p = String(i).split(/\s+/)[0].toLowerCase(), art = /(a|ção|são)$/.test(p) ? "na" : "no";
+    return (f ? f + " " + art + " " : "") + i;
+  }
+  /* selectbox "Tipo de entrada": um grupo por destino e, nas instalações, um grupo por instalação cadastrada. Valor = destino|finalidade|instalação */
+  function opcoesTipo(cat, inst, d, f, i){
+    var achou = false;
+    function op(dd, ff, ii){
+      var on = dd === d && ff === f && ii === i; if(on) achou = true;
+      return '<option value="' + esc(dd + "|" + ff + "|" + ii) + '"' + (on ? " selected" : "") + '>' + esc(rotulo(dd, ff, ii)) + '</option>';
+    }
+    function grupo(t, itens){ return '<optgroup label="' + esc(t) + '">' + itens + '</optgroup>'; }
+    var h = cat.map(function(g){
+      if(!g.inst) return grupo(g.d, g.f.map(function(x){ return op(g.d, x, ""); }).join(""));
+      var li = inst[g.inst] || [];
+      if(!li.length) return grupo(g.d, '<option value="" disabled>Cadastre em Cadastros &gt; Áreas</option>');
+      return li.map(function(a){ return grupo(a.n, g.f.map(function(x){ return op(g.d, x, a.n); }).join("")); }).join("");
     }).join("");
-    return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f) + '" selected>' + esc(d + (f ? " - " + f : "")) + '</option>' : "") + h;
+    return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f + "|" + i) + '" selected>' + esc(rotulo(d, f, i)) + '</option>' : "") + h;
   }
   function formulario(j, rec, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
@@ -108,8 +119,7 @@ var DEST = (function(){
         '<label><span>Placa da carreta (boogie)</span><input data-k="carreta" maxlength="12" value="' + esc(r0.carreta) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label><span>Bi-trem</span><input data-k="bitrem" maxlength="12" value="' + esc(r0.bitrem) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
-        '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, S.d, S.f) + '</select></label>' +
-        '<label class="w" id="pg-inst-w" hidden><span id="pg-inst-t">Qual instalação *</span><select id="pg-inst"' + dis + '></select></label>' +
+        '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, instalacoes(j), S.d, S.f, S.i) + '</select></label>' +
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
         '<label class="w" id="pg-ce-w" hidden><span>Documento da carga *</span><select data-k="ce" id="pg-ce"' + dis + '>' + lotes(j, r0.embarcacao, r0.ce) + '</select></label>' +
         '<label id="pg-cli-w" hidden><span id="pg-cli-t">Cliente</span><select data-k="cliente" id="pg-cli"' + dis + '>' + opcoes(col(j, "cliente").op || [], r0.cliente || "", "Selecione…") + '</select></label>' +
@@ -122,16 +132,9 @@ var DEST = (function(){
 
     var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
     function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos"; }   /* só a descarga de produtos busca documento */
-    var selTipo = dg.querySelector("#pg-tipo"), selInst = dg.querySelector("#pg-inst");
-    function pintaInst(){   /* só instalação portuária ou de terceiros pergunta qual */
-      var t = tipoInst(), li = t ? instalacoes(j)[t] || [] : [];
-      dg.querySelector("#pg-inst-w").hidden = !t;
-      if(!t){ S.i = ""; return; }
-      dg.querySelector("#pg-inst-t").textContent = (t === "terc" ? "Qual instalação de terceiros" : "Qual instalação portuária") + " *";
-      selInst.innerHTML = opcoes(li.map(function(x){ return x.n; }), S.i, li.length ? "Selecione…" : "Nenhuma cadastrada em Cadastros > Áreas");
-    }
+    var selTipo = dg.querySelector("#pg-tipo");
     function pintaTipo(){
-      pintaInst();
+      if(!tipoInst()) S.i = "";
       dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
       dg.querySelector("#pg-ce-w").hidden = !precisaDoc();
       if(S.d !== "Embarcação") selEmb.value = "";
@@ -170,11 +173,8 @@ var DEST = (function(){
       return o;
     }
     selTipo.onchange = function(){
-      var p = selTipo.value.split("|"), d = p[0] || "";
-      if(d !== S.d) S.i = "";   /* trocou de destino: a instalação anterior sai */
-      S.d = d; S.f = p[1] || ""; pintaTipo();
+      var p = selTipo.value.split("|"); S.d = p[0] || ""; S.f = p[1] || ""; S.i = p[2] || ""; pintaTipo();
     };
-    selInst.onchange = function(){ S.i = selInst.value; };
     selEmb.onchange = pintaDocs;
     selCli.onchange = function(){ if(tipoInst() === "porto"){ pintaLote(); pintaCarga(); } };
     selCe2.onchange = escolheLote;
@@ -269,5 +269,5 @@ var DEST = (function(){
     if(selCe2.value) escolheLote();
     var f1 = dg.querySelector('[data-k="motorista"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
-  return {entrada:entrada, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
+  return {entrada:entrada, rotulo:rotulo, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
 })();
