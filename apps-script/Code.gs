@@ -1645,7 +1645,7 @@ var CAD_ = {
      O número da entrada (nome) é automático. sec = título da seção no formulário; ro = só leitura (calculado pelo servidor, ver movAntes_).
      Recebimento: 1ª pesagem = veículo cheio (bruto), 2ª = vazio (tara). Retirada: 1ª = vazio, 2ª = cheio. Líquido = diferença entre as duas.
      Não é cadastro: aparece em Operacional (js/portaria.js) e não tem "Cadastro ativo" (só administrador exclui). */
-  duimps: {aba: 'CAD_DUIMP', rot: 'DI / DUIMP', un: 'documento', cols: sisCols_().concat([
+  duimps: {aba: 'CAD_DUIMP', rot: 'Documento da carga', un: 'documento', cols: sisCols_().concat([
     {k: 'nome', h: 'Lote (CE)', r: 'Lote (CE Mercante)', req: 1, l: 1, max: 30},
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', req: 1, l: 1, max: 80},
     {k: 'cliente', h: 'Cliente', r: 'Cliente (obrigatório para liberar)', ref: 'empresas', soTipo: 'Cliente', l: 1, max: 120},
@@ -1656,7 +1656,7 @@ var CAD_ = {
     {k: 'libpor', h: 'Liberado por', r: 'Liberado por', max: 80, l: 1},
     {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_(), [
     /* colunas novas, sempre no fim: a aba é lida por posição */
-    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP (obrigatória para liberar)', max: 30, l: 1},
+    {k: 'di', h: 'Documento', r: 'Documento (obrigatório para liberar)', max: 30, l: 1},
     {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120},
     {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
@@ -1693,7 +1693,7 @@ var CAD_ = {
     /* colunas novas sempre no fim: a aba é lida por posição */
     {k: 'oper', h: 'Operação', r: 'Tipo de operação', t: 'sel', o: OPER_, sec: 'Entrada'},   /* não é pedido no Pré-Gate: quem informa é a Balança, na 1ª pesagem */
     {k: 'embarcacao', h: 'Embarcação', r: 'Embarcação', max: 80, sec: 'Entrada'},
-    {k: 'di', h: 'DI/DUIMP', r: 'DI / DUIMP', max: 30, sec: 'Entrada'},
+    {k: 'di', h: 'Documento', r: 'Documento', max: 30, sec: 'Entrada'},
     {k: 'vazio', h: 'Saída vazia', r: 'Saída vazia (sem 2ª pesagem)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     {k: 'virou', h: 'Viagem encerrada', r: 'Viagem encerrada no terminal (nova viagem aberta)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
     /* Pré-Gate: texto puro (não 'sel'), para o histórico continuar válido se a lista DESTINOS_FIN_ mudar; quem valida é movAntes_ */
@@ -1867,24 +1867,24 @@ function movAntes_(novo, velha, pos, vals) {
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
-  /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a uma DI/DUIMP (lote) e/ou a um cliente.
-     Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula DI/DUIMP; cliente e produto são só controle. */
+  /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a um documento (lote) e/ou a um cliente.
+     Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula documento; cliente e produto são só controle. */
   var portoCarga = novo.destino === DEST_PORTO_ && novo.finalidade !== 'Serviços', retPorto = novo.destino === DEST_PORTO_ && novo.finalidade === 'Retirada de carga';
   if (!carga && !portoCarga) novo.ce = '';
   if (novo.destino === DEST_TERC_) novo.di = '';
   if (portoCarga && novo.ce) {
     var docP = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
-    if (!docP) throw erro('A DI/DUIMP (lote ' + novo.ce + ') não está cadastrada ou está inativa.');
+    if (!docP) throw erro('O documento (lote ' + novo.ce + ') não está cadastrado ou está inativo.');
     if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
       if (docP.sit !== 'Liberada') throw erro('O lote ' + docP.nome + ' ainda não foi liberado pelo coordenador.');
     }
-    if (novo.cliente && norm(novo.cliente) !== norm(docP.cliente)) throw erro('A DI/DUIMP ' + (docP.di || docP.nome) + ' pertence ao cliente \"' + docP.cliente + '\", e não a \"' + novo.cliente + '\". Troque o cliente ou a DI/DUIMP.');
+    if (novo.cliente && norm(novo.cliente) !== norm(docP.cliente)) throw erro('O documento ' + (docP.di || docP.nome) + ' pertence ao cliente \"' + docP.cliente + '\", e não a \"' + novo.cliente + '\". Troque o cliente ou o documento.');
     novo.di = docP.di; novo.embarcacao = docP.embarcacao; novo.viagem = docP.viagem; novo.cliente = docP.cliente; novo.produto = docP.produto;
   }
   if (carga && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
     var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
     if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
-      if (!doc) throw erro('Escolha o lote (DI/DUIMP) da carga que o veículo vai buscar.');
+      if (!doc) throw erro('Escolha o documento (lote) da carga que o veículo vai buscar.');
       if (doc.sit !== 'Liberada') throw erro('O lote ' + doc.nome + ' ainda não foi liberado pelo coordenador.');
       if (!(doc.saldo > 0)) throw erro('O lote ' + doc.nome + ' está sem saldo.');
     }
@@ -1902,7 +1902,7 @@ function movAntes_(novo, velha, pos, vals) {
     var rg = REGRA_OPER_[novo.oper], falta = [['motorista', 'Motorista'], ['transp', 'Transportadora']];
     if (rg.indexOf('c') >= 0) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
     if (rg.indexOf('e') >= 0) falta.push(['embarcacao', 'Embarcação']);
-    if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'DI/DUIMP']);
+    if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'Documento']);
     falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
   }
   /* Destino e finalidade (Pré-Gate). Entrada nova exige os dois; entrada antiga, sem destino, continua editável (pesagem, saída...).
@@ -1928,10 +1928,10 @@ function movAntes_(novo, velha, pos, vals) {
     if (!achI) throw erro('"' + novo.instalacao + '" não está em Cadastros > Áreas como ' + (gdI.inst === 'terc' ? 'instalação de terceiros (área com contrato de arrendamento ou cessão)' : 'instalação portuária (área sem contrato)') + ', ou está inativa.');
     novo.instalacao = achI.n;
   }
-  /* Retirada de carga em instalação portuária: o caminhão vai buscar carga do Porto, então precisa estar amarrada a uma DI/DUIMP e/ou a um cliente.
+  /* Retirada de carga em instalação portuária: o caminhão vai buscar carga do Porto, então precisa estar amarrada a um documento e/ou a um cliente.
      Só se exige em entrada nova ou quando mudou destino, finalidade ou instalação (entrada antiga continua editável). */
   if (retPorto && (!velha || novo.destino !== deAnt || novo.finalidade !== fiAnt || novo.instalacao !== inAnt) && !novo.ce && !String(novo.cliente || '').trim())
-    throw erro('Retirada de carga em instalação portuária: informe a DI/DUIMP e/ou o cliente que vai retirar a carga.');
+    throw erro('Retirada de carga em instalação portuária: escolha o cliente (ou o documento) que vai retirar a carga.');
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   /* Origem do peso: "Balança" (lido do indicador pela tela de pesagem) ou "Manual" (digitado). A tela informa; aqui só se aceita "Balança" quando o peso
@@ -2025,7 +2025,7 @@ function naviosLineup_() {
   for (; i < Math.min(v.length, 10) && j < 0; i++) v[i].forEach(function (x, k) { if (j < 0 && /^(navio|embarcacao)$/.test(norm(x).trim())) j = k; });
   return j < 0 ? [] : v.slice(i).map(function (r) { return r[j].trim(); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).sort();
 }
-/* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz DI/DUIMP, cliente nem nome do produto: o coordenador completa depois. */
+/* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz o documento, cliente nem nome do produto: o coordenador completa depois. */
 function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
   var emb = txt_(b.embarcacao, 80); if (!emb) throw erro('Informe a embarcação.');
@@ -2287,9 +2287,9 @@ function cadSalvar_(u, b) {
   d.cols.forEach(function (c) { if (c.tp) { var tm2 = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (!c.tp.some(function (t) { return tm2.indexOf(t) >= 0; })) novo[c.k] = ''; } });   /* campo de tipo específico: se o tipo não está marcado, não grava o que ficou escondido */
   d.cols.forEach(function (c) { if (c.se && novo[c.se[0]] !== c.se[1]) novo[c.k] = ''; });   /* campo condicional (se): se a condição não vale, não grava o que ficou escondido */
   if (ent === 'duimps') {
-    if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera DI/DUIMP.');
+    if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera documentos.');
     var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
-    if (novo.sit === 'Liberada' && !(novo.di && novo.cliente && novo.produto && novo.embarcacao)) throw erro('Para liberar o lote, informe a DI/DUIMP, o cliente e a mercadoria.');
+    if (novo.sit === 'Liberada' && !(novo.di && novo.cliente && novo.produto && novo.embarcacao)) throw erro('Para liberar o lote, informe o documento, o cliente e a mercadoria.');
     if (novo.di) {   /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 */
       var dn = novo.di.toUpperCase().replace(/\s+/g, ''), m1 = /^(\d{2})BR(\d{10})-?(\d)$/.exec(dn), m2 = /^(\d{2})\/?(\d{7})-?(\d)$/.exec(dn);
       if (m1) novo.di = m1[1] + 'BR' + m1[2] + '-' + m1[3]; else if (m2) novo.di = m2[1] + '/' + m2[2] + '-' + m2[3];
