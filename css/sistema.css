@@ -334,21 +334,8 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 
 
 
-/* ---------- Pré-Gate: janela de destino/finalidade (js/pregate-destino.js) e autorização de entrada ---------- */
+/* ---------- Pré-Gate: autorização de entrada (js/pregate-destino.js) ---------- */
 .dp-lead{margin:4px 0 14px;color:var(--muted);font-size:14px}
-.dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 6px}
-.dp-lista{max-height:52vh;overflow:auto;padding:2px}
-.dp-op{overflow-wrap:anywhere;min-height:56px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.25 var(--f-body);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
-.dp-op{display:flex;flex-direction:column;justify-content:center;gap:3px}
-.dp-d{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
-.dp-op:hover{border-color:var(--blue);background:var(--blue-soft)}
-.dp-op.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
-/* Tipo de entrada: Destino → Finalidade */
-.dp-via{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
-.dp-via b{padding:8px 12px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:15px}
-.dp-seta{font-style:normal;font-weight:800;font-size:20px;line-height:1;color:var(--muted)}
-.dp-mini{gap:4px 6px}.dp-mini b{padding:2px 8px;border-radius:8px;font-size:12.5px}.dp-mini .dp-seta{font-size:15px}
-.dp-vazio{color:var(--muted);font-size:14px}
 .pg-mot{position:relative}
 .pg-sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px -12px rgba(9,36,66,.35)}
 .pg-sug[hidden]{display:none}
@@ -362,14 +349,11 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .pg-tabs{display:flex;gap:4px;margin:10px 0 14px;border-bottom:1px solid var(--line)}
 .pg-tab{padding:10px 16px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:none;color:var(--muted);font:600 14px var(--f-body);cursor:pointer}
 .pg-tab.on{background:var(--surface);color:var(--blue);border-color:var(--line);margin-bottom:-1px;box-shadow:0 2px 0 var(--surface)}
-.pg-lb{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#42586E}
-.pg-tipo{text-align:center}.pg-tipo-in{display:flex;align-items:center;justify-content:center;text-align:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#F8FAFC}
 .pg-nd-in{display:flex;gap:8px}.pg-nd-in input{flex:1;min-width:0}
 .pg-lst{list-style:none;margin:8px 0 0;padding:0;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .pg-lst li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
 .pg-lst li:last-child{border-bottom:0}.pg-vz{color:var(--muted)}
 .pg-x{border:0;background:none;color:#B3261E;font-size:20px;line-height:1;cursor:pointer;padding:0 6px}
-@media (max-width:700px){.dp-grid{grid-template-columns:1fr}.dp-d{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 
 /* Autorização de Entrada: filtros recolhidos atrás de um ícone, no mesmo padrão do line-up (botão com contador, painel e chips dos filtros ativos) */
 .mv-tools .q{flex:1 1 220px}
@@ -455,12 +439,6 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .tre-h .x{appearance:none;border:0;background:none;min-width:30px;min-height:36px;color:#A3231B;font:700 15px var(--f-body,inherit);cursor:pointer}
 .tre-add{justify-self:start;max-width:100%}
 .tre-av{color:#9A5B00}
-
-.pg-tipo .dp-via{justify-content:center}
-/* Tipo de entrada: ocupa a linha inteira do formulário (o .w do sistema só vale para <label>), com o conteúdo centralizado */
-dialog .fg>.pg-tipo{grid-column:1/-1;width:100%}
-.pg-tipo-in{width:100%;box-sizing:border-box;justify-content:center;gap:10px 14px}
-.pg-tipo-in>div{display:flex;justify-content:center}
 
 /* abas do Pré-Gate (Autorização de Entrada) */
 .sis-abas{display:flex;gap:4px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-x:auto}
