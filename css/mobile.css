@@ -22,40 +22,31 @@
      · direita: botão ⓘ (abre a gaveta com responsável, cargo, contatos e endereço do porto) e o cadeado de login
      · a gaveta de informações está no fim deste bloco (.msheet) */
   html{scroll-padding-top:calc(var(--hdr-h,64px) + 86px)}
-  main.wrap{padding-top:84px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
+  main.wrap{padding-top:100px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
   .warn{position:sticky;top:var(--top-h,58px);z-index:55}
-  /* Cabeçalho + menu de situações = UM bloco azul-marinho (mesma cor-base var(--c-0e3a60,#0E3A60)). Os brilhos do cabeçalho morrem antes da base, para não haver emenda. */
-  .top{
-    position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
-    background:
-      radial-gradient(ellipse 320px 50px at 0% 0%,rgba(86,160,216,.42),rgba(86,160,216,0)),
-      radial-gradient(ellipse 260px 46px at 100% 0%,rgba(70,140,200,.30),rgba(70,140,200,0)),
-      var(--c-0e3a60,#0E3A60);
-    box-shadow:none
-  }
-  /* linha fina que divide o cabeçalho do menu de situações */
-  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;background:rgba(255,255,255,.22)}
+  /* Cabeçalho + menu de situações = UM bloco branco, com a mesma identidade do computador */
+  .top{position:sticky;top:0;z-index:60;background:var(--surface);color:var(--ink);border-bottom:0;box-shadow:none}
   .top .wrap{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;min-height:58px;text-align:left;padding-block:calc(env(safe-area-inset-top,0px) + 8px) 9px}
   .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
-  .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
-  .logo img{height:28px;width:auto}
+  .logo{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:12px;background:transparent;box-shadow:none}
+  .logo img{height:40px;width:auto;max-width:42px;object-fit:contain}
   .titles{display:block;flex:1 1 auto;min-width:0;padding:0;border:0;text-align:left}
-  .brand h1,.titles h1{display:block;flex:none;margin:0;padding:0;border:0;font:700 13px/1.15 var(--f-display);letter-spacing:.07em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .brand h1,.titles h1{display:block;flex:none;margin:0;padding:0;border:0;font:700 13px/1.15 var(--f-display);letter-spacing:.03em;color:var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
   .titles p{display:none}
-  .live{display:flex;align-items:center;gap:6px;margin-top:4px;font:500 11px/1.2 var(--f-body);color:var(--head-muted);white-space:nowrap}
-  .live b{font:500 11px var(--f-mono);color:#fff;letter-spacing:0}
-  .live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
+  .live{display:flex;align-items:center;gap:6px;margin-top:4px;font:500 11px/1.2 var(--f-body);color:var(--muted);white-space:nowrap}
+  .live b{font:500 11px var(--f-mono);color:var(--ink);letter-spacing:0}
+  .live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#22A95B;box-shadow:0 0 0 3px rgba(34,169,91,.2)}
   .live.off .live-dot{background:#F5B942;box-shadow:0 0 0 3px rgba(245,185,66,.22)}
   @media (prefers-reduced-motion:no-preference){
     .live:not(.off) .live-dot{animation:luPulse 2.6s ease-in-out infinite}
-    @keyframes luPulse{0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.2)}50%{box-shadow:0 0 0 6px rgba(74,222,128,0)}}
+    @keyframes luPulse{0%,100%{box-shadow:0 0 0 3px rgba(34,169,91,.2)}50%{box-shadow:0 0 0 6px rgba(34,169,91,0)}}
   }
   .top .right{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
   .top .stamp{display:none}   /* a data vive na barra (.live) e na gaveta; o responsável vive só na gaveta */
-  .top .btn-info,.top .right .btn-lock{display:grid;place-items:center;position:static;flex:none;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;box-shadow:none;transform:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s}
+  .top .btn-info,.top .right .btn-lock{display:grid;place-items:center;position:static;flex:none;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--blue);box-shadow:0 1px 3px rgba(17,45,75,.10);transform:none;transition:background .15s,transform .15s}
   .top .right .btn-lock[hidden]{display:none}
-  .top .btn-info:active,.top .right .btn-lock:active{background:rgba(255,255,255,.22)}
-  .top .btn-info:focus-visible,.top .right .btn-lock:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .top .btn-info:active,.top .right .btn-lock:active{background:var(--blue-soft);transform:scale(.94)}
+  .top .btn-info:focus-visible,.top .right .btn-lock:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
   .nav{display:none}
 
   /* ---------- Gaveta de informações (abre pelo ⓘ do cabeçalho) ---------- */
@@ -96,37 +87,43 @@
   .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
   @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
 
-  /* ---------- Menu de situações: continua o cabeçalho (mesma cor), fixo logo abaixo dele ----------
-     · aba ativa = bloco branco com texto azul-marinho; as outras = texto branco, maior e em negrito */
+  /* ---------- Menu de situações: mesmas abas do computador, fixas logo abaixo do cabeçalho ----------
+     · cada aba é um botão branco contornado; o bloco na cor da etapa desliza até a ativa (abas.css) */
   .folder .tabs,.folder .tabs.t5{
-    --dock-pad:8px;
-    position:fixed;z-index:50;margin:0;padding:var(--dock-pad);
-    left:0;right:0;top:calc(var(--hdr-h,64px) - 6px);bottom:auto;
-    border:0;border-radius:0 0 24px 24px;background:var(--c-0e3a60,#0E3A60);
-    -webkit-backdrop-filter:none;backdrop-filter:none;
-    box-shadow:0 16px 26px -18px rgba(5,20,36,.65)
+    --dock-pad:8px;--tab-gap:6px;
+    position:fixed;z-index:50;margin:0;padding:4px var(--dock-pad) 10px;
+    left:0;right:0;top:calc(var(--hdr-h,64px) - 2px);bottom:auto;
+    border:0;border-radius:0 0 22px 22px;background:var(--surface);
+    box-shadow:0 14px 28px -18px rgba(17,45,75,.45)
   }
-  .folder .tabs::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;pointer-events:none;opacity:.75;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
-  .folder .tab-ind{border-radius:15px;background-color:#fff;background-image:none;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
-  .folder .tab,.folder .tab:hover{color:rgba(255,255,255,.86)}
-  .folder .tab[aria-selected="true"],.folder .tab[aria-selected="true"]:hover{color:var(--c-0e3a60,#0E3A60)}
-  .folder .tab:not([aria-selected="true"]):hover{background:transparent}
-  .folder .tab:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:15px;text-align:center}
-  .folder .tab .ic{width:21px;height:21px;margin:0 auto}
-  .folder .tab[aria-selected="true"] .ic{transform:none}
-  .folder .tab .tx{align-items:center;gap:2px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}
-  .folder .tab .n{font-size:18px;font-weight:800;text-align:center}
-  .folder .tab .l{max-width:100%;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;text-align:center}
-  .folder .tabs.t5 .tab .l{font-size:9.5px}
+  /* filete azul na base, como no cabeçalho do computador */
+  .folder .tabs::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2.5px;border-radius:2px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--head) 22%,var(--blue) 50%,var(--head) 78%,transparent)}
+  .folder .tab-ind{
+    top:4px;bottom:10px;left:calc(var(--dock-pad) + var(--tab-gap) / 2);
+    width:calc((100% - var(--dock-pad) * 2) / var(--n,4) - var(--tab-gap));
+    transform:translateX(calc(var(--i,0) * (100% + var(--tab-gap))));
+    border-radius:15px
+  }
+  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;margin:0 calc(var(--tab-gap) / 2);padding:8px 1px 7px;border-radius:15px;text-align:center;box-shadow:inset 0 0 0 1px rgba(17,45,75,.11),0 2px 6px -3px rgba(17,45,75,.18)}
+  .folder .tab[aria-selected="true"]{box-shadow:none}
+  .folder .tab:active:not([aria-selected="true"]){background:rgba(17,45,75,.05)}
+  .folder .tab:focus-visible{outline-offset:2px}
+  .folder .tab .ic{width:20px;height:20px;margin:0 auto}
+  .folder .tab .tx{align-items:center;gap:3px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}
+  .folder .tab .n{font-size:19px;font-weight:700;text-align:center}
+  .folder .tab .l{max-width:100%;font-size:8.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:center}
+  .folder .tabs.t5{--tab-gap:4px;--dock-pad:6px}
+  .folder .tabs.t5 .tab .l{font-size:8.5px;letter-spacing:0;text-transform:none}
 
-  /* Pasta no celular: sem moldura (o menu de situações fica fixo no topo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
+  /* Painel das embarcações: a mesma janela branca do computador, sobre o fundo com água */
   .folder{margin-top:0}
-  .folder-body{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+  .folder-body{padding:0 10px 12px;border-radius:20px}
+  .folder-body .ftitle{padding:16px 4px 0 8px}
+  .folder-body .ft-s{display:block;font-size:11.5px}
   .list>.row:not(.head):active{transform:scale(.992)}
   .list>.row .c-berth{border-radius:12px}
   .folder-body .tools{margin-top:10px}
-  .list .c-berth{background:#F2F5F9;color:var(--c-1f3249,#1F3249)}
+  .list .c-berth{background:#F2F5F9;color:var(--c-1f3249,#1F3249);box-shadow:inset 0 0 0 1px rgba(17,45,75,.08)}
   .list .c-berth small{color:#6A7888}
 
   /* ---------- Barra do editor: quem está logado, "Nova embarcação" em destaque e os atalhos ---------- */
@@ -200,9 +197,9 @@
 
   /* ---------- Ocupação dos berços e mapa ---------- */
   .berths,.mapa-sec{margin-top:22px}
-  .mapa-sec{padding:0;background:none;border:0;border-radius:0;box-shadow:none}   /* no celular o mapa continua solto, sem o cartão em volta */
-  .mapa-sec .sec-t{margin:0 0 6px}
-  .mapa-card{border-radius:18px}
+  .mapa-sec{margin-top:14px;padding:16px 10px 10px}   /* mesma janela branca do computador (abas.css) */
+  .mapa-sec .sec-t{margin:0 4px 12px}
+  .mapa-card{border-radius:16px}
   .mapa-card .mapa-leg{gap:9px 14px;padding:12px 14px 14px;font-size:12px}
   .mapa-swipe{display:block;position:absolute;top:10px;right:10px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(10,42,71,.82);color:#fff;font:600 11px/1 var(--f-body);letter-spacing:.02em;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .35s ease}
   .mapa-card.moved .mapa-swipe{opacity:0}
@@ -282,12 +279,12 @@
 
 /* telas muito estreitas */
 @media (max-width:380px){
-  .folder .tab .l{font-size:10.5px}
+  .folder .tab .l{font-size:8px;letter-spacing:0}
 }
 @media (max-width:360px){
-  .folder .tab .l{font-size:10px}
+  .folder .tab .l,.folder .tabs.t5 .tab .l{font-size:7.5px}
   .folder .tab .n{font-size:17px}
-  .brand h1,.titles h1{font-size:11.5px;letter-spacing:.03em}
+  .brand h1,.titles h1{font-size:10.5px;letter-spacing:0}
   .top .wrap{gap:8px}
   .brand{gap:8px}
   .top .right{gap:6px}
@@ -298,5 +295,12 @@
 
 /* ---------- Separação mais marcada entre os cartões de embarcação (celular) ---------- */
 @media (max-width:700px){
-  .folder .list>.row:not(.head),.list>.row:not(.head),.list>.row:first-of-type:not(.head){border:1.5px solid #B9C8D8;box-shadow:0 1px 2px rgba(17,45,75,.10),0 12px 26px -16px rgba(17,45,75,.38)}
+  .folder .list>.row:not(.head),.list>.row:not(.head),.list>.row:first-of-type:not(.head){border:1px solid #C6D3E1;box-shadow:0 1px 2px rgba(17,45,75,.08),0 14px 28px -18px rgba(17,45,75,.40)}
+}
+
+/* ---------- Movimento no celular (os mesmos do computador: entrada em sequência) ---------- */
+@media (max-width:700px) and (prefers-reduced-motion:no-preference){
+  .folder .tabs{animation:luFade .6s ease backwards}
+  .folder .tab:not([aria-selected="true"]):active{transform:scale(.96)}
+  .list.enter>.row .c-berth{animation:luCard .7s var(--ease) .18s backwards}
 }
