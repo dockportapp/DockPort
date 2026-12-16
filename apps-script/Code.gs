@@ -1867,7 +1867,20 @@ function movAntes_(novo, velha, pos, vals) {
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
-  if (!carga) novo.ce = '';
+  /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a uma DI/DUIMP (lote) e/ou a um cliente.
+     Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula DI/DUIMP; cliente e produto são só controle. */
+  var portoCarga = novo.destino === DEST_PORTO_ && novo.finalidade !== 'Serviços', retPorto = novo.destino === DEST_PORTO_ && novo.finalidade === 'Retirada de carga';
+  if (!carga && !portoCarga) novo.ce = '';
+  if (novo.destino === DEST_TERC_) novo.di = '';
+  if (portoCarga && novo.ce) {
+    var docP = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
+    if (!docP) throw erro('A DI/DUIMP (lote ' + novo.ce + ') não está cadastrada ou está inativa.');
+    if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
+      if (docP.sit !== 'Liberada') throw erro('O lote ' + docP.nome + ' ainda não foi liberado pelo coordenador.');
+    }
+    if (novo.cliente && norm(novo.cliente) !== norm(docP.cliente)) throw erro('A DI/DUIMP ' + (docP.di || docP.nome) + ' pertence ao cliente \"' + docP.cliente + '\", e não a \"' + novo.cliente + '\". Troque o cliente ou a DI/DUIMP.');
+    novo.di = docP.di; novo.embarcacao = docP.embarcacao; novo.viagem = docP.viagem; novo.cliente = docP.cliente; novo.produto = docP.produto;
+  }
   if (carga && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
     var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
     if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
@@ -1915,6 +1928,10 @@ function movAntes_(novo, velha, pos, vals) {
     if (!achI) throw erro('"' + novo.instalacao + '" não está em Cadastros > Áreas como ' + (gdI.inst === 'terc' ? 'instalação de terceiros (área com contrato de arrendamento ou cessão)' : 'instalação portuária (área sem contrato)') + ', ou está inativa.');
     novo.instalacao = achI.n;
   }
+  /* Retirada de carga em instalação portuária: o caminhão vai buscar carga do Porto, então precisa estar amarrada a uma DI/DUIMP e/ou a um cliente.
+     Só se exige em entrada nova ou quando mudou destino, finalidade ou instalação (entrada antiga continua editável). */
+  if (retPorto && (!velha || novo.destino !== deAnt || novo.finalidade !== fiAnt || novo.instalacao !== inAnt) && !novo.ce && !String(novo.cliente || '').trim())
+    throw erro('Retirada de carga em instalação portuária: informe a DI/DUIMP e/ou o cliente que vai retirar a carga.');
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   /* Origem do peso: "Balança" (lido do indicador pela tela de pesagem) ou "Manual" (digitado). A tela informa; aqui só se aceita "Balança" quando o peso
@@ -2000,7 +2017,7 @@ function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já
 function diOpcoes_() {
   var movs = cadItens_('movimentos');
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
-    .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
+    .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), c: String(d.cliente || ''), p: String(d.produto || ''), d: String(d.di || ''), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
 function naviosLineup_() {
   var s = ss_().getSheetByName('BANCO'); if (!s) return [];
