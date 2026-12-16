@@ -172,6 +172,13 @@ var DEST = (function(){
       (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
       l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t) + '</option>'; }).join("");
   }
+  /* DI/DUIMP (lotes liberados) para carga em instalação portuária: não depende de embarcação; se já há cliente escolhido, mostra só os lotes dele */
+  function lotesPorto(j, cliente, atual){
+    var l = (col(j, "ce").lbl || []).filter(function(x){ return !cliente || norm(x.c) === norm(cliente); });
+    return (l.length ? '<option value="">Selecione…</option>' : '<option value="">' + (cliente ? "Nenhuma DI/DUIMP liberada para este cliente" : "Nenhuma DI/DUIMP liberada") + '</option>') +
+      (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
+      l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t + (x.e ? " · " + x.e : "")) + '</option>'; }).join("");
+  }
   function formulario(j, rec, sel, cb){
     var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
     var S = {d: sel.destino || "", i: sel.instalacao || "", f: sel.finalidade || ""};
@@ -184,6 +191,10 @@ var DEST = (function(){
         '<div class="w pg-tipo"><span class="pg-lb">Tipo de entrada</span><div class="pg-tipo-in"><div id="pg-via"></div>' + (ro ? "" : '<button class="btn" type="button" data-a="alt" id="pg-alt"></button>') + '</div></div>' +
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
         '<label class="w" id="pg-ce-w" hidden><span>Documento da carga (DI/DUIMP liberada) *</span><select data-k="ce" id="pg-ce"' + dis + '>' + lotes(j, r0.embarcacao, r0.ce) + '</select></label>' +
+        '<label class="w" id="pg-ce2-w" hidden><span id="pg-ce2-t">DI/DUIMP da carga</span><select data-k="ce" id="pg-ce2"' + dis + '>' + lotesPorto(j, r0.cliente, r0.ce) + '</select></label>' +
+        '<label id="pg-cli-w" hidden><span id="pg-cli-t">Cliente</span><select data-k="cliente" id="pg-cli"' + dis + '>' + opcoes(col(j, "cliente").op || [], r0.cliente || "", "Selecione…") + '</select></label>' +
+        '<label id="pg-prod-w" hidden><span>Produto</span><select data-k="produto" id="pg-prod"' + dis + '>' + opcoes(col(j, "produto").op || [], r0.produto || "", "Selecione…") + '</select></label>' +
+        '<p class="w pg-dica" id="pg-dica" hidden></p>' +
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
           '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
@@ -207,12 +218,41 @@ var DEST = (function(){
       if(S.d !== "Embarcação") selEmb.value = "";
       if(!precisaDoc()) selCe.value = "";
       var b = dg.querySelector("#pg-alt"); if(b) b.textContent = S.d && S.f ? "Alterar" : "Escolher";
+      pintaCarga();
+    }
+    var selCe2 = dg.querySelector("#pg-ce2"), selCli = dg.querySelector("#pg-cli"), selProd = dg.querySelector("#pg-prod");
+    function retPorto(){ return tipoInst() === "porto" && S.f === "Retirada de carga"; }   /* caminhão busca carga do Porto: precisa de DI/DUIMP e/ou cliente */
+    function comCarga(){ return !!tipoInst() && S.f !== "Serviços"; }                       /* entrega, retirada ou transferência de carga em instalação */
+    function poeOpcao(sl, v){ if(!v) return; if(!Array.prototype.some.call(sl.options, function(o){ return o.value === v; })){ var o = document.createElement("option"); o.value = v; o.textContent = v; sl.appendChild(o); } sl.value = v; }
+    function lote(){ return (col(j, "ce").lbl || []).filter(function(x){ return x.v === selCe2.value; })[0]; }
+    function pintaCarga(){   /* campos de carga: DI/DUIMP só em instalação portuária; cliente e produto em qualquer instalação (controle do que fica armazenado) */
+      var c = comCarga(), porto = tipoInst() === "porto", dica = dg.querySelector("#pg-dica"), lt = porto && selCe2.value ? lote() : null;
+      dg.querySelector("#pg-ce2-w").hidden = !(c && porto);
+      dg.querySelector("#pg-cli-w").hidden = !c; dg.querySelector("#pg-prod-w").hidden = !c;
+      dg.querySelector("#pg-ce2-t").textContent = retPorto() ? "DI/DUIMP da carga a retirar (e/ou cliente) *" : "DI/DUIMP da carga (opcional)";
+      dg.querySelector("#pg-cli-t").textContent = retPorto() ? "Cliente (e/ou DI/DUIMP) *" : "Cliente (opcional)";
+      if(!(c && porto)) selCe2.value = "";
+      /* escolhida a DI/DUIMP, cliente e produto vêm dela e não se alteram aqui */
+      selCli.disabled = ro || !!lt; selProd.disabled = ro || !!lt;
+      dica.hidden = !c;
+      dica.textContent = !c ? "" : retPorto() ? "Informe a DI/DUIMP e/ou o cliente. Escolhendo a DI/DUIMP, cliente e produto são preenchidos por ela; escolhendo só o cliente, a lista de DI/DUIMP mostra apenas as dele."
+        : porto ? "Cliente, produto e DI/DUIMP são opcionais e ajudam a controlar o que fica armazenado no Porto."
+        : "Instalação de terceiros: a DI/DUIMP não é vinculada (a carga deixa de ser responsabilidade do Porto). Cliente e produto são opcionais, só para controle do que fica armazenado.";
+    }
+    function pintaLote(){   /* trocou o cliente: a lista de DI/DUIMP acompanha; se a escolhida não é dele, sai */
+      var at = selCe2.value, x = at ? lote() : null; if(x && selCli.value && norm(x.c) !== norm(selCli.value)) at = "";
+      selCe2.innerHTML = lotesPorto(j, selCli.value, at); selCe2.value = at;
+    }
+    function escolheLote(){
+      var x = selCe2.value ? lote() : null;
+      if(x){ selCli.disabled = false; selProd.disabled = false; poeOpcao(selCli, x.c); poeOpcao(selProd, x.p); }
+      pintaCarga();
     }
     function pintaDocs(){ selCe.innerHTML = lotes(j, selEmb.value, ""); }   /* trocou a embarcação: puxa os documentos dela */
     function ler(){
       var o = {}; if(rec) Object.keys(rec).forEach(function(k){ o[k] = rec[k]; });   /* o servidor grava o registro inteiro: o que não está nesta tela segue como estava */
       Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.closest("[hidden]")) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
-      if(!precisaDoc()) o.ce = "";
+      if(!precisaDoc() && !(comCarga() && tipoInst() === "porto")) o.ce = "";
       if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
       o.destino = S.d; o.finalidade = S.f; o.instalacao = tipoInst() ? S.i : "";
       return o;
@@ -222,6 +262,8 @@ var DEST = (function(){
       if(b.getAttribute("data-a") === "alt") abrir(cat, {destino: S.d, instalacao: S.i, finalidade: S.f}, function(s2){ S.d = s2.destino; S.i = s2.instalacao || ""; S.f = s2.finalidade; pintaVia(); }, instalacoes(j));
     };
     selEmb.onchange = pintaDocs;
+    selCli.onchange = function(){ if(tipoInst() === "porto") pintaLote(); };
+    selCe2.onchange = escolheLote;
 
     /* Sugestões do cadastro (Motorista e Placa). Ao digitar, o servidor procura em Cadastros e a lista aparece embaixo do campo; escolher um item preenche o campo e o que dá para completar.
        Enquanto busca aparece "Buscando…"; se der erro (sem conexão, servidor desatualizado) o motivo aparece na própria lista, em vez de não acontecer nada. Texto digitado e não escolhido segue valendo. */
@@ -304,11 +346,13 @@ var DEST = (function(){
       if(!rec && (!S.d || !S.f)){ say("pg-msg", "Escolha o tipo de entrada (destino e finalidade).", true); return; }
       if(!ro && tipoInst() && !S.i && (!rec || S.d !== rec.destino)){ say("pg-msg", "Escolha a " + (tipoInst() === "terc" ? "instalação de terceiros" : "instalação portuária") + " de destino (botão Alterar).", true); return; }
       if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
+      if(retPorto() && !o.ce && !o.cliente){ say("pg-msg", "Retirada de carga: informe a DI/DUIMP e/ou o cliente que vai retirar.", true); return; }
       if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento (DI/DUIMP) da carga.", true); return; }
       ok.disabled = true; say("pg-msg", "Salvando…");
       post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ dg.close(); cb(r); }, function(e){ ok.disabled = false; say("pg-msg", e.message, true); });
     };
     pintaVia();
+    if(selCe2.value) escolheLote();
     var f1 = dg.querySelector('[data-k="placa"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
   return {abrir:abrir, entrada:entrada, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
