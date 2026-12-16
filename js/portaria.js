@@ -54,10 +54,8 @@ var PORT = (function(){
   }
   /* descrição do destino (ex.: "Pátio/Cais/armazém/Administração/oficina"), vinda do servidor: aparece ao passar o mouse */
   function dicaDest(d){ var g = ((S.j && S.j.def && S.j.def.destinos) || []).filter(function(x){ return x.d === d; })[0]; return g && g.h ? d + ": " + g.h : d || ""; }
-  function celDest(o){   /* Tipo de entrada em texto simples: destino, e embaixo a finalidade */
-    var sub = [o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" · ");
-    return o.destino || sub ? '<span class="tp-ent"'+(o.destino ? ' title="'+esc(dicaDest(o.destino))+'"' : "")+'>'+esc(o.destino || "—")+(sub ? '<small>'+esc(sub)+'</small>' : "")+'</span>' : "—";
-  }
+  function txtDest(o){ return [o.destino, o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" - "); }   /* Tipo de entrada: texto corrido, sem cor nem destaque */
+  function celDest(o){ return esc(txtDest(o) || "—"); }
   /* Autorização de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
   function formEntrada(id){
     if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
@@ -108,14 +106,14 @@ var PORT = (function(){
   function linha(o, btns){
     var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
-    var tipo = o.destino ? '<b title="'+esc(dicaDest(o.destino))+'">'+esc(o.destino)+'</b><span class="meta">'+esc([o.instalacao, o.finalidade, o.tipo].filter(Boolean).join(" · "))+'</span>' : '<b>'+esc(o.oper || o.tipo || "Não informado")+'</b>';
+    var tipo = '<div class="tp-txt">'+esc(txtDest(o) || o.oper || "Não informado")+'</div>';
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
     return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
       '<div class="c-ship"><div class="ship">'+esc(o.placa || "—")+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</div><div class="specs">'+sp("Motorista", o.motorista)+sp("Transportadora", o.transp)+'</div></div>'+
       '<div class="c-rest">'+
         '<div class="c-cargo"><span class="lab">Carga</span><div class="cargo">'+esc(o.produto || "Não informada")+'</div>'+(o.cliente ? '<div class="meta">Cliente: '+esc(o.cliente)+'</div>' : "")+(o.embarcacao ? '<div class="meta">Embarcação: '+esc(o.embarcacao)+'</div>' : "")+(o.di ? '<div class="meta">DI: '+esc(o.di)+'</div>' : "")+'</div>'+
-        '<div class="c-who who"><span class="lab">Tipo de entrada</span>'+tipo+'</div>'+
+        '<div class="c-who"><span class="lab">Tipo de entrada</span>'+tipo+'</div>'+
         '<div class="c-when when"><span class="lab">Datas</span><div>Entrada '+esc(o.ent_em || "—")+'</div>'+(o.sai_em ? '<div>Saída '+esc(o.sai_em)+'</div>' : "")+'<div class="meta">Permanência '+esc(perm(o) || "—")+'</div></div>'+
         '<div class="c-prog prog"><span class="lab">Pesagem</span><div>1ª <b>'+kg(o.peso1)+'</b>'+selo(o.orig1)+'</div><div>2ª <b>'+(o.vazio ? "Vazio" : kg(o.peso2))+'</b>'+(o.vazio ? "" : selo(o.orig2))+'</div><div class="meta">Líquido <b>'+kg(o.liquido)+'</b></div></div>'+
       '</div><div class="acts"><span class="chip '+cls+'">'+esc(s)+'</span><div class="abtns">'+(btns || "")+'</div></div></div>';
