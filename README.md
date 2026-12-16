@@ -282,3 +282,11 @@ Passo a passo no computador da balança:
 - Cada entrada é um cartão `.row.ed` igual ao do Line-up (nº, veículo, carga, tipo de entrada, datas, pesagem, chip de situação) com botões ícone + nome: azul = próximo passo; Editar, Registro, Ticket, **Duplicar** e Excluir (só com permissão). O código está em `js/portaria.js` (`linha`, `botoesLinha`, `duplicar`) e é reaproveitado por `js/balanca.js`.
 - Duplicar: entrada já pesada segue a regra da Balança (Vira reaproveita a tara); as demais criam nova entrada com os dados do veículo e pesos em branco.
 - A tela Ticket virou lista de cartões dos veículos já pesados; o ticket e o registro impressos usam o cabeçalho com logo e faixa azul do Line-up.
+
+
+## Autorização de Entrada: instalação, DI/DUIMP e cliente
+
+- Destino **Instalação portuária** ou **Instalação de terceiros**: depois do destino há uma etapa para escolher a instalação (áreas de Cadastros > Áreas; terceiros = áreas com contrato).
+- **Instalação portuária + Retirada de carga**: a carga ainda é do Porto, então é obrigatório informar a **DI/DUIMP** (lotes liberados) e/ou o **cliente**. Escolhendo a DI/DUIMP, cliente e produto vêm dela; escolhendo só o cliente, a lista de DI/DUIMP mostra as dele.
+- Outras finalidades de carga em instalação portuária (entrega, transferência): DI/DUIMP, cliente e produto são opcionais (controle do que fica armazenado). Em "Serviços" esses campos não aparecem.
+- **Instalação de terceiros**: a DI/DUIMP nunca é vinculada (a carga não é mais responsabilidade do Porto); cliente e produto são opcionais, só para controle.
