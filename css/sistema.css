@@ -461,3 +461,10 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 dialog .fg>.pg-tipo{grid-column:1/-1;width:100%}
 .pg-tipo-in{width:100%;box-sizing:border-box;justify-content:center;gap:10px 14px}
 .pg-tipo-in>div{display:flex;justify-content:center}
+
+/* abas do Pré-Gate (Autorização de Entrada) */
+.sis-abas{display:flex;gap:4px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-x:auto}
+.sis-abas button{flex:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font:600 14px/1.2 inherit;font-family:inherit;padding:10px 14px;min-height:44px;cursor:pointer}
+.sis-abas button:hover{color:var(--ink)}
+.sis-abas button[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+@media (max-width:700px){.sis-abas button{flex:1;padding:10px 6px;font-size:13px}}
