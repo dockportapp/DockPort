@@ -304,3 +304,11 @@
   .folder .tab:not([aria-selected="true"]):active{transform:scale(.96)}
   .list.enter>.row .c-berth{animation:luCard .7s var(--ease) .18s backwards}
 }
+
+/* ---------- Janelas largas SEM .dh/.scroller (ex.: Nova entrada): a própria janela rola, com título e botões sempre à vista ---------- */
+@media (max-width:700px){
+  dialog.wide:not(.pagina):not(:has(.scroller))[open]{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px;scroll-padding:72px 0 80px}
+  dialog.wide:not(.pagina):not(:has(.scroller)) h2{position:sticky;top:0;z-index:40;margin:0 -16px 14px;padding:calc(env(safe-area-inset-top,0px) + 15px) 16px 15px;font-size:18px;color:#fff;border-bottom:4px solid var(--sun);background:linear-gradient(115deg,var(--c-0e3556,#0E3556),var(--c-12446d,#12446D))}
+  dialog.wide:not(.pagina):not(:has(.scroller)) h2::before{background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.2)}
+  dialog.wide:not(.pagina):not(:has(.scroller)) .btns{position:sticky;bottom:0;z-index:40;margin:14px -16px 0}
+}
