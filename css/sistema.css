@@ -425,11 +425,11 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 @media (max-width:860px){   /* celular: cartão com faixa azul no topo e comandos em quadrados, como no Line-up */
   .sis .mvl{background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
   .sis .mvl>.row:not(.head){background:linear-gradient(180deg,#fff,#F0F5FA);border:1px solid rgba(18,68,109,.2);border-top:4px solid var(--blue);border-radius:16px;box-shadow:0 10px 20px -12px rgba(9,36,66,.55);margin-bottom:14px;overflow:hidden}
-  .sis .mvl .row.ed .abtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;grid-column:1/-1}
-  .sis .mvl .row.ed .abtns::before{grid-column:1/-1}
-  .sis .mvl>.row.ed .acts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:auto;min-width:0;min-height:66px;margin:0;padding:6px 2px;border-radius:14px;font-size:10.5px;line-height:1.15;text-align:center;white-space:normal}
-  .sis .mvl>.row.ed .acts .btn .bico{width:22px;height:22px;margin:0}
-  .sis .mvl>.row.ed .acts .btn .bl{display:block;white-space:normal}
+  .sis .mvl .row.ed .abtns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;width:100%;grid-column:1/-1}   /* uma linha só, como no Line-up */
+  .sis .mvl .row.ed .abtns::before{content:none}
+  .sis .mvl>.row.ed .acts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:auto;min-width:0;min-height:48px;margin:0;padding:4px 1px;border-radius:10px;font-size:8.5px;letter-spacing:-.02em;line-height:1.15;text-align:center;overflow:hidden}
+  .sis .mvl>.row.ed .acts .btn .bico{width:17px;height:17px;margin:0}
+  .sis .mvl>.row.ed .acts .btn .bl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sis .mvl>.row.ed .acts .btn.dng{margin-left:0;border:1px solid rgba(180,35,35,.35);background:#FFF5F5}
 }
 
