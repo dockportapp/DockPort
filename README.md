@@ -196,13 +196,13 @@ O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressã
 
 ## 10. Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios)
 
-Veio das telas do sistema antigo (Registro de Entrada/Saída, Autorizar Saída, Pesagem, Trânsito no Terminal, Reimpressão de Ticket e Relatórios de Pesagem). **Uma linha da aba `MOVIMENTOS` = uma passagem de veículo pelo terminal**, com o ciclo:
+Veio das telas do sistema antigo (Autorização de Entrada / Registro de Saída, Autorizar Saída, Pesagem, Trânsito no Terminal, Reimpressão de Ticket e Relatórios de Pesagem). **Uma linha da aba `MOVIMENTOS` = uma passagem de veículo pelo terminal**, com o ciclo:
 
 `Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída`
 
 | Menu | O que faz |
 |---|---|
-| Pré-Gate › Registro de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
+| Pré-Gate › Autorização de Entrada | Lista as entradas de hoje e o botão **+ Nova entrada** (o nº da entrada é automático) |
 | Balança › Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
 | Portão Principal › Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
 | Portão Principal › Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
@@ -225,7 +225,7 @@ Todo veículo do Pré-Gate vem de fora do porto, então **não existe "origem"**
   Destinos atuais: Embarcação, Instalação portuária, Instalação de terceiros e Balança/aferição (a descrição de cada destino, como "Pátio/Cais/armazém/Administração/oficina", fica no campo `h` de `DESTINOS_FIN_` e aparece ao passar o mouse). Os nomes antigos (Armazém do porto, Pátio do porto, Armazém de terceiros, Pátio de terceiros, Instalação portuária (pátio/armazém), com o nome longo anterior) valem como apelido dos novos em `DESTINOS_ANTIGOS_`: entradas já gravadas aparecem com o nome novo, sem mexer na planilha. Destinos retirados da lista (Área operacional, Área de inspeção/fiscalização, Oficina/manutenção, Área administrativa, Outros) ficam só como histórico nas entradas antigas.
 - **Validação**: entrada nova exige destino e finalidade, e a finalidade tem de valer para o destino. Entradas antigas (sem destino) continuam editáveis (pesagem, saída...); só se valida o que mudou, então um valor histórico que saiu da lista não trava a edição.
 - **Dados**: duas colunas novas no **fim** da aba `MOVIMENTOS` (`Destino do veículo`, `Finalidade da entrada`), criadas sozinhas na primeira leitura. São texto, então o histórico não muda quando a lista muda. Entradas antigas ficam em branco e aparecem como "Não informado".
-- **Consulta**: as listas (Registro de Entrada, Trânsito no Terminal, Veículos no Terminal) ganharam a coluna *Destino / finalidade* e filtros por destino e finalidade (a busca também acha por esses textos). *Relatórios › Entradas por Destino e Finalidade* mostra totais por destino e finalidade no período, com impressão. O registro de entrada impresso traz os dois campos.
+- **Consulta**: as listas (Autorização de Entrada, Trânsito no Terminal, Veículos no Terminal) ganharam a coluna *Destino / finalidade* e filtros por destino e finalidade (a busca também acha por esses textos). *Relatórios › Entradas por Destino e Finalidade* mostra totais por destino e finalidade no período, com impressão. O autorização de entrada impresso traz os dois campos.
 - *Duplicar entrada / Nova viagem* de uma entrada antiga sem destino avisa para editá-la e informar destino e finalidade antes.
 
 ### Cadastros novos (vieram do sistema antigo)
@@ -278,7 +278,7 @@ Passo a passo no computador da balança:
 **Atualização**: publique o `Code.gs` novo (nova versão da implantação, seção 7). Sem isso a leitura funciona, mas a origem do peso não é gravada.
 
 ### 12.1 Cartões de entrada no padrão do Line-up (Balança, Entradas, Ticket)
-- A área “Trânsito de Veículos no Porto” (rodapé do sistema) foi removida. Ficam só as listas de veículos com registro de entrada: “Trânsito no terminal” (Balança) e as listas da Portaria.
+- A área “Trânsito de Veículos no Porto” (rodapé do sistema) foi removida. Ficam só as listas de veículos com autorização de entrada: “Trânsito no terminal” (Balança) e as listas da Portaria.
 - Cada entrada é um cartão `.row.ed` igual ao do Line-up (nº, veículo, carga, tipo de entrada, datas, pesagem, chip de situação) com botões ícone + nome: azul = próximo passo; Editar, Registro, Ticket, **Duplicar** e Excluir (só com permissão). O código está em `js/portaria.js` (`linha`, `botoesLinha`, `duplicar`) e é reaproveitado por `js/balanca.js`.
 - Duplicar: entrada já pesada segue a regra da Balança (Vira reaproveita a tara); as demais criam nova entrada com os dados do veículo e pesos em branco.
 - A tela Ticket virou lista de cartões dos veículos já pesados; o ticket e o registro impressos usam o cabeçalho com logo e faixa azul do Line-up.
