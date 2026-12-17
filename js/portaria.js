@@ -108,6 +108,8 @@ var PORT = (function(){
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
     var tipo = '<div class="tp-txt">'+esc(txtDest(o) || o.oper || "Não informado")+'</div>';
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
+    /* Pré-Gate: o veículo ainda não passou pelo Portão Principal, então não está "no terminal": é só uma entrada autorizada */
+    if(S.item === "mv-entrada" && s === "No terminal"){ s = "Acesso autorizado"; cls = "ok"; }
     return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
       '<div class="c-ship"><div class="ship">'+esc(o.placa || "—")+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</div><div class="specs">'+sp("Motorista", o.motorista)+sp("Transportadora", o.transp)+'</div></div>'+
