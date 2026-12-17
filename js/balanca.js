@@ -38,6 +38,21 @@ var BAL = (function(){
   }
   /* ---------- painel de pesagem ---------- */
   function rotuloSel(o){ return "Nº " + o.nome + " · " + (o.placa || "—") + (o.transp ? " · " + o.transp : ""); }
+  /* Tipo de operação sugerido a partir do destino e da finalidade da autorização de entrada (o Pré-Gate não pergunta a operação) */
+  var OPER_DE = {
+    "Embarcação|Descarga de Produtos":"Embarcação → Fora do porto (Descarga)", "Embarcação|Embarque de Produtos":"Fora do porto → Embarcação (Embarque)",
+    "Embarcação|Embarque de veículo (rodando)":"Fora do porto → Embarcação (Embarque de veículo)", "Embarcação|Desembarque de veículo (rodando)":"Embarcação → Fora do porto (Desembarque de veículo)",
+    "Instalação portuária|Entrega de carga":"Fora do porto → Armazém do porto", "Instalação portuária|Retirada de carga":"Armazém do porto → Fora do porto (Expedição)",
+    "Instalação portuária|Transferência/remanejamento de carga":"Armazém do porto → Armazém do porto", "Instalação portuária|Serviços":"Entrada para serviços",
+    "Instalação de terceiros|Retirada de carga":"Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)", "Instalação de terceiros|Serviços":"Entrada para serviços",
+    "Balança|Pesagem":"Apenas pesagem de aferição"
+  };
+  function operDe(o){
+    if(o.oper) return o.oper;
+    var v = OPER_DE[(o.destino || "") + "|" + (o.finalidade || "")];
+    if(!v && o.destino === "Embarcação" && o.finalidade) v = "Entrada para serviços";   /* reparo, abastecimento, retirada de óleo/lixo… */
+    return v && lista("oper").indexOf(v) >= 0 ? v : "";
+  }
   function campoSel(){
     var its = J.itens.filter(function(o){ return grupo(o) === "pesar" || grupo(o) === "saida"; }).sort(function(a, b){ return +b.nome - +a.nome; });
     $("bl-sel-l").innerHTML = its.map(function(o){ return '<option value="'+esc(rotuloSel(o))+'">'; }).join("");
@@ -64,7 +79,7 @@ var BAL = (function(){
     if(!o){ F.sel = ""; host.innerHTML = '<p class="bl-dica">Escolha uma autorização de entrada para pesar. Os dados da entrada aparecem aqui e só falta o peso.</p>'; return; }
     var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
-      dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+dado("Operação", o.oper)+
+      dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
       (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>';
     if(!passo){
       host.innerHTML = dados+'<p class="bl-dica">'+(o.sai_em || o.virou ? "Esta entrada já foi encerrada." : "A pesagem desta entrada já foi concluída.")+'</p><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(o.peso1 !== "" ? '<button type="button" class="btn pri" id="bl-tk">Imprimir ticket</button>' : "")+'</div>';
@@ -74,7 +89,7 @@ var BAL = (function(){
     }
     var pode = J.podeEditar;
     host.innerHTML = dados+(pode ? '<div class="fg bl-ctl">'+
-      (passo === 1 && !o.oper ? sel("oper", "Tipo de operação *", o.oper, lista("oper")) : "")+
+      (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1, lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
@@ -89,7 +104,7 @@ var BAL = (function(){
       Array.prototype.forEach.call(host.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
       if(!p) return say("bl-m", "Informe o peso.", true);
       if(passo === 1){
-        var op = m.oper || o.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
+        var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
         if(/^Fora/.test(op)) m.tipo = "Recebimento"; else if(/→/.test(op)) m.tipo = "Retirada";
       }
       var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
