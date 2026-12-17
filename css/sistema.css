@@ -446,3 +446,15 @@ dialog .bl-peso input.bal-auto,dialog .bl-peso input.bal-auto:disabled{backgroun
 .sis-abas button:hover{color:var(--ink)}
 .sis-abas button[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue)}
 @media (max-width:700px){.sis-abas button{flex:1;padding:10px 6px;font-size:13px}}
+
+/* Balança: painel de pesagem (escolhe a autorização de entrada, confere os dados e informa o peso) acima da lista de entradas autorizadas */
+.bl-pes{margin:0 0 6px;padding:14px 16px 16px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:14px}
+.bl-pes .sis-gt{margin:0 0 10px}
+.bl-sel{display:block;margin:0 0 12px;font:600 12px var(--f-body);color:var(--muted)}
+.bl-sel span{display:block;margin-bottom:4px}
+.bl-sel input,.bl-ctl select,.bl-ctl input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px;font-weight:400}
+.bl-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.bl-ctl{margin:0 0 10px;align-items:end}
+.bl-ctl .bl-peso input{font-size:22px;font-weight:700;letter-spacing:.03em}
+.bl-pes .btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:6px 0 0}
+.bl-pes .btn.pri{min-height:46px}
