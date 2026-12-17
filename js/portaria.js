@@ -484,5 +484,5 @@ var PORT = (function(){
     };
     $("rd-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
   }
-  return {ticket:ticket, entrada:registroEntrada, duplicar:duplicar, linha:linha, cabeca:cabeca, bi:bi, ico:IC, tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
+  return {txt:txtDest, ticket:ticket, entrada:registroEntrada, duplicar:duplicar, linha:linha, cabeca:cabeca, bi:bi, ico:IC, tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
 })();
