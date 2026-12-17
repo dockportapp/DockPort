@@ -68,7 +68,7 @@ var PORT = (function(){
     S.item = item; S.root = root; S.fopen = false; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:""};
     if(ETAPAS[item] && ETAPAS[item].hoje) S.f.de = S.f.ate = iso(new Date());   /* "de hoje": começo e fim no mesmo dia (o chip e o atalho Hoje refletem isso) */
     root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
-    if(item === "mv-entrada" && window.DEST && DEST.preparar) DEST.preparar();   /* já baixa motoristas e veículos para a "Nova entrada" sugerir na hora */
+    if(/^mv-/.test(item) && window.DEST && DEST.preparar) DEST.preparar();   /* já baixa motoristas e veículos para a "Nova entrada" sugerir na hora */
     post({acao:"cad_lista", ent:ENT}).then(function(j){
       if(S.item !== item) return;
       S.j = j; SIS.guarda(j); desenha();

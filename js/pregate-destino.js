@@ -24,11 +24,28 @@ var DEST = (function(){
     return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, inst: g.inst || "", f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
   }
   /* Listas de motoristas e veículos: baixadas UMA vez ao abrir a entrada (ao abrir a tela) e filtradas aqui mesmo, letra por letra, sem esperar o servidor. */
-  var LST = null, LST_T = 0, LST_P = null;
+  var LST = null, LST_T = 0, LST_P = null;   /* LST: motoristas (só na memória: têm CPF) */
+  var VEI = null, VEI_T = 0, CK = "dockport_veiculos_" + location.pathname;   /* VEI: veículos, já com a chave de busca pronta; também guardados no aparelho (localStorage) para abrir instantâneo */
+  function compilaVei(bruto){   /* aceita texto ("PLACA"), lista [placa, carreta, tipo, empresa] ou objeto {p,r,t,e}; a chave de busca é feita UMA vez aqui, não a cada tecla */
+    return (bruto || []).map(function(x){
+      var v = typeof x === "string" ? {p: x, r: "", t: "", e: ""} : Array.isArray(x) ? {p: x[0], r: x[1] || "", t: x[2] || "", e: x[3] || ""} : x;
+      v.k = pk(v.p); v.kc = pk(v.r); return v;
+    });
+  }
+  function lerCacheVei(){
+    try { var c = JSON.parse(localStorage.getItem(CK) || "null"); if(c && c.v && c.v.length){ VEI = compilaVei(c.v); VEI_T = c.t || 0; } } catch(e){}
+  }
+  function gravaCacheVei(bruto){
+    try { localStorage.setItem(CK, JSON.stringify({t: Date.now(), v: bruto})); } catch(e){}   /* sem espaço ou bloqueado: segue sem cache */
+  }
   function carregaListas(){
-    if(LST && Date.now() - LST_T < 120000) return;   /* ainda válida (2 min) */
+    if(!VEI) lerCacheVei();                                   /* abre na hora com a lista da última vez; a atualização vem em segundo plano */
+    if(LST && VEI && Date.now() - LST_T < 300000) return;     /* ainda válida (5 min) */
     if(LST_P) return;
-    LST_P = post({acao: "pregate_listas"}).then(function(r){ LST = {mot: r.motoristas || [], vei: r.veiculos || []}; LST_T = Date.now(); LST_P = null; }, function(){ LST_P = null; });   /* se falhar, a busca pelo servidor continua valendo */
+    LST_P = post({acao: "pregate_listas"}).then(function(r){
+      LST = {mot: r.motoristas || []}; LST_T = Date.now();
+      VEI = compilaVei(r.veiculos); VEI_T = Date.now(); gravaCacheVei(r.veiculos); LST_P = null;
+    }, function(){ LST_P = null; });   /* se falhar, a busca pelo servidor continua valendo */
   }
   function nk(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   function pk(t){ return String(t == null ? "" : t).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
@@ -44,10 +61,11 @@ var DEST = (function(){
   }
   function filtraVei(q){
     var k = pk(q), ini = [], meio = [];
-    LST.vei.forEach(function(v){
-      var p = pk(v.p), c = pk(v.r);
-      if(p.indexOf(k) === 0 || c.indexOf(k) === 0) ini.push(v); else if(p.indexOf(k) > 0 || c.indexOf(k) > 0) meio.push(v);
-    });
+    for(var i = 0; i < VEI.length; i++){
+      var v = VEI[i], a = v.k.indexOf(k), c = v.kc ? v.kc.indexOf(k) : -1;
+      if(a === 0 || c === 0) ini.push(v); else if(a > 0 || c > 0) meio.push(v);
+      if(ini.length >= 20) break;   /* já tem 20 que começam com o texto: não precisa varrer o resto */
+    }
     return ini.concat(meio).slice(0, 20);
   }
   function entrada(j, id, cb){
@@ -221,12 +239,15 @@ var DEST = (function(){
         clearTimeout(tm); var q = input.value.trim();
         if(!cf.minimo(q)){ nm++; res = []; fecha(); return; }
         clearTimeout(tm);
-        if(!LST && cf.local && LST_P){   /* lista ainda baixando: espera (não dispara uma busca lenta por letra) e refaz a busca quando chegar */
+        if(!cf.pronto() && cf.local && LST_P){   /* lista ainda baixando: espera (não dispara uma busca lenta por letra) e refaz a busca quando chegar */
           var n0 = ++nm; res = []; aviso("Carregando o cadastro…");
           LST_P.then(function(){ if(n0 === nm) input.dispatchEvent(new Event("input")); });
           return;
         }
-        if(LST && cf.local){ res = cf.local(q); if(res.length){ nm++; mostra(); return; } }   /* lista já baixada: filtra na hora; se não achou nada, confere no servidor (pode ter sido cadastrado há pouco) */
+        if(cf.pronto() && cf.local){
+          res = cf.local(q); if(res.length){ nm++; mostra(); return; }
+          if(cf.fresco()){ nm++; res = []; aviso(cf.vazio); carregaListas(); return; }   /* lista recente e sem a placa: responde na hora (e já atualiza em segundo plano, caso tenha sido cadastrada há pouco) */
+        }   /* lista antiga: confere no servidor */
         var n = ++nm; res = []; aviso("Buscando…");
         tm = setTimeout(function(){
           post(cf.pedido(q)).then(function(r){
@@ -263,7 +284,7 @@ var DEST = (function(){
         minimo: function(q){ return q.replace(/\D/g, "").length >= 3 || q.length >= 2; },
         pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
         lista: function(r){ return r.motoristas; },
-        local: filtraMot,
+        local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será usado assim mesmo.",
         escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
@@ -275,7 +296,7 @@ var DEST = (function(){
         minimo: function(q){ return q.replace(/[^A-Za-z0-9]/g, "").length >= 2; },
         pedido: function(q){ return {acao: "veiculo_buscar", q: q.toUpperCase()}; },
         lista: function(r){ return r.veiculos; },
-        local: filtraVei,
+        local: filtraVei, pronto: function(){ return !!VEI; }, fresco: function(){ return Date.now() - VEI_T < 300000; },
         linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t), esc(v.e)].filter(Boolean).join(" · ") + '</span>'; },
         vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será usada assim mesmo.",
         escolhe: function(v){ inPla.value = v.p; preenche("carreta", v.r); preenche("tipo_veic", v.t); preenche("transp", v.e); }
