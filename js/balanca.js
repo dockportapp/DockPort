@@ -97,7 +97,7 @@ var BAL = (function(){
     var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
       dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
-      (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>';
+      (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
     if(!passo){
       host.innerHTML = dados+'<p class="bl-dica">'+(o.sai_em || o.virou ? "Esta entrada já foi encerrada." : "A pesagem desta entrada já foi concluída.")+'</p><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(o.peso1 !== "" ? '<button type="button" class="btn pri" id="bl-tk">Imprimir ticket</button>' : "")+'</div>';
       $("bl-lp").onclick = function(){ F.sel = ""; campoSel(); painel(); };

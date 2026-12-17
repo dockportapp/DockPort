@@ -32,7 +32,7 @@ var SIS = (function(){
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]].concat(ec(["Solicitações e Agendamentos"]))},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
-    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", duimps:"Cargas dos navios", editor:"Line-up"}, itens:[
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", duimps:"Cargas dos navios", descarga:"Cargas dos navios", editor:"Line-up"}, itens:[
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }],
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
@@ -40,7 +40,8 @@ var SIS = (function(){
       ["fundeados","Fundeadas","Esperando no mar"],
       ["atracados","Atracadas","Operando nos berços"],
       ["desatracados","Desatracadas","Já deixaram o cais"],
-      ["duimps","Cargas dos navios","Lotes (CE, documento) por embarcação e viagem: importação, liberação e saldo"]]},
+      ["duimps","Cargas dos navios","Lotes (CE, documento) por embarcação e viagem: importação, liberação e saldo"],
+      ["descarga","Operação de descarga","Declarado, descarregado e saldo por lote, com as pesagens da Balança"]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
@@ -200,6 +201,7 @@ var SIS = (function(){
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i === "paises") return paisesTela();
+    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); return DESC.tela(el.in); }
     if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* lotes da carga: mesma tela de lista dos cadastros */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
@@ -878,5 +880,6 @@ var SIS = (function(){
     }
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
-    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }};   /* usados por js/portaria.js */
+    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; },
+    descarga:function(navio){ DESC.abrir(navio); ir("acostagem", "descarga"); }};   /* usados por js/portaria.js */
 })();

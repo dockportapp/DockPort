@@ -69,7 +69,9 @@ var DEST = (function(){
     }
     return ini.concat(meio).slice(0, 20);
   }
-  function entrada(j, id, cb){
+  var PRE = null;
+  function entrada(j, id, cb, pre){
+    PRE = pre || null;   /* {embarcacao, ce}: vem da Operação de descarga */
     var rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     if(j.podeEditar) carregaListas();
@@ -221,6 +223,11 @@ var DEST = (function(){
     };
     selInst.onchange = function(){ var v = selInst.value, k = v.indexOf("|"); S.d = k < 0 ? "" : v.slice(0, k); S.i = k < 0 ? "" : v.slice(k + 1); pintaTipo(); };
     selEmb.onchange = pintaDocs;
+    if(PRE && !rec){ var p0 = PRE; PRE = null; setTimeout(function(){   /* aberto pela Operação de descarga: navio e lote já escolhidos */
+      selTipo.value = "Embarcação|Descarga de Produtos"; if(!selTipo.value) return; selTipo.onchange();
+      selEmb.value = Array.prototype.map.call(selEmb.options, function(o){ return o.value; }).filter(function(v){ return v.toUpperCase() === p0.embarcacao.toUpperCase(); })[0] || "";
+      pintaDocs(); selCe.value = p0.ce; if(selCe.onchange) selCe.onchange();
+    }, 0); }
     selCli.onchange = function(){ if(tipoInst() === "porto"){ pintaLote(); pintaCarga(); } };
     selCe2.onchange = escolheLote;
 

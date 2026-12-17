@@ -379,6 +379,7 @@ function botoes(s){
   if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri", "Fundear"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "", "Atracar"); }
   if(k === "fundeados" && mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "pri", "Atracar");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação", "", "Operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri", "Desatracar"); }
+  if((k === "atracados" || k === "desatracados") && window.SIS) h += bi("descarga", BICO_OPER, "Operação de descarga", "", "Descarga");
   if((k === "atracados" || k === "desatracados") && podeParal()) h += bi("paral", BICO_PARAL, "Paralisações da operação", "", "Paradas");
   if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação", "", "Ficha") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação", "", "Ficha");
   if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)", "", "Nova escala");
@@ -1763,6 +1764,7 @@ window.addEventListener("load", function(){
     else if(a === "excluir") askDel(s);
     else if(a === "duplicar") duplicar(s);
     else if(a === "paral") openParal(s);
+    else if(a === "descarga") SIS.descarga(s.navio || (s.rec && s.rec.navio));
     else if(a === "ficha-atracacao" || a === "ficha-desatracacao") abrirFicha(s, a === "ficha-desatracacao" ? "desatracacao" : "atracacao");
     else avancar(s, a);
   });
