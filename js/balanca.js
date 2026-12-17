@@ -152,14 +152,14 @@ var BAL = (function(){
   function campo(k, r, v, ops){
     return '<label><span>'+r+'</span><input data-k="'+k+'" value="'+esc(v || "")+'" list="bl-'+k+'" autocomplete="off"><datalist id="bl-'+k+'">'+(ops || []).map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label>';
   }
-  function usados(k){ var m = {}; J.itens.forEach(function(x){ if(x[k]) m[x[k]] = 1; }); return Object.keys(m); }
   function sel(k, r, v, ops){ return '<label><span>'+r+'</span><select data-k="'+k+'"><option value="">—</option>'+ops.map(function(x){ return '<option'+(x === v ? " selected" : "")+'>'+esc(x)+'</option>'; }).join("")+'</select></label>'; }
   /* Veículo que desce do navio rodando: não passa pelo Pré-Gate, nasce aqui. Pesa-se entrada e saída com o MESMO peso (zera a balança, líquido 0)
      e ele só sai do porto depois da autorização no Portão Principal. Destino e finalidade já vêm definidos (lista do servidor: def.finBalanca). */
   function desembarcado(){
     var d = dlg('<h2>Veículo desembarcado</h2><p class="dp-lead">Tipo de entrada: <b>Embarcação → '+esc(J.def.finBalanca[0])+'</b></p><div class="fg">'+
-      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", usados("motorista"))+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+campo("embarcacao", "Embarcação", "", usados("embarcacao"))+
+      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", [])+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+sel("embarcacao", "Embarcação (do Line-up)", "", (J.def.navios || []).map(function(x){ return x.n; }))+
       '</div><div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="bl-ok">Criar e pesar</button></div>');
+    post({acao:"pregate_listas"}).then(function(r){ var dl = d.querySelector("#bl-motorista"); if(dl) dl.innerHTML = (r.motoristas || []).slice(0, 500).map(function(x){ return '<option value="'+esc(x.n)+'">'; }).join(""); }, function(){});   /* motoristas do cadastro */
     d.querySelector("#bl-ok").onclick = function(){
       var m = {destino:"Embarcação", finalidade:J.def.finBalanca[0], oper:"Embarcação → Fora do porto (Desembarque de veículo)"};
       Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });

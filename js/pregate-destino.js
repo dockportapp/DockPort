@@ -284,7 +284,7 @@ var DEST = (function(){
         lista: function(r){ return r.motoristas; },
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
-        vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será usado assim mesmo.",
+        vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
         escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
@@ -312,7 +312,7 @@ var DEST = (function(){
         lista: function(r){ return r.veiculos; },
         local: filtraVei, pronto: function(){ return !!VEI; }, fresco: function(){ return Date.now() - VEI_T < 300000; },
         linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t)].filter(Boolean).join(" · ") + '</span>'; },
-        vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será usada assim mesmo.",
+        vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será cadastrada automaticamente ao salvar.",
         escolhe: function(v){ inPla.value = v.p; completaPlaca(v.p, v.t); }
       });
     }
