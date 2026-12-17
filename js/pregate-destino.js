@@ -140,6 +140,7 @@ var DEST = (function(){
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
           '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
+        '<div class="w pg-viag" id="pg-viag" hidden></div>' +
         '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
           '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
@@ -270,13 +271,39 @@ var DEST = (function(){
       var f = dg.querySelector('[data-k="' + k + '"]'); if(!f || !v || f.value) return;
       if(f.tagName === "SELECT"){ if(Array.prototype.some.call(f.options, function(o){ return o.value === v; })) f.value = v; } else f.value = v;
     }
+    /* Últimas viagens do motorista escolhido: tocar em uma preenche o formulário (placa, tipo de entrada, embarcação, cliente, produto…) provisoriamente, para o operador só conferir e ajustar. */
+    var boxV = dg.querySelector("#pg-viag");
+    function ponta(sl, v){ if(!v) return false; var ok = Array.prototype.some.call(sl.options, function(o){ return o.value === v; }); if(ok) sl.value = v; return ok; }
+    function aplicaViagem(v){
+      var inP = dg.querySelector("#pg-placa"); inP.value = v.placa; ponta(dg.querySelector('[data-k="tipo_veic"]'), v.tipo_veic); ponta(dg.querySelector('[data-k="transp"]'), v.transp);
+      var inst = cat.some(function(g){ return g.d === v.destino && g.inst; }), chave = (inst ? "*" : v.destino) + "|" + v.finalidade;
+      selTipo.value = chave;
+      if(selTipo.value !== chave){ say("pg-msg", "O tipo de entrada dessa viagem não existe mais. Escolha o tipo de entrada.", true); return; }
+      selTipo.onchange();
+      if(inst){ ponta(selInst, v.destino + "|" + v.instalacao); selInst.onchange(); }
+      if(v.destino === "Embarcação"){ if(ponta(selEmb, v.embarcacao)){ pintaDocs(); ponta(selCe, v.ce); } }
+      if(comCarga()){ ponta(selCli, v.cliente); if(tipoInst() === "porto"){ pintaLote(); pintaCarga(); ponta(selCe2, v.ce); if(selCe2.value) escolheLote(); } ponta(selProd, v.produto); }
+      say("pg-msg", "Dados preenchidos da viagem de " + (v.em || "antes") + ". Confira antes de salvar.");
+    }
+    function viagens(m){
+      if(!boxV || rec) return; boxV.hidden = true; boxV.innerHTML = "";
+      post({acao: "motorista_viagens", nome: m.n, cpf: m.c || ""}).then(function(r){
+        var l = (r && r.viagens) || []; if(!l.length || inMot.value !== m.n) return;
+        boxV.innerHTML = '<b>Últimas viagens de ' + esc(m.n) + ' · toque para repetir</b>' + l.map(function(v, i){
+          var t = rotulo(v.destino, v.finalidade, v.instalacao);
+          return '<button type="button" class="pg-v" data-i="' + i + '"><span>' + esc(v.placa || "—") + (v.transp ? " · " + esc(v.transp) : "") + '</span><small>' + esc(t) + (v.embarcacao ? " · " + esc(v.embarcacao) : "") + (v.cliente ? " · " + esc(v.cliente) : "") + (v.em ? " · " + esc(v.em) : "") + '</small></button>';
+        }).join("");
+        boxV.hidden = false;
+        boxV.onclick = function(e){ var b = e.target.closest(".pg-v"); if(b) aplicaViagem(l[+b.getAttribute("data-i")]); };
+      }, function(){});   /* sem conexão ou servidor antigo: a lista só não aparece */
+    }
     var inMot = dg.querySelector("#pg-mot"), inCpf = dg.querySelector("#pg-cpf"), cpfI = dg.querySelector("#pg-cpf-i");
     function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
     function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
     infoCpf();
     if(!ro){
       /* Motorista: nome ou CPF. Escolher grava também o CPF, que separa os homônimos. */
-      inMot.addEventListener("input", function(){ inCpf.value = ""; infoCpf(); });   /* mudou o texto: o CPF escolhido antes não vale mais */
+      inMot.addEventListener("input", function(){ inCpf.value = ""; infoCpf(); if(boxV) boxV.hidden = true; });   /* mudou o texto: o CPF escolhido antes não vale mais */
       sugestao({
         input: inMot, ul: dg.querySelector("#pg-sug"),
         minimo: function(q){ return q.replace(/\D/g, "").length >= 3 || q.length >= 2; },
@@ -285,7 +312,7 @@ var DEST = (function(){
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
-        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); viagens(m); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
       var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
