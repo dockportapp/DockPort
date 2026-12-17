@@ -277,7 +277,7 @@ function motoristasBusca_(q) {
   });
 }
 /* Busca de veículos para o Pré-Gate (digitar a placa). Até 20 do cadastro Veículos: placa (ou placa da carreta) que começa com o texto primeiro, depois as que o contêm.
-   Ignora espaço, hífen e maiúscula/minúscula: "abc-1d23" acha ABC1D23. Devolve placa, carreta, tipo e empresa para o Pré-Gate já preencher o resto. */
+   Ignora espaço, hífen e maiúscula/minúscula: "abc-1d23" acha ABC1D23. Devolve placa, carreta e tipo. */
 function placaChave_(t) { return String(t == null ? '' : t).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function veiculosBusca_(q) {
   var k = placaChave_(q);
@@ -289,8 +289,21 @@ function veiculosBusca_(q) {
     if (p.indexOf(k) === 0 || c.indexOf(k) === 0) ini.push(v); else if (p.indexOf(k) > 0 || c.indexOf(k) > 0) meio.push(v);
   });
   return ini.concat(meio).slice(0, 20).map(function (v) {
-    return {p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || ''), e: String(v.empresa || '')};
+    return {p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || '')};
   });
+}
+/* Dados que o Pré-Gate preenche sozinho depois da placa: Tipo de veículo (do cadastro de Veículos; se não tiver, da última entrada dessa placa) e Transportadora (da última entrada). */
+function veiculoUltimo_(placa) {
+  var k = placaChave_(placa), t = '', e = '';
+  if (k.length < 5) return {t: '', e: ''};
+  cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).some(function (v) { if (v.ativo !== 'nao' && placaChave_(v.nome) === k) { t = String(v.tipo || ''); return true; } return false; });
+  var movs = cadLerLinhas_('movimentos', cadDef_('movimentos'), cadAba_('movimentos'), true);   /* na ordem da planilha: a última linha é a entrada mais recente */
+  for (var i = movs.length - 1; i >= 0 && !(t && e); i--) {
+    var m = movs[i]; if (placaChave_(m.placa) !== k) continue;
+    if (!t && m.tipo_veic) t = String(m.tipo_veic);
+    if (!e && m.transp) e = String(m.transp);
+  }
+  return {t: t, e: e};
 }
 /* Listas de motoristas e veículos para o Pré-Gate filtrar no próprio aparelho (instantâneo, sem chamar o servidor a cada letra).
    Ficam em cache de 10 min. Só mexer em Motoristas ou Veículos (salvar/excluir) muda "genpg" e refaz a lista; salvar uma entrada NÃO apaga mais esse cache. */
@@ -298,7 +311,7 @@ function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculo
 function nLinhasAba_(nome) { var s = ss_().getSheetByName(nome); return s ? s.getLastRow() : 0; }
 function pregateListas_() {
   /* Chave do cache: muda ao salvar Motoristas/Veículos (genpg) e também quando entram linhas novas direto na planilha (importação). TTL de 1 h. */
-  var ch = 'pgl2_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
+  var ch = 'pgl3_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
   function ord(a, b) { var x = String(a.nome).toUpperCase(), y = String(b.nome).toUpperCase(); return x < y ? -1 : (x > y ? 1 : 0); }   /* ordenação simples: bem mais rápida que localeCompare em milhares de linhas */
   var mot = [], vei = [];
@@ -307,8 +320,8 @@ function pregateListas_() {
     mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')});
   });
   cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).filter(function (v) { return v.ativo !== 'nao' && v.nome; }).sort(ord).forEach(function (v) {
-    var r = String(v.carreta || ''), t = String(v.tipo || ''), e = String(v.empresa || '');
-    vei.push(!r && !t && !e ? String(v.nome) : [String(v.nome), r, t, e]);   /* formato enxuto: só a placa (texto) ou [placa, carreta, tipo, empresa] */
+    var r = String(v.carreta || ''), t = String(v.tipo || '');
+    vei.push(!r && !t ? String(v.nome) : [String(v.nome), r, t]);   /* formato enxuto: só a placa (texto) ou [placa, carreta, tipo] */
   });
   var o = {motoristas: mot, veiculos: vei};
   cachePut_(ch, JSON.stringify(o), 3600);
@@ -1757,8 +1770,6 @@ var CAD_ = {
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
     {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: TIPOS_VEIC_, l: 1},
-    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
-    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   agencias: {aba: 'CAD_AGENCIAS', legado: 'Agência de navegação', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
@@ -1867,7 +1878,7 @@ function movAntes_(novo, velha, pos, vals) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
-  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta).toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
+  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta || '').toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
   /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a um documento (lote) e/ou a um cliente.
      Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula documento; cliente e produto são só controle. */
@@ -2455,6 +2466,7 @@ function doPost(e) {
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
       case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
       case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});
+      case 'veiculo_ultimo': return json({ok: true, ultimo: veiculoUltimo_(b.placa)});
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
