@@ -32,7 +32,7 @@ var SIS = (function(){
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]].concat(ec(["Solicitações e Agendamentos"]))},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
-    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", duimps:"Cargas dos navios", descarga:"Cargas dos navios", editor:"Line-up"}, itens:[
+    {id:"acostagem", nome:"Acostagem", desc:"Line-up de embarcações por etapa.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", descarga:"Cargas", editor:"Line-up"}, itens:[
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }],
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
@@ -40,8 +40,7 @@ var SIS = (function(){
       ["fundeados","Fundeadas","Esperando no mar"],
       ["atracados","Atracadas","Operando nos berços"],
       ["desatracados","Desatracadas","Já deixaram o cais"],
-      ["duimps","Cargas dos navios","Lotes (CE, documento) por embarcação e viagem: importação, liberação e saldo"],
-      ["descarga","Operação de descarga","Declarado, descarregado e saldo por lote, com as pesagens da Balança"]]},
+      ["descarga","Operação de descarga","Acompanhamento da descarga e cadastro dos lotes (CE, documento, liberação e saldo)"]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
@@ -159,7 +158,7 @@ var SIS = (function(){
       } else { sub.style.left = sub.style.top = ""; }
     });
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
-      if((b.getAttribute("data-s") === st.sec || (st.sec === "mapa" && b.getAttribute("data-s") === "acostagem")) && b.getAttribute("data-i") === st.item) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      if((b.getAttribute("data-s") === st.sec || (st.sec === "mapa" && b.getAttribute("data-s") === "acostagem")) && b.getAttribute("data-i") === (st.item === "duimps" ? "descarga" : st.item)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
 
@@ -201,8 +200,8 @@ var SIS = (function(){
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i === "paises") return paisesTela();
-    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); return DESC.tela(el.in); }
-    if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* lotes da carga: mesma tela de lista dos cadastros */
+    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); el.in.innerHTML = '<div id="ds-corpo"></div>'; abasDescarga(i); return DESC.tela($("ds-corpo")); }
+    if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* aba Lotes da Operação de descarga: mesma tela de lista dos cadastros */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(s === "pregate") return pregateTela(i);
@@ -217,6 +216,11 @@ var SIS = (function(){
     inicio();
   }
   /* Pré-Gate: uma tela só (Autorização de Entrada), com abas */
+  /* Operação de descarga: um só botão no menu, com as abas Acompanhamento e Lotes */
+  function abasDescarga(i){
+    el.in.insertAdjacentHTML("afterbegin", '<div class="sis-abas" role="tablist" aria-label="Operação de descarga">'+[["descarga", "Acompanhamento"], ["duimps", "Lotes"]].map(function(a){ return '<button type="button" role="tab" data-aba="'+a[0]+'" aria-selected="'+(a[0] === i)+'">'+a[1]+'</button>'; }).join("")+'</div>');
+    Array.prototype.forEach.call(el.in.querySelectorAll("[data-aba]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-aba"); if(k !== st.item) ir("acostagem", k); }; });
+  }
   function pregateTela(i){
     titulo("Autorização de Entrada", true);
     var abasPG = [["mv-entrada", "Entradas autorizadas"], [ABA_AGENDA, "Solicitações e agendamentos"]];
@@ -315,7 +319,7 @@ var SIS = (function(){
     return esc(v);
   }
   function cadastro(ent){
-    var x = sec("cadastros"); titulo(ent === "duimps" ? "Cargas dos navios" : "Cadastros · " + itemNome(x, ent), true);
+    var x = sec("cadastros"); titulo(ent === "duimps" ? "Operação de descarga" : "Cadastros · " + itemNome(x, ent), true);
     el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     post(ent === "portos" ? Object.assign({acao:"cad_lista", ent:ent}, portosArgs()) : {acao:"cad_lista", ent:ent}).then(function(j){ if(st.item !== ent) return; st.cache[ent] = j; cadTela(ent); },
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
@@ -366,6 +370,7 @@ var SIS = (function(){
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Um cais pode ter vários trechos (cada trecho agrupa alguns dos seus berços e, no Mapa do porto, é desenhado como uma linha). Os cabeços de amarração e as defensas ficam no cais. O Editor do mapa não cadastra nada: ele só usa o que está aqui (cais, trechos, berços e seus comprimentos). Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '' : "");
     var q = $("cd-q");
+    if(ent === "duimps") abasDescarga(ent);
     if(ent === "duimps" && j.podeEditar){
       q.parentNode.insertAdjacentHTML("beforeend", '<button class="btn pri" type="button" id="cd-xml">Importar arquivo ANTAQ (XML)</button>');
       $("cd-xml").onclick = function(){ importaXml(j); };

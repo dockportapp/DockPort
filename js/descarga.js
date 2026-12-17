@@ -50,7 +50,7 @@ var DESC = (function(){
     root.innerHTML = '<div class="ds"><label class="ds-sel">Embarcação e viagem <select id="ds-v">' +
       (sel === "-" ? '<option value="-">' + esc(pre ? pre + " (sem lotes)" : "Nenhum lote") + '</option>' : "") +
       grupos.map(function(g){ return '<option' + (g === sel ? " selected" : "") + '>' + esc(g) + '</option>'; }).join("") + '</select></label>' +
-      (!ls.length ? '<div class="cd-vazio"><b>Sem lotes</b>Cadastre ou importe os lotes em Acostagem › Cargas dos navios.</div>' :
+      (!ls.length ? '<div class="cd-vazio"><b>Sem lotes</b>Cadastre ou importe os lotes na aba Lotes.</div>' :
       '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) +
         kpi("Saldo", t(Math.round((decl - desc) * 1000) / 1000)) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(Math.round(noArm * 1000) / 1000)) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + cards +
       '<h3>Movimentações' + (lote ? " do lote " + esc(lote) : "") + '</h3><div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Placa</th><th>Lote</th><th>Rumo</th><th>Peso líquido</th><th>Pesado em</th></tr></thead><tbody>' +
