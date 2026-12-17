@@ -41,7 +41,7 @@ var BAL = (function(){
   /* Tipo de operação sugerido a partir do destino e da finalidade da autorização de entrada (o Pré-Gate não pergunta a operação) */
   var OPER_DE = {
     "Embarcação|Descarga de Produtos":"Embarcação → Fora do porto (Descarga)", "Embarcação|Embarque de Produtos":"Fora do porto → Embarcação (Embarque)",
-    "Embarcação|Embarque de veículo (rodando)":"Fora do porto → Embarcação (Embarque de veículo)", "Embarcação|Desembarque de veículo (rodando)":"Embarcação → Fora do porto (Desembarque de veículo)",
+    "Embarcação|Embarque de veículo (rodando)":"Fora do porto → Embarcação (Embarque de veículo)", "Embarcação|Desembarque de veículo (rodando)":"Embarcação → Fora do porto (Desembarque de veículo)", "Embarcação|Equipamento para operação":"Equipamento para operação",
     "Instalação portuária|Entrega de carga":"Fora do porto → Armazém do porto", "Instalação portuária|Retirada de carga":"Armazém do porto → Fora do porto (Expedição)",
     "Instalação portuária|Transferência/remanejamento de carga":"Armazém do porto → Armazém do porto", "Instalação portuária|Serviços":"Entrada para serviços",
     "Instalação de terceiros|Retirada de carga":"Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)", "Instalação de terceiros|Serviços":"Entrada para serviços",
