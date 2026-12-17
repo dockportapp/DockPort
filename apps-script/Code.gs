@@ -295,21 +295,23 @@ function veiculosBusca_(q) {
 /* Listas de motoristas e veículos para o Pré-Gate filtrar no próprio aparelho (instantâneo, sem chamar o servidor a cada letra).
    Ficam em cache de 10 min. Só mexer em Motoristas ou Veículos (salvar/excluir) muda "genpg" e refaz a lista; salvar uma entrada NÃO apaga mais esse cache. */
 function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculos') PropertiesService.getScriptProperties().setProperty('genpg', String(Date.now())); }
+function nLinhasAba_(nome) { var s = ss_().getSheetByName(nome); return s ? s.getLastRow() : 0; }
 function pregateListas_() {
-  var ch = 'pgl' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0'), c = cacheGet_(ch);
+  /* Chave do cache: muda ao salvar Motoristas/Veículos (genpg) e também quando entram linhas novas direto na planilha (importação). TTL de 1 h. */
+  var ch = 'pgl2_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
+  function ord(a, b) { var x = String(a.nome).toUpperCase(), y = String(b.nome).toUpperCase(); return x < y ? -1 : (x > y ? 1 : 0); }   /* ordenação simples: bem mais rápida que localeCompare em milhares de linhas */
   var mot = [], vei = [];
-  cadItens_('motoristas').forEach(function (m) {
-    if (m.ativo === 'nao' || !m.nome) return;
+  cadLerLinhas_('motoristas', cadDef_('motoristas'), cadAba_('motoristas'), true).filter(function (m) { return m.ativo !== 'nao' && m.nome; }).sort(ord).forEach(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
     mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')});
   });
-  cadItens_('veiculos').forEach(function (v) {
-    if (v.ativo === 'nao' || !v.nome) return;
-    vei.push({p: String(v.nome), r: String(v.carreta || ''), t: String(v.tipo || ''), e: String(v.empresa || '')});
+  cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).filter(function (v) { return v.ativo !== 'nao' && v.nome; }).sort(ord).forEach(function (v) {
+    var r = String(v.carreta || ''), t = String(v.tipo || ''), e = String(v.empresa || '');
+    vei.push(!r && !t && !e ? String(v.nome) : [String(v.nome), r, t, e]);   /* formato enxuto: só a placa (texto) ou [placa, carreta, tipo, empresa] */
   });
   var o = {motoristas: mot, veiculos: vei};
-  cachePut_(ch, JSON.stringify(o), 600);
+  cachePut_(ch, JSON.stringify(o), 3600);
   return o;
 }
 function nomePortoOk_(nome) {
@@ -2081,7 +2083,7 @@ function paisesExtras_() {
   var s = ss_().getSheetByName('CAD_PAISES'); if (!s) return [];
   return cadLerLinhas_('paises', CAD_.paises, s).filter(function (o) { return o.ativo !== 'nao' && o.nome && /^[a-z]{2}$/.test(String(o.a2)); }).map(function (o) { return {nome: o.nome, a2: o.a2, a3: o.a3 || '', nac: o.nac || ''}; });
 }
-function cadLerLinhas_(ent, d, s) {
+function cadLerLinhas_(ent, d, s, semOrdem) {
   var n = s.getLastRow(), out = [];
   if (n < 2) return out;
   s.getRange(2, 1, n - 1, d.cols.length).getValues().forEach(function (row, i) {
@@ -2095,7 +2097,7 @@ function cadLerLinhas_(ent, d, s) {
     if (ent === 'produtos') o.tipo = embSigla_(o.tipo);   /* a planilha pode ter "Sacos"; a tela trabalha com a sigla */
     out.push(o);
   });
-  out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
+  if (!semOrdem) out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
   return out;
 }
 function tiposDe_(o) { return String(o.tipos || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
