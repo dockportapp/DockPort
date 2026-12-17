@@ -1483,7 +1483,7 @@ var TIPOS_GATE_ = ['Entrada', 'Saída', 'Entrada e saída'];
 var SIT_MOV_ = ['Autorizada', 'Não autorizada'];
 /* tipos de operação da balança e o que cada um exige: c=cliente e mercadoria, e=embarcação, d=DI */
 var REGRA_OPER_ = {'Embarcação → Fora do porto (Descarga)': 'ced', 'Embarcação → Armazém do porto (Vira)': 'ce', 'Armazém do porto → Fora do porto (Expedição)': 'ced',
-  'Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)': 'c', 'Fora do porto → Embarcação (Embarque)': 'ced', 'Apenas pesagem de aferição': '', 'Entrada para serviços': '',
+  'Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)': 'c', 'Fora do porto → Embarcação (Embarque)': 'ced', 'Apenas pesagem de aferição': '', 'Entrada para serviços': '', 'Equipamento para operação': '',
   'Embarcação → Fora do porto (Desembarque de veículo)': 'e', 'Fora do porto → Embarcação (Embarque de veículo)': 'e',
   'Armazém do porto → Armazém do porto': 'ced', 'Armazém do porto → Embarcação': 'ced', 'Fora do porto → Armazém do porto': 'c'};
 var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo */
@@ -1500,7 +1500,7 @@ var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência/remane
 var DEST_PORTO_ = 'Instalação portuária', DEST_TERC_ = 'Instalação de terceiros';   /* nome curto no botão; a descrição (h) aparece ao passar o mouse */
 /* inst: 'porto' | 'terc' = depois do destino a tela pergunta QUAL instalação (lista vinda de Cadastros > Áreas, ver instalacoesPregate_) */
 var DESTINOS_FIN_ = [
-  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Embarque de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
+  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Equipamento para operação', 'Embarque de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
   {d: DEST_PORTO_, inst: 'porto', h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços']},
   {d: DEST_TERC_, inst: 'terc', h: 'Pátio/armazém', f: FIN_TERC_},
   {d: 'Balança', f: ['Pesagem']}];   /* destino com uma única finalidade: a tela não pergunta, já vai para o formulário */
@@ -1672,7 +1672,7 @@ var CAD_ = {
     {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_(), [
     /* colunas novas, sempre no fim: a aba é lida por posição */
     {k: 'di', h: 'Documento', r: 'Documento (obrigatório para liberar)', max: 30, l: 1},
-    {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120},
+    {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120, ref: 'empresas', soTipo: 'Operador portuário'},
     {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
     {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20}])},
@@ -1903,6 +1903,7 @@ function movAntes_(novo, velha, pos, vals) {
     }
     if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.viagem = doc.viagem; novo.cliente = doc.cliente; novo.produto = doc.produto; }
   }
+  if (novo.embarcacao) novo.embarcacao = embLineupValor_(novo.embarcacao, velha ? txt_(velha[pos.indexOf('embarcacao')], 80) : '');   /* a embarcação da entrada é a do Line-up (o que a entrada já tinha continua aceito) */
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
   if (!velha && !novo.ent_em) novo.ent_em = agora;
@@ -2041,7 +2042,7 @@ function naviosLineup_() {
 /* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz o documento, cliente nem nome do produto: o coordenador completa depois. */
 function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
-  var emb = txt_(b.embarcacao, 80); if (!emb) throw erro('Informe a embarcação.');
+  var emb = embLineupValor_(b.embarcacao, ''); if (!emb) throw erro('Informe a embarcação.');
   var viagem = txt_(b.viagem, 20); if (!viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
   var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
   /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
@@ -2308,6 +2309,7 @@ function cadSalvar_(u, b) {
       if (m1) novo.di = m1[1] + 'BR' + m1[2] + '-' + m1[3]; else if (m2) novo.di = m2[1] + '/' + m2[2] + '-' + m2[3];
       else throw erro('Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
     }
+    novo.embarcacao = embLineupValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up */
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
@@ -2408,9 +2410,54 @@ function cadSalvar_(u, b) {
     cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
+  if (ent === 'movimentos') { try { movCadastros_(u, novo); } catch (x) { } }   /* placa e motorista novos entram em Veículos e Motoristas */
   var resp = cadLista_(u, {ent: ent});
   if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
   return resp;
+}
+/* Embarcação dos documentos da carga: tem de ser uma embarcação do Line-up (qualquer situação). O que o registro já tinha continua aceito. */
+function embLineupValor_(v, antigo) {
+  v = txt_(v, 80); if (!v) return '';
+  var k = norm(v), achou = naviosLineup_().filter(function (n) { return norm(n) === k; })[0];
+  if (achou) return achou;
+  if (antigo && norm(antigo) === k) return v;
+  throw erro('A embarcação "' + v + '" não está no Line-up. Cadastre-a primeiro no Line-up (Previstas) e tente de novo.');
+}
+/* Uma só base: toda entrada de veículo alimenta os cadastros de Veículos e Motoristas. Placa ou motorista que ainda não existem entram sozinhos (ativos),
+   para a próxima entrada já os achar no cadastro. Quem já existe não é alterado. Roda DEPOIS de gravar a entrada e nunca a impede de ser salva. */
+function movCadastros_(u, novo) {
+  var placa = String(novo.placa || '').trim(), mot = txt_(novo.motorista, 80), cpf = String(novo.mot_cpf || '').replace(/\D/g, '');
+  if (!placa && !mot) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var obs = 'Cadastrado automaticamente na autorização de entrada nº ' + novo.nome + '.';
+    var incluir = function (ent, reg) {
+      var d = cadDef_(ent), s = cadAba_(ent);
+      var linha = d.cols.map(function (c) {
+        if (c.k === 'id') return 'c' + Utilities.getUuid().slice(0, 8);
+        if (c.k === 'por') return u.nome; if (c.k === 'em') return agora_(); if (c.k === 'ativo') return 'sim';
+        return reg[c.k] == null ? '' : reg[c.k];
+      });
+      s.appendRow(linha); var ult = s.getLastRow();
+      d.cols.forEach(function (c, j) { s.getRange(ult, j + 1).setNumberFormat('@'); });
+      s.getRange(ult, 1, 1, linha.length).setValues([linha]);
+      pregateListasLimpa_(ent);
+      log_(u, 'cadastrou ' + d.un + ' (automático)', '', reg.nome, '', d.rot + ': ' + reg.nome + ' · entrada nº ' + novo.nome);
+    };
+    if (placa) {
+      var kp = chavePorto_(placa);
+      if (!cadItens_('veiculos').some(function (v) { return chavePorto_(v.nome) === kp; }))
+        incluir('veiculos', {nome: placa, carreta: String(novo.carreta || ''), tipo: TIPOS_VEIC_.indexOf(novo.tipo_veic) >= 0 ? novo.tipo_veic : '', obs: obs});
+    }
+    if (mot) {
+      var km = chavePorto_(mot);
+      var achou = cadItens_('motoristas').some(function (m) {
+        var cm = String(m.cpf || '').replace(/\D/g, '');
+        return cpf && cm ? cm === cpf : chavePorto_(m.nome) === km;   /* com CPF dos dois lados, o CPF decide (separa os homônimos) */
+      });
+      if (!achou) incluir('motoristas', {nome: mot, cpf: String(novo.mot_cpf || ''), empresa: refOpcoes_({ref: 'empresas'}).indexOf(novo.transp) >= 0 ? novo.transp : '', obs: obs});
+    }
+  } finally { lock.releaseLock(); }
 }
 function cadExcluir_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
