@@ -171,7 +171,7 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
 }
 
 /* comandos dos cards de embarcação: sem o rótulo "Comandos" */
-.sis.lu .row.ed .abtns::before{content:none}
+.sis.lu .row.ed .abtns::before,.sis .mvl .row.ed .abtns::before{content:none}   /* Entradas, Balança e Ticket: igual ao Line-up, sem o rótulo */
 @media (max-width:860px){   /* quadrados, como no menu; Excluir na mesma grade */
   .sis.lu .row.ed .abtns{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;grid-column:1/-1}
   .sis.lu .row.ed .abtns .btn{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:auto !important;min-width:0 !important;min-height:66px !important;margin:0;padding:6px 2px;border-radius:14px;font-size:11px;line-height:1.15;text-align:center;white-space:normal;grid-column:auto}
@@ -225,6 +225,10 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
   .sis.lu .row.ed .abtns .btn{min-height:48px !important;padding:4px 1px;gap:3px;border-radius:10px;font-size:8.5px !important;letter-spacing:-.02em;overflow:hidden}
   .sis.lu .row.ed .abtns .btn svg{width:17px;height:17px}
   .sis.lu .row.ed .abtns .bl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sis .mvl .row.ed .abtns{grid-template-columns:none !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .sis .mvl .row.ed .abtns .btn{min-height:48px !important;padding:4px 1px;gap:3px;border-radius:10px;font-size:8.5px !important;letter-spacing:-.02em;overflow:hidden}
+  .sis .mvl .row.ed .abtns .btn svg{width:17px;height:17px}
+  .sis .mvl .row.ed .abtns .bl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* busca e filtro: dois botões iguais, lado a lado; ao tocar em Pesquisar o campo ocupa a linha */
 @media (max-width:860px){
