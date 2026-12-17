@@ -12,3 +12,4 @@
 .ds-top em{font-size:.85rem;opacity:.7}
 .ds-bar{height:10px;background:#e4ecf3;border-radius:6px;overflow:hidden;margin:8px 0}
 .ds-bar i{display:block;height:100%;background:var(--c-1F5A94,#1F5A94)}
+.ds-arm{margin-top:6px;font-size:.9rem;opacity:.85}
