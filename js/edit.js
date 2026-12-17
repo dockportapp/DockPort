@@ -50,7 +50,7 @@ function dlg(html, larga){
   if(larga) d.className = "wide";
   var alvo = window.SIS && SIS.alvo && SIS.alvo();   /* telas do menu do usuário abrem no painel, não em janela */
   d.innerHTML = html; (alvo || document.body).appendChild(d);
-  d.addEventListener("close", function(){ d.remove(); if(alvo) SIS.fechouPagina(); });
+  d.addEventListener("close", function(){ if(d._segura) return; d.remove(); if(alvo) SIS.fechouPagina(); });   /* _segura: formulário guardado enquanto salva */
   d.addEventListener("click", function(e){ if(e.target.hasAttribute("data-x")) d.close(); });
   if(alvo){ d.classList.add("pagina"); d.show(); } else d.showModal();
   return d;
@@ -341,6 +341,17 @@ function refreshApi(){
     });
     var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); leituraOk();
   }).catch(function(){ falhou(); }).then(renderAll);
+}
+var SALVANDO = 0;
+window.addEventListener("beforeunload", function(e){ if(SALVANDO > 0){ e.preventDefault(); e.returnValue = ""; } });
+function aplicarSalvo(r){   /* põe na lista a embarcação devolvida pelo servidor, sem esperar reler tudo */
+  var sit = r && SITS.filter(function(x){ return x[1] === r.situacao; })[0];
+  if(!sit || !data[sit[0]]) return false;
+  TABS.forEach(function(t){ if(data[t.id]) data[t.id].items = data[t.id].items.filter(function(x){ return x.id !== r.id; }); });
+  data[sit[0]].items.push(toItem(r));
+  data[sit[0]].items.sort(function(a, b){ return ord(sit[0], a, b); });
+  renderAll();
+  return true;
 }
 function findItem(id){
   for(var i = 0; i < TABS.length; i++){ var s = listOf(TABS[i].id).filter(function(x){ return x.id === id; })[0]; if(s) return s; }
@@ -1385,8 +1396,22 @@ function abrirForm(cfg){
     Object.keys(v).forEach(function(k){ reg[k] = v[k]; });
     Array.prototype.forEach.call(d.querySelectorAll("[data-go],[data-cx]"), function(b){ b.disabled = true; });
     var a = q("#avs"); a.innerHTML = '<div class="msg">Salvando…</div>'; a.setAttribute("data-fixo", "1");
-    post({acao:"salvar", registro:reg}).then(function(){ sujo = false; d.close(); state.tab = acao.sit; toast(acao.toast || "Salvo."); SUG_CACHE = null; var idF = s ? s.id : ""; Promise.resolve(refresh()).then(function(){ if(acao.ficha && idF) fichaAposSalvar(idF, acao.sit, acao.ficha); }); },
-      function(e){ Array.prototype.forEach.call(d.querySelectorAll("[data-go],[data-cx]"), function(b){ b.disabled = false; }); a.removeAttribute("data-fixo"); a.innerHTML = '<div class="bad">'+esc(e.message)+'</div>'; });
+    /* Salva em segundo plano: a janela fecha na hora e só volta (com tudo preenchido) se o servidor recusar */
+    var fundo = !d.classList.contains("pagina"), nomeEmb = reg.navio || (s ? s.navio : "");
+    if(fundo){ d._segura = true; d.close(); d.remove(); toast("Salvando " + nomeEmb + "…"); clearTimeout(toast.t); }
+    SALVANDO++;
+    post({acao:"salvar", registro:reg}).then(function(j){
+      SALVANDO--; sujo = false; if(!fundo) d.close();
+      state.tab = acao.sit; toast(acao.toast || "Salvo."); SUG_CACHE = null;
+      var idF = s ? s.id : "", naTela = aplicarSalvo(j.navio), lendo = refresh();   /* mostra já; a releitura completa corre por trás */
+      Promise.resolve(naTela ? null : lendo).then(function(){ if(acao.ficha && idF) fichaAposSalvar(idF, acao.sit, acao.ficha); });
+    }, function(e){
+      SALVANDO--;
+      var msg = e.message + (!s && /Sem conex/.test(e.message) ? " Antes de tentar de novo, confira se a embarcação já aparece na lista." : "");
+      Array.prototype.forEach.call(d.querySelectorAll("[data-go],[data-cx]"), function(b){ b.disabled = false; });
+      a.removeAttribute("data-fixo"); a.innerHTML = '<div class="bad">'+esc(msg)+'</div>';
+      if(fundo){ d._segura = false; document.body.appendChild(d); d.showModal(); toast("Não salvou: " + nomeEmb, true); }
+    });
   }
   Array.prototype.forEach.call(d.querySelectorAll("[data-go]"), function(b){ b.onclick = function(){ enviar(cfg.acoes[+b.getAttribute("data-go")], b); }; });
   d.addEventListener("input", function(){ Array.prototype.forEach.call(d.querySelectorAll("[data-go]"), function(b){ if(b.getAttribute("data-rot")){ b.textContent = b.getAttribute("data-rot"); b.removeAttribute("data-rot"); } }); });
