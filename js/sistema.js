@@ -327,9 +327,28 @@ var SIS = (function(){
   /* lê o XML no navegador, mostra o resumo e manda só os lotes de desembarque (Sentido 1) */
   function importaXml(j){
     var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
+    /* lista visível do Line-up: previstas, fundeadas e atracadas (a lista escondida do navegador só vale se o Line-up ainda não carregou) */
+    var GR = [["previstos", "Previstas", "chegada"], ["fundeados", "Fundeadas", "chegada"], ["atracados", "Atracadas", "cais"]].map(function(g){
+      var its = (typeof data !== "undefined" && data[g[0]] && data[g[0]].items) || [];
+      return {t:g[1], its:its.filter(function(x){ return x.navio; }).map(function(x){ return {n:x.navio, i:x[g[2]] ? (g[2] === "cais" ? "Berço " : "") + x[g[2]] : ""}; })};
+    }).filter(function(g){ return g.its.length; }), temLista = GR.length > 0;
     var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
-      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
+      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label class="w"><span>Embarcação *</span><input id="ix-e" '+(temLista ? "" : 'list="ix-l" ')+'maxlength="80" autocomplete="off" placeholder="'+(temLista ? "Toque numa embarcação abaixo ou digite para filtrar" : "")+'">'+(temLista ? "" : '<datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist>')+'</label>'+
+      (temLista ? '<div class="w" id="ix-lista" style="max-height:34vh;overflow:auto">'+GR.map(function(g){ return '<div data-g style="margin:6px 0 2px"><b style="font-size:.85em">'+g.t+' ('+g.its.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+g.its.map(function(x){ return '<button type="button" class="btn" data-emb="'+esc(x.n)+'" title="'+esc(x.i)+'">'+esc(x.n)+(x.i ? ' <small style="opacity:.65">· '+esc(x.i)+'</small>' : "")+'</button>'; }).join("")+'</div></div>'; }).join("")+'<p data-nada style="display:none;opacity:.7">Nenhuma embarcação com esse nome nas previstas, fundeadas ou atracadas.</p></div>' : "")+'</div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
     var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
+    if(temLista){
+      var ie = d.querySelector("#ix-e"), marca = function(){
+        var q = ie.value.trim().toLowerCase(), alg = false;
+        Array.prototype.forEach.call(d.querySelectorAll("[data-emb]"), function(b){
+          var n = b.getAttribute("data-emb"), ve = !q || n.toLowerCase().indexOf(q) >= 0; b.style.display = ve ? "" : "none"; alg = alg || ve;
+          b.classList.toggle("pri", n.toLowerCase() === q);
+        });
+        Array.prototype.forEach.call(d.querySelectorAll("[data-g]"), function(g){ g.style.display = Array.prototype.some.call(g.querySelectorAll("[data-emb]"), function(b){ return b.style.display !== "none"; }) ? "" : "none"; });
+        d.querySelector("[data-nada]").style.display = alg ? "none" : "";
+      };
+      ie.oninput = marca;
+      d.querySelector("#ix-lista").onclick = function(ev){ var b = ev.target.closest("[data-emb]"); if(!b) return; ie.value = b.getAttribute("data-emb"); marca(); };
+    }
     d.querySelector("#ix-f").onchange = function(){
       var f = this.files[0]; if(!f) return;
       var fr = new FileReader();
