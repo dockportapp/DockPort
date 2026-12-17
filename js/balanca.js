@@ -10,11 +10,27 @@ var BAL = (function(){
   function sel_(v){ return v === "Balança" ? ' <small class="ba-sel" title="Peso lido da balança (leitura automática)">⚖ auto</small>' : v === "Manual" ? ' <small class="ba-sel man" title="Peso digitado">manual</small>' : ""; }
   function ehVira(o){ return /\(Vira\)/.test(o.oper || ""); }
   function gravar(reg){ return post({acao:"cad_salvar", ent:"movimentos", registro:reg}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); return j; }); }
+  var PEND = {};   /* pesagens sendo salvas em segundo plano, por id da entrada */
+  function pesarFundo(o, m){
+    PEND[o.id] = 1; if(typeof SALVANDO === "number") SALVANDO++;
+    F.sel = ""; campoSel(); painel(); toast("Salvando pesagem " + o.placa + "…");
+    function fim(){ delete PEND[o.id]; if(typeof SALVANDO === "number") SALVANDO--; if($("bl-pn")) painel(); }
+    gravar(copia(o, m)).then(function(j){
+      fim(); toast("Pesagem salva: " + o.placa);
+      PORT.ticket(j.itens.filter(function(x){ return x.id === o.id; })[0]);
+    }, function(x){
+      fim();
+      if(confirm("A pesagem da placa " + o.placa + " NÃO foi salva (" + kg(m.peso2 || m.peso1) + ").\n" + x.message + "\n\nTentar salvar de novo?")) pesarFundo(o, m);
+    });
+  }
   function copia(o, m){ return Object.assign({}, o, m); }
   function bt(a, o, t, c){ return '<button type="button" class="btn '+(c || "")+'" data-b="'+a+'" data-id="'+esc(o.id)+'">'+t+'</button>'; }
 
   function desenha(root, j, recarrega){
     ROOT = root; J = j; REC = recarrega;
+    var antes = {sel:F.sel, v:[]};   /* a tela pode ser redesenhada quando um salvamento termina: não apagar o que está sendo digitado */
+    if($("bl-pn")) Array.prototype.forEach.call($("bl-pn").querySelectorAll("[data-k],#bl-p"), function(el){ if(el.value && !el.classList.contains("bal-auto")) antes.v.push([el.id === "bl-p" ? "#bl-p" : '[data-k="' + el.getAttribute("data-k") + '"]', el.value]); });
+    setTimeout(function(){ if(F.sel && F.sel === antes.sel && $("bl-pn")) antes.v.forEach(function(p){ var el = $("bl-pn").querySelector(p[0]); if(el && !el.readOnly) el.value = p[1]; }); }, 0);
     var n = {pesar:0, saida:0, feitos:0}; J.itens.forEach(function(o){ var g = grupo(o); if(g) n[g]++; });
     n.todos = n.pesar + n.saida + n.feitos;
     root.innerHTML = '<div id="bl-auto"></div>'+
@@ -76,6 +92,7 @@ var BAL = (function(){
     if(AUTO){ AUTO.fim(); AUTO = null; }
     var host = $("bl-pn"); if(!host) return;
     var o = F.sel && J.itens.filter(function(x){ return x.id === F.sel; })[0];
+    if(o && PEND[o.id]){ host.innerHTML = '<p class="bl-dica">Salvando a pesagem de <b>' + esc(o.placa) + '</b>… você já pode escolher outro veículo.</p>'; return; }
     if(!o){ F.sel = ""; host.innerHTML = '<p class="bl-dica">Escolha uma autorização de entrada para pesar. Os dados da entrada aparecem aqui e só falta o peso.</p>'; return; }
     var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
@@ -110,11 +127,8 @@ var BAL = (function(){
       var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
       if(((min && p < min) || (max && p > max)) && !confirm("Peso " + kg(p) + " fora da faixa esperada. Salvar assim mesmo?")) return;
       m["peso"+passo] = p; m["orig"+passo] = AUTO.origem();   /* Balança (leitura automática) ou Manual: o servidor confere (movAntes_) */
-      var ok = this, auto = AUTO; ok.disabled = true; say("bl-m", "Salvando…");
-      gravar(copia(o, m)).then(function(j){
-        if(m["orig"+passo] === "Balança") auto.consumiu(); toast("Pesagem salva."); F.sel = ""; desenha(ROOT, J, REC);
-        PORT.ticket(j.itens.filter(function(x){ return x.id === o.id; })[0]);
-      }, function(x){ ok.disabled = false; say("bl-m", x.message, true); });
+      if(m["orig"+passo] === "Balança") AUTO.consumiu();   /* essa leitura não preenche o próximo veículo */
+      pesarFundo(o, m);
     };
   }
   function cartoes(){
@@ -141,6 +155,7 @@ var BAL = (function(){
   function acao(e){
     var b = e.target.closest("[data-b]"); if(!b) return;
     var a = b.getAttribute("data-b"), o = J.itens.filter(function(x){ return x.id === b.getAttribute("data-id"); })[0]; if(!o) return;
+    if(PEND[o.id] && a !== "tk" && a !== "re") return toast("Aguarde: esta pesagem ainda está sendo salva.");
     if(a === "tk") return PORT.ticket(o);
     if(a === "re") return PORT.entrada(o);
     if(a === "ed") return SIS.formMov(o.id, "Pesagem");
