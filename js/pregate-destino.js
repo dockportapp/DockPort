@@ -25,11 +25,12 @@ var DEST = (function(){
   }
   /* Listas de motoristas e veículos: baixadas UMA vez ao abrir a entrada (ao abrir a tela) e filtradas aqui mesmo, letra por letra, sem esperar o servidor. */
   var LST = null, LST_T = 0, LST_P = null;   /* LST: motoristas (só na memória: têm CPF) */
-  var VEI = null, VEI_T = 0, CK = "dockport_veiculos_" + location.pathname;   /* VEI: veículos, já com a chave de busca pronta; também guardados no aparelho (localStorage) para abrir instantâneo */
+  var VEI = null, VEI_IDX = {}, VEI_T = 0, CK = "dockport_veiculos_" + location.pathname;   /* VEI: veículos, já com a chave de busca pronta; também guardados no aparelho (localStorage) para abrir instantâneo */
   function compilaVei(bruto){   /* aceita texto ("PLACA"), lista [placa, carreta, tipo, empresa] ou objeto {p,r,t,e}; a chave de busca é feita UMA vez aqui, não a cada tecla */
+    VEI_IDX = {};
     return (bruto || []).map(function(x){
-      var v = typeof x === "string" ? {p: x, r: "", t: "", e: ""} : Array.isArray(x) ? {p: x[0], r: x[1] || "", t: x[2] || "", e: x[3] || ""} : x;
-      v.k = pk(v.p); v.kc = pk(v.r); return v;
+      var v = typeof x === "string" ? {p: x, r: "", t: ""} : Array.isArray(x) ? {p: x[0], r: x[1] || "", t: x[2] || ""} : x;
+      v.k = pk(v.p); v.kc = pk(v.r); VEI_IDX[v.k] = v; return v;
     });
   }
   function lerCacheVei(){
@@ -142,8 +143,6 @@ var DEST = (function(){
         '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
           '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
-        '<label><span>Placa da carreta (boogie)</span><input data-k="carreta" maxlength="12" value="' + esc(r0.carreta) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
-        '<label><span>Bi-trem</span><input data-k="bitrem" maxlength="12" value="' + esc(r0.bitrem) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"' + dis + '></label>' +
         '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
         '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, S.d, S.f) + '</select></label>' +
         '<label class="w" id="pg-inst-w" hidden><span>Local (Porto ou terceiros) *</span><select id="pg-inst"' + dis + '></select></label>' +
@@ -152,7 +151,6 @@ var DEST = (function(){
         '<label id="pg-cli-w" hidden><span id="pg-cli-t">Cliente</span><select data-k="cliente" id="pg-cli"' + dis + '>' + opcoes(col(j, "cliente").op || [], r0.cliente || "", "Selecione…") + '</select></label>' +
         '<label class="w" id="pg-ce2-w" hidden><span>Documento</span><select data-k="ce" id="pg-ce2"' + dis + '>' + lotesPorto(j, r0.cliente, r0.ce) + '</select></label>' +
         '<label id="pg-prod-w" hidden><span>Produto</span><select data-k="produto" id="pg-prod"' + dis + '>' + opcoes(col(j, "produto").op || [], r0.produto || "", "Selecione…") + '</select></label>' +
-        '<label class="w"><span>Lacre da carga</span><input data-k="lacre" maxlength="40" value="' + esc(r0.lacre) + '" autocomplete="off"' + dis + '></label>' +
         '<label class="w"><span>Observações</span><textarea class="cd-ta" data-k="obs" maxlength="300"' + dis + '>' + esc(r0.obs) + '</textarea></label>' +
       '</div></div>' +
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
@@ -289,17 +287,33 @@ var DEST = (function(){
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será usado assim mesmo.",
         escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
       });
-      /* Placa: placa do cavalo (ou da carreta). Escolher preenche também carreta, tipo de veículo e transportadora, se estiverem em branco. */
-      var inPla = dg.querySelector("#pg-placa");
+      /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
+      var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
+      function limpaAuto(){   /* trocou de placa: o que foi preenchido sozinho para a placa anterior sai (o que a pessoa mexeu fica) */
+        Object.keys(AUTO).forEach(function(k){ var f = dg.querySelector('[data-k="' + k + '"]'); if(f && f.value === AUTO[k]) f.value = ""; });
+        AUTO = {};
+      }
+      function poe(k, v){ var f = dg.querySelector('[data-k="' + k + '"]'); if(!v || !f || f.value) return; preenche(k, v); if(f.value === v) AUTO[k] = v; }
+      function completaPlaca(placa, tipoCad){
+        if(rec) return;                                        /* editando uma autorização já salva: não mexe no que está lá */
+        var k = pk(placa); if(k.length < 5 || k === ULT) return;
+        ULT = k; limpaAuto(); poe("tipo_veic", tipoCad);       /* o tipo do cadastro entra na hora; o resto vem do histórico */
+        post({acao: "veiculo_ultimo", placa: placa}).then(function(r){
+          if(pk(inPla.value) !== k) return;                    /* já mudou a placa enquanto buscava */
+          var u = (r && r.ultimo) || {}; poe("tipo_veic", u.t); poe("transp", u.e);
+        }, function(){ ULT = ""; });                           /* servidor antigo ou sem conexão: o preenchimento automático só não acontece */
+      }
+      inPla.addEventListener("input", function(){ var k = pk(inPla.value); if(k !== ULT && VEI_IDX[k]) completaPlaca(inPla.value, VEI_IDX[k].t); });   /* digitou uma placa que existe no cadastro: preenche sem precisar escolher na lista */
+      inPla.addEventListener("blur", function(){ completaPlaca(inPla.value, ""); });                                                                       /* placa fora do cadastro: ainda usa o histórico de entradas */
       sugestao({
         input: inPla, ul: dg.querySelector("#pg-sug-p"),
         minimo: function(q){ return q.replace(/[^A-Za-z0-9]/g, "").length >= 2; },
         pedido: function(q){ return {acao: "veiculo_buscar", q: q.toUpperCase()}; },
         lista: function(r){ return r.veiculos; },
         local: filtraVei, pronto: function(){ return !!VEI; }, fresco: function(){ return Date.now() - VEI_T < 300000; },
-        linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t), esc(v.e)].filter(Boolean).join(" · ") + '</span>'; },
+        linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t)].filter(Boolean).join(" · ") + '</span>'; },
         vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será usada assim mesmo.",
-        escolhe: function(v){ inPla.value = v.p; preenche("carreta", v.r); preenche("tipo_veic", v.t); preenche("transp", v.e); }
+        escolhe: function(v){ inPla.value = v.p; completaPlaca(v.p, v.t); }
       });
     }
     var ok = dg.querySelector("#pg-ok");
