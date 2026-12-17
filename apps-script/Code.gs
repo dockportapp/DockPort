@@ -293,6 +293,22 @@ function veiculosBusca_(q) {
   });
 }
 /* Dados que o Pré-Gate preenche sozinho depois da placa: Tipo de veículo (do cadastro de Veículos; se não tiver, da última entrada dessa placa) e Transportadora (da última entrada). */
+/* Últimas viagens de um motorista (do mais recente para trás), para o Pré-Gate repetir uma delas: placa, tipo de entrada, embarcação, cliente, produto… Viagens iguais aparecem uma vez só. */
+function motoristaViagens_(nome, cpf) {
+  var kn = chavePorto_(nome), dc = String(cpf || '').replace(/\D/g, ''), out = [], vistos = {};
+  if (!kn && !dc) return out;
+  var movs = cadLerLinhas_('movimentos', cadDef_('movimentos'), cadAba_('movimentos'), true);   /* na ordem da planilha: a última linha é a mais recente */
+  for (var i = movs.length - 1; i >= 0 && out.length < 5; i--) {
+    var m = movs[i], dm = String(m.mot_cpf || '').replace(/\D/g, '');
+    if (!(dc && dm ? dm === dc : chavePorto_(m.motorista) === kn)) continue;
+    if (!m.destino || !m.finalidade) continue;   /* entrada antiga, sem tipo de entrada: não serve de modelo */
+    var v = {placa: String(m.placa || ''), tipo_veic: String(m.tipo_veic || ''), transp: String(m.transp || ''), destino: String(m.destino), finalidade: String(m.finalidade),
+      instalacao: String(m.instalacao || ''), embarcacao: String(m.embarcacao || ''), cliente: String(m.cliente || ''), produto: String(m.produto || ''), ce: String(m.ce || ''), em: String(m.ent_em || '').slice(0, 10)};
+    var k = [v.placa, v.destino, v.finalidade, v.instalacao, v.embarcacao, v.cliente, v.produto, v.ce].join('|');
+    if (vistos[k]) continue; vistos[k] = 1; out.push(v);
+  }
+  return out;
+}
 function veiculoUltimo_(placa) {
   var k = placaChave_(placa), t = '', e = '';
   if (k.length < 5) return {t: '', e: ''};
@@ -2510,6 +2526,7 @@ function doPost(e) {
       case 'mapa_padrao': return json(mapaPadrao_(u));
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
+      case 'motorista_viagens': return json({ok: true, viagens: motoristaViagens_(b.nome, b.cpf)});
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
       case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
       case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});
