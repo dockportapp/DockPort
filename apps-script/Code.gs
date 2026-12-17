@@ -2316,6 +2316,14 @@ function cadLista_(u, b) {
     itens = itens.slice((pag - 1) * lim, pag * lim);
   }
   return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+/* grava uma linha de cadastro como texto puro (nada que comece com = vira fórmula), com o mínimo de chamadas à planilha */
+function gravarTexto_(s, n, linha, cols) {
+  if (n > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), n - s.getMaxRows());
+  var txt = [];
+  cols.forEach(function (c, j) { if (c.t !== 'num') txt.push(colLetra_(j + 1) + n); });
+  if (txt.length) s.getRangeList(txt).setNumberFormat('@');
+  s.getRange(n, 1, 1, linha.length).setValues([linha]);
+}
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
   if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
@@ -2427,11 +2435,7 @@ function cadSalvar_(u, b) {
       if (c.k === 'em') return agora_();
       return novo[c.k];
     });
-    if (alvo >= 0) s.getRange(alvo + 2, 1, 1, linha.length).setValues([linha]);
-    else { s.appendRow(linha); }
-    var ult = alvo >= 0 ? alvo + 2 : s.getLastRow();
-    d.cols.forEach(function (c, j) { if (c.t !== 'num') s.getRange(ult, j + 1).setNumberFormat('@'); });   /* texto puro: nada que comece com = vira fórmula */
-    s.getRange(ult, 1, 1, linha.length).setValues([linha]);
+    gravarTexto_(s, alvo >= 0 ? alvo + 2 : s.getLastRow() + 1, linha, d.cols);
     if (ent === 'produtos') { CAT_ = null; }
     if (ent === 'portos') { CAT_P_ = null; }
     cacheLimpa_(); pregateListasLimpa_(ent);
@@ -2465,9 +2469,7 @@ function movCadastros_(u, novo) {
         if (c.k === 'por') return u.nome; if (c.k === 'em') return agora_(); if (c.k === 'ativo') return 'sim';
         return reg[c.k] == null ? '' : reg[c.k];
       });
-      s.appendRow(linha); var ult = s.getLastRow();
-      d.cols.forEach(function (c, j) { s.getRange(ult, j + 1).setNumberFormat('@'); });
-      s.getRange(ult, 1, 1, linha.length).setValues([linha]);
+      gravarTexto_(s, s.getLastRow() + 1, linha, d.cols);
       pregateListasLimpa_(ent);
       log_(u, 'cadastrou ' + d.un + ' (automático)', '', reg.nome, '', d.rot + ': ' + reg.nome + ' · entrada nº ' + novo.nome);
     };
