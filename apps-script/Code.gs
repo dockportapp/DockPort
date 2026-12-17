@@ -1702,7 +1702,9 @@ var CAD_ = {
     {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120, ref: 'empresas', soTipo: 'Operador portuário'},
     {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
-    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20}])},
+    {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20},
+    {k: 'bl', h: 'BL', r: 'Número do BL (conhecimento de embarque)', max: 30, l: 1},
+    {k: 'modal', h: 'Tipo de descarga', r: 'Tipo de descarga', t: 'sel', o: ['Descarga direta', 'Descarga carga granel'], l: 1}])},
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
     {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
@@ -2052,7 +2054,8 @@ function cadValor_(c, v) {
 }
 var OPER_DI_ = ['Embarcação → Fora do porto (Descarga)', 'Armazém do porto → Fora do porto (Expedição)'];
 function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já pesado */
-  var kg = movs.reduce(function (s, m) { return m.ce === d.nome ? s + (Number(m.liquido) || 0) : s; }, 0);
+  /* só conta o que sai do navio: a retirada do armazém com o mesmo CE não desconta de novo */
+  var kg = movs.reduce(function (s, m) { return m.ce === d.nome && (m.destino === 'Embarcação' || (!m.destino && /^Embarcação →/.test(m.oper || ''))) ? s + (Number(m.liquido) || 0) : s; }, 0);
   return Math.round(Number(d.qtd) * 1000 - kg) / 1000;
 }
 function diOpcoes_() {
@@ -2232,7 +2235,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
