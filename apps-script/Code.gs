@@ -900,16 +900,27 @@ function salvar_(u, reg) {
       mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); arr[I[ck]] = paraCelula_(k, reg[k]); });
       arr[I.aba_origem] = sitNova.toUpperCase();
       var cL = function (k) { return colLetra_(I[k] + 1); };
+      var nr = s.getLastRow() + 1;
+      arr[I.saldo] = ('=IF(AND(ISNUMBER(' + cL('ton_prev') + nr + '),ISNUMBER(' + cL('ton_mov') + nr + ')),' + cL('ton_prev') + nr + '-' + cL('ton_mov') + nr + ',"")');   /* a fórmula já vai junto na linha nova */
       s.appendRow(arr);
-      var nr = s.getLastRow();
-      s.getRange(nr, I.saldo + 1).setFormula('=IF(AND(ISNUMBER(' + cL('ton_prev') + nr + '),ISNUMBER(' + cL('ton_mov') + nr + ')),' + cL('ton_prev') + nr + '-' + cL('ton_mov') + nr + ',"")');
-      mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); if (DATAS.indexOf(ck) >= 0) s.getRange(nr, I[ck] + 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
+      var datas = mexidos.map(function (k) { return colDe_(k, sitNova); }).filter(function (ck) { return DATAS.indexOf(ck) >= 0; }).map(function (ck) { return colLetra_(I[ck] + 1) + nr; });
+      if (datas.length) s.getRangeList(datas).setNumberFormat('dd/MM/yyyy HH:mm');   /* uma chamada só para todas as datas */
     }
     marcarAtualizacao_(u, agora);
     cacheLimpa_();
     log_(u, o ? 'alterou' : 'cadastrou', id, f('navio'), SIT[sitNova], trocas.join(' | '));
-    return {ok: true, id: id};
+    return {ok: true, id: id, navio: navioSalvo_(d, o ? o.r : nr, sitNova)};
   } finally { lock.releaseLock(); }
+}
+function navioSalvo_(d, linha, sit) {   /* só a linha gravada, no mesmo formato da lista: a tela atualiza sem esperar a releitura */
+  try {
+    var row = d.sheet.getRange(linha, 1, 1, d.n).getValues()[0], o = {r: linha, sit: sit};
+    COLS.forEach(function (c) { var v = row[d.idx[c[0]]]; o[c[0]] = v == null ? '' : v; });
+    var a = paraApi_(o);
+    a.cargas = (a.cargas || []).map(function (l) { return compactaLinha_(l, false); });
+    Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });
+    return a;
+  } catch (x) { return null; }   /* a gravação já deu certo: não transformar isso em erro */
 }
 function excluir_(u, b) {
   var d = ler_(), o = d.porId[b.id]; if (!o) throw erro('Embarcação não encontrada.');
