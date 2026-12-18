@@ -320,10 +320,10 @@ var SIS = (function(){
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
   }
   /* lê o XML no navegador, mostra o resumo e manda só os lotes de desembarque (Sentido 1) */
-  function importaXml(j){
+  function importaXml(j, navio){
     var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
     var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
-      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
+      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><p class="w">Embarcação: <b>'+esc(navio)+'</b></p></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
     var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
     d.querySelector("#ix-f").onchange = function(){
       var f = this.files[0]; if(!f) return;
@@ -340,7 +340,7 @@ var SIS = (function(){
       fr.readAsText(f);
     };
     d.querySelector("#ix-ok").onclick = function(){
-      var e = d.querySelector("#ix-e").value.trim(), vg = d.querySelector("#ix-v").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true); if(!vg) return say("ix-m", "Informe a viagem (ex.: 281/26).", true);
+      var e = navio, vg = d.querySelector("#ix-v").value.trim(); if(!e) return say("ix-m", "Informe a embarcação.", true); if(!vg) return say("ix-m", "Informe a viagem (ex.: 281/26).", true);
       var bt = this, extra = {};
       if(bt.pend){   /* nomes das empresas novas */
         extra.empresas = Array.prototype.map.call(d.querySelectorAll("[data-cnpj]"), function(i){ return {cnpj:i.getAttribute("data-cnpj"), nome:i.value.trim()}; });
@@ -883,5 +883,5 @@ var SIS = (function(){
     descarga:function(navio){ DESC.abrir(navio); ir("acostagem", "descarga"); },
     cache:function(ent, j){ st.cache[ent] = j; },
     lote:function(id){ form("duimps", id || ""); },
-    importar:function(j){ importaXml(j); }};   /* usados por js/portaria.js */
+    importar:function(j, navio){ importaXml(j, navio); }};   /* usados por js/portaria.js */
 })();

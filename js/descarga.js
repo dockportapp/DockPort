@@ -106,7 +106,7 @@ var DESC = (function(){
     pre = "";
     var bn = root.querySelector("#ds-novo"), bx = root.querySelector("#ds-xml");
     if(bn) bn.onclick = function(){ SIS.lote(""); };
-    if(bx) bx.onclick = function(){ SIS.importar(LJ); };
+    if(bx) bx.onclick = function(){ if(!o) return toast("Selecione a embarcação.", true); SIS.importar(LJ, o.navio); };
     var bm = root.querySelector("#ds-man");
     if(bm) bm.onclick = function(){
       avancar(o.s, "operacao");
