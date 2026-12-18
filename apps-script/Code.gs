@@ -2079,7 +2079,7 @@ function duimpImportar_(u, b) {
   var dg = function (x) { return String(x || '').replace(/\D/g, ''); }, conhecidos = cadItens_('empresas').map(function (e) { return dg(e.cnpj); }), pedidos = [];
   var pede = function (c, papel) { if (c.length === 14 && conhecidos.indexOf(c) < 0 && !pedidos.some(function (p) { return p.cnpj === c; })) pedidos.push({cnpj: c, papel: papel}); };
   lotes.forEach(function (l) { pede(dg(l.cnpj), 'Operador portuário'); }); pede(dg(b.agente), 'Agência de navegação');
-  if (pedidos.length && !Array.isArray(b.empresas)) return {pendentes: pedidos};
+  if (pedidos.length && !Array.isArray(b.empresas)) return {ok: true, pendentes: pedidos};   /* sem o ok o navegador lia como falha: "Não deu certo." */
   pedidos.forEach(function (p) {
     var x = (b.empresas || []).filter(function (e) { return dg(e.cnpj) === p.cnpj; })[0], nome = x ? txt_(x.nome, 120) : '', c = p.cnpj;
     if (!nome) throw erro('Informe o nome da empresa de CNPJ ' + c + '.');
