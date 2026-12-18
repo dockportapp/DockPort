@@ -2081,7 +2081,12 @@ function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
   var emb = embLoteValor_(b.embarcacao, ''); if (!emb) throw erro('Informe a embarcação.');
   var viagem = txt_(b.viagem, 20); if (!viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
-  var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
+  var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : [];
+  /* um CE com vários itens no arquivo vira um lote só, com o peso somado (antes o 2º item era descartado) */
+  var agrup = {}, ordemCe = [];
+  lotes.forEach(function (l) { var c = String(l.ce || '').replace(/\D/g, ''); if (!c) return; if (!agrup[c]) { agrup[c] = {ce: c, cod: l.cod, cnpj: l.cnpj, peso: 0}; ordemCe.push(c); } agrup[c].peso += Number(l.peso) || 0; });
+  lotes = ordemCe.map(function (c) { agrup[c].peso = Math.round(agrup[c].peso * 1000) / 1000; return agrup[c]; });
+  if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
   /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
   var dg = function (x) { return String(x || '').replace(/\D/g, ''); }, conhecidos = cadItens_('empresas').map(function (e) { return dg(e.cnpj); }), pedidos = [];
   var pede = function (c, papel) { if (c.length === 14 && conhecidos.indexOf(c) < 0 && !pedidos.some(function (p) { return p.cnpj === c; })) pedidos.push({cnpj: c, papel: papel}); };
@@ -2375,6 +2380,16 @@ function cadSalvar_(u, b) {
       else throw erro('Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
     }
     novo.embarcacao = embLoteValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up (prevista, fundeada ou atracada) */
+    /* lote: quantidade válida e vínculo com as entradas já pesadas */
+    if (!(Number(novo.qtd) > 0)) throw erro('A quantidade declarada tem que ser maior que zero.');
+    if (ant) {
+      var movL = cadItensBase_('movimentos').filter(function (m) { return String(m.ce) === String(ant.nome); });
+      if (movL.length) {
+        if (String(novo.nome) !== String(ant.nome) || norm(novo.embarcacao) !== norm(ant.embarcacao) || String(novo.viagem) !== String(ant.viagem)) throw erro('Este lote já tem ' + movL.length + ' entrada(s) de veículo: não dá para trocar o CE, a embarcação nem a viagem. Desative o lote e cadastre outro, se for o caso.');
+        var jaDesc = Math.round((Number(ant.qtd) - saldoDi_(ant, movL)) * 1000) / 1000;
+        if (Number(novo.qtd) < jaDesc) throw erro('A quantidade declarada (' + novo.qtd + ' t) não pode ser menor que o já descarregado (' + jaDesc + ' t).');
+      }
+    }
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
@@ -2528,6 +2543,7 @@ function cadExcluir_(u, b) {
     vals.forEach(function (row, i) { if (String(row[iId]) === String(b.id || '')) achou = i; });
     if (achou < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     var nome = vals[achou][iNome];
+    if (ent === 'duimps') { var nUso = cadItensBase_('movimentos').filter(function (m) { return String(m.ce) === String(nome); }).length; if (nUso) throw erro('O lote ' + nome + ' já tem ' + nUso + ' entrada(s) de veículo e não pode ser excluído. Desmarque \"Cadastro ativo\" para tirá-lo da lista.'); }
     if (ent === 'berco') cadItens_('cais').forEach(function (cais) { if (String(cais.bercos || '').split(/[\s,;]+/).indexOf(String(nome)) >= 0) throw erro('O berço ' + nome + ' está no cais \"' + cais.nome + '\". Tire-o do cais antes de excluir.'); });
     s.deleteRow(achou + 2); cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
