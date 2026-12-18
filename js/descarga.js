@@ -87,6 +87,8 @@ var DESC = (function(){
         (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") + '</div>';
     }).join("");
     var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
+    var prevD = o && o.s && typeof somaSent === "function" ? somaSent(o.s, "D") : 0, somaL = ls.reduce(function(s, d){ return s + (Number(d.qtd) || 0); }, 0);
+    var avisoL = prevD > 0 && Math.abs(prevD - somaL) > 0.5 ? '<p class="cd-note">Os lotes somam <b>' + t(somaL) + '</b>, e a descarga prevista no Line-up é de <b>' + t(prevD) + '</b>. Confira se faltam lotes ou se a previsão precisa de ajuste.</p>' : "";
     var emE = pesadas.filter(emb), emD = pesadas.filter(function(m){ return !emb(m); });
     var pEd = !!LJ.podeEditar;
     root.innerHTML = '<div class="ds"><div class="ds-topo"><label class="ds-sel">Embarcação <select id="ds-v">' +
@@ -97,7 +99,7 @@ var DESC = (function(){
       (pEd ? '<span class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button><button type="button" class="btn" id="ds-xml">Importar arquivo ANTAQ (XML)</button></span>' : "") + '</div>' +
       (!o ? '<div class="cd-vazio"><b>Nenhuma embarcação no Line-up</b></div>' : (o.atracada ? "" : '<p class="cd-note">Esta embarcação ainda não está atracada (' + esc(o.grupo.toLowerCase()) + '). Dá para cadastrar e importar os lotes agora; a descarga e o embarque só começam quando ela atracar.</p>') + (o.atracada ? manual(o) : "") +
       (soltas.length ? '<h3>Balança (sem lote)</h3><div class="ds-kpi">' + kpi("Descarga pesada", t(soma(emD))) + kpi("Embarque pesado", t(soma(emE))) + kpi("Viagens", pesadas.length) + '</div>' : "") +
-      (ls.length ? '<h3>Lotes</h3>' : '<p class="cd-note">Esta embarcação não tem lotes' + (pEd ? ': use “+ Novo lote” ou importe o arquivo ANTAQ.' : ".") + '</p>') + (!ls.length ? "" :
+      (ls.length ? '<h3>Lotes</h3>' + avisoL : '<p class="cd-note">Esta embarcação não tem lotes' + (pEd ? ': use “+ Novo lote” ou importe o arquivo ANTAQ.' : ".") + '</p>') + (!ls.length ? "" :
       '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) +
         kpi("Saldo", t(Math.round((decl - desc) * 1000) / 1000)) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(Math.round(noArm * 1000) / 1000)) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + cards) +
       '<h3>Movimentações da Balança' + (lote ? " do lote " + esc(lote) : "") + '</h3><div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Placa</th><th>Lote</th><th>Rumo</th><th>Peso líquido</th><th>Pesado em</th></tr></thead><tbody>' +
