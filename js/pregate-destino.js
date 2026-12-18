@@ -159,7 +159,8 @@ var DEST = (function(){
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
 
     var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
-    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos"; }   /* só a descarga de produtos busca documento */
+    function semLotes(){ var e = selEmb.value; return !!e && !((j.def && j.def.lotes) || []).some(function(l){ return norm(l.e) === norm(e); }); }   /* embarcação sem lotes: lança sem documento */
+    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos" && !semLotes(); }   /* só a descarga de produtos busca documento */
     var selTipo = dg.querySelector("#pg-tipo"), selInst = dg.querySelector("#pg-inst");
     function pintaInst(){   /* instalação: obriga a escolher o local, dizendo se é do Porto ou de terceiros */
       dg.querySelector("#pg-inst-w").hidden = !pedeLocal;
@@ -222,7 +223,7 @@ var DEST = (function(){
       pintaTipo();
     };
     selInst.onchange = function(){ var v = selInst.value, k = v.indexOf("|"); S.d = k < 0 ? "" : v.slice(0, k); S.i = k < 0 ? "" : v.slice(k + 1); pintaTipo(); };
-    selEmb.onchange = pintaDocs;
+    selEmb.onchange = function(){ pintaDocs(); dg.querySelector("#pg-ce-w").hidden = !precisaDoc(); if(!precisaDoc()) selCe.value = ""; };
     if(PRE && !rec){ var p0 = PRE; PRE = null; setTimeout(function(){   /* aberto pela Operação de descarga: navio e lote já escolhidos */
       selTipo.value = "Embarcação|Descarga de Produtos"; if(!selTipo.value) return; selTipo.onchange();
       selEmb.value = Array.prototype.map.call(selEmb.options, function(o){ return o.value; }).filter(function(v){ return v.toUpperCase() === p0.embarcacao.toUpperCase(); })[0] || "";
