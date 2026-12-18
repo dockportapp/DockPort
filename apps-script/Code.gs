@@ -1923,7 +1923,9 @@ function movAntes_(novo, velha, pos, vals) {
     if (novo.cliente && norm(novo.cliente) !== norm(docP.cliente)) throw erro('O documento ' + (docP.di || docP.nome) + ' pertence ao cliente \"' + docP.cliente + '\", e não a \"' + novo.cliente + '\". Troque o cliente ou o documento.');
     novo.di = docP.di; novo.embarcacao = docP.embarcacao; novo.viagem = docP.viagem; novo.cliente = docP.cliente; novo.produto = docP.produto;
   }
-  if (carga && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
+  /* embarcação sem nenhum lote cadastrado: a descarga/embarque é lançado sem lote e sem documento */
+  var semLotes = !!novo.embarcacao && !navioTemLotes_(novo.embarcacao);
+  if (carga && !semLotes && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
     var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
     if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
       if (!doc) throw erro('Escolha o documento (lote) da carga que o veículo vai buscar.');
@@ -1945,8 +1947,13 @@ function movAntes_(novo, velha, pos, vals) {
     var rg = REGRA_OPER_[novo.oper], falta = [['motorista', 'Motorista'], ['transp', 'Transportadora']];
     if (rg.indexOf('c') >= 0) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
     if (rg.indexOf('e') >= 0) falta.push(['embarcacao', 'Embarcação']);
-    if (rg.indexOf('d') >= 0 && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'Documento']);
+    if (rg.indexOf('d') >= 0 && !semLotes && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'Documento']);
     falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
+  }
+  /* só embarcação atracada opera: a 1ª pesagem de descarga/embarque exige o navio atracado (o que já estava pesado segue editável) */
+  if (novo.oper && /Embarcação/.test(novo.oper) && novo.embarcacao && novo.peso1 !== '' && (!velha || String(velha[pos.indexOf('peso1')]) === '')) {
+    var sn = sitNavio_(novo.embarcacao);
+    if (sn !== 'atracados') throw erro('Descarga e embarque só com a embarcação atracada. \"' + novo.embarcacao + '\" ' + (sn ? 'está como ' + SIT[sn] + '.' : 'não está no Line-up.'));
   }
   /* Destino e finalidade (Pré-Gate). Entrada nova exige os dois; entrada antiga, sem destino, continua editável (pesagem, saída...).
      Só se valida o que mudou: um valor histórico que saiu da lista não trava a edição do registro. */
@@ -2072,7 +2079,7 @@ function naviosLineup_() {
 /* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz o documento, cliente nem nome do produto: o coordenador completa depois. */
 function duimpImportar_(u, b) {
   if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa lotes.');
-  var emb = embLineupValor_(b.embarcacao, ''); if (!emb) throw erro('Informe a embarcação.');
+  var emb = embLoteValor_(b.embarcacao, ''); if (!emb) throw erro('Informe a embarcação.');
   var viagem = txt_(b.viagem, 20); if (!viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
   var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : []; if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
   /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
@@ -2206,6 +2213,26 @@ function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indica
   return base;
 }
 /* Embarcações do line-up que o Pré-Gate pode escolher: programada (Prevista), ao largo (Fundeada) e atracada. Rascunho e desatracada ficam de fora. */
+/* Situação da embarcação no Line-up ("atracados", "fundeados", "previstos"...). Se houver mais de um registro, atracada vale mais. */
+function sitNavio_(nome) {
+  var k = norm(nome), r = '';
+  try { ler_().itens.forEach(function (o) { if (norm(o.navio) !== k) return; if (o.sit === 'atracados' || !r) r = o.sit; }); } catch (x) { }
+  return r;
+}
+function navioTemLotes_(nome) { var k = norm(nome); return cadItensBase_('duimps').some(function (d) { return d.ativo !== 'nao' && norm(d.embarcacao) === k; }); }
+/* Lote pode ser vinculado a embarcação prevista, fundeada ou atracada (a carga costuma ser cadastrada antes de a embarcação chegar). */
+function naviosParaLote_() {
+  var ok = {previstos: 1, fundeados: 1, atracados: 1}, out = [], vistos = {};
+  try { ler_().itens.forEach(function (o) { var n = String(o.navio).trim(); if (ok[o.sit] && n && !vistos[norm(n)]) { vistos[norm(n)] = 1; out.push(n); } }); } catch (x) { }
+  return out.sort();
+}
+function embLoteValor_(v, antigo) {
+  var n = embLineupValor_(v, antigo);
+  if (!n || (antigo && norm(antigo) === norm(n))) return n;   /* o que o lote já tinha continua aceito */
+  var s = sitNavio_(n);
+  if (s !== 'atracados' && s !== 'fundeados' && s !== 'previstos') throw erro('Lote só pode ser vinculado a embarcação prevista, fundeada ou atracada. A embarcação \"' + n + '\" ' + (s ? 'está como ' + SIT[s] + '.' : 'não está no Line-up.'));
+  return n;
+}
 function naviosPregate_() {
   var ord = {atracados: 0, fundeados: 1, previstos: 2}, out = [], vistos = {};
   try {
@@ -2235,7 +2262,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosLineup_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
@@ -2347,7 +2374,7 @@ function cadSalvar_(u, b) {
       if (m1) novo.di = m1[1] + 'BR' + m1[2] + '-' + m1[3]; else if (m2) novo.di = m2[1] + '/' + m2[2] + '-' + m2[3];
       else throw erro('Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
     }
-    novo.embarcacao = embLineupValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up */
+    novo.embarcacao = embLoteValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up (prevista, fundeada ou atracada) */
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
