@@ -1,7 +1,7 @@
 /* Operação de descarga (Acostagem): lotes da embarcação/viagem x pesagens da Balança.
    Descarga = pesagem do lote com destino "Embarcação". A retirada posterior do armazém não conta de novo. */
 var DESC = (function(){
-  var root, L, M, sel = "", lote = "", pre = "";
+  var root, L, LJ, M, sel = "", lote = "", pre = "";
   function n(v){ return String(v || "").trim().toUpperCase(); }
   function t(v){ return Number(v || 0).toLocaleString("pt-BR", {maximumFractionDigits:3}) + " t"; }
   function doNavio(m, ce){ return m.ce === ce && (m.destino === "Embarcação" || (!m.destino && /^Embarcação →/.test(m.oper || ""))); }
@@ -22,7 +22,7 @@ var DESC = (function(){
     root = el; root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     Promise.all([post({acao:"cad_lista", ent:"duimps"}), post({acao:"cad_lista", ent:"movimentos"})]).then(function(r){
       if(!root.isConnected) return;
-      L = r[0].itens.filter(function(d){ return d.ativo !== "nao"; }); M = r[1]; desenha();
+      LJ = r[0]; if(window.SIS && SIS.cache) SIS.cache("duimps", LJ); L = r[0].itens.filter(function(d){ return d.ativo !== "nao"; }); M = r[1]; desenha();
     }, function(e){ root.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>' + esc(e.message) + '</div>'; });
   }
 
@@ -79,29 +79,34 @@ var DESC = (function(){
       var pode = M.podeEditar && d.sit === "Liberada" && q - x > 0;
       var linha = [f ? "Direto para fora: " + t(f) : "", a.tem ? "Para o armazém: " + t(a.ent) : "", a.ret ? "Retirado: " + t(a.ret) : "", a.tem ? "Em armazém: <b>" + t(a.saldo) + "</b>" : ""].filter(Boolean).join(" · ");
       return '<div class="ds-lote' + (lote === d.nome ? " on" : "") + '" data-ce="' + esc(d.nome) + '">' +
-        '<div class="ds-top"><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b><span>' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "Sem cliente/mercadoria") + '</span>' +
+        '<div class="ds-top"><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b>' + (d.di ? '<span>DI ' + esc(d.di) + '</span>' : "") + '<span>' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "Sem cliente/mercadoria") + '</span>' +
         '<em>' + esc([d.modal, d.sit].filter(Boolean).join(" · ")) + '</em></div>' +
         '<div class="ds-bar"><i style="width:' + p.toFixed(1) + '%"></i></div>' +
         '<div class="ds-num"><span>' + t(x) + ' de ' + t(q) + ' · saldo <b>' + t(Math.round((q - x) * 1000) / 1000) + '</b> · ' + v.length + ' viagens</span>' +
-        (pode ? '<button type="button" class="btn pri" data-ent="' + esc(d.nome) + '">Registrar entrada</button>' : "") + '</div>' +
+        (pEd ? '<button type="button" class="btn" data-ed="' + esc(d.id) + '">Editar</button>' : "") + (pode ? '<button type="button" class="btn pri" data-ent="' + esc(d.nome) + '">Registrar entrada</button>' : "") + '</div>' +
         (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") + '</div>';
     }).join("");
     var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
     var emE = pesadas.filter(emb), emD = pesadas.filter(function(m){ return !emb(m); });
-    root.innerHTML = '<div class="ds"><label class="ds-sel">Embarcação <select id="ds-v">' +
+    var pEd = !!LJ.podeEditar;
+    root.innerHTML = '<div class="ds"><div class="ds-topo"><label class="ds-sel">Embarcação <select id="ds-v">' +
       [["Atracadas", true], ["Outras com lotes", false]].map(function(g){
         var a = ops.filter(function(x){ return x.atracada === g[1]; });
         return a.length ? '<optgroup label="' + g[0] + '">' + a.map(function(x){ return '<option value="' + esc(x.k) + '"' + (x.k === sel ? " selected" : "") + '>' + esc(x.rot) + '</option>'; }).join("") + '</optgroup>' : "";
       }).join("") + '</select></label>' +
+      (pEd ? '<span class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button><button type="button" class="btn" id="ds-xml">Importar arquivo ANTAQ (XML)</button></span>' : "") + '</div>' +
       (!o ? '<div class="cd-vazio"><b>Nenhuma embarcação atracada</b></div>' : manual(o) +
       (soltas.length ? '<h3>Balança (sem lote)</h3><div class="ds-kpi">' + kpi("Descarga pesada", t(soma(emD))) + kpi("Embarque pesado", t(soma(emE))) + kpi("Viagens", pesadas.length) + '</div>' : "") +
-      (ls.length ? '<h3>Lotes</h3>' : "") + (!ls.length ? "" :
+      (ls.length ? '<h3>Lotes</h3>' : '<p class="cd-note">Esta embarcação não tem lotes' + (pEd ? ': use “+ Novo lote” ou importe o arquivo ANTAQ.' : ".") + '</p>') + (!ls.length ? "" :
       '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) +
         kpi("Saldo", t(Math.round((decl - desc) * 1000) / 1000)) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(Math.round(noArm * 1000) / 1000)) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + cards) +
       '<h3>Movimentações da Balança' + (lote ? " do lote " + esc(lote) : "") + '</h3><div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Placa</th><th>Lote</th><th>Rumo</th><th>Peso líquido</th><th>Pesado em</th></tr></thead><tbody>' +
         (movs.map(function(m){ return '<tr><td>' + esc(m.nome) + '</td><td>' + esc(m.placa) + '</td><td>' + esc(m.ce || "—") + '</td><td>' + rumo(m) + '</td><td>' + (Number(m.liquido) > 0 ? Number(m.liquido).toLocaleString("pt-BR") + " kg" : "Aguardando pesagem") + '</td><td>' + esc(m.pes2_em || "—") + '</td></tr>'; }).join("") ||
           '<tr><td colspan="6">Nenhuma movimentação.</td></tr>') + '</tbody></table></div>') + '</div>';
     pre = "";
+    var bn = root.querySelector("#ds-novo"), bx = root.querySelector("#ds-xml");
+    if(bn) bn.onclick = function(){ SIS.lote(""); };
+    if(bx) bx.onclick = function(){ SIS.importar(LJ); };
     var bm = root.querySelector("#ds-man");
     if(bm) bm.onclick = function(){
       avancar(o.s, "operacao");
@@ -110,6 +115,8 @@ var DESC = (function(){
     root.querySelector("#ds-v").onchange = function(){ sel = this.value; lote = ""; desenha(); };
     Array.prototype.forEach.call(root.querySelectorAll(".ds-lote"), function(c){
       c.onclick = function(e){
+        var ed = e.target.closest("[data-ed]");
+        if(ed) return SIS.lote(ed.getAttribute("data-ed"));
         var b = e.target.closest("[data-ent]");
         if(!b){ lote = lote === c.getAttribute("data-ce") ? "" : c.getAttribute("data-ce"); return desenha(); }
         var d = L.filter(function(x){ return x.nome === b.getAttribute("data-ent"); })[0];

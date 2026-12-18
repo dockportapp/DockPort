@@ -200,8 +200,8 @@ var SIS = (function(){
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i === "paises") return paisesTela();
-    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); el.in.innerHTML = '<div id="ds-corpo"></div>'; abasDescarga(i); return DESC.tela($("ds-corpo")); }
-    if(s === "acostagem" && i === "duimps") return cadastro("duimps");   /* aba Lotes da Operação de descarga: mesma tela de lista dos cadastros */
+    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); el.in.innerHTML = '<div id="ds-corpo"></div>'; return DESC.tela($("ds-corpo")); }
+    if(s === "acostagem" && i === "duimps") return ir("acostagem", "descarga");   /* os lotes agora ficam dentro da Operação de descarga */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(s === "pregate") return pregateTela(i);
@@ -216,11 +216,6 @@ var SIS = (function(){
     inicio();
   }
   /* Pré-Gate: uma tela só (Autorização de Entrada), com abas */
-  /* Operação de descarga: um só botão no menu, com as abas Acompanhamento e Lotes */
-  function abasDescarga(i){
-    el.in.insertAdjacentHTML("afterbegin", '<div class="sis-abas" role="tablist" aria-label="Operação de descarga">'+[["descarga", "Acompanhamento"], ["duimps", "Lotes"]].map(function(a){ return '<button type="button" role="tab" data-aba="'+a[0]+'" aria-selected="'+(a[0] === i)+'">'+a[1]+'</button>'; }).join("")+'</div>');
-    Array.prototype.forEach.call(el.in.querySelectorAll("[data-aba]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-aba"); if(k !== st.item) ir("acostagem", k); }; });
-  }
   function pregateTela(i){
     titulo("Autorização de Entrada", true);
     var abasPG = [["mv-entrada", "Entradas autorizadas"], [ABA_AGENDA, "Solicitações e agendamentos"]];
@@ -327,28 +322,9 @@ var SIS = (function(){
   /* lê o XML no navegador, mostra o resumo e manda só os lotes de desembarque (Sentido 1) */
   function importaXml(j){
     var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
-    /* lista visível do Line-up: previstas, fundeadas e atracadas (a lista escondida do navegador só vale se o Line-up ainda não carregou) */
-    var GR = [["previstos", "Previstas", "chegada"], ["fundeados", "Fundeadas", "chegada"], ["atracados", "Atracadas", "cais"]].map(function(g){
-      var its = (typeof data !== "undefined" && data[g[0]] && data[g[0]].items) || [];
-      return {t:g[1], its:its.filter(function(x){ return x.navio; }).map(function(x){ return {n:x.navio, i:x[g[2]] ? (g[2] === "cais" ? "Berço " : "") + x[g[2]] : ""}; })};
-    }).filter(function(g){ return g.its.length; }), temLista = GR.length > 0;
     var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
-      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label class="w"><span>Embarcação *</span><input id="ix-e" '+(temLista ? "" : 'list="ix-l" ')+'maxlength="80" autocomplete="off" placeholder="'+(temLista ? "Toque numa embarcação abaixo ou digite para filtrar" : "")+'">'+(temLista ? "" : '<datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist>')+'</label>'+
-      (temLista ? '<div class="w" id="ix-lista" style="max-height:34vh;overflow:auto">'+GR.map(function(g){ return '<div data-g style="margin:6px 0 2px"><b style="font-size:.85em">'+g.t+' ('+g.its.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+g.its.map(function(x){ return '<button type="button" class="btn" data-emb="'+esc(x.n)+'" title="'+esc(x.i)+'">'+esc(x.n)+(x.i ? ' <small style="opacity:.65">· '+esc(x.i)+'</small>' : "")+'</button>'; }).join("")+'</div></div>'; }).join("")+'<p data-nada style="display:none;opacity:.7">Nenhuma embarcação com esse nome nas previstas, fundeadas ou atracadas.</p></div>' : "")+'</div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
+      '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><label><span>Embarcação *</span><input id="ix-e" list="ix-l" maxlength="80" autocomplete="off"><datalist id="ix-l">'+emb.map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
     var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
-    if(temLista){
-      var ie = d.querySelector("#ix-e"), marca = function(){
-        var q = ie.value.trim().toLowerCase(), alg = false;
-        Array.prototype.forEach.call(d.querySelectorAll("[data-emb]"), function(b){
-          var n = b.getAttribute("data-emb"), ve = !q || n.toLowerCase().indexOf(q) >= 0; b.style.display = ve ? "" : "none"; alg = alg || ve;
-          b.classList.toggle("pri", n.toLowerCase() === q);
-        });
-        Array.prototype.forEach.call(d.querySelectorAll("[data-g]"), function(g){ g.style.display = Array.prototype.some.call(g.querySelectorAll("[data-emb]"), function(b){ return b.style.display !== "none"; }) ? "" : "none"; });
-        d.querySelector("[data-nada]").style.display = alg ? "none" : "";
-      };
-      ie.oninput = marca;
-      d.querySelector("#ix-lista").onclick = function(ev){ var b = ev.target.closest("[data-emb]"); if(!b) return; ie.value = b.getAttribute("data-emb"); marca(); };
-    }
     d.querySelector("#ix-f").onchange = function(){
       var f = this.files[0]; if(!f) return;
       var fr = new FileReader();
@@ -377,7 +353,7 @@ var SIS = (function(){
           d.querySelector("#ix-r").insertAdjacentHTML("beforeend", '<p><b>Empresas do arquivo ainda não cadastradas.</b> Informe o nome de cada uma:</p>'+r.pendentes.map(function(p){ return '<label class="w"><span>'+esc(p.papel)+' · CNPJ '+esc(p.cnpj)+'</span><input data-cnpj="'+esc(p.cnpj)+'" maxlength="120" autocomplete="off"></label>'; }).join(""));
           return;
         }
-        st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
+        st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); if(st.item === "descarga") ir("acostagem", "descarga"); else cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
     };
   }
   function cadTela(ent){
@@ -389,7 +365,6 @@ var SIS = (function(){
       (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Um cais pode ter vários trechos (cada trecho agrupa alguns dos seus berços e, no Mapa do porto, é desenhado como uma linha). Os cabeços de amarração e as defensas ficam no cais. O Editor do mapa não cadastra nada: ele só usa o que está aqui (cais, trechos, berços e seus comprimentos). Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '' : "");
     var q = $("cd-q");
-    if(ent === "duimps") abasDescarga(ent);
     if(ent === "duimps" && j.podeEditar){
       q.parentNode.insertAdjacentHTML("beforeend", '<button class="btn pri" type="button" id="cd-xml">Importar arquivo ANTAQ (XML)</button>');
       $("cd-xml").onclick = function(){ importaXml(j); };
@@ -836,7 +811,7 @@ var SIS = (function(){
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
-    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); else if(window.PORT && PORT.ativa(st.item)) PORT.atualiza(r); }
+    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); else if(ent === "duimps" && st.item === "descarga") ir("acostagem", "descarga"); else if(window.PORT && PORT.ativa(st.item)) PORT.atualiza(r); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), tm = tiposMarcados(), falta = d.cols.filter(function(c){ return c.req && tpOk(c, tm) && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
@@ -905,5 +880,8 @@ var SIS = (function(){
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
     formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; },
-    descarga:function(navio){ DESC.abrir(navio); ir("acostagem", "descarga"); }};   /* usados por js/portaria.js */
+    descarga:function(navio){ DESC.abrir(navio); ir("acostagem", "descarga"); },
+    cache:function(ent, j){ st.cache[ent] = j; },
+    lote:function(id){ form("duimps", id || ""); },
+    importar:function(j){ importaXml(j); }};   /* usados por js/portaria.js */
 })();
