@@ -15,10 +15,11 @@ var FMS = [
   {k:"proximo",  label:"Próximo porto"}
 ];
 var FMODS  = [["","Todos"],["IMPORTAÇÃO","Importação"],["EXPORTAÇÃO","Exportação"],["_SEM","Sem carga"]];
-var FDATE  = {rascunhos:"chegada", atracados:"chegada", previstos:"chegada", fundeados:"chegada", desatracados:"saida"};
-var FDLAB  = {rascunhos:"Previsão de chegada", atracados:"Atracação", previstos:"Previsão de chegada", fundeados:"Chegada confirmada", desatracados:"Saída"};
+var FDATE  = {todas:"chegada", rascunhos:"chegada", atracados:"chegada", previstos:"chegada", fundeados:"chegada", desatracados:"saida"};
+var FDLAB  = {todas:"Chegada ou atracação", rascunhos:"Previsão de chegada", atracados:"Atracação", previstos:"Previsão de chegada", fundeados:"Chegada confirmada", desatracados:"Saída"};
 /* atalhos de período: [rótulo, dias a partir de hoje (início), dias a partir de hoje (fim)] — "mes" = mês atual */
 var FPRE = {
+  todas:       [["Hoje",0,0],["Próx. 48 horas",0,2],["Próx. 7 dias",0,7],["Últimos 7 dias",-7,0]],
   desatracados:[["Últimos 7 dias",-7,0],["Últimos 30 dias",-30,0],["Últimos 90 dias",-90,0],["Este mês","mes"]],
   atracados:   [["Hoje",0,0],["Últimos 7 dias",-7,0],["Últimos 30 dias",-30,0]],
   previstos:   [["Hoje",0,0],["Próx. 48 horas",0,2],["Próx. 7 dias",0,7],["Próx. 30 dias",0,30]],
@@ -190,7 +191,7 @@ function closeMs(){
 
 /* ---------- impressão da relação filtrada ---------- */
 var ICO_PRINT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z" fill="#fff"/></svg>';
-function rotuloAba(id){ var t = TABS.filter(function(x){ return x.id === id; })[0]; return t ? t.label : id; }
+function rotuloAba(id){ var t = todasAbas().filter(function(x){ return x.id === id; })[0]; return t ? t.label : id; }
 function agoraBR(){ var d = new Date(); return p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()+" "+p2(d.getHours())+":"+p2(d.getMinutes()); }
 function tabelaImpressao(id, items){
   var cols = COLS_TAB[id];

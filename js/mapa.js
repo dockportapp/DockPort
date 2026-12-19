@@ -239,7 +239,7 @@ function mapaAplicar(m){   /* chamado a cada leitura do servidor (j.mapa); sem d
   try{ if(m && m.layout) localStorage.setItem("dp_mapa_" + PORTO.id, ass); else localStorage.removeItem("dp_mapa_" + PORTO.id); }catch(e){}
   mapaConfigurar(L, mapaAtivoGuardado()); mapaDom();
   if(typeof renderMapa === "function") renderMapa();
-  var ms = document.getElementById("mapa-sec"); if(ms && typeof state !== "undefined") ms.hidden = state.tab !== "atracados" || !mapaTem();
+  var ms = document.getElementById("mapa-sec"); if(ms && typeof state !== "undefined") ms.hidden = (state.tab !== "atracados" && state.tab !== "todas") || !mapaTem();
 }
 (function(){   /* ao abrir: o último desenho guardado neste aparelho (ou o de fábrica), sem esperar o servidor */
   var L = null, t = null; try{ t = localStorage.getItem("dp_mapa_" + PORTO.id); }catch(e){}

@@ -13,10 +13,12 @@ var COLS_TAB = {
 COLS_TAB.rascunhos = COLS_TAB.previstos;
 COLS_TAB.fundeados = COLS_TAB.previstos.map(function(c, i){ return i === 0 ? ["chegada","Chegada confirmada","d"] : c; });
 
+COLS_TAB.todas = [["sit","Situação"]].concat(COLS_TAB.previstos.map(function(c, i){ return i === 0 ? ["chegada","Chegada / atracação","d"] : c; }));
 function viewOf(id){ if(window.matchMedia && window.matchMedia("(max-width:700px)").matches) return "cartoes"; return (state.views && state.views[id]) || "cartoes"; }   /* toda lista abre primeiro em cartões; a tabela só quando a pessoa escolhe */
 
 /* valor de texto de uma coluna, igual na tela e na impressão */
 function valorCol(s, k){
+  if(k === "sit") return ROT_SIT[s._etapa] || "";
   if(k === "saldo") return (s.prev || 0) - (s.mov || 0);
   if(k === "navegacao") return (navegacaoItem(s) || {}).nome || "";
   if(k === "nacionalidade"){ var p = acharPais(s.nacionalidade); return p ? p.nome.toUpperCase() : String(s.nacionalidade || "").toUpperCase(); }   /* gentílico: "Panamenha", não "Panamá" */

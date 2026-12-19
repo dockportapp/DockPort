@@ -54,6 +54,12 @@ var TABS = [
   {id:"atracados",label:"Atracadas"},
   {id:"desatracados",label:"Desatracadas"}
 ];
+/* Line-up unificado (dentro do sistema): uma lista só com atracadas, fundeadas e previstas, cada uma com a situação marcada.
+   "todas" NÃO é etapa da planilha: é montada em montaTodas() a partir das outras. window.LU_MODO diz o que a barra de abas mostra:
+   "lineup" (Todas + etapas), "hist" (só Desatracadas, aba Histórico) ou vazio (página pública: as 5 etapas de sempre). */
+var TABS_LU = [{id:"todas",label:"Todas"},{id:"atracados",label:"Atracadas"},{id:"fundeados",label:"Fundeadas"},{id:"previstos",label:"Previstas"},{id:"rascunhos",label:"Rascunhos"}];
+var ORD_ETAPA = ["atracados","fundeados","previstos","rascunhos"];
+var ROT_SIT = {atracados:"Atracada",fundeados:"Fundeada",previstos:"Prevista",rascunhos:"Rascunho",desatracados:"Desatracada"};
 var TELA_INICIAL = "atracados";   /* aba que abre por padrão, independente da ordem dos botões */
 
 function parseCsv(text){
@@ -454,6 +460,7 @@ function nomeAba(id){ return (CONFIG.banco && !CONFIG.api) ? CONFIG.banco.sheet 
 var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 var HEADS = {
   rascunhos:["Berço","Embarcação","Carga","Agência","Datas","Tonelagem prevista"],
+  todas:["Berço","Embarcação","Carga","Agência","Datas","Carga / tonelagem"],
   atracados:["Berço","Embarcação","Carga","Agência","Datas","Carga movimentada"],
   previstos:["Berço","Embarcação","Carga","Agência","Datas","Tonelagem prevista"],
   fundeados:["Berço","Embarcação","Carga","Agência","Datas","Carga prevista"],
@@ -461,6 +468,7 @@ var HEADS = {
 };
 var EMPTY = {
   rascunhos:"Nenhum rascunho. Use \"+ Nova embarcação\" para começar uma previsão; ela só vai para o público quando você publicar no MEP.",
+  todas:"Nenhuma embarcação no Line-up no momento.",
   atracados:"Nenhuma embarcação atracada no momento.",
   previstos:"Nenhuma embarcação prevista no momento.",
   fundeados:"Nenhuma embarcação fundeada no momento.",
@@ -561,10 +569,38 @@ function rowBase(s,lista){
     '</div></div>';
 }
 /* matches() e fsort() ficam em js/filtros.js */
+function todasAbas(){ return TABS.concat([{id:"todas",label:"Todas"}]); }
+function tabsAtivas(){
+  var m = window.LU_MODO;
+  if(m === "lineup") return TABS_LU.filter(tabVisivel);
+  if(m === "hist") return TABS.filter(function(t){ return t.id === "desatracados"; });
+  return TABS.filter(tabVisivel);
+}
+/* a aba em exibição tem de existir na barra do momento (ex.: saiu do sistema e "todas" não existe na página pública) */
+function ajustaAba(){
+  var ids = tabsAtivas().map(function(t){ return t.id; });
+  if(ids.indexOf(state.tab) < 0) state.tab = window.LU_MODO === "lineup" ? "todas" : window.LU_MODO === "hist" ? "desatracados" : TELA_INICIAL;
+}
+/* junta as etapas em andamento numa lista só; cada embarcação guarda em _etapa onde está */
+function montaTodas(){
+  if(!ORD_ETAPA.some(function(id){ return data[id]; })){ delete data.todas; return; }
+  var items = [];
+  ORD_ETAPA.forEach(function(id){
+    if(!data[id] || !tabVisivel({id:id})) return;
+    var l = data[id].items.slice();
+    if(id !== "atracados") l.sort(function(x, y){ var dx = parseDate(x.chegada), dy = parseDate(y.chegada); return dx && dy ? dx - dy : dx ? -1 : dy ? 1 : 0; });
+    l.forEach(function(s){ s._etapa = id; items.push(s); });
+  });
+  var base = data.atracados || data.fundeados || data.previstos || {};
+  data.todas = {items:items, aviso:base.aviso, atualizado:base.atualizado};
+  errors.todas = !!(errors.atracados && errors.fundeados && errors.previstos);
+}
+function chipSit(s, h){ return h.replace('<div class="c-ship">', '<div class="c-ship"><span class="sitchip st-'+s._etapa+'">'+esc(ROT_SIT[s._etapa] || "")+'</span>'); }
 function tabVisivel(t){ return t.id !== "rascunhos" || (typeof verRascunhos === "function" && verRascunhos()); }
 /* Ícones das abas: traço fino, desenhados aqui mesmo (nada externo). Para trocar um, mude só o desenho da etapa. */
 function icoAba(d){ return '<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>'; }
-var TAB_ICO = {   /* família de ícones: o mesmo barquinho em todas as etapas, com um complemento que diz a situação */
+var TAB_ICO = {
+  todas: icoAba('<path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle cx="2.2" cy="6.5" r=".4"/><circle cx="2.2" cy="12" r=".4"/><circle cx="2.2" cy="17.5" r=".4"/>'),   /* família de ícones: o mesmo barquinho em todas as etapas, com um complemento que diz a situação */
   rascunhos: icoAba('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>'),   /* lápis */
   previstos: icoAba('<rect x="3.5" y="5" width="17" height="15.5" rx="3.4"/><path d="M8 3.2v3.2M16 3.2v3.2"/><path d="M10.2 12.6v-1.8a.8.8 0 0 1 .8-.8h2a.8.8 0 0 1 .8.8v1.8"/><path d="M7.9 12.6h8.2l-.9 3.4a1.1 1.1 0 0 1-1.05.8h-4.3a1.1 1.1 0 0 1-1.05-.8z"/>'),   /* barco dentro do calendário */
   fundeados: icoAba('<path d="M9 9V5.4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 5.4V9"/><path d="M5.6 9h12.8l-1.7 4.5a1.4 1.4 0 0 1-1.3.9H8.6a1.4 1.4 0 0 1-1.3-.9z"/><path d="M3 17.4c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0M3 20.7c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0"/>'),   /* barco sobre as ondas */
@@ -572,6 +608,7 @@ var TAB_ICO = {   /* família de ícones: o mesmo barquinho em todas as etapas, 
   desatracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M16.6 13.4h5M19.2 10.8l2.6 2.6-2.6 2.6"/>')   /* barco seguindo em frente */
 };
 var TAB_SUB = {
+  todas:"Atracadas, fundeadas e previstas, com a situação de cada uma",
   rascunhos:"Em preparação, ainda não publicadas",
   previstos:"Chegadas programadas",
   fundeados:"Aguardando atracação",
@@ -582,7 +619,7 @@ function replay(el, cls){ if(!el) return; el.classList.remove(cls); void el.offs
 /* As abas são montadas UMA vez; depois só mudam número e seleção. Assim o bloco colorido (.tab-ind) desliza de verdade
    (a posição vem de --i e --n, e a cor da etapa de data-t na pasta) em vez de ser recriado a cada atualização. */
 function renderTabs(){
-  var vis = TABS.filter(tabVisivel), box = $("tabs"), ids = vis.map(function(t){ return t.id; }), sig = ids.join(",");
+  var vis = tabsAtivas(), box = $("tabs"), ids = vis.map(function(t){ return t.id; }), sig = ids.join(",");
   if(box.getAttribute("data-sig") !== sig){
     box.setAttribute("data-sig", sig);
     box.innerHTML = '<i class="tab-ind" aria-hidden="true"></i>' + vis.map(function(t){
@@ -599,13 +636,13 @@ function renderTabs(){
     if(n.textContent !== v){ var primeira = n.textContent === ""; n.textContent = v; if(!primeira) replay(n, "bump"); }
   });
   box.style.setProperty("--n", vis.length); box.style.setProperty("--i", idx);
-  if(window.SIS && SIS.abas){ var cont = {}; TABS.forEach(function(t){ var d = data[t.id]; cont[t.id] = d && d.items ? d.items.length : null; }); SIS.abas(state.tab, cont); }   /* menu do sistema: etapa atual e números */
+  if(window.SIS && SIS.abas){ var cont = {}; todasAbas().forEach(function(t){ var d = data[t.id]; cont[t.id] = d && d.items ? d.items.length : null; }); SIS.abas(state.tab, cont); }   /* menu do sistema: etapa atual e números */
   /* sentido da troca: para a direita se a nova aba está à direita da anterior */
   var antes = state._tabId, mudou = !!antes && antes !== state.tab;
   if(mudou){ var pi = ids.indexOf(antes); if(pi >= 0 && pi !== idx) state.dir = idx > pi ? 1 : -1; }
   state._tabId = state.tab;
   var fo = $("folder"); if(fo) fo.setAttribute("data-t", state.tab);   /* o tom da etapa (bloco ativo, pontinho e barras de progresso) vem daqui */
-  var cur = TABS.filter(function(t){ return t.id === state.tab; })[0], tt = $("ft-t");
+  var cur = todasAbas().filter(function(t){ return t.id === state.tab; })[0], tt = $("ft-t");
   if(cur && tt){
     var novoTit = tt.textContent !== cur.label;
     tt.textContent = cur.label; $("ft-s").textContent = TAB_SUB[cur.id] || "";
@@ -650,7 +687,7 @@ function renderPanel(){
   el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
   if(data[id] && state._abaVista !== id){ state._abaVista = id; el.setAttribute("data-dir", state.dir < 0 ? "prev" : "next"); void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
   el.classList.remove("wide");   /* só a tabela completa usa a largura quase total da tela */
-  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados" || !(typeof mapaTem === "function" && mapaTem());
+  var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = (id !== "atracados" && id !== "todas") || !(typeof mapaTem === "function" && mapaTem());
    /* mapa só faz sentido para quem está atracado */
   if(typeof syncView === "function") syncView();
   if(!data[id]){
@@ -669,7 +706,7 @@ function renderPanel(){
   if(viewOf(id)==="tabela"){ el.innerHTML = tabelaHtml(id, items) + legendaHtml(items); el.classList.add("wide"); return; }
   var ed = typeof EDIT !== "undefined" && EDIT.on;   /* editor logado: coluna extra "Botões de ação" */
   el.innerHTML = '<div class="row head'+(ed ? ' ed' : '')+'">'+HEADS[id].map(function(h){return '<div>'+h+'</div>'}).join("")+(ed ? '<div class="h-acts">Botões de ação</div>' : '')+'</div>' +
-    items.map(function(s){return row(s,id)}).join("") + legendaHtml(items);
+    items.map(function(s){ return id === "todas" ? chipSit(s, row(s, s._etapa)) : row(s,id); }).join("") + legendaHtml(items);
 }
 function avisoHtml(rot, txt){
   if(txt === txt.toUpperCase()){ txt = txt.toLowerCase(); txt = txt.charAt(0).toUpperCase()+txt.slice(1); }
@@ -679,7 +716,7 @@ function renderAvisos(){
   var ger = AVISOS ? AVISOS.geral : (data.atracados && data.atracados.aviso ? [data.atracados.aviso] : []);
   if(window.Comunicado) Comunicado.mostrar(ger);   /* janela de destaque (js/comunicado.js) */
   var lista = AVISOS && AVISOS[state.tab] ? AVISOS[state.tab] : [];
-  var nome = TABS.filter(function(t){ return t.id===state.tab; })[0];
+  var nome = todasAbas().filter(function(t){ return t.id===state.tab; })[0];
   var ta = $("tabnotice"); ta.hidden = !lista.length;
   ta.innerHTML = lista.map(function(t){ return avisoHtml("Aviso · "+(nome?nome.label:""), t); }).join("");
 }
@@ -754,7 +791,7 @@ function renderHead(){
     $("warn-t").textContent = "Não foi possível ler "+(bad.length>1?"as abas ":"a aba ")+bad.join(", ")+". Confira se a planilha está compartilhada como \"Qualquer pessoa com o link\" (leitor) e se o nome da aba está igual ao da planilha."+(lastErr==="cabecalho"?" A primeira linha da aba precisa ter as colunas Situação e Nome da Embarcação.":"")+(lastOk?" Os dados abaixo são da última leitura, às "+lastOk+".":"");
   } else w.hidden = true;
 }
-function renderAll(){ renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
+function renderAll(){ montaTodas(); ajustaAba(); renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
 
 /* Falha de leitura NÃO vira aviso vermelho na hora. Ao voltar de outro app/aba a rede ainda está acordando e várias leituras
    (volta à aba, relógio automático, nova tentativa) falham juntas por alguns segundos. Por isso:
