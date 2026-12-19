@@ -379,7 +379,7 @@ function botoes(s){
   if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri", "Fundear"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "", "Atracar"); }
   if(k === "fundeados" && mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "pri", "Atracar");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação", "", "Operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri", "Desatracar"); }
-  if((k === "atracados" || k === "desatracados") && window.SIS) h += bi("descarga", BICO_OPER, "Operação de descarga", "", "Descarga");
+  if((k === "atracados" || k === "desatracados") && window.SIS && window.DESC && DESC.programada(s)) h += bi("descarga", BICO_OPER, "Operação de descarga", "", "Descarga");
   if((k === "atracados" || k === "desatracados") && podeParal()) h += bi("paral", BICO_PARAL, "Paralisações da operação", "", "Paradas");
   if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação", "", "Ficha") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação", "", "Ficha");
   if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)", "", "Nova escala");
@@ -573,16 +573,16 @@ function manobraCampos(p){   /* mesma ordem da ficha de manobra: horários, bord
   ];
 }
 function bloco(id, sit, opt){
+  opt = opt || {};
   var pre = sit === "rascunhos" || sit === "previstos";
   if(id === "dados"){
-    /* Identificação e características da embarcação ficam num cartão só (eram dois: o segundo vinha recolhido) */
-    var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]],
-      c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
-    var secsD = [{t:"Identificação e características", c:c}, {t:"Operação e produtos", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:c2.concat(paxCampos("pax"))}];   /* passageiros: operador e números no mesmo cartão */
-    if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
-    var mais = [];
-    if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
-    return {id:"dados", t:"Embarcação", secs:secsD, mais:mais};
+    /* Aba "Embarcação": só identificação e características. Tudo o que é carga e movimentação fica na aba "Operação" */
+    var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
+    return {id:"dados", t:"Embarcação", secs:[{t:"Identificação e características", c:c}]};
+  }
+  if(id === "previsao"){   /* rascunho e prevista: quando chega e onde atraca (antes ficava misturado na aba Embarcação) */
+    return {id:"previsao", t:"Previsão", secs:[{t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]}],
+      mais:[["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]};
   }
   if(id === "fundeio") return {id:"fundeio", t:"Chegada", secs:[{t:"Chegada ao fundeio", c:[["chegada","Chegada confirmada (fundeio)",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço previsto",{t:"cais"}]]}, {t:"Previsões", fe:1, opc:1, c:[["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}]]}, {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "atracacao"){
@@ -592,12 +592,52 @@ function bloco(id, sit, opt){
         {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
-  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", g:"carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Horários e equipamento", g:"hor", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]}, secPax(), {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
-  if(id === "desatracacao") return {id:"desatracacao", t:"Desatracação", secs:[
-    {t:"Saída", c:[["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}], ["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]]},
-    {t:"Horários e equipamento", g:"hor", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]}, secPax(),
-    {t:"Manobra de desatracação", c:manobraCampos("d_"), man:1, fe:1},
-    {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
+  if(id === "operacao"){
+    /* Aba "Operação": TUDO sobre a movimentação de carga, na ordem em que a carga é conhecida:
+       1) o que está programado (operação e produtos)  2) o que foi lançado à mão (toneladas por produto)
+       3) o que entrou sozinho pela Balança  4) o que veio importado (lotes ANTAQ/DUIMP)  5) horários, equipamento e passageiros. */
+    var atr = sit === "atracados" || sit === "desatracados", des = sit === "desatracados", secs = [],
+      secLotes = {t:"Lotes importados (ANTAQ / DUIMP)", g:"lotes", c:[["_p_lotes","Lotes cadastrados ou importados desta embarcação",{t:"painel",w:1,ro:1}]]};
+    if(!opt.sem_prod) secs.push({t:"Operação e produtos", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:[["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]].concat(paxCampos("pax"))});   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
+    if(atr){
+      secs.push({t:"Movimentação lançada manualmente", g:"carga", c:[["ton_movimentada", des ? "Toneladas finais, por produto" : "Toneladas movimentadas, por produto", des ? {t:"mov",w:1,comp:1} : {t:"mov",w:1}]]});
+      if(opt.painel) secs.push({t:"Pesagens automáticas (Balança)", g:"auto", c:[["_p_balanca","Pesagens da Balança ligadas a esta embarcação",{t:"painel",w:1,ro:1}]]});
+      if(opt.painel) secs.push(secLotes);
+      secs.push({t:"Horários e equipamento", g:"hor", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]});
+      secs.push(secPax());
+      if(!des) secs.push({t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]});
+    }
+    if(!atr && opt.painel && sit !== "rascunhos") secs.push(secLotes);   /* os lotes podem ser cadastrados antes de a embarcação atracar */
+    return {id:"operacao", t:"Operação", secs:secs};
+  }
+  if(id === "desatracacao"){
+    var sai = [["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}]];
+    if(!opt.sem_op) sai.push(["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]);
+    var ds = [{t:"Saída", c:sai}];
+    if(!opt.sem_op){   /* janela só da saída (botão "Registrar desatracação"): leva também os dados finais da operação. Na edição completa eles ficam na aba Operação */
+      ds.push({t:"Horários e equipamento", g:"hor", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]});
+      ds.push(secPax());
+    }
+    ds.push({t:"Manobra de desatracação", c:manobraCampos("d_"), man:1, fe:1});
+    ds.push({t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]});
+    return {id:"desatracacao", t:"Desatracação", secs:ds};
+  }
+}
+/* Abas de cada janela, por etapa. "Embarcação" = identificação; "Operação" = movimentação da carga.
+   completa: edição do cartão (com os painéis de Balança e lotes); sem ela, o cadastro de uma embarcação nova. */
+function idsBlocos(sit){
+  return sit === "rascunhos" || sit === "previstos" ? ["dados","previsao","operacao"]
+    : sit === "fundeados" ? ["dados","fundeio","operacao"]
+    : sit === "atracados" ? ["dados","atracacao","operacao"]
+    : ["dados","atracacao","operacao","desatracacao"];
+}
+function blocosDe(sit, completa){
+  return idsBlocos(sit).map(function(i){
+    var o = {};
+    if(i === "operacao" && completa) o.painel = 1;
+    if(i === "desatracacao") o.sem_op = 1;
+    return bloco(i, sit, o);
+  });
 }
 function todosCampos(b){ var o = []; b.secs.forEach(function(s){ s.c.forEach(function(f){ o.push(f); }); }); (b.mais || []).forEach(function(f){ o.push(f); }); return o; }
 
@@ -631,6 +671,7 @@ function campoHtml(f, rec, ctx){
   var k = f[0], lab = f[1], o = f[2] || {}, t = o.t || "", v = valorIni(f, rec, ctx), id = "f_"+k, base = k.replace(/^d_/, ""), c;
   var list = SUG_CAMPOS.indexOf(base) >= 0 ? ' list="dl_'+base+'" autocomplete="off"' : "";
   var agora = o.agora ? '<button type="button" class="agora" data-agora="'+k+'">Agora</button>' : "";
+  if(t === "painel") return '<div class="w pnl" data-k="'+k+'" data-painel="'+(k === "_p_lotes" ? "lotes" : "balanca")+'"><p class="meta">Carregando…</p></div>';
   if(t === "dt") c = '<div class="inl"><input type="datetime-local" id="'+id+'" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(v)+'">'+agora+'</div>';
   else if(t === "hm") c = '<div class="inl"><input type="time" id="'+id+'" value="'+esc(v)+'">'+agora+'</div>';
   else if(t === "cabs" || t === "rebs"){
@@ -696,11 +737,14 @@ var ICO_CARD = {
   relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
   saida:'<path d="M10 4H5v16h5"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/>',
   agenda:'<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
-  troca:'<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>'
+  troca:'<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  balanca:'<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'
 };
 function infoCard(t){   /* título do cartão -> [cor, ícone] */
   t = String(t || "").toLowerCase();
   if(/^manobra/.test(t)) return ["man", "bussola"];
+  if(/balan[cç]a|autom[aá]tic/.test(t)) return ["op", "balanca"];
+  if(/lotes/.test(t)) return ["op", "nota"];
   if(/passageiro|tripula/.test(t)) return ["pax", "gente"];
   if(/chegada|ber[cç]o/.test(t)) return ["ber", "pino"];
   if(/previs/.test(t)) return ["ber", "agenda"];
@@ -747,7 +791,7 @@ function abrirForm(cfg){
   var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, herda:!!cfg.herda, ocupados:cfg.acoes[0].sit === "atracados"};
   var visto = {};   /* campos de passageiros aparecem uma vez só por janela (no cartão da operação; senão, no cartão próprio) */
   var blocos = cfg.blocos.map(function(b){
-    var ok = function(f){ return destPerm.todos || destPerm.set[f[0]]; };
+    var ok = function(f){ return destPerm.todos || destPerm.set[f[0]] || (f[2] && f[2].ro); };   /* ro = painel só de leitura (Balança, lotes): todo mundo que abre a janela vê */
     var novoPax = function(f){ if(G_PAX.indexOf(f[0]) < 0) return true; if(visto[f[0]]) return false; visto[f[0]] = 1; return true; };
     b.secs = b.secs.map(function(sc){
       var c = sc.c.filter(ok);
@@ -769,6 +813,8 @@ function abrirForm(cfg){
   var d = dlg(html, true), sujo = false, ack = "";
   carregarSug();
   var q = function(sel){ return d.querySelector(sel); }, F = function(k){ return d.querySelector("#f_"+k); };
+  /* campo escondido de verdade (modo da operação, simplificado...) — e NÃO só porque está numa aba que não é a que se vê agora */
+  function oculto(el){ for(var x = el; x && !(x.classList && x.classList.contains("tp")); x = x.parentElement) if(x.hidden) return true; return false; }
   var campos = []; blocos.forEach(function(b){ todosCampos(b).forEach(function(f){ campos.push({k:f[0], l:f[1], o:f[2] || {}, b:b.id}); }); });
 
   /* --- fechar sem perder o que foi digitado por engano --- */
@@ -788,7 +834,7 @@ function abrirForm(cfg){
   /* --- contador "preenchidos/total" no cabeçalho de cada cartão --- */
   function contar(){
     Array.prototype.forEach.call(d.querySelectorAll(".fcard"), function(cd){
-      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ var mb = lb.closest("[data-man]"); return !lb.hidden && !lb.closest("[hidden]") && !(mb && mb.style.display === "none"); }), n = 0;
+      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ var mb = lb.closest("[data-man]"); return !oculto(lb) && !(mb && mb.style.display === "none"); }), n = 0;
       labs.forEach(function(lb){
         if(Array.prototype.some.call(lb.querySelectorAll("input:not([type=checkbox]):not([readonly]),select,textarea"), function(x){ return String(x.value || "").trim() !== ""; })) n++;
       });
@@ -846,11 +892,12 @@ function abrirForm(cfg){
     cs('[data-pax]', function(w){ w.hidden = !P; });
     cs('.fcard[data-g="pass"]', function(c){ c.hidden = !P; });
     cs('.fcard[data-g="carga"]', function(c){ c.hidden = P; });
+    cs('.fcard[data-g="auto"],.fcard[data-g="lotes"]', function(c){ c.hidden = P; });
     ["ton_movimentada", "equipamento"].forEach(function(k){ var l = d.querySelector('label[data-k="' + k + '"]'); if(l) l.hidden = P; });
     var sw = {inicio_operacao:"Início do embarque/desembarque", fim_operacao:"Fim do embarque/desembarque"};
     Object.keys(sw).forEach(function(k){ var sp = d.querySelector("#l_" + k), t = sp && sp.firstChild; if(t && t.nodeType === 3){ if(!sp.dataset.orig) sp.dataset.orig = t.nodeValue; t.nodeValue = P ? sw[k] : sp.dataset.orig; } });
     cs('.fcard[data-g="opr"] .ct', function(t){ if(!t.dataset.orig) t.dataset.orig = t.textContent; t.textContent = modo === "PASS" ? "Operação de passageiros" : modo === "SERV" ? "Operação e operador" : t.dataset.orig; });
-    cs('.fcard[data-g="opr"]', function(c){ c.hidden = !Array.prototype.some.call(c.querySelectorAll("label[data-k]"), function(l){ return !l.hidden && !l.closest("[hidden]"); }); });   /* quem só edita os números e a operação não é de passageiros: nada a mostrar */
+    cs('.fcard[data-g="opr"]', function(c){ c.hidden = !Array.prototype.some.call(c.querySelectorAll("label[data-k]"), function(l){ return !oculto(l); }); });   /* quem só edita os números e a operação não é de passageiros: nada a mostrar */
     cs('.fcard[data-g="hor"] .ct', function(t){ if(!t.dataset.orig) t.dataset.orig = t.textContent; t.textContent = P ? "Horários do embarque e desembarque" : t.dataset.orig; });
   }
   if(seg){
@@ -1056,7 +1103,7 @@ function abrirForm(cfg){
   function mvDraw(){   /* toneladas movimentadas: um campo por produto (e, na saída, completa o que faltar de operador e origem/destino) */
     if(!mvBox) return;
     var L = []; LIN.forEach(function(l, i){ if(l.p.trim()) L.push([l, i]); });
-    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (aba Embarcação) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
+    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (cartão Operação e produtos, nesta mesma aba) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
     mvBox.innerHTML = L.map(function(x){
       var l = x[0], i = x[1], falta = "";
       if(mvComp && podeEstr){
@@ -1249,7 +1296,7 @@ function abrirForm(cfg){
     var v = {};
     campos.forEach(function(c){
       var el = F(c.k), o = c.o; if(!el) return;
-      var lb = el.closest("label"); if(lb && (lb.hidden || lb.closest("[hidden]"))) return;
+      var lb = el.closest("label"); if(lb && oculto(lb)) return;
       var x = el.value.trim(), t = o.t;
       if(t === "cais"){ var cbx = F("cais_cb"); if(x && cbx && cbx.checked) x += " / CB"; }
       v[c.k] = t === "dt" ? dtOut(x) : t === "num" ? x.replace(/\D/g, "") : t === "imo" ? x.replace(/\D/g, "") : t === "cbo" ? x.toUpperCase() : x;
@@ -1420,6 +1467,10 @@ function abrirForm(cfg){
   if(cfg.preValidar){ var a0 = cfg.acoes.filter(function(a){ return a.sit === cfg.preValidar; })[0]; if(a0) mostrar(checar(a0, ler())); }
   ligarChips(d, F, rec);
   contar();
+  Array.prototype.forEach.call(d.querySelectorAll("[data-painel]"), function(p){   /* Balança e lotes: leitura (a edição é na aba Descarga do Line-up) */
+    if(s && window.DESC && DESC.painel) DESC.painel(p, p.getAttribute("data-painel"), s, function(){ if(sujo && !confirm("Descartar o que você preencheu?")) return false; d.close(); return true; });
+    else { var cd = p.closest("details"); if(cd) cd.remove(); }
+  });
   if(cfg.aposAbrir) cfg.aposAbrir(d, F);
   var primeiroCampo = d.querySelector(".tp:not([hidden]) input:not([type=hidden]):not([hidden]),.tp:not([hidden]) select"); if(primeiroCampo && !cfg.preValidar && window.matchMedia("(min-width:701px)").matches) primeiroCampo.focus();
   return d;
@@ -1428,7 +1479,6 @@ function abrirForm(cfg){
 /* ---- Os caminhos: cada um monta a janelinha da sua etapa ---- */
 function nomeNegrito(s){ return '<b>'+esc(s.navio)+'</b>'; }
 function novo(sit, dup){
-  var ids = sit === "rascunhos" ? ["dados"] : sit === "fundeados" ? ["dados","fundeio"] : sit === "atracados" ? ["dados","atracacao"] : ["dados","atracacao","desatracacao"];
   var acoes = {
     rascunhos:[{rot:"Salvar rascunho", sit:"rascunhos", toast:"Rascunho salvo."}, {rot:"Publicar no MEP", sit:"previstos", pri:1, toast:"Publicado no MEP."}],
     fundeados:[{rot:"Registrar fundeio", sit:"fundeados", pri:1, toast:"Fundeio registrado."}],
@@ -1438,7 +1488,7 @@ function novo(sit, dup){
   var sub = sit === "rascunhos" ? "Preencha o que já sabe. Só o nome é obrigatório para guardar o rascunho; ele só aparece para o público depois de publicado." : "";
   if(dup){ var rr = achaNavio(dup.nome, dup.imo ? String(dup.imo) : "", dup.rec), dd0 = rr ? parseDate(rr.saida || rr.chegada) : null;
     sub = "Dados copiados" + (dd0 ? " da escala de <b>" + esc(fmt(rr.saida || rr.chegada).split(" · ")[0]) + "</b>" : "") + " de <b>" + esc(dup.nome) + "</b>. Datas, horas, manobra e toneladas ficam em branco. Confira tudo antes de salvar."; }
-  abrirForm({s:null, dup:dup || null, titulo:sit === "rascunhos" ? "Nova previsão" : "Nova embarcação", sub:sub, para:sit, blocos:ids.map(function(i){ return bloco(i, sit); }), acoes:acoes, avanco:sit !== "rascunhos"});
+  abrirForm({s:null, dup:dup || null, titulo:sit === "rascunhos" ? "Nova previsão" : "Nova embarcação", sub:sub, para:sit, blocos:blocosDe(sit, false), acoes:acoes, avanco:sit !== "rascunhos"});
 }
 function duplicar(s){   /* botão da aba Desatracadas: abre uma nova escala já com os dados desta embarcação */
   var op = opcoesNovo(); if(!op.length){ toast("Você não tem permissão para cadastrar embarcações.", true); return; }
@@ -1492,10 +1542,14 @@ function abrirNovo(){
 }
 function editar(s, opts){
   opts = opts || {};
-  var k = sitKey(s), ids = k === "rascunhos" || k === "previstos" ? ["dados"] : k === "fundeados" ? ["dados","fundeio"] : k === "atracados" ? ["dados","atracacao","operacao"] : ["dados","atracacao","desatracacao"];
-  var blocos = ids.map(function(i){ return bloco(i, k); });
-  if(k === "atracados" && s.rec.operacao && ehServico(s.rec.operacao)) blocos.forEach(function(b){ if(b.id === "operacao") b.secs[0].c = b.secs[0].c.filter(function(f){ return f[0] !== "ton_movimentada"; }); });
-  if(k === "atracados"){ var ob = blocos[2]; var pv = +s.rec.ton_prevista || 0, mv = +s.rec.ton_movimentada || 0; if(pv > 0 && !ehServico(s.rec.operacao)) ob.info = "Previsto <b>"+num(pv)+" t</b> · movimentado <b>"+num(mv)+" t</b> · saldo <b>"+num(pv - mv)+" t</b> ("+Math.min(100, Math.round(mv / pv * 100))+"%)."; }
+  var k = sitKey(s), blocos = blocosDe(k, true);
+  var ehSrv = s.rec.operacao && ehServico(s.rec.operacao);
+  blocos.forEach(function(b){
+    if(b.id !== "operacao") return;
+    if(ehSrv) b.secs.forEach(function(sc){ sc.c = sc.c.filter(function(f){ return f[0] !== "ton_movimentada" && f[2].t !== "painel"; }); });   /* serviço (dragagem etc.) não tem carga: sem toneladas, Balança nem lotes */
+    b.secs = b.secs.filter(function(sc){ return sc.c.length; });
+    if(k === "atracados"){ var pv = +s.rec.ton_prevista || 0, mv = +s.rec.ton_movimentada || 0; if(pv > 0 && !ehSrv) b.info = "Previsto <b>"+num(pv)+" t</b> · movimentado <b>"+num(mv)+" t</b> · saldo <b>"+num(pv - mv)+" t</b> ("+Math.min(100, Math.round(mv / pv * 100))+"%)."; }
+  });
   var acoes = k === "rascunhos"
     ? [{rot:"Salvar rascunho", sit:"rascunhos", toast:"Rascunho salvo."}, {rot:"Publicar no MEP", sit:"previstos", pri:1, toast:"Publicado no MEP."}]
     : [{rot:"Salvar alterações", sit:k, pri:1, toast:"Alterações salvas."}];
@@ -1509,7 +1563,7 @@ function editar(s, opts){
 /* Campo do formulário pela chave (reaproveita a definição de "Embarcação"/"Atracação", sem o "agora" automático) */
 function defCampo(k){
   var achado = null;
-  ["dados", "atracacao"].forEach(function(id){
+  ["dados", "operacao", "atracacao"].forEach(function(id){
     if(achado) return;
     todosCampos(bloco(id, "atracados")).forEach(function(f){
       if(achado || f[0] !== k) return;
@@ -1666,9 +1720,9 @@ function avancar(s, tipo){
     cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"desatracados", toast:"Desatracação registrada. Abrindo a ficha para imprimir.", ficha:"desatracacao"}]; cfg.herda = true; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "desatracacao"); };
   }
   else if(tipo === "operacao"){
-    cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados");
+    cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados", {sem_prod:1, painel:1});
     var pv = +s.rec.ton_prevista || 0, mv = +s.rec.ton_movimentada || 0;
-    if(ehServico(s.rec.operacao)) b2.secs[0].c = b2.secs[0].c.filter(function(f){ return f[0] !== "ton_movimentada"; });
+    if(ehServico(s.rec.operacao)){ b2.secs.forEach(function(sc){ sc.c = sc.c.filter(function(f){ return f[0] !== "ton_movimentada" && f[2].t !== "painel"; }); }); b2.secs = b2.secs.filter(function(sc){ return sc.c.length; }); }
     else if(pv > 0) b2.info = "Previsto <b>"+num(pv)+" t</b> · movimentado <b>"+num(mv)+" t</b> · saldo <b>"+num(pv - mv)+" t</b> ("+Math.min(100, Math.round(mv / pv * 100))+"%).";
     cfg.blocos = [b2]; cfg.acoes = [{rot:"Salvar operação", sit:"atracados", pri:1, toast:"Operação atualizada."}];
   }

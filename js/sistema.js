@@ -1,6 +1,6 @@
 /* =====================================================================================
    MENU DO SISTEMA (js/sistema.js)
-   Depois do login (cadeado) abre esta tela: Cadastros, Pré-Gate, Portão Principal, Balança, Contêineres, Acostagem, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
+   Depois do login (cadeado) abre esta tela: Cadastros, Pré-Gate, Portão Principal, Balança, Contêineres, Line-up, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
    · Tudo do modo edição vive aqui dentro. Line-up (antes Acostagem) mostra a própria página do Line-up (movida para dentro desta tela);
      "+ Nova embarcação" e "Comunicado" são botões no topo do próprio Line-up (Acostagem); Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
@@ -32,19 +32,15 @@ var SIS = (function(){
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]].concat(ec(["Solicitações e Agendamentos"]))},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
-    {id:"acostagem", direto:"todas", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{todas:"Line-up", comunicado:"Line-up", rascunhos:"Movimentação de embarcações", previstos:"Movimentação de embarcações", fundeados:"Movimentação de embarcações", atracados:"Movimentação de embarcações", desatracados:"Movimentação de embarcações", descarga:"Cargas", editor:"Line-up"}, itens:[
-      ["todas","Line-up","Todas as embarcações em andamento, com a situação de cada uma"],
+    {id:"acostagem", direto:"todas", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{todas:"Line-up", descarga:"Line-up", comunicado:"Line-up", editor:"Line-up"}, itens:[
+      ["todas","Previstas / Fundeadas / Atracadas","Todas as embarcações em andamento, com a situação de cada uma (filtre por situação na própria tela)"],
+      ["descarga","Descarga","Embarcações programadas para descarga: lançado manualmente, pela Balança e lotes importados"],
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
-      ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }],
-      ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
-      ["previstos","Previstas","Chegadas programadas"],
-      ["fundeados","Fundeadas","Esperando no mar"],
-      ["atracados","Atracadas","Embarcações nos berços"],
-      ["desatracados","Desatracadas","Já deixaram o cais"],
-      ["descarga","Operação de descarga","Acompanhamento da descarga e cadastro dos lotes (CE, documento, liberação e saldo)"]]},
+      ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
+      ["desatracados","Histórico de Embarcações","Embarcações desatracadas, que já deixaram o cais (consulta, filtro e impressão)"],
       ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
@@ -160,8 +156,9 @@ var SIS = (function(){
         sub.style.top = (b.offsetTop + b.offsetHeight + 10) + "px";
       } else { sub.style.left = sub.style.top = ""; }
     });
+    var atual = st.item === "duimps" ? "descarga" : (st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? "todas" : st.item);   /* os filtros (Atracadas, Fundeadas...) são da tela "Previstas / Fundeadas / Atracadas" */
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
-      if((b.getAttribute("data-s") === st.sec || (st.sec === "mapa" && b.getAttribute("data-s") === "acostagem")) && b.getAttribute("data-i") === (st.item === "duimps" ? "descarga" : st.item)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      if((b.getAttribute("data-s") === st.sec || (st.sec === "mapa" && b.getAttribute("data-s") === "acostagem")) && b.getAttribute("data-i") === atual) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
 
@@ -186,6 +183,7 @@ var SIS = (function(){
     if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
     if(s === "mapa" && i === "editor" && !EDIT.admin) return;
     if(s === "relatorios" && i === "filtros"){ ir("acostagem", aba()); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
+    if(s === "acostagem" && i === "desatracados") s = "relatorios";   /* o Histórico (desatracadas) agora é um relatório */
     if(s === "acostagem" && !i) i = "todas";   /* o Line-up abre na lista única */
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     var so = setores();
@@ -197,7 +195,7 @@ var SIS = (function(){
     if(TOPO.matches){ st.aberta = ""; if(document.activeElement && el.menu.contains(document.activeElement)) document.activeElement.blur(); }
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
     el.root.classList.remove("open"); marcarMenu(); el.body.scrollTop = 0; memo(s + "|" + (i || ""));
-    var ehLU = s === "acostagem" && ABAS.indexOf(i) >= 0;
+    var ehLU = (s === "acostagem" && ABAS.indexOf(i) >= 0) || (s === "relatorios" && i === "desatracados");
     if(!ehLU){ lineupDevolve(); el.root.classList.remove("lu"); }
     var x = sec(s);
     if(!s || !x) return inicio();   /* seção antiga guardada na memória da sessão */
@@ -220,10 +218,10 @@ var SIS = (function(){
     inicio();
   }
   /* Pré-Gate: uma tela só (Autorização de Entrada), com abas */
-  /* Line-up: abas da tela (Line-up · Descarga · Histórico), no mesmo padrão do Pré-Gate */
+  /* Line-up: abas da tela (Previstas / Fundeadas / Atracadas · Descarga), no mesmo padrão do Pré-Gate. O Histórico saiu daqui: fica em Relatórios. */
   function abasLU(atual){
-    var k = atual === "descarga" ? "descarga" : atual === "desatracados" ? "desatracados" : "todas";
-    var A = [["todas", "Line-up"], ["descarga", "Descarga"], ["desatracados", "Histórico"]];
+    var k = atual === "descarga" ? "descarga" : "todas";
+    var A = [["todas", "Previstas / Fundeadas / Atracadas"], ["descarga", "Descarga"]];
     return '<div class="sis-abas" role="tablist" aria-label="Line-up">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + a[1] + '</button>'; }).join("") + '</div>';
   }
   function ligaAbasLU(){
@@ -267,9 +265,10 @@ var SIS = (function(){
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
-    titulo("Line-up de embarcações", false);
-    window.LU_MODO = tab === "desatracados" ? "hist" : "lineup";   /* o que a barra de abas do Line-up mostra (js/app.js) */
-    el.in.innerHTML = abasLU(tab); ligaAbasLU(); el.root.classList.add("lu");
+    var hist = tab === "desatracados";
+    titulo(hist ? "Histórico de Embarcações" : "Line-up de embarcações", hist);
+    window.LU_MODO = hist ? "hist" : "lineup";   /* o que a barra de abas do Line-up mostra (js/app.js) */
+    el.in.innerHTML = hist ? "" : abasLU(tab); if(!hist) ligaAbasLU(); el.root.classList.add("lu");
     lineupPara(el.in);
     if(typeof state !== "undefined"){ if(tab && state.tab !== tab){ state.dir = ABAS.indexOf(tab) > ABAS.indexOf(state.tab) ? 1 : -1; state.tab = tab; } state._abaVista = null; }
     if(typeof renderAll === "function") renderAll();
