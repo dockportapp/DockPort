@@ -47,6 +47,8 @@ js/
   balanca-leitor.js     leitor da balança (quadros do indicador Toledo, estabilidade, serial/ponte) — veio do SISPLAN OFF
   balanca-auto.js       tela da leitura automática: barra, preenchimento do campo de peso, configuração/diagnóstico
   portaria.js           Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios): listas por etapa, ticket e relatórios de pesagem
+  impressao.js          Visualizador de impressão e gerador de PDF (paisagem/retrato, papel, margem, escala; imprimir, baixar, compartilhar)
+  vendor/html2canvas.min.js   biblioteca (MIT) que só é carregada quando se pede "Baixar PDF" ou "Compartilhar"
 data/
   ncm.json              tabela NCM (Receita Federal)
   portos.json           lista de portos (UN/LOCODE)
@@ -289,3 +291,21 @@ Passo a passo no computador da balança:
 - Destino **Instalação portuária** ou **Instalação de terceiros**: depois do destino há uma etapa para escolher a instalação (áreas de Cadastros > Áreas; terceiros = áreas com contrato).
 - **Instalação portuária + carga**: escolhe-se o **cliente**; aparecem os **documentos** liberados dele (DI, DUIMP ou outro documento de liberação) e, ao escolher o documento, o **produto** é preenchido por ele. Na **Retirada de carga** o cliente é obrigatório; o documento é opcional. Em "Serviços" esses campos não aparecem.
 - **Instalação de terceiros**: o documento nunca é vinculado (a carga não é mais responsabilidade do Porto); cliente e produto são opcionais, só para controle do que fica armazenado.
+
+## Impressão e PDF (visualizador do sistema)
+
+Uma só janela serve a qualquer tela, no celular e no computador (`js/impressao.js` + `css/impressao.css`): mostra as folhas em tamanho de papel, já em **paisagem** ou **retrato**, com as quebras de página prontas (o cabeçalho da tabela se repete em cada folha) e numeração "Página X de Y". Dentro dela dá para trocar orientação, papel (A4, A3, Carta, Ofício), margem e escala (automática encolhe só se a tabela for mais larga que a folha).
+
+- **Imprimir**: abre a janela de impressão do aparelho (é lá que se escolhe a impressora; página web não consegue listar impressoras). No Android/PC a orientação já vai certa. No iPhone/iPad o Safari ignora a orientação da página: use Baixar PDF ou Compartilhar.
+- **Baixar PDF**: gera o arquivo no próprio aparelho, no tamanho e orientação escolhidos (as folhas viram imagem: o texto do PDF não é selecionável; para PDF com texto selecionável, no computador use Imprimir → "Salvar como PDF").
+- **Compartilhar** (aparece quando o aparelho permite): abre o menu do celular (imprimir, WhatsApp, e-mail, Drive...).
+
+**Pôr um botão numa tela nova** (sem escrever JavaScript):
+
+```html
+<button type="button" data-dp-alvo="#minha-tabela" data-dp-titulo="Entradas do dia" data-dp-orient="paisagem">Imprimir / PDF</button>
+```
+
+`data-dp-alvo` é o seletor do que imprimir; opcionais: `data-dp-titulo`, `data-dp-orient` (`paisagem` ou `retrato`), `data-dp-papel`, `data-dp-sub` (subtítulo), `data-dp-arquivo` (nome do PDF) e `data-dp-fn` (nome de uma função global que devolve o HTML, no lugar do alvo). Em HTML montado por JavaScript: `DockPrint.botao({alvo:"#lista", titulo:"Lista", orient:"retrato"})`. Com o HTML pronto: `DockPrint.abrir({titulo, html, orientacao})`.
+
+Regras: cada elemento de primeiro nível do conteúdo é um bloco que não se parte, exceto `<table>`, que quebra por linha. `class="dp-quebra"` força folha nova. Botões, `.no-print` e `[data-dp-nao]` não saem na folha. Já usam o visualizador: Line-up (relação filtrada), ticket, autorização de entrada, listas e relatórios da Portaria. A ficha de manobra continua com a impressão própria (`js/ficha.js`).
