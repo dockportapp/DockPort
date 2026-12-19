@@ -182,3 +182,11 @@
 /* ---------- Separação mais marcada entre embarcações (modo cartões, computador) ---------- */
 .folder .list>.row:not(.head){border-top:2px solid #B9C8D8}
 .folder .list>.row.head+.row:not(.head){border-top:1px solid #B9C8D8}
+
+/* Line-up unificado (dentro do sistema): aba "Todas" e a etiqueta de situação em cada cartão */
+.folder[data-t="todas"]{--c:var(--c-1e3f66,#1E3F66);--c-rgb:30,64,104}
+.sitchip{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;font:700 11px/1.4 inherit;font-family:inherit;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#52769B;white-space:nowrap}
+.sitchip.st-atracados{background:var(--c-1e3f66,#1E3F66)}
+.sitchip.st-fundeados{background:var(--c-385b82,#385B82)}
+.sitchip.st-previstos{background:#52769B}
+.sitchip.st-rascunhos{background:#6F7A88}
