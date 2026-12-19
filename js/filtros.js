@@ -226,7 +226,9 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
     (legendaEmb(items).length ? '<div class="pleg"><b>Legenda:</b> ' + legendaEmb(items).join(' · ') + '</div>' : '') +
     '<div class="pfoot">' + esc(CONFIG.endereco || "") + ' · Telefone: ' + esc(CONFIG.telefones || "") + ' · ' + esc(CONFIG.setor || "") + '</div>';
   var pa = document.getElementById("print-area"); pa.innerHTML = h;
-  var st = document.createElement("style"); st.id = "print-page"; st.textContent = "@page{size:A4 landscape;margin:9mm 8mm}"; document.head.appendChild(st);
+  /* paisagem: tira qualquer @page antigo (ex.: da ficha, em retrato) e usa "size: landscape", a forma que o Chrome do Android reconhece */
+  Array.prototype.forEach.call(document.querySelectorAll("style#print-page"), function(x){ x.parentNode.removeChild(x); });
+  var st = document.createElement("style"); st.id = "print-page"; st.textContent = "@page{size:landscape;margin:9mm 8mm}@media print{@page{size:landscape;margin:9mm 8mm}}"; document.head.appendChild(st);
   document.body.classList.add("printing");
   function fim(){ window.removeEventListener("afterprint", fim); document.body.classList.remove("printing"); pa.innerHTML = ""; if(st.parentNode) st.parentNode.removeChild(st); }
   window.addEventListener("afterprint", fim);

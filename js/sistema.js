@@ -38,7 +38,7 @@ var SIS = (function(){
       ["rascunhos","Rascunhos","Em preparação, ainda não publicadas", function(){ return typeof verRascunhos === "function" && verRascunhos(); }],
       ["previstos","Previstas","Chegadas programadas"],
       ["fundeados","Fundeadas","Esperando no mar"],
-      ["atracados","Atracadas","Operando nos berços"],
+      ["atracados","Atracadas","Embarcações nos berços"],
       ["desatracados","Desatracadas","Já deixaram o cais"],
       ["descarga","Operação de descarga","Acompanhamento da descarga e cadastro dos lotes (CE, documento, liberação e saldo)"]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
