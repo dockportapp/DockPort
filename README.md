@@ -309,3 +309,22 @@ Uma só janela serve a qualquer tela, no celular e no computador (`js/impressao.
 `data-dp-alvo` é o seletor do que imprimir; opcionais: `data-dp-titulo`, `data-dp-orient` (`paisagem` ou `retrato`), `data-dp-papel`, `data-dp-sub` (subtítulo), `data-dp-arquivo` (nome do PDF) e `data-dp-fn` (nome de uma função global que devolve o HTML, no lugar do alvo). Em HTML montado por JavaScript: `DockPrint.botao({alvo:"#lista", titulo:"Lista", orient:"retrato"})`. Com o HTML pronto: `DockPrint.abrir({titulo, html, orientacao})`.
 
 Regras: cada elemento de primeiro nível do conteúdo é um bloco que não se parte, exceto `<table>`, que quebra por linha. `class="dp-quebra"` força folha nova. Botões, `.no-print` e `[data-dp-nao]` não saem na folha. Já usam o visualizador: Line-up (relação filtrada), ticket, autorização de entrada, listas e relatórios da Portaria. A ficha de manobra continua com a impressão própria (`js/ficha.js`).
+
+
+## 13. Line-up unificado (menu Line-up)
+
+O menu **Acostagem** virou **Line-up** e abre direto, como Pré-Gate e Balança. A tela tem três abas:
+
+| Aba da tela | O que mostra |
+|---|---|
+| **Line-up** | Lista única com atracadas, fundeadas e previstas (e rascunhos, para quem é da previsão). Cada cartão traz uma etiqueta com a situação. Ordem: atracadas, fundeadas, previstas (por data de chegada) e rascunhos. Os botões acima da lista filtram: **Todas · Atracadas · Fundeadas · Previstas · Rascunhos** |
+| **Descarga** | A Operação de descarga de sempre |
+| **Histórico** | Desatracadas (as dos últimos dias) |
+
+- **+ Nova embarcação** aparece em todas as telas do Line-up, menos no Histórico.
+- **Planilha e Apps Script não mudam.** "Todas" não é uma aba da planilha: é montada na tela por `montaTodas()` (`js/app.js`) juntando as etapas; cada embarcação guarda em `_etapa` onde está.
+- **O que cada barra mostra** é decidido por `window.LU_MODO` (`js/sistema.js`): `lineup` (Todas + etapas), `hist` (só Desatracadas) ou vazio (a **página pública**, que continua com as 5 etapas de sempre, sem "Todas").
+- Filtros, busca, tabela completa e impressão funcionam em "Todas" (colunas e períodos em `FDATE`, `FDLAB`, `FPRE` de `js/filtros.js` e `COLS_TAB.todas` de `js/tabela.js`).
+- As rotas antigas (`acostagem` + `atracados`, `previstos`...) continuam valendo.
+
+**Ainda por vir** (planejado): edição simplificada (essenciais + "mais detalhes"), edição rápida pelo cartão, agenda de berços, condições para atracar, mudança de berço no histórico e pesagem opcional no Pré-Gate. Importação do Porto Sem Papel (arquivo ou texto colado, sem API): em espera até haver um exemplo.
