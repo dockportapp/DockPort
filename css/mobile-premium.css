@@ -313,3 +313,14 @@ body:not(.sis-on) .top .titles{min-width:0}
 body:not(.sis-on) .top .titles h1{font-size:12.5px;letter-spacing:.02em;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip}
 body:not(.sis-on) .top .live{flex-wrap:nowrap;align-items:center;white-space:normal}
 body:not(.sis-on) .top .live-t{font-size:11px;white-space:normal}
+
+/* ---------------------------------------------------------------------------------
+   11. Versão pública: cabeçalho e menu de situações ROLAM junto com a lista (nada fixo na tela)
+   --------------------------------------------------------------------------------- */
+body:not(.sis-on) .top{position:relative;top:auto}
+body:not(.sis-on) .warn{position:relative;top:auto}
+body:not(.sis-on) main.wrap{padding-top:0}
+body:not(.sis-on) .folder .tabs,body:not(.sis-on) .folder .tabs.t5{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  width:100vw;margin:0 0 14px calc(50% - 50vw)!important;
+}
