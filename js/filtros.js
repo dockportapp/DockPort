@@ -138,6 +138,7 @@ function renderFilters(force){
   if(P._h !== h || force){ P.innerHTML = h; P._h = h; }
   P.setAttribute("data-tab", id);
   P.hidden = !state.fopen;
+  document.body.setAttribute("data-aba", id);   /* o CSS do celular usa a aba ativa para mostrar o Filtrar só em Atracadas */
   var bf = document.getElementById("btn-filtros"); bf.setAttribute("aria-expanded", String(!!state.fopen)); bf.classList.toggle("on", !!state.fopen);
   syncLabels(); renderFsum();
 }
@@ -207,11 +208,11 @@ function tabelaImpressao(id, items){
   });
   return h + '</tbody></table>';
 }
-function imprimirRelacao(){
-  var id = state.tab, all = listOf(id), items = fsort(all.filter(matches)), f = fget(id);
+function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem filtros nem busca (botão de imprimir do topo fora de Atracadas) */
+  var id = state.tab, all = listOf(id), items = fsort(semFiltro ? all.slice() : all.filter(matches)), f = fget(id);
   if(!items.length){ var m = "Não há embarcações para imprimir com esses filtros."; if(typeof toast === "function") toast(m, true); else alert(m); return; }
-  var chips = fchips().map(function(c){ return c[1]; });
-  if(state.q) chips.push("Busca: “" + state.q + "”");
+  var chips = semFiltro ? [] : fchips().map(function(c){ return c[1]; });
+  if(state.q && !semFiltro) chips.push("Busca: “" + state.q + "”");
   var ord = FSORT.filter(function(o){ return o[0] && o[0] === f.sort; })[0];
   var filtros = chips.length ? chips.map(function(c){ return '<span class="pf">' + esc(c) + '</span>'; }).join("") : '<span class="pf-0">nenhum — lista completa</span>';
   var atual = (document.getElementById("stamp") || {}).textContent;
@@ -240,6 +241,8 @@ function imprimirRelacao(){
     state.fopen = !state.fopen; closeMs(); renderFilters(true);
     if(state.fopen) P.scrollIntoView({block:"nearest", behavior:"smooth"});
   });
+  var bp = document.getElementById("btn-print-top");
+  if(bp) bp.addEventListener("click", function(){ imprimirRelacao(state.tab !== "atracados"); });
   document.getElementById("viewsw").addEventListener("click", function(e){
     var b = e.target.closest("[data-v]"); if(!b) return;
     state.views = state.views || {}; state.views[state.tab] = b.getAttribute("data-v"); renderPanel();
