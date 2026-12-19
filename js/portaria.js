@@ -356,21 +356,10 @@ var PORT = (function(){
   }
 
   /* ---------- impressão (ticket e relatórios) ---------- */
-  function imprimir(titulo, corpo){
-    var w = window.open("", "_blank");
-    if(!w){ toast("O navegador bloqueou a janela de impressão. Permita pop-ups para este site.", true); return; }
-    var logo = ""; try{ logo = new URL(PORTO.logo || (typeof CFG_LOGO_PADRAO !== "undefined" ? CFG_LOGO_PADRAO : ""), location.href).href; }catch(x){}
-    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><style>'+
-      /* mesma identidade das fichas do Line-up (js/ficha.js): logo, faixa azul-marinho e rótulos pequenos em caixa alta */
-      'body{font:13px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:24px}'+
-      '.hd{display:flex;align-items:center;gap:14px;padding:0 0 10px;margin-bottom:14px;border-bottom:3px solid #1B3A6B}.hd img{height:48px;width:auto;max-width:120px;object-fit:contain}'+
-      '.hd h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase;margin:0;color:#1B3A6B}.hd p{margin:2px 0 0;font-size:12.5px;font-weight:700;color:#333}'+
-      'table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #9AA8B8;padding:5px 7px;text-align:left}th{background:#E8EEF6;color:#1B3A6B;font-size:11px;text-transform:uppercase;letter-spacing:.04em}td.n,th.n{text-align:right}'+
-      '.t td{border:1px solid #C9D3DE;padding:7px 9px}.t td:first-child{width:36%;background:#EEF3F9;color:#1B3A6B;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.big td{font-size:16px;font-weight:700;background:#E8EEF6}'+
-      '.foot{margin-top:16px;font-size:11px;color:#555}tfoot td{font-weight:700;background:#EEF3F9}tr.sub td{background:#EEF3F9}'+
-      '@media print{body{margin:10mm}}</style></head><body><div class="hd">'+(logo ? '<img src="'+esc(logo)+'" alt="">' : "")+'<div><h1>'+esc(PORTO.nome)+'</h1><p>'+esc(titulo)+'</p></div></div>'+corpo+
-      '<div class="foot">Emitido em '+esc(new Date().toLocaleString("pt-BR"))+' por '+esc(EDIT.nome)+' · DockPort</div></body></html>');
-    w.document.close(); w.focus(); setTimeout(function(){ try{ w.print(); }catch(x){} }, 250);
+  function imprimir(titulo, corpo, orient){
+    /* visualizador do sistema (js/impressao.js). Tabela com cabeçalho (lista/relatório) abre em paisagem; ticket e autorização, em retrato. */
+    if(!window.DockPrint){ toast("O visualizador de impressão não carregou. Atualize a página.", true); return; }
+    DockPrint.abrir({titulo:titulo, html:corpo, orientacao:orient || (/<thead/.test(corpo) ? "paisagem" : "retrato"), arquivo:titulo});
   }
   function ticket(o){
     var L = function(r, v){ return v === "" || v == null ? "" : '<tr><td>'+esc(r)+'</td><td>'+esc(v)+'</td></tr>'; };

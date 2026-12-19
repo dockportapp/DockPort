@@ -225,6 +225,11 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
     tabelaImpressao(id, items) +
     (legendaEmb(items).length ? '<div class="pleg"><b>Legenda:</b> ' + legendaEmb(items).join(' · ') + '</div>' : '') +
     '<div class="pfoot">' + esc(CONFIG.endereco || "") + ' · Telefone: ' + esc(CONFIG.telefones || "") + ' · ' + esc(CONFIG.setor || "") + '</div>';
+  /* visualizador do sistema (js/impressao.js): folhas em paisagem, quebra de página, imprimir / PDF / compartilhar */
+  if(window.DockPrint){
+    DockPrint.abrir({titulo:"Line-up de embarcações — " + rotuloAba(id), arquivo:"lineup-" + id, orientacao:"paisagem", html:h, cabecalho:false, subtitulo:""});
+    return;
+  }
   var pa = document.getElementById("print-area"); pa.innerHTML = h;
   /* paisagem: tira qualquer @page antigo (ex.: da ficha, em retrato) e usa "size: landscape", a forma que o Chrome do Android reconhece */
   Array.prototype.forEach.call(document.querySelectorAll("style#print-page"), function(x){ x.parentNode.removeChild(x); });
