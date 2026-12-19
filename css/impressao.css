@@ -1,0 +1,129 @@
+/* =====================================================================================
+   VISUALIZADOR DE IMPRESSÃO / GERADOR DE PDF (css/impressao.css + js/impressao.js)
+   · .dpv-*  = a janela do visualizador (barra, opções, área cinza com as folhas)
+   · .dp-*   = a folha de papel em si (tamanho real em mm; serve para a tela, para imprimir e para o PDF)
+   ===================================================================================== */
+body.dp-on{overflow:hidden}
+
+/* ---------- janela do visualizador ---------- */
+.dpv{position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;background:#46505C;color:#fff;font:500 14px/1.3 var(--f-body,"Montserrat","Segoe UI",system-ui,sans-serif)}
+.dpv[hidden]{display:none}
+.dpv *{box-sizing:border-box}
+.dpv button,.dpv select{font:inherit;color:inherit}
+.dpv-bar{flex:none;display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:#0E2F4D}
+.dpv-x{appearance:none;flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;cursor:pointer}
+.dpv-x:hover,.dpv-b:hover{background:rgba(255,255,255,.12)}
+.dpv-x svg{width:22px;height:22px}
+.dpv-tt{flex:1;min-width:0}
+.dpv-tt b{display:block;font:700 15px/1.25 var(--f-display,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpv-tt span{display:block;margin-top:2px;font-size:12px;color:#B7C9DB}
+.dpv-acts{flex:none;display:flex;gap:8px}
+.dpv-b{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.38);border-radius:10px;background:transparent;font-weight:600;cursor:pointer;white-space:nowrap}
+.dpv-b svg{width:19px;height:19px;flex:none}
+.dpv-b.pri{background:#fff;border-color:#fff;color:#0E2F4D}
+.dpv-b.pri:hover{background:#E4EEF8}
+.dpv-b:disabled{opacity:.55;cursor:progress}
+.dpv-b:focus-visible,.dpv-x:focus-visible,.dpv-seg button:focus-visible,.dpv-zm button:focus-visible,.dpv-sel select:focus-visible{outline:3px solid #8DC3F2;outline-offset:2px}
+
+/* opções: orientação, papel, margem, escala, zoom */
+.dpv-opt{flex:none;display:flex;align-items:flex-end;gap:14px;padding:8px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));background:#143A5E;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.dpv-opt::-webkit-scrollbar{display:none}
+.dpv-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.38);border-radius:10px;overflow:hidden}
+.dpv-seg button{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border:0;background:transparent;font-weight:600;cursor:pointer}
+.dpv-seg button+button{border-left:1px solid rgba(255,255,255,.38)}
+.dpv-seg button[aria-pressed="true"]{background:#fff;color:#0E2F4D}
+.dpv-seg svg{width:18px;height:18px;flex:none}
+.dpv-sel{flex:none;display:flex;flex-direction:column;gap:3px}
+.dpv-sel span{font:700 10.5px/1 var(--f-body,inherit);letter-spacing:.07em;text-transform:uppercase;color:#9FB6CC}
+.dpv-sel select{appearance:none;min-height:42px;padding:0 30px 0 12px;border:1px solid rgba(255,255,255,.38);border-radius:10px;background:#0E2F4D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/16px;font-weight:600;cursor:pointer}
+.dpv-zm{flex:none;margin-left:auto;display:flex;border:1px solid rgba(255,255,255,.38);border-radius:10px;overflow:hidden}
+.dpv-zm button{appearance:none;min-width:44px;min-height:42px;padding:0 12px;border:0;background:transparent;font-weight:700;cursor:pointer}
+.dpv-zm button+button{border-left:1px solid rgba(255,255,255,.38)}
+.dpv-zm button:hover{background:rgba(255,255,255,.12)}
+
+/* área cinza com as folhas */
+.dpv-area{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 12px 28px;display:flex;flex-direction:column;align-items:center;gap:14px;outline:0}
+.dpv-pg{flex:none;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.35),0 10px 28px -8px rgba(0,0,0,.45);background:#fff}
+.dpv-pg .dp-page{position:absolute;left:0;top:0}
+.dpv-vazio{margin:auto;color:#C9D8E8;text-align:center;padding:24px}
+.dpv-st{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:11px 18px;border-radius:10px;background:#0E2F4D;border:1px solid rgba(255,255,255,.3);color:#fff;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.4);pointer-events:none}
+.dpv-st:empty{display:none}
+.dpv-off{position:fixed;left:0;top:0;z-index:1400;pointer-events:none}
+
+/* celular: ações fixas embaixo, opções rolando na horizontal */
+@media (max-width:700px){
+  .dpv-bar{gap:4px;padding-bottom:6px}
+  .dpv-acts{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:#0E2F4D;border-top:1px solid rgba(255,255,255,.18)}
+  .dpv-acts .dpv-b{flex:1;padding:0 8px;min-height:48px}
+  .dpv-area{padding:10px 8px calc(96px + env(safe-area-inset-bottom,0px))}
+  .dpv-st{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .dpv-zm{margin-left:0}
+}
+
+/* ---------- a folha ---------- */
+.dp-page{box-sizing:border-box;position:relative;background:#fff;color:#111;overflow:hidden;text-align:left;font:12px/1.4 "Montserrat","Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:normal;font-kerning:none}
+.dp-page *{box-sizing:border-box}
+.dp-in{position:relative;overflow:hidden}
+.dp-es{transform-origin:0 0}
+.dp-bd{display:flow-root}
+.dp-ft{position:absolute;display:flex;justify-content:space-between;gap:14px;padding-top:3px;border-top:.6px solid #9AA6B2;font:600 9px/1.2 Arial,Helvetica,sans-serif;color:#55626F}
+.dp-ft span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dp-ft span:last-child{flex:none}
+/* medidor invisível usado para calcular onde cada página termina */
+.dp-medidor{position:fixed;left:-30000px;top:0;visibility:hidden;pointer-events:none}
+.dp-page.dp-med{width:auto;height:auto;padding:0;overflow:visible}
+
+/* cabeçalho padrão (logo + porto + título + data) */
+.dp-hd{display:flex;align-items:center;gap:14px;padding:0 0 9px;margin:0 0 12px;border-bottom:3px solid #1B3A6B}
+.dp-hd img{height:46px;width:auto;max-width:130px;object-fit:contain}
+.dp-ht{flex:1;min-width:0}
+.dp-ht h1{margin:0;font:700 15px/1.2 "Montserrat","Segoe UI",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#1B3A6B}
+.dp-ht p{margin:3px 0 0;font-size:12.5px;font-weight:700;color:#333}
+.dp-ht small{display:block;margin-top:2px;font-size:11px;color:#555}
+.dp-hdd{text-align:right;font-size:11px;color:#444}
+
+/* tabelas e blocos comuns (ticket, autorização, relatórios) */
+.dp-page table{border-collapse:collapse;width:100%;margin:0}
+.dp-page th,.dp-page td{border:1px solid #9AA8B8;padding:5px 7px;text-align:left;vertical-align:top;background:transparent;color:#111}
+.dp-page th{background:#E8EEF6;color:#1B3A6B;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.dp-page td.n,.dp-page th.n{text-align:right}
+.dp-page thead{display:table-header-group}
+.dp-page tr{break-inside:avoid}
+.dp-page table.t td{border:1px solid #C9D3DE;padding:7px 9px}
+.dp-page table.t td:first-child{width:36%;background:#EEF3F9;color:#1B3A6B;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dp-page .big td{font-size:16px;font-weight:700;background:#E8EEF6}
+.dp-page tfoot td,.dp-page tr.sub td{font-weight:700;background:#EEF3F9}
+.dp-page .foot{margin-top:16px;font-size:11px;color:#555}
+.dp-page h2,.dp-page h3{margin:12px 0 6px;color:#1B3A6B}
+.dp-page img{max-width:100%}
+
+/* Line-up (relação filtrada): mesmas regras que ficavam só em "#print-area" no style.css */
+.dp-page .ph{display:flex;align-items:center;gap:14pt;padding-bottom:6pt;border-bottom:2pt solid #0060B0}
+.dp-page .ph img{height:38pt;width:auto}
+.dp-page .phl{display:flex;flex-direction:column;align-items:center;gap:2pt}
+.dp-page .phl span{font:700 6.5pt/1 Verdana,Tahoma,sans-serif;color:#1B3A6B;white-space:nowrap}
+.dp-page .pht{flex:1}
+.dp-page .pht h1{margin:0;font:700 15pt/1.15 "Montserrat","Segoe UI",Arial,sans-serif;color:#0060B0}
+.dp-page .pht p{margin:2pt 0 0;font-size:8.5pt;color:#444}
+.dp-page .phd{text-align:right;font-size:8pt;color:#333}
+.dp-page .pm{display:grid;gap:3pt;margin:7pt 0;font-size:8.5pt}
+.dp-page .pf{display:inline-block;margin:0 4pt 2pt 0;padding:0 6pt;border:.5pt solid #0060B0;border-radius:8pt;color:#0060B0}
+.dp-page .pf-0{color:#555}
+.dp-page .pw{font-weight:600;color:#7A4B00}
+.dp-page table.pt{width:100%;border-collapse:collapse;font-size:7pt}
+.dp-page .pt th{background:#E4EFFA;text-align:left;font-weight:700;font-size:7pt;text-transform:none;letter-spacing:0;color:#111}
+.dp-page .pt th,.dp-page .pt td{border:.4pt solid #8A99A8;padding:2pt 3pt;vertical-align:top;overflow-wrap:break-word;word-break:normal;hyphens:manual}
+.dp-page .pt td.nw{white-space:nowrap}
+.dp-page .pt td.r{text-align:right;white-space:nowrap}
+.dp-page .pt td.nv{font-weight:700}
+.dp-page .pt .pn{width:1%;text-align:center;color:#555;white-space:nowrap}
+.dp-page .pleg{margin-top:6pt;font-size:8pt}
+.dp-page .pfoot{margin-top:8pt;padding-top:4pt;border-top:.5pt solid #999;font-size:7pt;color:#444;text-align:center}
+
+/* ---------- na impressão: só as folhas, uma por página, sem margem do navegador ---------- */
+@media print{
+  body.printing-dp{margin:0!important;padding:0!important;background:#fff!important}
+  body.printing-dp #print-area{font:12px/1.4 "Montserrat","Segoe UI",Arial,sans-serif}
+  body.printing-dp #print-area .dp-page{margin:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid}
+  body.printing-dp #print-area .dp-page:last-child{break-after:auto;page-break-after:auto}
+}
