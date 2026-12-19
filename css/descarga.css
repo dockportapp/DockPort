@@ -17,3 +17,30 @@
 .ds-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .ds-num .btn{margin-left:0}
 .ds-num .btn:first-of-type{margin-left:auto}
+
+/* ---- fila de embarcações programadas para descarga ---- */
+.ds-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.ds-chip{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;font:inherit;background:#fff;color:#1c2b3a;border:1px solid #cfdbe6;border-radius:12px;padding:9px 14px;cursor:pointer;min-width:170px}
+.ds-chip b{grid-column:2;font-size:.95rem}
+.ds-chip small{grid-column:2;opacity:.72}
+.ds-chip:hover{border-color:var(--c-1F5A94,#1F5A94)}
+.ds-chip.on{border-color:var(--c-1F5A94,#1F5A94);box-shadow:0 0 0 2px var(--c-8DB4D3,#8DB4D3);background:#F3F8FD}
+.ds-pt{grid-row:1 / span 2;width:10px;height:10px;border-radius:50%;background:#8DA2B4}
+.ds-pt.ds-a{background:#1F9D6B}.ds-pt.ds-f{background:#D98A00}.ds-pt.ds-p{background:#4A6FD0}
+.ds-mais{display:flex;gap:8px;align-items:center;font-weight:600;font-size:.9rem;margin-left:4px}
+.ds-mais select{font:inherit;padding:7px 9px;border-radius:8px;max-width:100%}
+.ds-quem{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.ds-quem b{font-size:1.2rem}
+.ds-quem span{opacity:.75}
+.ds h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+.ds h3 small{font-weight:500;opacity:.65;font-size:.82em}
+.ds-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c-1F5A94,#1F5A94);color:#fff;font-size:.78rem}
+.ds-ll{margin:8px 0 0;padding-left:18px;font-size:.88rem;display:grid;gap:3px}
+.ds-pl-b{margin-top:10px}
+
+/* painéis de leitura dentro da janela de edição (aba Operação) */
+.pnl{grid-column:1 / -1;display:grid;gap:8px}
+.pnl .ds-kpi{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pnl .ds-kpi div{background:#F6FAFD;padding:9px 12px}
+.pnl .ds-kpi b{font-size:1.05rem}
+.pnl .meta{margin:0}
