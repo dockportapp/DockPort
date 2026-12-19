@@ -2070,11 +2070,10 @@ function diOpcoes_() {
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
     .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), c: String(d.cliente || ''), p: String(d.produto || ''), d: String(d.di || ''), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
-function naviosLineup_() {
-  var s = ss_().getSheetByName('BANCO'); if (!s) return [];
-  var v = s.getDataRange().getDisplayValues(), j = -1, i = 0;
-  for (; i < Math.min(v.length, 10) && j < 0; i++) v[i].forEach(function (x, k) { if (j < 0 && /^(navio|embarcacao)$/.test(norm(x).trim())) j = k; });
-  return j < 0 ? [] : v.slice(i).map(function (r) { return r[j].trim(); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).sort();
+function naviosLineup_() {   /* nomes das embarcações do Line-up (qualquer situação), lidos pelo mesmo leitor da aba BANCO que o resto do sistema usa (o cabeçalho hoje é "Nome da Embarcação") */
+  var vistos = {}, out = [];
+  ler_().itens.forEach(function (o) { var n = String(o.navio || '').trim(); if (n && !vistos[norm(n)]) { vistos[norm(n)] = 1; out.push(n); } });
+  return out.sort();
 }
 /* Importa os lotes (CE Mercante) do arquivo ANTAQ lido pelo navegador. O arquivo não traz o documento, cliente nem nome do produto: o coordenador completa depois. */
 function duimpImportar_(u, b) {
