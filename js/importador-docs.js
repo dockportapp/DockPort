@@ -61,12 +61,12 @@ var IMPDOC = (function(){
     var at = desc(doc, "Atracacao");
     if(!at) throw new Error("Este arquivo não parece ser do SDP da ANTAQ (não tem a marcação Atracacao).");
     var A = {numero:val(at, "NumeroAtracacao"), imo:val(at, ["IMON", "IMO"]), berco:val(at, "LocalAtracacao"), chegada:val(at, "DataHoraChegada"), atracacao:val(at, "DataHoraAtracacao"), desatracacao:val(at, "DataHoraDesatracacao"), viagem:val(at, ["NumeroViagem", "Viagem", "NumViagem"]), inicioOp:val(at, "DataHoraInicioOperacao"), terminoOp:val(at, "DataHoraTerminoOperacao")};
-    var todas = Array.prototype.slice.call(doc.getElementsByTagNameNS("*", "Carga")), semCe = 0, outroSentido = 0;
+    var todas = Array.prototype.slice.call(doc.getElementsByTagNameNS("*", "Carga")), semCe = 0;
     var cargas = todas.map(function(c){
       return {ce:val(c, "CEMercante"), sentido:val(c, ["Sentido", "SentidoCarga"]), nav:val(c, ["Navegacao", "TipoNavegacao"]), cod:dig(val(c, "CodigoCarga")), peso:num(val(c, "PesoCargaBruta")),
         };
-    }).filter(function(c){ if(!ceNorm(c.ce)){ semCe++; return false; } if(c.sentido !== "1"){ outroSentido++; return false; } return true; });   /* só descarga (sentido 1), como o importador antigo */
-    return {atracacao:A, cargas:cargas, semCe:semCe, outroSentido:outroSentido};
+    }).filter(function(c){ if(!ceNorm(c.ce)){ semCe++; return false; } return true; });   /* sentido 1 = descarga (importação), 2 = embarque (exportação): os dois entram */
+    return {atracacao:A, cargas:cargas, semCe:semCe};
   }
 
   function ncmTexto(cod){   /* descrição do código da carga (4 dígitos = posição, 8 = NCM), para a conferência */
@@ -316,7 +316,6 @@ var IMPDOC = (function(){
     return Promise.all([lerBuffer(arq), null, typeof NCM !== "undefined" && NCM.carregar ? NCM.carregar().catch(function(){}) : null, post({acao:"cad_lista", ent:"duimps"})]).then(function(r){
       var s = parseSdp(xmlDe(decodifica(r[0]))), A = s.atracacao, avisos = [];
       s.cargas.forEach(function(c){ c.ncm_txt = ncmTexto(c.cod); });
-      if(s.outroSentido) avisos.push(s.outroSentido + " carga(s) de embarque (sentido 2) não entram: esta importação é só de descarga.");
       if(s.semCe) avisos.push(s.semCe + " carga(s) sem CE Mercante foram ignoradas.");
       var semNcm = s.cargas.filter(function(c){ return c.cod && typeof NCM !== "undefined" && NCM.pronto && NCM.pronto() && !c.ncm_txt; }).length; if(semNcm) avisos.push(semNcm + " carga(s) com código que não está em data/ncm.json.");
       var nav = (((r[3].def || {}).cols || []).filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [];
