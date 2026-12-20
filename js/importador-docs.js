@@ -60,30 +60,15 @@ var IMPDOC = (function(){
   function parseSdp(doc){
     var at = desc(doc, "Atracacao");
     if(!at) throw new Error("Este arquivo não parece ser do SDP da ANTAQ (não tem a marcação Atracacao).");
-    var A = {numero:val(at, "NumeroAtracacao"), imo:val(at, ["IMON", "IMO"]), berco:val(at, "LocalAtracacao"), agente:dig(val(at, "CnpjAgente")), armador:dig(val(at, ["CnpjCodigoArmador", "CnpjArmador"])),
-      chegada:val(at, "DataHoraChegada"), atracacao:val(at, "DataHoraAtracacao"), desatracacao:val(at, "DataHoraDesatracacao"), viagem:val(at, ["NumeroViagem", "Viagem", "NumViagem"]), inicioOp:val(at, "DataHoraInicioOperacao"), terminoOp:val(at, "DataHoraTerminoOperacao")};
-    var todas = Array.prototype.slice.call(doc.getElementsByTagNameNS("*", "Carga")), semCe = 0;
+    var A = {numero:val(at, "NumeroAtracacao"), imo:val(at, ["IMON", "IMO"]), berco:val(at, "LocalAtracacao"), chegada:val(at, "DataHoraChegada"), atracacao:val(at, "DataHoraAtracacao"), desatracacao:val(at, "DataHoraDesatracacao"), viagem:val(at, ["NumeroViagem", "Viagem", "NumViagem"]), inicioOp:val(at, "DataHoraInicioOperacao"), terminoOp:val(at, "DataHoraTerminoOperacao")};
+    var todas = Array.prototype.slice.call(doc.getElementsByTagNameNS("*", "Carga")), semCe = 0, outroSentido = 0;
     var cargas = todas.map(function(c){
       return {ce:val(c, "CEMercante"), sentido:val(c, ["Sentido", "SentidoCarga"]), nav:val(c, ["Navegacao", "TipoNavegacao"]), cod:dig(val(c, "CodigoCarga")), peso:num(val(c, "PesoCargaBruta")),
-        cnpj:dig(val(c, "CnpjOperador")), tri_orig:val(c, "TrigramaPortoOrigem"), tri_dest:val(c, "TrigramaPortoDestino")};
-    }).filter(function(c){ if(!ceNorm(c.ce)){ semCe++; return false; } return true; });
-    return {atracacao:A, cargas:cargas, semCe:semCe};
+        };
+    }).filter(function(c){ if(!ceNorm(c.ce)){ semCe++; return false; } if(c.sentido !== "1"){ outroSentido++; return false; } return true; });   /* só descarga (sentido 1), como o importador antigo */
+    return {atracacao:A, cargas:cargas, semCe:semCe, outroSentido:outroSentido};
   }
 
-  /* portos: data/portos.json = {p:[[UN/LOCODE, NOME, [apelidos]]]}. O arquivo da ANTAQ traz o trigrama; se for só 3 letras pode casar com mais de um porto. */
-  var PORTOS = null;
-  function portosCarregar(){
-    if(PORTOS) return Promise.resolve(PORTOS);
-    return fetch("data/portos.json").then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function(j){ PORTOS = j.p || []; return PORTOS; }, function(){ PORTOS = []; return PORTOS; });
-  }
-  function portoDe(tri){
-    var t = String(tri || "").toUpperCase().replace(/[^A-Z]/g, ""); if(!t) return {txt:"", aviso:""};
-    var ach = (PORTOS || []).filter(function(p){ return t.length === 5 ? p[0] === t : t.length === 3 ? p[0].slice(2) === t : false; });
-    if(!PORTOS || !PORTOS.length) return {txt:t, aviso:""};   /* tabela não carregou: segue com o trigrama */
-    if(ach.length > 1){ var br = ach.filter(function(p){ return /^BR/.test(p[0]); }); if(br.length === 1) ach = br; }
-    if(ach.length === 1) return {txt:(ach[0][0] + " " + ach[0][1]).slice(0, 40), aviso:""};
-    return {txt:t, aviso:ach.length ? "Porto " + t + " é ambíguo na tabela (" + ach.slice(0, 3).map(function(p){ return p[0]; }).join(", ") + "…): gravado só o código." : "Porto " + t + " não está em data/portos.json: gravado só o código."};
-  }
   function ncmTexto(cod){   /* descrição do código da carga (4 dígitos = posição, 8 = NCM), para a conferência */
     if(!cod || typeof NCM === "undefined" || !NCM.pronto || !NCM.pronto()) return "";
     try { var r = NCM.buscar(cod, {max:1}); var it = r.itens[0]; if(!it) return ""; return cod.length >= 8 ? NCM.rotulo(it) : NCM.posicao(it); } catch(e){ return ""; }
@@ -251,7 +236,7 @@ var IMPDOC = (function(){
   /* EDIÇÃO ANTES DE SALVAR: toda linha lida vira uma linha editável (e pode ser tirada da importação). O que for editado vai na simulação,
      o servidor revalida (CE, documento, trava aduaneira...) e a tabela de baixo mostra o resultado já corrigido. */
   var SN_ = ["", "Sim", "Não"], NAT_ = ["", "Importação", "Exportação", "Cabotagem", "Carga nacional"], ST_ = ["LIBERADO", "BLOQUEADO", "PENDENTE"], TD_ = ["", "DUIMP", "DI", "DTA", "DUE"];
-  var COLS_SDP = [{k:"ce", r:"CE Mercante"}, {k:"peso", r:"Peso (t)", n:1}, {k:"cod", r:"Código da carga"}, {k:"natureza", r:"Natureza", o:NAT_, auto:1}, {k:"requer", r:"Exige desembaraço", o:SN_, auto:1}, {k:"porto_orig", r:"Porto de origem"}, {k:"porto_dest", r:"Porto de destino"}, {k:"cnpj", r:"CNPJ do operador"}];
+  var COLS_SDP = [{k:"ce", r:"CE Mercante"}, {k:"peso", r:"Peso (t)", n:1}, {k:"cod", r:"Código da carga"}, {k:"natureza", r:"Natureza", o:NAT_, auto:1}, {k:"requer", r:"Exige desembaraço", o:SN_, auto:1}];
   var COLS_CCT = [{k:"ce", r:"CE Mercante"}, {k:"tipo_doc", r:"Tipo", o:TD_}, {k:"numero", r:"Documento de saída"}, {k:"status", r:"Situação", o:ST_}];
   var COLS_NF = [{k:"placa", r:"Placa"}, {k:"transp_nome", r:"Transportadora"}, {k:"peso_kg", r:"Peso bruto (kg)", n:1}, {k:"ncm1", r:"NCM"}, {k:"vinculo_txt", r:"DUIMP · DI · CE do lote"}];
   function edHtml(itens, cols, rotulo, max){
@@ -275,7 +260,7 @@ var IMPDOC = (function(){
   function carga(payloadExtra){ return Object.assign({acao:"importar_documentos", tipo:S.cfg.tipo}, payloadExtra); }
   function payload(){
     var d = S.dados, g = function(id){ var e = S.d.querySelector("#" + id); return e ? e.value.trim() : ""; };
-    if(S.cfg.tipo === "sdp") return {cargas:ativos(d.cargas).map(function(c){ return {ce:c.ce, sentido:c.sentido, nav:c.nav, cod:dig(c.cod), peso:c.peso, cnpj:dig(c.cnpj), porto_orig:c.porto_orig, porto_dest:c.porto_dest, natureza:c.natureza, requer:c.requer}; }), atrac:d.atracacao.numero, imo:d.atracacao.imo, embarcacao:g("idoc-emb"), viagem:g("idoc-vg")};
+    if(S.cfg.tipo === "sdp") return {cargas:ativos(d.cargas).map(function(c){ return {ce:c.ce, sentido:c.sentido, nav:c.nav, cod:dig(c.cod), peso:c.peso, natureza:c.natureza, requer:c.requer}; }), atrac:d.atracacao.numero, imo:d.atracacao.imo, embarcacao:g("idoc-emb"), viagem:g("idoc-vg")};
     if(S.cfg.tipo === "cct") return {itens:ativos(d.itens)};
     var lib = S.d.querySelector("#idoc-lib"), modo = S.d.querySelector('input[name="idoc-modo"]:checked');
     var docs = ativos(d.docs).map(function(x){ var c = Object.assign({}, x); if(x.vinculo_txt !== x.vinculo_ini){ c.candidatos = candidatos(x.vinculo_txt, []); if(!c.candidatos.length && dig(x.vinculo_txt)) c.candidatos = [{tipo:"CE", valor:ceNorm(x.vinculo_txt)}]; } return c; });
@@ -328,17 +313,17 @@ var IMPDOC = (function(){
 
   /* --- SDP --- */
   function abrirSdp(arq){
-    return Promise.all([lerBuffer(arq), portosCarregar(), typeof NCM !== "undefined" && NCM.carregar ? NCM.carregar().catch(function(){}) : null, post({acao:"cad_lista", ent:"duimps"})]).then(function(r){
-      var s = parseSdp(xmlDe(decodifica(r[0]))), A = s.atracacao, avisos = [], pAv = {};
-      s.cargas.forEach(function(c){ var o = portoDe(c.tri_orig), d = portoDe(c.tri_dest); c.porto_orig = o.txt; c.porto_dest = d.txt; if(o.aviso) pAv[o.aviso] = 1; if(d.aviso) pAv[d.aviso] = 1; c.ncm_txt = ncmTexto(c.cod); });
-      Object.keys(pAv).forEach(function(a){ avisos.push(a); });
+    return Promise.all([lerBuffer(arq), null, typeof NCM !== "undefined" && NCM.carregar ? NCM.carregar().catch(function(){}) : null, post({acao:"cad_lista", ent:"duimps"})]).then(function(r){
+      var s = parseSdp(xmlDe(decodifica(r[0]))), A = s.atracacao, avisos = [];
+      s.cargas.forEach(function(c){ c.ncm_txt = ncmTexto(c.cod); });
+      if(s.outroSentido) avisos.push(s.outroSentido + " carga(s) de embarque (sentido 2) não entram: esta importação é só de descarga.");
       if(s.semCe) avisos.push(s.semCe + " carga(s) sem CE Mercante foram ignoradas.");
       var semNcm = s.cargas.filter(function(c){ return c.cod && typeof NCM !== "undefined" && NCM.pronto && NCM.pronto() && !c.ncm_txt; }).length; if(semNcm) avisos.push(semNcm + " carga(s) com código que não está em data/ncm.json.");
       var nav = (((r[3].def || {}).cols || []).filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [];
       var tot = s.cargas.reduce(function(x, c){ return x + c.peso; }, 0), desc = {}; s.cargas.forEach(function(c){ if(c.ncm_txt) desc[c.cod] = c.ncm_txt; });
       var html = '<p class="idoc-lead">Atracação <b>' + E(A.numero) + '</b> · IMO <b>' + E(A.imo || "—") + '</b> · berço <b>' + E(A.berco || "—") + '</b><br>' +
         'Chegada ' + E(dhBr(A.chegada) || "—") + ' · Atracação ' + E(dhBr(A.atracacao) || "—") + ' · Operação ' + E(dhBr(A.inicioOp) || "—") + ' a ' + E(dhBr(A.terminoOp) || "—") + ' · Desatracação ' + E(dhBr(A.desatracacao) || "—") + '<br>' +
-        '<b>' + s.cargas.length + '</b> cargas · <b>' + t3(tot) + ' t</b> · agente ' + E(A.agente || "—") + ' · armador ' + E(A.armador || "—") + '</p><div id="idoc-lu"></div>' + avisosHtml(avisos) +
+        '<b>' + s.cargas.length + '</b> cargas · <b>' + t3(tot) + ' t</b> </p><div id="idoc-lu"></div>' + avisosHtml(avisos) +
         (Object.keys(desc).length ? '<details class="idoc-det"><summary>Códigos de carga reconhecidos</summary>' + Object.keys(desc).map(function(k){ return '<div><b>' + E(k) + '</b> ' + E(desc[k]) + '</div>'; }).join("") + '</details>' : "") +
         '<h3 class="idoc-h">Confira e corrija os lotes</h3>' + edHtml(s.cargas, COLS_SDP, function(c){ return c.ncm_txt ? c.ncm_txt.slice(0, 40) : ""; }) +
         '<div class="fg" data-sim><label><span>Embarcação (Line-up) *</span><select id="idoc-emb"><option value="">— escolha —</option>' + nav.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
@@ -409,7 +394,7 @@ var IMPDOC = (function(){
     };
   }
   var api = {tela:tela, pode:function(){ return !!(typeof EDIT !== "undefined" && (EDIT.admin || (EDIT.etapas || []).indexOf("coordenador") >= 0)); },
-    _t:{ceNorm:ceNorm, num:num, parseSdp:parseSdp, parseFiscal:parseFiscal, parseCsv:parseCsv, lerXlsx:lerXlsx, sugereColunas:sugereColunas, acharCabecalho:acharCabecalho, itensCct:itensCct, statusDe:statusDe, docDeTexto:docDeTexto, tipoDoc:tipoDoc, candidatos:candidatos, decodifica:decodifica, xmlDe:xmlDe, portoDe:portoDe, setPortos:function(p){ PORTOS = p; }}};
+    _t:{ceNorm:ceNorm, num:num, parseSdp:parseSdp, parseFiscal:parseFiscal, parseCsv:parseCsv, lerXlsx:lerXlsx, sugereColunas:sugereColunas, acharCabecalho:acharCabecalho, itensCct:itensCct, statusDe:statusDe, docDeTexto:docDeTexto, tipoDoc:tipoDoc, candidatos:candidatos, decodifica:decodifica, xmlDe:xmlDe}};
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();
