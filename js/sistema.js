@@ -45,7 +45,10 @@ var SIS = (function(){
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
-    {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados.", ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:ec(["ANTAQ - Integração ao SDP"])},
+    {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados e importação de documentos.", ver:function(){ return window.IMPDOC && IMPDOC.pode(); }, ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:[
+      ["imp-sdp","Importar Escala/Cargas (XML SDPv2 ANTAQ)","Lotes e cargas do arquivo da ANTAQ", function(){ return IMPDOC.pode(); }],
+      ["imp-cct","Atualizar Liberações (CSV/XLSX CCT Siscomex)","Documento de saída e situação aduaneira por CE", function(){ return IMPDOC.pode(); }],
+      ["imp-nfe","Importar NF-e / CT-e (XML Fiscal)","Nota fiscal, placa e vínculo com o lote", function(){ return IMPDOC.pode(); }]].concat(ec(["ANTAQ - Integração ao SDP"]))},
     {id:"sistema", oculta:true, ver:function(){ return !!EDIT.admin; }, nome:"Sistema", desc:"Configurações do sistema e dos equipamentos (administrador).", ic:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'), itens:[
       ["cfg-aparencia","Aparência","Cores do porto e fundo animado da tela"],
       ["cfg-acesso","Acesso","Consulta pública do Line-up"],
@@ -204,6 +207,7 @@ var SIS = (function(){
     if(s === "cadastros" && i === "paises") return paisesTela();
     if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); el.in.innerHTML = abasLU("descarga") + '<div id="ds-corpo"></div>'; ligaAbasLU(); return DESC.tela($("ds-corpo")); }
     if(s === "acostagem" && i === "duimps") return ir("acostagem", "descarga");   /* os lotes agora ficam dentro da Operação de descarga */
+    if(s === "edi" && /^imp-/.test(i || "")){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return IMPDOC.tela(i, el.in, titulo); }   /* importação de documentos: js/importador-docs.js */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(s === "pregate") return pregateTela(i);
@@ -287,30 +291,8 @@ var SIS = (function(){
   function fechouPagina(){ if(st.sec === "conta" && !el.in.querySelector("dialog.pagina")) ir("", ""); }
   function titulo(t, mostrarGo){ el.in.setAttribute("data-t", t); el.h.textContent = t; $("sis-go").hidden = !mostrarGo || !!setores(); document.title = t + " · DockPort · " + PORTO.nome; }
   function vazio(sim){ el.root.classList.toggle("vazio", sim); document.body.classList.toggle("sis-vazio", sim); }
-  function inicio(){   /* tela limpa: o menu, o mar e o logotipo do DockPort flutuando no meio (css/inicio.css) */
-    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = heroInicio(); vazio(true); ligaInicio();
-  }
-  var LOGO_INICIO = "assets/logo/DockPort_vetor.svg?v=20261219j";   /* logotipo vetorial; para usar o logo do porto, troque por PORTO.logo */
-  function heroInicio(){
-    var estrelas = [[26,19,20,"0s"],[74,24,26,"1.9s"],[61,9,16,"3.6s"],[41,51,18,"2.8s"],[84,63,22,"4.7s"],[17,74,16,"5.5s"]].map(function(e){
-      return '<i class="ini-st" style="left:'+e[0]+'%;top:'+e[1]+'%;--s:'+e[2]+'px;--d:'+e[3]+'"></i>'; }).join("");
-    return '<div class="ini" id="ini" role="img" aria-label="DockPort"><div class="ini-palco">'+
-      '<div class="ini-halo"></div><div class="ini-ondas"><i></i><i></i><i></i></div><div class="ini-sombra"></div>'+
-      '<div class="ini-flut"><div class="ini-tilt" id="ini-tilt"><div class="ini-logo">'+
-        '<img src="'+LOGO_INICIO+'" alt="DockPort" draggable="false" decoding="async" onerror="this.onerror=null;this.src=\'assets/logo/DockPort_vertical.png\'">'+
-        '<span class="ini-vidro"></span><span class="ini-brilho"></span></div>'+estrelas+'</div></div></div></div>';
-  }
-  function ligaInicio(){   /* o logotipo acompanha o ponteiro com uma inclinação leve e o reflexo de luz se desloca */
-    var raiz = $("ini"), t = $("ini-tilt"); if(!raiz || !t || !window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
-    if(window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-    var q = 0, ex, ey;
-    raiz.addEventListener("pointermove", function(e){
-      ex = e.clientX; ey = e.clientY; if(q) return;
-      q = requestAnimationFrame(function(){ q = 0; var r = raiz.getBoundingClientRect(), x = (ex-r.left)/r.width-.5, y = (ey-r.top)/r.height-.5;
-        t.style.setProperty("--rx", (x*14).toFixed(2)); t.style.setProperty("--ry", (y*10).toFixed(2));
-        t.style.setProperty("--lx", (38+x*40).toFixed(1)+"%"); t.style.setProperty("--ly", (13+y*30).toFixed(1)+"%"); });
-    });
-    raiz.addEventListener("pointerleave", function(){ ["--rx","--ry"].forEach(function(k){ t.style.setProperty(k, 0); }); t.style.setProperty("--lx","38%"); t.style.setProperty("--ly","13%"); });
+  function inicio(){   /* tela limpa: só o menu e a água */
+    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = ""; vazio(true);
   }
   function construcao(nome){
     titulo(nome, true);
