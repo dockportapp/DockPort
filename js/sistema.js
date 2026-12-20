@@ -287,8 +287,30 @@ var SIS = (function(){
   function fechouPagina(){ if(st.sec === "conta" && !el.in.querySelector("dialog.pagina")) ir("", ""); }
   function titulo(t, mostrarGo){ el.in.setAttribute("data-t", t); el.h.textContent = t; $("sis-go").hidden = !mostrarGo || !!setores(); document.title = t + " · DockPort · " + PORTO.nome; }
   function vazio(sim){ el.root.classList.toggle("vazio", sim); document.body.classList.toggle("sis-vazio", sim); }
-  function inicio(){   /* tela limpa: só o menu e a água */
-    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = ""; vazio(true);
+  function inicio(){   /* tela limpa: o menu, o mar e o logotipo do DockPort flutuando no meio (css/inicio.css) */
+    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = heroInicio(); vazio(true); ligaInicio();
+  }
+  var LOGO_INICIO = "assets/logo/DockPort_vetor.svg?v=20261219j";   /* logotipo vetorial; para usar o logo do porto, troque por PORTO.logo */
+  function heroInicio(){
+    var estrelas = [[26,19,20,"0s"],[74,24,26,"1.9s"],[61,9,16,"3.6s"],[41,51,18,"2.8s"],[84,63,22,"4.7s"],[17,74,16,"5.5s"]].map(function(e){
+      return '<i class="ini-st" style="left:'+e[0]+'%;top:'+e[1]+'%;--s:'+e[2]+'px;--d:'+e[3]+'"></i>'; }).join("");
+    return '<div class="ini" id="ini" role="img" aria-label="DockPort"><div class="ini-palco">'+
+      '<div class="ini-halo"></div><div class="ini-ondas"><i></i><i></i><i></i></div><div class="ini-sombra"></div>'+
+      '<div class="ini-flut"><div class="ini-tilt" id="ini-tilt"><div class="ini-logo">'+
+        '<img src="'+LOGO_INICIO+'" alt="DockPort" draggable="false" decoding="async" onerror="this.onerror=null;this.src=\'assets/logo/DockPort_vertical.png\'">'+
+        '<span class="ini-vidro"></span><span class="ini-brilho"></span></div>'+estrelas+'</div></div></div></div>';
+  }
+  function ligaInicio(){   /* o logotipo acompanha o ponteiro com uma inclinação leve e o reflexo de luz se desloca */
+    var raiz = $("ini"), t = $("ini-tilt"); if(!raiz || !t || !window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    if(window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    var q = 0, ex, ey;
+    raiz.addEventListener("pointermove", function(e){
+      ex = e.clientX; ey = e.clientY; if(q) return;
+      q = requestAnimationFrame(function(){ q = 0; var r = raiz.getBoundingClientRect(), x = (ex-r.left)/r.width-.5, y = (ey-r.top)/r.height-.5;
+        t.style.setProperty("--rx", (x*14).toFixed(2)); t.style.setProperty("--ry", (y*10).toFixed(2));
+        t.style.setProperty("--lx", (38+x*40).toFixed(1)+"%"); t.style.setProperty("--ly", (13+y*30).toFixed(1)+"%"); });
+    });
+    raiz.addEventListener("pointerleave", function(){ ["--rx","--ry"].forEach(function(k){ t.style.setProperty(k, 0); }); t.style.setProperty("--lx","38%"); t.style.setProperty("--ly","13%"); });
   }
   function construcao(nome){
     titulo(nome, true);
