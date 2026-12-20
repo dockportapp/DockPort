@@ -1,0 +1,78 @@
+/* =====================================================================================
+   TELA INICIAL (nenhuma janela aberta) — logotipo DockPort flutuando sobre o mar.
+   · O logotipo é vetorial (assets/logo/DockPort_vetor.svg): nítido em qualquer tela, inclusive 4K/Retina.
+   · Camadas: halo de luz · ondas na água · sombra projetada · logotipo flutuando · reflexo de brilho · cintilações.
+   · O movimento para sozinho para quem pediu "menos movimento" no aparelho.
+   · Ajuste fino: variáveis --w (tamanho) e a duração das animações logo abaixo.
+   ===================================================================================== */
+.sis.vazio .sis-body{position:relative;padding:0;overflow:hidden}
+.sis.vazio .sis-in{position:absolute;inset:0;max-width:none;margin:0;display:grid;place-items:center;overflow:hidden}
+
+.ini{
+  --w:clamp(230px, min(46vw, 62vh), 540px);      /* largura do logotipo */
+  --gold:255,243,214;                              /* champanhe do brilho */
+  position:relative;width:100%;height:100%;display:grid;place-items:center;touch-action:manipulation;
+  padding-bottom:3vh;
+}
+.ini-palco{position:relative;width:var(--w);aspect-ratio:1080/755;animation:ini-entra 1.7s cubic-bezier(.2,.8,.2,1) both}
+
+/* halo de luz atrás do logotipo */
+.ini-halo{position:absolute;left:50%;top:48%;width:190%;height:170%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(206,228,247,.55) 42%,rgba(206,228,247,0) 100%);
+  animation:ini-halo 8s ease-in-out infinite}
+
+/* ondas que nascem sob o logotipo e se espalham pela água */
+.ini-ondas{position:absolute;left:50%;top:112%;width:0;height:0;pointer-events:none}
+.ini-ondas i{position:absolute;left:0;top:0;width:calc(var(--w)*.95);height:calc(var(--w)*.2);margin:calc(var(--w)*-.1) 0 0 calc(var(--w)*-.475);
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.85);opacity:0;
+  box-shadow:0 0 0 1px rgba(31,90,148,.10),0 0 22px rgba(255,255,255,.55),inset 0 0 22px rgba(255,255,255,.35);
+  animation:ini-onda 7.5s cubic-bezier(.2,.6,.3,1) infinite}
+.ini-ondas i:nth-child(2){animation-delay:2.5s}
+.ini-ondas i:nth-child(3){animation-delay:5s}
+
+/* sombra projetada na água: encolhe quando o logotipo sobe e cresce quando desce */
+.ini-sombra{position:absolute;left:50%;top:104%;width:78%;height:9%;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(7,32,58,.42),rgba(7,32,58,.16) 55%,rgba(7,32,58,0));filter:blur(5px);
+  animation:ini-sombra 7s ease-in-out infinite}
+
+/* flutuação suave */
+.ini-flut{position:absolute;inset:0;will-change:transform;animation:ini-flutua 7s ease-in-out infinite}
+.ini-tilt{position:absolute;inset:0;transform-style:preserve-3d;
+  transform:perspective(1100px) rotateX(calc(var(--ry,0)*-1deg)) rotateY(calc(var(--rx,0)*1deg));transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.ini-logo{position:absolute;inset:0}
+.ini-logo img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;
+  filter:drop-shadow(0 -1px 1px rgba(255,255,255,.65)) drop-shadow(0 5px 6px rgba(7,32,58,.24)) drop-shadow(0 26px 26px rgba(7,32,58,.30))}
+
+/* brilho de luxo: faixa de luz que varre o logotipo + reflexo de vidro (só aparecem sobre o desenho, nunca fora dele) */
+.ini-brilho,.ini-vidro{position:absolute;inset:0;pointer-events:none;
+  -webkit-mask:url("../assets/logo/DockPort_vetor.svg") center/100% 100% no-repeat;mask:url("../assets/logo/DockPort_vetor.svg") center/100% 100% no-repeat}
+.ini-brilho{background:linear-gradient(112deg,rgba(var(--gold),0) 36%,rgba(var(--gold),.35) 45%,rgba(255,255,255,.95) 50%,rgba(var(--gold),.35) 55%,rgba(var(--gold),0) 64%) 130% 0/320% 100% no-repeat;
+  animation:ini-varre 7.5s cubic-bezier(.45,.05,.3,1) infinite 1.8s}
+.ini-vidro{background:
+  radial-gradient(ellipse 46% 30% at var(--lx,38%) var(--ly,13%),rgba(255,255,255,.55),rgba(255,255,255,0) 70%),
+  linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 40%);
+  mix-blend-mode:soft-light;transition:background-position .2s}
+
+/* cintilações (estrelinhas de 4 pontas) */
+.ini-st{position:absolute;width:var(--s,22px);height:var(--s,22px);margin:calc(var(--s,22px)/-2) 0 0 calc(var(--s,22px)/-2);pointer-events:none;opacity:0;
+  animation:ini-cint 6.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.ini-st::before,.ini-st::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;
+  background:linear-gradient(90deg,transparent,#fff 50%,transparent)}
+.ini-st::before{width:100%;height:2px;margin:-1px 0 0 -50%}
+.ini-st::after{width:2px;height:100%;margin:-50% 0 0 -1px;background:linear-gradient(180deg,transparent,#fff 50%,transparent)}
+.ini-st{filter:drop-shadow(0 0 6px rgba(var(--gold),.95)) drop-shadow(0 0 14px rgba(255,255,255,.8))}
+
+@keyframes ini-entra{from{opacity:0;transform:translateY(34px) scale(.9);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ini-flutua{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-2.6%) rotate(.5deg)}}
+@keyframes ini-sombra{0%,100%{transform:translateX(-50%) scale(1);opacity:.95}50%{transform:translateX(-50%) scale(.84);opacity:.62}}
+@keyframes ini-halo{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}
+@keyframes ini-onda{0%{opacity:0;transform:scale(.35)}14%{opacity:.9}100%{opacity:0;transform:scale(2.1)}}
+@keyframes ini-varre{0%{background-position:130% 0}42%,100%{background-position:-30% 0}}
+@keyframes ini-cint{0%,62%,100%{opacity:0;transform:scale(.3) rotate(0)}74%{opacity:1;transform:scale(1) rotate(45deg)}88%{opacity:0;transform:scale(.4) rotate(90deg)}}
+
+@media (max-width:860px){ .ini{--w:clamp(220px,74vw,420px);padding-bottom:8vh} }
+@media (prefers-reduced-motion:reduce){
+  .ini *,.ini-palco{animation:none !important;transition:none !important}
+  .ini-ondas,.ini-st{display:none}
+}
+@media print{ .ini{display:none} }
