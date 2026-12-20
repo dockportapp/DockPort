@@ -1499,6 +1499,7 @@ function instalarGatilho_() {
    Campos: k = chave, h = cabeçalho na planilha, r = rótulo na tela, t = 'num' | 'sel' | 'multi' (várias opções, guardadas separadas por ;) | 'data' (dd/MM/aaaa) | 'area' | 'ativo' | 'sis' (coluna interna, não aparece no formulário), o = opções, l = aparece na lista, req = obrigatório. */
 var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
 var SEL_SN_ = ['Sim', 'Não'];
+var STATUS_ADU_ = ['Pendente', 'Liberado', 'Bloqueado', 'Não se aplica'];   /* liberação aduaneira do lote (ver travaAduaneira_) */
 function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
 var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
@@ -1704,7 +1705,35 @@ var CAD_ = {
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
     {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20},
     {k: 'bl', h: 'BL', r: 'Número do BL (conhecimento de embarque)', max: 30, l: 1},
-    {k: 'modal', h: 'Tipo de descarga', r: 'Tipo de descarga', t: 'sel', o: ['Descarga direta', 'Descarga carga granel'], l: 1}])},
+    {k: 'modal', h: 'Tipo de descarga', r: 'Tipo de descarga', t: 'sel', o: ['Descarga direta', 'Descarga carga granel'], l: 1},
+    /* IMPORTAÇÃO DE DOCUMENTOS (ver importarDocumentos_): vazio = lote antigo/manual, que continua funcionando como sempre (sem trava aduaneira nova) */
+    {k: 'fluxo', h: 'Fluxo', r: 'Fluxo da carga', t: 'sel', o: ['Descarga', 'Embarque']},
+    {k: 'natureza', h: 'Natureza', r: 'Natureza da carga', t: 'sel', o: ['Importação', 'Exportação', 'Cabotagem', 'Carga nacional'], l: 1},
+    {k: 'navegacao', h: 'Navegação', r: 'Tipo de navegação (arquivo ANTAQ)', max: 20},
+    {k: 'requer_desemb', h: 'Exige desembaraço', r: 'Exige desembaraço aduaneiro (longo curso)', t: 'sel', o: SEL_SN_},
+    {k: 'status_adu', h: 'Status aduaneiro', r: 'Status aduaneiro (CCT Siscomex)', t: 'sel', o: STATUS_ADU_, l: 1},
+    {k: 'tipo_doc', h: 'Tipo do documento', r: 'Tipo do documento de saída', t: 'sel', o: ['DUIMP', 'DI', 'DTA', 'DUE']},
+    {k: 'porto_orig', h: 'Porto de origem', r: 'Porto de origem (UN/LOCODE)', max: 40},
+    {k: 'porto_dest', h: 'Porto de destino', r: 'Porto de destino (UN/LOCODE)', max: 40},
+    {k: 'adu_em', h: 'Aduaneiro em', r: 'Status aduaneiro atualizado em', max: 30}])},
+  /* Documentos fiscais importados (NF-e / CT-e). A chave de acesso é o nome (única). Não aparece em Cadastros: só o importador grava aqui. */
+  docfiscais: {aba: 'CAD_DOCFISCAL', rot: 'Documento fiscal', un: 'documento fiscal', cols: sisCols_().concat([
+    {k: 'nome', h: 'Chave de acesso', r: 'Chave de acesso (44 dígitos)', req: 1, l: 1, max: 44},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['NF-e', 'CT-e'], l: 1},
+    {k: 'numero', h: 'Número', r: 'Número', max: 12, l: 1},
+    {k: 'emit_cnpj', h: 'Emitente (CNPJ)', r: 'Emitente (CNPJ)', max: 20},
+    {k: 'emit_nome', h: 'Emitente', r: 'Emitente', max: 120, l: 1},
+    {k: 'dest_cnpj', h: 'Destinatário (CNPJ/CPF)', r: 'Destinatário (CNPJ/CPF)', max: 20},
+    {k: 'dest_nome', h: 'Destinatário', r: 'Destinatário', max: 120},
+    {k: 'valor', h: 'Valor (R$)', r: 'Valor da nota (R$)', t: 'num'},
+    {k: 'ncm', h: 'NCM', r: 'NCM (itens da nota)', max: 80},
+    {k: 'peso_kg', h: 'Peso bruto (kg)', r: 'Peso bruto (kg)', t: 'num'},
+    {k: 'transp_nome', h: 'Transportadora', r: 'Transportadora (da nota)', max: 120},
+    {k: 'placa', h: 'Placa', r: 'Placa do veículo', max: 12},
+    {k: 'uf', h: 'UF da placa', r: 'UF da placa', max: 2},
+    {k: 'lote', h: 'Lote (CE)', r: 'Lote vinculado (CE)', max: 30, l: 1},
+    {k: 'vinculo', h: 'Vínculo', r: 'Como foi vinculado', max: 60},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}]).concat(fimCols_())},
   movimentos: {aba: 'MOVIMENTOS', rot: 'Movimento de veículos', un: 'entrada de veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Entrada nº', r: 'Entrada nº', t: 'seq', l: 1, sec: 'Entrada'},
     {k: 'tipo', h: 'Tipo', r: 'Tipo de movimento', t: 'sel', o: ['Recebimento', 'Retirada'], l: 1, sec: 'Entrada'},   /* automático: ver movAntes_ */
@@ -1934,6 +1963,12 @@ function movAntes_(novo, velha, pos, vals) {
     }
     if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.viagem = doc.viagem; novo.cliente = doc.cliente; novo.produto = doc.produto; }
   }
+  /* TRAVA ADUANEIRA: lote de longo curso (exige desembaraço) só movimenta com status "Liberado". Confere ao vincular/trocar o lote e na 1ª pesagem
+     (o status pode mudar entre o agendamento e a pesagem). Cabotagem, carga nacional e lote antigo (sem o campo) passam direto. */
+  if (novo.ce) {
+    var ceMudou = !velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce), primeira = novo.peso1 !== '' && (!velha || String(velha[pos.indexOf('peso1')]) === '');
+    if (ceMudou || primeira) { var msgAdu = travaAduaneira_(cadItensBase_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0]); if (msgAdu) throw erro(msgAdu); }
+  }
   if (novo.embarcacao) novo.embarcacao = embLineupValor_(novo.embarcacao, velha ? txt_(velha[pos.indexOf('embarcacao')], 80) : '');   /* a embarcação da entrada é a do Line-up (o que a entrada já tinha continua aceito) */
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
@@ -2117,9 +2152,276 @@ function duimpImportar_(u, b) {
     var out = cadLista_(u, {ent: 'duimps'}); out.importados = novos.length; out.ignorados = pulou; return out;
   } finally { lock.releaseLock(); }
 }
+/* =====================================================================
+   IMPORTAÇÃO DE DOCUMENTOS (tela: js/importador-docs.js): XML SDPv2 da ANTAQ, planilha CCT do Siscomex e XML de NF-e / CT-e.
+   O navegador lê o arquivo e manda só dados já tratados. Chamada em duas etapas, sempre pela mesma ação (importar_documentos):
+     sem "confirmar" = SIMULAÇÃO (não grava nada; devolve o que aconteceria, linha a linha, para a tela de conferência);
+     com confirmar:true = grava (UPSERT: atualiza se o lote já existe, insere se for novo).
+   Chave de vínculo: CE Mercante sem zero à esquerda (ceNorm_). Quem importa: administrador ou coordenador de operações.
+   A decisão de "o que muda" fica em funções puras (plan*_), sem planilha: o que lê e grava é só impLotes_ / impGravar_.
+   ===================================================================== */
+function ceNorm_(v) { return String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, ''); }   /* 072605031632404 -> 72605031632404 */
+function docChave_(v) { return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function docIgual_(a, b) { a = docChave_(a); b = docChave_(b); if (!a || !b) return false; return a === b || (a.length + 1 === b.length && b.indexOf(a) === 0) || (b.length + 1 === a.length && a.indexOf(b) === 0); }   /* o número sem o dígito verificador também vale */
+function arred3_(x) { return Math.round((Number(x) || 0) * 1000) / 1000; }
+/* Regra única de natureza (importação/exportação exigem desembaraço; cabotagem e carga nacional, não). Sentido: 1 = descarga, 2 = embarque. Navegação: 5 = longo curso, 1 = cabotagem. */
+var NATUREZAS_ = ['Importação', 'Exportação', 'Cabotagem', 'Carga nacional'];
+function natDe_(sentido, nav) {
+  var s = String(sentido || '').trim(), n = String(nav || '').trim(), r = {fluxo: s === '1' ? 'Descarga' : s === '2' ? 'Embarque' : '', navegacao: n === '5' ? 'Longo curso' : n === '1' ? 'Cabotagem' : n, natureza: '', requer: '', aviso: ''};
+  if (n === '5' && r.fluxo) { r.natureza = r.fluxo === 'Descarga' ? 'Importação' : 'Exportação'; r.requer = 'Sim'; }
+  else if (n === '1') { r.natureza = 'Cabotagem'; r.requer = 'Não'; }
+  else r.aviso = 'Navegação "' + n + '" não mapeada (5 = longo curso, 1 = cabotagem): o lote entra sem trava aduaneira nova.';
+  return r;
+}
+/* TRAVA ADUANEIRA: lote de longo curso (exige desembaraço) só movimenta com status "Liberado". Lote antigo/manual (campo vazio), cabotagem e carga nacional passam direto. */
+function travaAduaneira_(d) {
+  if (!d || d.requer_desemb !== 'Sim' || d.status_adu === 'Liberado') return '';
+  return 'O lote ' + d.nome + ' exige desembaraço aduaneiro e está "' + (d.status_adu || 'Pendente') + '"' + (d.status_adu === 'Bloqueado' ? ' (bloqueado no Siscomex)' : '') + '. Importe a liberação (Importar documentos > CCT Siscomex) ou peça ao coordenador.';
+}
+/* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre (o formato muda de caso para caso). Devolve {tipo, valor} ou null se o número não bate com o tipo. */
+function docFmt_(tipo, num) {
+  var dn = String(num == null ? '' : num).toUpperCase().replace(/\s+/g, ''), t = String(tipo || '').toUpperCase().trim(), m1 = /^(\d{2})BR(\d{10})-?(\d)$/.exec(dn), m2 = /^(\d{2})\/?(\d{7})-?(\d)$/.exec(dn);
+  if (!dn) return null;
+  if (!t) t = m1 ? 'DUIMP' : m2 ? 'DI' : '';
+  if (t === 'DUIMP') return m1 ? {tipo: t, valor: m1[1] + 'BR' + m1[2] + '-' + m1[3]} : null;
+  if (t === 'DI') return m2 ? {tipo: t, valor: m2[1] + '/' + m2[2] + '-' + m2[3]} : null;
+  if (t === 'DTA' || t === 'DUE') return {tipo: t, valor: dn.slice(0, 30)};
+  return null;
+}
+/* Peso (t) por fase do lote, SÓ DERIVADO das pesagens (balança): nada é gravado, então nunca fica fora de sincronia.
+   Descarga: recepcionado = o que saiu do navio; saídas = o que saiu do porto (descarga direta + expedição do armazém); saldo do armazém = recepcionado - saídas.
+   Embarque: recepcionado = o que entrou no armazém vindo de fora; saídas = o que foi para o navio. */
+function fluxoDi_(d, movs) {
+  var rec = 0, sai = 0, emb = d.fluxo === 'Embarque';
+  movs.forEach(function (m) {
+    if (m.ce !== d.nome) return; var kg = Number(m.liquido) || 0, op = String(m.oper || '');
+    if (emb) { if (/^Fora do porto → Armazém/.test(op)) rec += kg; else if (op === 'Armazém do porto → Embarcação' || /^Fora do porto → Embarcação \(Embarque\)/.test(op)) sai += kg; }
+    else { if (/^Embarcação →/.test(op)) rec += kg; if (op === 'Embarcação → Fora do porto (Descarga)' || /^Armazém do porto → Fora do porto \(Expedição\)/.test(op)) sai += kg; }
+  });
+  return {rec: arred3_(rec / 1000), sai: arred3_(sai / 1000), arm: arred3_((rec - sai) / 1000)};
+}
+function ncmDeLote_(cod, prods) {   /* produto único do catálogo cujo NCM começa com o código da carga (mesma regra do importador ANTAQ antigo) */
+  var c = String(cod || '').replace(/\D/g, ''); if (!c) return '';
+  var ps = prods.filter(function (p) { return ncmPrefixos_(p.ncm).some(function (x) { return x.indexOf(c) === 0 || c.indexOf(x) === 0; }); });
+  return ps.length === 1 ? ps[0].nome : '';
+}
+function mudou_(a, b) { return String(a == null ? '' : a) !== String(b == null ? '' : b); }
+function linha_(ref, acao, det, mud, avisos) { return {ref: ref, acao: acao, detalhe: det || '', mudancas: mud || [], avisos: avisos || []}; }
+function resumo_(L) { var r = {novos: 0, atualizados: 0, semMudanca: 0, ignorados: 0}; L.forEach(function (l) { if (l.acao === 'novo') r.novos++; else if (l.acao === 'atualiza') r.atualizados++; else if (l.acao === 'sem_mudanca') r.semMudanca++; else r.ignorados++; }); return r; }
+
+/* ---- 1) XML SDPv2: cargas -> lotes ---- */
+function planSdp_(cargas, lotes, ctx) {
+  var porCe = {}; lotes.forEach(function (l) { porCe[ceNorm_(l.o.nome)] = l; });
+  var grupos = {}, ordem = [], L = [], W = [];
+  (cargas || []).forEach(function (c) {
+    var ce = ceNorm_(c.ce); if (!ce) return;
+    if (!grupos[ce]) { grupos[ce] = {ce: ce, nat_ed: c.natureza, req_ed: c.requer, sentido: c.sentido, nav: c.nav, cod: String(c.cod || '').replace(/\D/g, '').slice(0, 12), cnpj: String(c.cnpj || '').replace(/\D/g, ''), orig: txt_(c.porto_orig, 40), dest: txt_(c.porto_dest, 40), peso: 0}; ordem.push(ce); }
+    grupos[ce].peso += Number(c.peso) || 0;   /* um CE com vários itens vira um lote só, com o peso somado */
+  });
+  ordem.forEach(function (ce) {
+    var g = grupos[ce], nat = natDe_(g.sentido, g.nav), ex = porCe[ce], av = [], emp = ctx.emps.filter(function (e) { return g.cnpj && String(e.cnpj || '').replace(/\D/g, '') === g.cnpj; })[0], op = emp ? emp.nome : '';
+    if (NATUREZAS_.indexOf(g.nat_ed) >= 0 && g.nat_ed !== nat.natureza) { nat.natureza = g.nat_ed; nat.aviso = ''; av.push('Natureza editada na conferência: ' + g.nat_ed + '.'); }
+    if ((g.req_ed === 'Sim' || g.req_ed === 'Não') && g.req_ed !== nat.requer) { nat.requer = g.req_ed; nat.aviso = ''; av.push('"Exige desembaraço" editado na conferência: ' + g.req_ed + '.'); }
+    if (nat.aviso) av.push(nat.aviso);
+    if (ce.length !== 14) av.push('CE com ' + ce.length + ' dígitos (o normal são 14 sem o zero à esquerda).');
+    if (g.cnpj && !op) av.push('Operador de CNPJ ' + g.cnpj + ' não está em Cadastros > Empresas: o lote entra sem operador.');
+    var campos = {fluxo: nat.fluxo, natureza: nat.natureza, navegacao: nat.navegacao, requer_desemb: nat.requer, porto_orig: g.orig, porto_dest: g.dest, cod: g.cod, operador: op, atrac: txt_(ctx.atrac, 40)};
+    if (!ex) {
+      var prod = ncmDeLote_(g.cod, ctx.prods), v = {nome: ce, embarcacao: ctx.emb, viagem: ctx.viagem, qtd: arred3_(g.peso), sit: 'Aguardando liberação', ativo: 'sim', produto: prod, status_adu: nat.requer === 'Sim' ? 'Pendente' : nat.requer === 'Não' ? 'Não se aplica' : ''};
+      Object.keys(campos).forEach(function (k) { if (campos[k] !== '') v[k] = campos[k]; });
+      L.push(linha_('CE ' + ce, 'novo', (nat.natureza || 'sem natureza') + ' · ' + v.qtd + ' t' + (prod ? ' · ' + prod : ''), [], av)); W.push({modo: 'novo', valores: v});
+      return;
+    }
+    var o = ex.o, mud = [], up = {};
+    Object.keys(campos).forEach(function (k) { if (campos[k] !== '' && mudou_(o[k], campos[k])) { mud.push(k + ': ' + (o[k] || '—') + ' → ' + campos[k]); up[k] = campos[k]; } });
+    if (campos.requer_desemb === 'Não' && o.status_adu !== 'Não se aplica') { up.status_adu = 'Não se aplica'; mud.push('status_adu: ' + (o.status_adu || '—') + ' → Não se aplica'); }
+    if (campos.requer_desemb === 'Sim' && !o.status_adu) { up.status_adu = 'Pendente'; mud.push('status_adu: — → Pendente'); }
+    if (!o.produto) { var pr = ncmDeLote_(g.cod, ctx.prods); if (pr) { up.produto = pr; mud.push('produto: — → ' + pr); } }
+    var q = arred3_(g.peso);
+    if (arred3_(o.qtd) !== q) {
+      if (ex.movs > 0) av.push('Peso do arquivo (' + q + ' t) difere do lote (' + o.qtd + ' t), mas o lote já tem ' + ex.movs + ' entrada(s) de veículo: o peso NÃO foi alterado.');
+      else { up.qtd = q; mud.push('qtd: ' + o.qtd + ' → ' + q + ' t'); }
+    }
+    if (mud.length) { L.push(linha_('CE ' + ce, 'atualiza', 'lote já existe', mud, av)); W.push({modo: 'upd', row: ex.row, valores: up}); }
+    else L.push(linha_('CE ' + ce, 'sem_mudanca', 'já está igual', [], av));
+  });
+  return {linhas: L, escritas: W};
+}
+
+/* ---- 2) Planilha CCT (Siscomex): documento de saída e situação aduaneira por CE ---- */
+function planCct_(itens, lotes) {
+  var porCe = {}; lotes.forEach(function (l) { porCe[ceNorm_(l.o.nome)] = l; });
+  var L = [], W = [], visto = {};
+  (itens || []).forEach(function (it) {
+    var ce = ceNorm_(it.ce), ref = ce ? 'CE ' + ce : 'linha ' + (it.linha || '?'), av = [];
+    if (!ce) { L.push(linha_(ref, 'ignorado', 'sem CE Mercante', [], it.aviso ? [it.aviso] : [])); return; }
+    if (visto[ce]) { L.push(linha_(ref, 'ignorado', 'CE repetido na planilha (vale a primeira linha)')); return; } visto[ce] = 1;
+    var ex = porCe[ce]; if (!ex) { L.push(linha_(ref, 'ignorado', 'nenhum lote com este CE (importe antes o XML da escala)')); return; }
+    var o = ex.o, up = {}, mud = [], st = String(it.status || '').toUpperCase();
+    if (o.requer_desemb === 'Não') { L.push(linha_(ref, 'ignorado', 'lote de ' + (o.natureza || 'carga nacional') + ': não exige desembaraço', [], [])); return; }
+    if (!o.requer_desemb) { up.requer_desemb = 'Sim'; mud.push('requer_desemb: — → Sim'); }
+    var novoSt = st === 'LIBERADO' ? 'Liberado' : st === 'BLOQUEADO' ? 'Bloqueado' : '';
+    if (novoSt && mudou_(o.status_adu, novoSt)) { up.status_adu = novoSt; mud.push('status_adu: ' + (o.status_adu || '—') + ' → ' + novoSt); }
+    if (it.numero) {
+      var f = docFmt_(it.tipo_doc, it.numero);
+      if (!f) av.push('Documento "' + it.numero + '" não confere com o tipo ' + (it.tipo_doc || '(não informado)') + ': documento não alterado.');
+      else {
+        if (mudou_(o.di, f.valor)) { up.di = f.valor; mud.push('documento: ' + (o.di || '—') + ' → ' + f.valor); }
+        if (mudou_(o.tipo_doc, f.tipo)) { up.tipo_doc = f.tipo; mud.push('tipo: ' + (o.tipo_doc || '—') + ' → ' + f.tipo); }
+      }
+    }
+    if (it.aviso) av.push(it.aviso);
+    if (Object.keys(up).length) { up.adu_em = agoraBr_(); L.push(linha_(ref, 'atualiza', novoSt || 'situação sem mudança', mud, av)); W.push({modo: 'upd', row: ex.row, valores: up}); }
+    else L.push(linha_(ref, 'sem_mudanca', novoSt ? 'já está ' + novoSt : 'situação não informada na linha', [], av));
+  });
+  return {linhas: L, escritas: W};
+}
+
+/* ---- 3) NF-e / CT-e: documento fiscal, vínculo com o lote, lote novo de carga nacional e entrada no Pré-Gate ---- */
+function planFiscal_(docs, lotes, ctx, op) {
+  var L = [], W = [], novosPorNome = {};
+  var acha = function (cands) {   /* DUIMP e DI primeiro; CE por último (14 dígitos também é o tamanho de um CNPJ: só vale se existir lote com esse CE) */
+    for (var i = 0; i < (cands || []).length; i++) {
+      var c = cands[i], l;
+      if (c.tipo === 'CE') l = lotes.filter(function (x) { return ceNorm_(x.o.nome) === ceNorm_(c.valor); })[0];
+      else l = lotes.filter(function (x) { return docIgual_(x.o.di, c.valor); })[0];
+      if (l) return {lote: l, via: c.tipo + ' ' + c.valor};
+    }
+    return null;
+  };
+  (docs || []).forEach(function (d) {
+    var chave = String(d.chave || '').replace(/\D/g, ''), av = [], ref = (d.tipo || 'NF-e') + ' ' + (d.numero || chave.slice(-9));
+    if (chave.length !== 44) { L.push(linha_(ref, 'ignorado', 'chave de acesso inválida (precisa de 44 dígitos)')); return; }
+    var ja = ctx.fiscais[chave], ach = acha(d.candidatos), lote = ach ? ach.lote.o : null, criar = false, pre = null;
+    if (!lote && d.criarLote) {
+      if (d.cfopTipo === 'exportacao' || d.cfopTipo === 'importacao') av.push('A nota é de ' + (d.cfopTipo === 'exportacao' ? 'exportação (CFOP 7xxx)' : 'importação (CFOP 3xxx)') + ': não vira lote de carga nacional (ele não teria trava aduaneira). Vincule a um lote com DUIMP/DI/DUE.');
+      else criar = true;
+    }
+    var nomeLote = lote ? lote.nome : criar ? 'NF' + chave.slice(25, 34) + '-' + chave.slice(6, 14) : '';
+    if (criar && (ctx.loteNomes[nomeLote] || novosPorNome[nomeLote])) { criar = false; lote = ctx.loteNomes[nomeLote] || novosPorNome[nomeLote]; av.push('O lote desta nota já existe (' + nomeLote + '): vinculado a ele.'); }
+    var cli = '', prod = ncmDeLote_(d.ncm1, ctx.prods);
+    if (criar) {
+      var cn = [d.dest_cnpj, d.emit_cnpj]; for (var k = 0; k < cn.length && !cli; k++) { var e = ctx.emps.filter(function (x) { return cn[k] && String(x.cnpj || '').replace(/\D/g, '') === String(cn[k]).replace(/\D/g, '') && tiposDe_(x).indexOf('Cliente') >= 0; })[0]; if (e) cli = e.nome; }
+      var peso = arred3_((Number(d.peso_kg) || 0) / 1000);
+      if (!peso) av.push('A nota não traz peso bruto: o lote entra com 0 t. Informe a quantidade em Operação de descarga.');
+      if (!cli) av.push('Nem o emitente nem o destinatário estão cadastrados como Cliente: informe o cliente no lote.');
+      var v = {nome: nomeLote, embarcacao: '', viagem: '', qtd: peso, sit: 'Aguardando liberação', ativo: 'sim', cliente: cli, produto: prod, cod: String(d.ncm1 || '').replace(/\D/g, '').slice(0, 12), fluxo: 'Descarga', natureza: 'Carga nacional', requer_desemb: 'Não', status_adu: 'Não se aplica', obs: ''};
+      if (op.liberar && cli && prod) { v.sit = 'Liberada'; v.libpor = ctx.usuario; v.libem = agoraBr_(); }
+      W.push({modo: 'novo', valores: v}); novosPorNome[nomeLote] = v; lote = v;
+    }
+    if (!lote && !ach) av.push('Nenhum lote encontrado pelo DUIMP/DI/CE da nota' + (d.cfopTipo ? '' : '. Marque "criar lote" para carga nacional') + '.');
+    /* Pré-Gate */
+    if (d.criarPregate) {
+      if (!d.placa) av.push('Sem placa na nota: não dá para criar o agendamento no Pré-Gate.');
+      else if (!lote) av.push('Sem lote vinculado: o Pré-Gate precisa do lote.');
+      else if (ctx.placasAbertas[chavePorto_(d.placa)]) av.push('A placa ' + d.placa + ' já tem entrada em aberto no terminal: agendamento não criado.');
+      else if (lote.sit !== 'Liberada' && !(criar && op.liberar && cli && prod)) av.push('O lote ' + lote.nome + ' ainda não foi liberado pelo coordenador: o Pré-Gate vai recusar o agendamento. Libere o lote e crie a entrada depois.');
+      else pre = {placa: d.placa, carreta: (d.reboques || [])[0] || '', transp: d.transp_nome, nf: d.numero, lote: lote.nome};
+    }
+    var reg = {nome: chave, tipo: d.tipo || 'NF-e', numero: d.numero, emit_cnpj: d.emit_cnpj, emit_nome: txt_(d.emit_nome, 120), dest_cnpj: d.dest_cnpj, dest_nome: txt_(d.dest_nome, 120), valor: Number(d.valor) || '', ncm: txt_((d.ncms || []).join(', '), 80), peso_kg: Number(d.peso_kg) || '', transp_nome: txt_(d.transp_nome, 120), placa: String(d.placa || '').toUpperCase(), uf: txt_(d.uf_placa, 2), lote: nomeLote, vinculo: ach ? ach.via : criar ? 'lote criado pela nota' : '', ativo: 'sim'};
+    var det = (lote ? 'lote ' + nomeLote + (ach ? ' (via ' + ach.via + ')' : ' (novo)') : 'sem lote') + (d.placa ? ' · placa ' + d.placa : '') + (pre ? ' · Pré-Gate' : '');
+    L.push(linha_(ref, ja ? 'atualiza' : 'novo', det, ja ? ['documento já importado antes: dados atualizados'] : [], av));
+    W.push({modo: 'fiscal', valores: reg, pregate: pre, row: ja ? ja.row : 0});
+  });
+  return {linhas: L, escritas: W};
+}
+
+/* ---- leitura e gravação (únicas partes que mexem na planilha) ---- */
+function impLotes_() {
+  var d = cadDef_('duimps'), s = cadAba_('duimps'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow(), out = [];
+  if (n > 1) s.getRange(2, 1, n - 1, pos.length).getValues().forEach(function (row, i) {
+    var o = {}; pos.forEach(function (k, j) { var v = row[j]; o[k] = k === 'qtd' ? (v === '' ? '' : toNum(v)) : (v instanceof Date ? '' : (v == null ? '' : String(v))); });
+    if (o.id && o.ativo !== 'nao') out.push({row: i + 2, o: o, movs: 0});
+  });
+  var cont = {}; cadItensBase_('movimentos').forEach(function (m) { if (m.ce) cont[m.ce] = (cont[m.ce] || 0) + 1; });
+  out.forEach(function (l) { l.movs = cont[l.o.nome] || 0; });
+  return {d: d, s: s, pos: pos, lotes: out};
+}
+function impEscrever_(A, W, u) {   /* A = retorno de impLotes_; grava novos (de uma vez) e atualiza células dos que já existem */
+  var agora = new Date().toISOString(), novos = [];
+  W.forEach(function (w) {
+    if (w.modo === 'upd') { Object.keys(w.valores).forEach(function (k) { var j = A.pos.indexOf(k); if (j >= 0) A.s.getRange(w.row, j + 1).setValue(w.valores[k]); }); var jp = A.pos.indexOf('por'), je = A.pos.indexOf('em'); if (jp >= 0) A.s.getRange(w.row, jp + 1).setValue(u.nome); if (je >= 0) A.s.getRange(w.row, je + 1).setValue(agora); }
+    else if (w.modo === 'novo') { var v = Object.assign({id: 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), por: u.nome, em: agora}, w.valores); novos.push(A.pos.map(function (k) { return v[k] == null ? '' : v[k]; })); }
+  });
+  if (novos.length) A.s.getRange(A.s.getLastRow() + 1, 1, novos.length, A.pos.length).setValues(novos);
+}
+function impFiscais_() {   /* chave -> {row} dos documentos fiscais já importados */
+  var d = cadDef_('docfiscais'), s = cadAba_('docfiscais'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow(), m = {};
+  if (n > 1) s.getRange(2, pos.indexOf('nome') + 1, n - 1, 1).getValues().forEach(function (r, i) { var k = String(r[0] || ''); if (k) m[k] = {row: i + 2}; });
+  return {d: d, s: s, pos: pos, mapa: m};
+}
+function impFiscalGravar_(F, w, u) {
+  var agora = new Date().toISOString(), v = Object.assign({id: 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), por: u.nome, em: agora}, w.valores);
+  var linha = F.pos.map(function (k) { return v[k] == null ? '' : v[k]; });
+  if (w.row) { var antigo = F.s.getRange(w.row, 1, 1, F.pos.length).getValues()[0]; linha[0] = antigo[0] || linha[0]; F.s.getRange(w.row, 1, 1, F.pos.length).setValues([linha]); }
+  else F.s.getRange(F.s.getLastRow() + 1, 1, 1, F.pos.length).setValues([linha]);
+}
+function importarDocumentos_(u, b) {
+  if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações importa documentos.');
+  var tipo = String(b.tipo || ''), grava = b.confirmar === true, out;
+  if (['sdp', 'cct', 'fiscal'].indexOf(tipo) < 0) throw erro('Tipo de importação desconhecido.');
+  var lock = null; if (grava) { lock = LockService.getScriptLock(); lock.waitLock(20000); }
+  try {
+    var A = impLotes_(), emps = cadItens_('empresas'), prods = cadItens_('produtos');
+    if (tipo === 'sdp') {
+      var emb = embLoteValor_(b.embarcacao, ''), viagem = txt_(b.viagem, 20);
+      if (grava && !emb) throw erro('Informe a embarcação.'); if (grava && !viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
+      if (!Array.isArray(b.cargas) || !b.cargas.length) throw erro('O arquivo não tem cargas para importar.');
+      out = planSdp_(b.cargas.slice(0, 1000), A.lotes, {emb: emb, viagem: viagem, atrac: b.atrac, emps: emps, prods: prods});
+      out.lineup = lineupPorImo_(b.imo);
+    } else if (tipo === 'cct') {
+      if (!Array.isArray(b.itens) || !b.itens.length) throw erro('A planilha não tem linhas para importar.');
+      out = planCct_(b.itens.slice(0, 3000), A.lotes);
+    } else {
+      if (!Array.isArray(b.docs) || !b.docs.length) throw erro('Nenhum documento fiscal para importar.');
+      var F = impFiscais_(), fis = {}, nomes = {}, abertas = {};
+      Object.keys(F.mapa).forEach(function (k) { fis[k] = F.mapa[k]; }); A.lotes.forEach(function (l) { nomes[l.o.nome] = l.o; });
+      cadItensBase_('movimentos').forEach(function (m) { if (!m.sai_em && !m.virou) abertas[chavePorto_(m.placa)] = 1; });
+      out = planFiscal_(b.docs.slice(0, 200), A.lotes, {fiscais: fis, loteNomes: nomes, emps: emps, prods: prods, placasAbertas: abertas, usuario: u.nome}, {liberar: b.liberarSemExigencia === true});
+      out.pregate = b.pregate || null;
+    }
+    out.resumo = resumo_(out.linhas); out.ok = true; out.simulacao = !grava;
+    if (grava) {
+      var Wl = out.escritas.filter(function (w) { return w.modo !== 'fiscal'; });
+      impEscrever_(A, Wl, u);
+      if (tipo === 'fiscal') {
+        var F2 = impFiscais_(), pend = [];
+        out.escritas.filter(function (w) { return w.modo === 'fiscal'; }).forEach(function (w) { impFiscalGravar_(F2, w, u); if (w.pregate) pend.push(w.pregate); });
+        out.pregates = impPregates_(u, pend.slice(0, 30), b.pregate, abertasEmps_(emps));
+      }
+      log_(u, 'importou documentos (' + tipo + ')', '', '', '', out.resumo.novos + ' novos, ' + out.resumo.atualizados + ' atualizados');
+    }
+    delete out.escritas; return out;
+  } finally { if (lock) { try { lock.releaseLock(); } catch (x) { } } }
+}
+function abertasEmps_(emps) { return emps.filter(function (e) { return tiposDe_(e).indexOf('Transportadora') >= 0; }).map(function (e) { return e.nome; }); }
+function lineupPorImo_(imo) {   /* só para conferência: mostra a embarcação do Line-up que tem o mesmo IMO do arquivo (nada é gravado no Line-up) */
+  var i = String(imo || '').replace(/\D/g, ''); if (!i) return {achou: false};
+  try { var o = ler_().itens.filter(function (x) { return String(x.imo || '').replace(/\D/g, '') === i; })[0]; if (o) return {achou: true, navio: String(o.navio || ''), situacao: String(o.situacao || o.sit || ''), cais: String(o.cais || ''), atrac: String(o.atrac || '')}; } catch (x) { }
+  return {achou: false};
+}
+/* Entrada no Pré-Gate pelas mesmas regras do cadastro manual (cadSalvar_ > movAntes_): se algo não passar, a mensagem volta na tela e o resto segue. */
+function impPregates_(u, lista, cfg, transportadoras) {
+  var res = []; cfg = cfg || {};
+  lista.forEach(function (p) {
+    var transp = transportadoras.filter(function (n) { return norm(n) === norm(p.transp); })[0] || '';
+    var reg = {placa: p.placa, carreta: p.carreta, transp: transp, ce: p.lote, solicit: txt_('NF ' + p.nf, 30), obs: txt_('Criado pela importação da NF ' + p.nf + (p.transp && !transp ? ' · transportadora da nota: ' + p.transp : ''), 300),
+      destino: cfg.modo === 'instalacao' ? DEST_PORTO_ : 'Embarcação', finalidade: cfg.modo === 'instalacao' ? 'Retirada de carga' : 'Descarga de Produtos', instalacao: cfg.modo === 'instalacao' ? String(cfg.instalacao || '') : ''};
+    try { cadSalvar_(u, {ent: 'movimentos', registro: reg}); res.push({placa: p.placa, ok: true}); }
+    catch (e) { res.push({placa: p.placa, ok: false, erro: String(e.message || e)}); }
+  });
+  return res;
+}
 function cadItens_(ent) {
   var itens = cadItensBase_(ent);
-  if (entNorm_(ent) === 'duimps') { var movs = cadItensBase_('movimentos'); itens.forEach(function (d) { d.saldo = saldoDi_(d, movs); }); }
+  if (entNorm_(ent) === 'duimps') {
+    var movs = cadItensBase_('movimentos');
+    itens.forEach(function (d) {
+      d.saldo = saldoDi_(d, movs);
+      var f = fluxoDi_(d, movs);   /* derivados das pesagens, nunca gravados: manifestado, recepcionado, saídas e saldo do armazém (toneladas) */
+      d.peso_manifestado = d.qtd; d.peso_recepcionado = f.rec; d.peso_saidas = f.sai; d.saldo_armazem = f.arm;
+    });
+  }
   return itens;
 }
 function cadItensBase_(ent) {
@@ -2363,7 +2665,7 @@ function cadSalvar_(u, b) {
   if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
   if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Cadastre em Cadastros > Empresas, marcando o tipo "' + d.legado + '".');
-  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
+  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '' && !(ent === 'duimps' && (c.k === 'embarcacao' || c.k === 'viagem') && r.natureza === 'Carga nacional')) throw erro('Preencha: ' + c.r + '.'); } });   /* carga nacional (NF-e) não tem navio nem viagem */
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
   });
@@ -2372,13 +2674,16 @@ function cadSalvar_(u, b) {
   if (ent === 'duimps') {
     if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera documentos.');
     var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
-    if (novo.sit === 'Liberada' && !(novo.di && novo.cliente && novo.produto && novo.embarcacao)) throw erro('Para liberar o lote, informe o documento, o cliente e a mercadoria.');
-    if (novo.di) {   /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 */
-      var dn = novo.di.toUpperCase().replace(/\s+/g, ''), m1 = /^(\d{2})BR(\d{10})-?(\d)$/.exec(dn), m2 = /^(\d{2})\/?(\d{7})-?(\d)$/.exec(dn);
-      if (m1) novo.di = m1[1] + 'BR' + m1[2] + '-' + m1[3]; else if (m2) novo.di = m2[1] + '/' + m2[2] + '-' + m2[3];
-      else throw erro('Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
+    var semDoc = novo.requer_desemb === 'Não';   /* cabotagem e carga nacional: não há DUIMP/DI para exigir */
+    if (novo.sit === 'Liberada' && !((novo.di || semDoc) && novo.cliente && novo.produto && (novo.embarcacao || semDoc))) throw erro(semDoc ? 'Para liberar o lote, informe o cliente e a mercadoria.' : 'Para liberar o lote, informe o documento, o cliente e a mercadoria.');
+    if (novo.di) {   /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre */
+      var fd = docFmt_(novo.tipo_doc, novo.di);
+      if (!fd) throw erro(novo.tipo_doc === 'DTA' || novo.tipo_doc === 'DUE' ? 'Número inválido.' : 'Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
+      novo.di = fd.valor; if (!novo.tipo_doc) novo.tipo_doc = fd.tipo;
     }
-    novo.embarcacao = embLoteValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up (prevista, fundeada ou atracada) */
+    if (novo.requer_desemb === 'Não') novo.status_adu = 'Não se aplica'; else if (novo.requer_desemb === 'Sim' && (!novo.status_adu || novo.status_adu === 'Não se aplica')) novo.status_adu = 'Pendente';
+    if (novo.status_adu !== (ant ? ant.status_adu : '')) novo.adu_em = agoraBr_();
+    novo.embarcacao = semDoc && !novo.embarcacao ? '' : embLoteValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up (prevista, fundeada ou atracada) */
     /* lote: quantidade válida e vínculo com as entradas já pesadas */
     if (!(Number(novo.qtd) > 0)) throw erro('A quantidade declarada tem que ser maior que zero.');
     if (ant) {
@@ -2593,6 +2898,7 @@ function doPost(e) {
       case 'cad_lista': return json(cadLista_(u, b));
       case 'cad_salvar': return json(cadSalvar_(u, b));
       case 'duimp_importar': return json(duimpImportar_(u, b));
+      case 'importar_documentos': return json(importarDocumentos_(u, b));   /* XML SDPv2, CCT Siscomex e NF-e/CT-e: simulação e gravação (ver importarDocumentos_) */
       case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
