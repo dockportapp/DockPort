@@ -2176,6 +2176,7 @@ function natDe_(sentido, nav) {
 /* TRAVA ADUANEIRA: lote de longo curso (exige desembaraço) só movimenta com status "Liberado". Lote antigo/manual (campo vazio), cabotagem e carga nacional passam direto. */
 function travaAduaneira_(d) {
   if (!d || d.requer_desemb !== 'Sim' || d.status_adu === 'Liberado') return '';
+  if (d.fluxo === 'Embarque') return '';   /* exportação: o caminhão ENTREGA a carga no porto antes da DUE ser liberada; a trava de embarque não passa por aqui (o CE não acompanha a saída para o navio) */
   return 'O lote ' + d.nome + ' exige desembaraço aduaneiro e está "' + (d.status_adu || 'Pendente') + '"' + (d.status_adu === 'Bloqueado' ? ' (bloqueado no Siscomex)' : '') + '. Importe a liberação (Importar documentos > CCT Siscomex) ou peça ao coordenador.';
 }
 /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre (o formato muda de caso para caso). Devolve {tipo, valor} ou null se o número não bate com o tipo. */
