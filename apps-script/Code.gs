@@ -2215,17 +2215,16 @@ function planSdp_(cargas, lotes, ctx) {
   var grupos = {}, ordem = [], L = [], W = [];
   (cargas || []).forEach(function (c) {
     var ce = ceNorm_(c.ce); if (!ce) return;
-    if (!grupos[ce]) { grupos[ce] = {ce: ce, nat_ed: c.natureza, req_ed: c.requer, sentido: c.sentido, nav: c.nav, cod: String(c.cod || '').replace(/\D/g, '').slice(0, 12), cnpj: String(c.cnpj || '').replace(/\D/g, ''), orig: txt_(c.porto_orig, 40), dest: txt_(c.porto_dest, 40), peso: 0}; ordem.push(ce); }
+    if (!grupos[ce]) { grupos[ce] = {ce: ce, nat_ed: c.natureza, req_ed: c.requer, sentido: c.sentido, nav: c.nav, cod: String(c.cod || '').replace(/\D/g, '').slice(0, 12), peso: 0}; ordem.push(ce); }
     grupos[ce].peso += Number(c.peso) || 0;   /* um CE com vários itens vira um lote só, com o peso somado */
   });
   ordem.forEach(function (ce) {
-    var g = grupos[ce], nat = natDe_(g.sentido, g.nav), ex = porCe[ce], av = [], emp = ctx.emps.filter(function (e) { return g.cnpj && String(e.cnpj || '').replace(/\D/g, '') === g.cnpj; })[0], op = emp ? emp.nome : '';
+    var g = grupos[ce], nat = natDe_(g.sentido, g.nav), ex = porCe[ce], av = [];   /* agente, operador e portos do arquivo são ignorados de propósito: já existem no Line-up */
     if (NATUREZAS_.indexOf(g.nat_ed) >= 0 && g.nat_ed !== nat.natureza) { nat.natureza = g.nat_ed; nat.aviso = ''; av.push('Natureza editada na conferência: ' + g.nat_ed + '.'); }
     if ((g.req_ed === 'Sim' || g.req_ed === 'Não') && g.req_ed !== nat.requer) { nat.requer = g.req_ed; nat.aviso = ''; av.push('"Exige desembaraço" editado na conferência: ' + g.req_ed + '.'); }
     if (nat.aviso) av.push(nat.aviso);
     if (ce.length !== 14) av.push('CE com ' + ce.length + ' dígitos (o normal são 14 sem o zero à esquerda).');
-    if (g.cnpj && !op) av.push('Operador de CNPJ ' + g.cnpj + ' não está em Cadastros > Empresas: o lote entra sem operador.');
-    var campos = {fluxo: nat.fluxo, natureza: nat.natureza, navegacao: nat.navegacao, requer_desemb: nat.requer, porto_orig: g.orig, porto_dest: g.dest, cod: g.cod, operador: op, atrac: txt_(ctx.atrac, 40)};
+    var campos = {fluxo: nat.fluxo, natureza: nat.natureza, navegacao: nat.navegacao, requer_desemb: nat.requer, cod: g.cod, atrac: txt_(ctx.atrac, 40)};
     if (!ex) {
       var prod = ncmDeLote_(g.cod, ctx.prods), v = {nome: ce, embarcacao: ctx.emb, viagem: ctx.viagem, qtd: arred3_(g.peso), sit: 'Aguardando liberação', ativo: 'sim', produto: prod, status_adu: nat.requer === 'Sim' ? 'Pendente' : nat.requer === 'Não' ? 'Não se aplica' : ''};
       Object.keys(campos).forEach(function (k) { if (campos[k] !== '') v[k] = campos[k]; });
