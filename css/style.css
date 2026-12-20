@@ -762,3 +762,9 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 /* logo do porto: enquanto não chega (cache, arquivo ou planilha), o espaço fica reservado e invisível; nunca aparece o logo do DockPort por engano */
 img[data-logo-pend]{visibility:hidden}
 .logo img[data-logo-pend]{min-width:64px}
+
+/* Line-up "Todas": faixa de título entre as situações */
+.grp-t{display:flex;align-items:center;gap:8px;margin:22px 0 8px;padding:0 4px 8px;border-bottom:2px solid var(--line,#D9E1EA);font-size:14px}
+.grp-t:first-of-type{margin-top:8px}
+.grp-t b{font-weight:700;color:var(--muted,#5b6b7c)}
+.grp-t .sitchip{margin:0}
