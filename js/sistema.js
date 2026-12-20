@@ -291,8 +291,24 @@ var SIS = (function(){
   function fechouPagina(){ if(st.sec === "conta" && !el.in.querySelector("dialog.pagina")) ir("", ""); }
   function titulo(t, mostrarGo){ el.in.setAttribute("data-t", t); el.h.textContent = t; $("sis-go").hidden = !mostrarGo || !!setores(); document.title = t + " · DockPort · " + PORTO.nome; }
   function vazio(sim){ el.root.classList.toggle("vazio", sim); document.body.classList.toggle("sis-vazio", sim); }
-  function inicio(){   /* tela limpa: só o menu e a água */
-    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = ""; vazio(true);
+  /* tela inicial: logotipo DockPort flutuando sobre a água (visual em css/inicio.css; o desenho é assets/logo/DockPort_vetor.svg) */
+  var INI_ESTRELAS = [[18, 30, 20, 0], [78, 22, 26, 1.6], [64, 62, 18, 3.1], [30, 70, 22, 4.4], [88, 52, 16, 2.3], [46, 14, 24, 5.2]];
+  function inicioHtml(){
+    return '<div class="ini"><div class="ini-palco"><div class="ini-halo"></div><div class="ini-ondas"><i></i><i></i><i></i></div><div class="ini-sombra"></div>' +
+      '<div class="ini-flut"><div class="ini-tilt"><div class="ini-logo"><img src="assets/logo/DockPort_vetor.svg" alt="DockPort" draggable="false"></div><div class="ini-brilho"></div><div class="ini-vidro"></div></div></div>' +
+      INI_ESTRELAS.map(function(e){ return '<i class="ini-st" style="left:' + e[0] + '%;top:' + e[1] + '%;--s:' + e[2] + 'px;--d:' + e[3] + 's"></i>'; }).join("") + '</div></div>';
+  }
+  function inicioLiga(){   /* o logotipo inclina de leve e o reflexo acompanha o ponteiro (não roda para quem pediu menos movimento) */
+    var ini = el.in.querySelector(".ini"); if(!ini || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    ini.addEventListener("pointermove", function(e){
+      var r = ini.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      ini.style.setProperty("--rx", (x * 10).toFixed(2)); ini.style.setProperty("--ry", (y * 10).toFixed(2));
+      ini.style.setProperty("--lx", (50 + x * 60).toFixed(1) + "%"); ini.style.setProperty("--ly", (30 + y * 40).toFixed(1) + "%");
+    });
+    ini.addEventListener("pointerleave", function(){ ["--rx", "--ry", "--lx", "--ly"].forEach(function(k){ ini.style.removeProperty(k); }); });
+  }
+  function inicio(){   /* tela limpa: só o menu e o logotipo sobre a água */
+    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = inicioHtml(); vazio(true); inicioLiga();
   }
   function construcao(nome){
     titulo(nome, true);
