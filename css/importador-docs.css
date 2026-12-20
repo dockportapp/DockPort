@@ -1,0 +1,16 @@
+/* Importador de documentos (js/importador-docs.js): só o que as telas do sistema ainda não têm */
+.idoc{max-width:760px}
+.idoc-lead{margin:0 0 12px;line-height:1.5}
+.idoc-f{display:block;margin:12px 0}.idoc-f span{display:block;font-weight:600;margin-bottom:6px}
+.idoc-tb small{display:block;margin-top:3px;font-size:12px;line-height:1.35;white-space:normal}
+.idoc-mu{color:var(--muted)}
+.idoc-av{color:#7A4A00}
+.idoc-lw{margin:8px 0;padding-left:18px;color:#7A4A00;font-size:13px}
+.idoc-res{margin:10px 0}
+.idoc-det{margin:8px 0;font-size:13px}.idoc-det div{padding:2px 0}
+.idoc-rd{display:flex;gap:8px;align-items:flex-start;grid-column:1/-1;font-size:14px}
+.idoc-pg{margin:8px 0;padding-left:18px;font-size:13px}
+.idoc-h{margin:14px 0 6px;font-size:14px}
+.idoc-ed{overflow-x:auto}.idoc-ed input:not([type=checkbox]),.idoc-ed select{width:100%;min-width:90px;box-sizing:border-box}
+.idoc-inc{display:flex;gap:6px;align-items:flex-start;font-weight:600}.idoc-inc small{font-weight:400}
+.idoc-ck{margin:8px 0}
