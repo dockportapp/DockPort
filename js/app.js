@@ -706,7 +706,14 @@ function renderPanel(){
   if(viewOf(id)==="tabela"){ el.innerHTML = tabelaHtml(id, items) + legendaHtml(items); el.classList.add("wide"); return; }
   var ed = typeof EDIT !== "undefined" && EDIT.on;   /* editor logado: coluna extra "Botões de ação" */
   el.innerHTML = '<div class="row head'+(ed ? ' ed' : '')+'">'+HEADS[id].map(function(h){return '<div>'+h+'</div>'}).join("")+(ed ? '<div class="h-acts">Botões de ação</div>' : '')+'</div>' +
-    items.map(function(s){ return id === "todas" ? chipSit(s, row(s, s._etapa)) : row(s,id); }).join("") + legendaHtml(items);
+    (id === "todas" ? gruposTodas(items) : items.map(function(s){ return row(s,id); }).join("")) + legendaHtml(items);
+}
+/* "Todas": uma faixa de título por situação (Atracadas, Fundeadas, Previstas, Rascunhos). Dentro de cada faixa vale a ordem escolhida nos filtros. */
+function gruposTodas(items){
+  return ORD_ETAPA.map(function(et){
+    var g = items.filter(function(s){ return s._etapa === et; }); if(!g.length) return "";
+    return '<div class="grp-t st-'+et+'" role="heading" aria-level="3"><span class="sitchip st-'+et+'">'+esc(ROT_SIT[et] || et)+'</span><b>'+g.length+'</b></div>' + g.map(function(s){ return row(s, et); }).join("");
+  }).join("");
 }
 function avisoHtml(rot, txt){
   if(txt === txt.toUpperCase()){ txt = txt.toLowerCase(); txt = txt.charAt(0).toUpperCase()+txt.slice(1); }
