@@ -1,0 +1,171 @@
+/* =====================================================================================
+   DockPort · css/botoes-casco.css — BOTÕES DE AÇO, estilo chapa de casco de navio
+   Carregado DEPOIS de premium.css (ver index.html). Só mexe na APARÊNCIA (fundo, borda, sombra, cor do
+   texto); tamanhos e posições continuam vindo dos outros arquivos.
+
+   Como é feito (tudo em CSS, sem imagem):
+     1. cor-base do metal  →  2. brilho de "horizonte" (luz em cima, sombra embaixo)
+     3. fio de aço escovado (var(--grao), de premium.css)  →  4. dois rebites nas pontas
+     + chanfro de luz, espessura da chapa e sombra no chão. Ao apertar, a chapa afunda.
+   As cores seguem a paleta do porto (--head), então valem para qualquer porto.
+
+   AJUSTES RÁPIDOS: o bloco :root logo abaixo.
+   Para voltar ao visual antigo: tire a linha <link ... botoes-casco.css> do index.html.
+   ===================================================================================== */
+
+:root{
+  --bt-aco-alto:  #eef1f4;                                   /* topo do aço claro  */
+  --bt-aco-baixo: #aab3bb;                                   /* base do aço claro  */
+  --bt-naval-alto:  color-mix(in srgb,var(--head,#12446D) 78%,#8fa6bd);   /* botão principal: aço azul-naval */
+  --bt-naval-baixo: color-mix(in srgb,var(--head,#12446D) 72%,#05090d);
+  --bt-ferro-alto:  #c4483f;                                 /* excluir: aço vermelho-cais */
+  --bt-ferro-baixo: #6b1712;
+  --bt-brilho: 1;                                            /* 0 a 1.4: força do reflexo */
+  --bt-rebite: radial-gradient(circle at 38% 32%,#fff 0 .5px,rgba(255,255,255,.6) 1.3px,rgba(0,0,0,.45) 2.6px,transparent 3.3px);
+}
+
+/* ---------- 1) BASE: chapa de aço claro (botão comum) ---------- */
+html body .btn:not(#_),
+html body .btn-f:not(#_),
+html body .btn-print:not(#_),
+html body .btn-lock:not(#_){
+  position:relative;
+  color:#1b232b;
+  text-shadow:0 1px 0 rgba(255,255,255,.75);                 /* letra "gravada" no metal */
+  border:1px solid rgba(0,0,0,.5);
+  background:
+    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
+    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
+    var(--grao,none),
+    linear-gradient(180deg,
+      rgba(255,255,255,calc(.62*var(--bt-brilho))) 0,
+      rgba(255,255,255,calc(.10*var(--bt-brilho))) 46%,
+      rgba(0,0,0,.08) 54%,
+      rgba(0,0,0,.24) 100%),
+    linear-gradient(180deg,var(--bt-aco-alto),var(--bt-aco-baixo));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),                     /* fio de luz no topo */
+    inset 0 0 0 1px rgba(255,255,255,.28),                   /* chanfro */
+    inset 0 -2px 2px rgba(0,0,0,.28),                        /* sombra interna de baixo */
+    0 2px 0 rgba(0,0,0,.45),                                 /* espessura da chapa */
+    0 8px 12px -6px rgba(0,0,0,.55);                         /* sombra no chão */
+  transition:transform .12s ease,box-shadow .12s ease,filter .15s ease;
+}
+
+/* só os botões com texto levam rebite (os quadradinhos de ícone ficam limpos) */
+html body .btn.so:not(#_),
+html body .btn-lock:not(#_),
+html body .btn-f.ibtn:not(#_){
+  background:
+    var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,calc(.62*var(--bt-brilho))) 0,rgba(255,255,255,.10) 46%,rgba(0,0,0,.08) 54%,rgba(0,0,0,.24) 100%),
+    linear-gradient(180deg,var(--bt-aco-alto),var(--bt-aco-baixo));
+}
+/* botões da grade de comandos (cartões do Line-up) e botões pequenos: sem rebite, para não encostar no texto */
+html body .abtns .btn:not(.pri):not(.dng):not(#_),
+html body .acts .btn:not(.pri):not(.dng):not(#_),
+html body .btn-f:not(#_){
+  background:var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,calc(.62*var(--bt-brilho))) 0,rgba(255,255,255,.10) 46%,rgba(0,0,0,.08) 54%,rgba(0,0,0,.24) 100%),
+    linear-gradient(180deg,var(--bt-aco-alto),var(--bt-aco-baixo));
+}
+
+/* ---------- 2) PRINCIPAL: aço azul-naval ---------- */
+html body .btn.pri:not(#_),
+html body .btn-print:not(#_){
+  color:#fff;
+  text-shadow:0 -1px 0 rgba(0,0,0,.65);
+  border-color:rgba(0,0,0,.65);
+  background:
+    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
+    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
+    var(--grao,none),
+    linear-gradient(180deg,
+      rgba(255,255,255,calc(.34*var(--bt-brilho))) 0,
+      rgba(255,255,255,calc(.05*var(--bt-brilho))) 46%,
+      rgba(0,0,0,.14) 54%,
+      rgba(0,0,0,.34) 100%),
+    linear-gradient(180deg,var(--bt-naval-alto),var(--bt-naval-baixo));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.5),
+    inset 0 0 0 1px rgba(255,255,255,.12),
+    inset 0 -2px 3px rgba(0,0,0,.45),
+    0 2px 0 rgba(0,0,0,.6),
+    0 10px 16px -6px rgba(0,0,0,.65);
+}
+html body .btn.pri.so:not(#_){
+  background:var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.05) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),
+    linear-gradient(180deg,var(--bt-naval-alto),var(--bt-naval-baixo));
+}
+
+/* ---------- 3) EXCLUIR / PERIGO: aço vermelho ---------- */
+html body .btn.dng:not(#_){
+  color:#fff;
+  text-shadow:0 -1px 0 rgba(0,0,0,.6);
+  border-color:rgba(0,0,0,.6);
+  background:
+    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
+    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
+    var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),
+    linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 3px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.6),0 8px 12px -6px rgba(0,0,0,.6);
+}
+html body .btn.dng.so:not(#_){
+  background:var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),
+    linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo));
+}
+
+/* ---------- 4) SECUNDÁRIO ("ghost"): aço fosco, sem rebite ---------- */
+html body .btn.ghost:not(#_){
+  color:var(--head,#12446D);
+  background:var(--grao,none),
+    linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.10)),
+    linear-gradient(180deg,#dfe4e8,#b9c1c8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 2px rgba(0,0,0,.22),0 1px 0 rgba(0,0,0,.35),0 5px 8px -5px rgba(0,0,0,.4);
+}
+
+/* ---------- 5) INTERAÇÃO ---------- */
+html body .btn:not(#_):hover:not(:disabled),
+html body .btn-f:not(#_):hover,
+html body .btn-print:not(#_):hover,
+html body .btn-lock:not(#_):hover{
+  filter:brightness(1.07) saturate(1.05);
+  transform:translateY(-1px);
+}
+/* apertado: a chapa afunda e a luz inverte */
+html body .btn:not(#_):active:not(:disabled),
+html body .btn-f:not(#_):active,
+html body .btn-print:not(#_):active,
+html body .btn-lock:not(#_):active{
+  transform:translateY(2px) scale(1);
+  filter:brightness(.93);
+  box-shadow:
+    inset 0 3px 6px rgba(0,0,0,.5),
+    inset 0 -1px 0 rgba(255,255,255,.25),
+    0 0 0 rgba(0,0,0,0),
+    0 1px 0 rgba(0,0,0,.4);
+}
+html body .btn:not(#_):focus-visible,
+html body .btn-f:not(#_):focus-visible,
+html body .btn-print:not(#_):focus-visible,
+html body .btn-lock:not(#_):focus-visible{
+  outline:3px solid var(--focus,#2F6FA7);outline-offset:3px;
+}
+html body .btn:not(#_):disabled,
+html body .btn[disabled]:not(#_){
+  filter:grayscale(.85) brightness(.95);
+  opacity:.6;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 rgba(0,0,0,.3);
+}
+
+/* ---------- 6) NÃO ENFEITAR O QUE NÃO PRECISA ---------- */
+@media (prefers-reduced-motion:reduce){
+  html body .btn:not(#_),html body .btn-f:not(#_),html body .btn-print:not(#_),html body .btn-lock:not(#_){transition:none}
+}
+@media print{
+  html body .btn:not(#_),html body .btn-f:not(#_),html body .btn-print:not(#_),html body .btn-lock:not(#_){
+    background:#fff;box-shadow:none;color:#000;text-shadow:none;border:1px solid #000;filter:none}
+}
