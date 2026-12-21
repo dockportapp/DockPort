@@ -17,12 +17,12 @@ Hoje em uso: **Porto do Recife**. Endereço: `https://dockportapp.github.io/Dock
 | **API** | Google Apps Script preso à planilha (`apps-script/Code.gs`) | Lê/grava a planilha, confere login e permissões |
 | **Banco de dados** | Planilha Google | Guarda embarcações, usuários, log, cadastros |
 
-Fluxo: o navegador chama o Apps Script (URL `/exec` configurada em `js/portos-config.js`, campo `api`); o Apps Script lê/grava a planilha.
+Fluxo: o navegador chama o Apps Script (URL `/exec` configurada em `js/base.js` (seção portos-config.js), campo `api`); o Apps Script lê/grava a planilha.
 
 - Leitura pública: resposta guardada em cache por 30 s no servidor.
-- A página se atualiza sozinha a cada 60 s (`CONFIG.refreshSeconds` em `js/app.js`).
+- A página se atualiza sozinha a cada 60 s (`CONFIG.refreshSeconds` em `js/lineup.js` (seção app.js)).
 - Login gera um token de sessão válido por 6 h.
-- `sheetId` em `portos-config.js` é só um recurso antigo de reserva (leitura direta da planilha) usado quando **não** há `api`. Na operação normal vale a `api`.
+- `sheetId` em `js/base.js` (seção portos-config.js) é só um recurso antigo de reserva (leitura direta da planilha) usado quando **não** há `api`. Na operação normal vale a `api`.
 
 ---
 
@@ -31,28 +31,20 @@ Fluxo: o navegador chama o Apps Script (URL `/exec` configurada em `js/portos-co
 ```
 index.html              página única (carrega os css/js com ?v=AAAAMMDDx)
 apps-script/Code.gs     servidor (colado no Apps Script da planilha — NÃO roda pelo GitHub)
-css/                    estilos (style, sistema, login, config, mobile, edit*, mapa*, ...)
+css/                    base.css, sistema.css, telas.css, premium.css
 js/
-  portos-config.js      cadastro dos portos (api, slug, logo, berços de fábrica, ativo, cores)
-  app.js                configurações gerais e leitura do line-up
-  login.js              tela de login e escolha do porto
-  sistema.js            menu (Cadastros, Pré-Gate, Portão, Balança, Contêineres, Relatórios...) e telas internas
-  edit.js, ficha.js     criar/editar embarcação, ficha
-  config.js             Configurações do administrador (logo, contatos, cores, acesso público)
-  cores.js              motor de cores (tema do porto)
-  tabela.js, filtros.js tabela do line-up e filtros
-  mapa*.js              mapa do porto (editor, zoom, posicionamento)
-  links.js, comunicado.js  Acesso rápido e Comunicado Importante
-  ncm.js, paises.js     apoio (NCM, países)
-  balanca-leitor.js     leitor da balança (quadros do indicador Toledo, estabilidade, serial/ponte) — veio do SISPLAN OFF
-  balanca-auto.js       tela da leitura automática: barra, preenchimento do campo de peso, configuração/diagnóstico
-  portaria.js           Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios): listas por etapa, ticket e relatórios de pesagem
-  impressao.js          Visualizador de impressão e gerador de PDF (paisagem/retrato, papel, margem, escala; imprimir, baixar, compartilhar)
-  vendor/html2canvas.min.js   biblioteca (MIT) que só é carregada quando se pede "Baixar PDF" ou "Compartilhar"
+  base.js               portos, cores, países e NCM
+  edicao.js             criar/editar embarcação, login, configurações, editor do mapa, comunicado
+  balanca-leitor.js     leitor da balança (quadros do indicador Toledo, estabilidade, serial/ponte)
+  operacao.js           balança automática, Pré-Gate, Portão, Balança e relatórios
+  sistema.js            operação de descarga, menu, cadastros e importação de documentos
+  lineup.js             tabela, filtros, ficha, mapa, impressão/PDF, leitura do line-up e links
+  agua.js               fundo animado
+  vendor/html2canvas.min.js   biblioteca (MIT) carregada só em "Baixar PDF" ou "Compartilhar"
 data/
   ncm.json              tabela NCM (Receita Federal)
   portos.json           lista de portos (UN/LOCODE)
-tools/                  gerar_ncm.py e gerar_portos.py (regeneram os JSON de data/); ponte-balanca.js, simulador-balanca.js e testes-balanca.js (leitura da balança)
+tools/                  geradores dos JSON de data/; ponte, simulador e testes da balança
 assets/                 logos, ícones de links, imagem do mapa
 ```
 
@@ -123,10 +115,10 @@ Para criar novas partes de CSS que acompanhem o tema, escreva o azul como `var(-
 ## 6. Instalação do zero (um porto)
 
 1. **Planilha**: crie uma planilha Google com a aba `BANCO` (cabeçalho com "Situação" e "Nome da Embarcação").
-2. **Apps Script**: na planilha, *Extensões → Apps Script*, cole todo o `apps-script/Code.gs` e confira `var PORTO_ID = 'A';` (igual ao `id` do porto em `portos-config.js`). Salve.
+2. **Apps Script**: na planilha, *Extensões → Apps Script*, cole todo o `apps-script/Code.gs` e confira `var PORTO_ID = 'A';` (igual ao `id` do porto em `js/base.js` (seção portos-config.js)). Salve.
 3. **Preparar**: recarregue a planilha, use o menu **Line-up → 1. Preparar a planilha (primeira vez)**, autorize quando pedir e cadastre o primeiro administrador.
 4. **Implantar**: *Implantar → Nova implantação → App da Web*, **Executar como: eu**, **Quem tem acesso: Qualquer pessoa** (necessário para a página pública). Copie a URL terminada em `/exec`.
-5. **Site**: em `js/portos-config.js`, no bloco do porto, cole a URL em `api`, confira `slug`, `nome`, `logoPadrao`, `bercos`. Faça commit.
+5. **Site**: em `js/base.js` (seção portos-config.js), no bloco do porto, cole a URL em `api`, confira `slug`, `nome`, `logoPadrao`, `bercos`. Faça commit.
 6. **GitHub Pages**: *Settings → Pages → Deploy from a branch → main / (root)*.
 7. Abra `.../?porto=<slug>`, entre como administrador e ajuste *Configurações*.
 
@@ -154,7 +146,7 @@ O link usa o `slug` do porto: `?porto=recife`. O `id` interno (`a`) nunca muda; 
 
 1. Copie a planilha **modelo limpa** (estrutura pronta, só o usuário administrador; **nunca** copie a de produção, que traz dados e usuários reais).
 2. No Apps Script da cópia: cole `Code.gs`, troque `PORTO_ID` (ex.: `'B'`), *Preparar a planilha*, implante e copie a URL.
-3. Em `js/portos-config.js`: preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos` de fábrica) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
+3. Em `js/base.js` (seção portos-config.js): preencha/duplique o bloco do porto (`id`, `slug`, `nome`, `logoPadrao`, `api`, `bercos` de fábrica) e troque `ativo: false` por `true`. Coloque o logo em `assets/logo/`.
 4. Mapa e cais: o mapa de fábrica em `js/mapa.js` é do Porto do Recife; para outro porto, cadastre os cais (com seus trechos e berços) em *Cadastros > Cais* e *Berços* e depois desenhe-os pelo *Mapa do porto*.
 5. Se mudar a estrutura do sistema (nova coluna/aba), repita a mudança na planilha modelo.
 
@@ -194,7 +186,7 @@ Antes havia quatro botões no menu (Empresas, Clientes, Agências, Operadores). 
 
 ## 9. Logo do porto
 
-O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressão e a ficha usam o **logo do porto**, nesta ordem: logo enviado em **Configurações** (guardado na planilha) → `logoPadrao` do porto em `js/portos-config.js` → só se não houver nenhum, o logo do DockPort. O logo é buscado já na abertura da página, e o espaço fica invisível até ele chegar (o logo do DockPort não "pisca" mais).
+O cabeçalho do line-up (inclusive o público), a gaveta do celular, a impressão e a ficha usam o **logo do porto**, nesta ordem: logo enviado em **Configurações** (guardado na planilha) → `logoPadrao` do porto em `js/base.js` (seção portos-config.js) → só se não houver nenhum, o logo do DockPort. O logo é buscado já na abertura da página, e o espaço fica invisível até ele chegar (o logo do DockPort não "pisca" mais).
 
 ## 10. Portaria e balança (Pré-Gate, Portão Principal, Balança e Relatórios)
 
@@ -294,7 +286,7 @@ Passo a passo no computador da balança:
 
 ## Impressão e PDF (visualizador do sistema)
 
-Uma só janela serve a qualquer tela, no celular e no computador (`js/impressao.js` + `css/telas.css`): mostra as folhas em tamanho de papel, já em **paisagem** ou **retrato**, com as quebras de página prontas (o cabeçalho da tabela se repete em cada folha) e numeração "Página X de Y". Dentro dela dá para trocar orientação, papel (A4, A3, Carta, Ofício), margem e escala (automática encolhe só se a tabela for mais larga que a folha).
+Uma só janela serve a qualquer tela, no celular e no computador (`js/lineup.js`, seção impressao.js + `css/telas.css`): mostra as folhas em tamanho de papel, já em **paisagem** ou **retrato**, com as quebras de página prontas (o cabeçalho da tabela se repete em cada folha) e numeração "Página X de Y". Dentro dela dá para trocar orientação, papel (A4, A3, Carta, Ofício), margem e escala (automática encolhe só se a tabela for mais larga que a folha).
 
 - **Imprimir**: abre a janela de impressão do aparelho (é lá que se escolhe a impressora; página web não consegue listar impressoras). No Android/PC a orientação já vai certa. No iPhone/iPad o Safari ignora a orientação da página: use Baixar PDF ou Compartilhar.
 - **Baixar PDF**: gera o arquivo no próprio aparelho, no tamanho e orientação escolhidos (as folhas viram imagem: o texto do PDF não é selecionável; para PDF com texto selecionável, no computador use Imprimir → "Salvar como PDF").
@@ -326,7 +318,7 @@ A antiga lista única "Todas" e a antiga aba **Descarga** saíram da tela. A **O
 
 - **Histórico de Embarcações** (desatracadas) agora é um relatório: **Relatórios → Histórico de Embarcações**. É a mesma lista de antes (busca, filtros, tabela completa, impressão, Duplicar). A rota antiga `acostagem` + `desatracados` redireciona para lá. A **página pública** não mudou: continua com as 5 etapas, inclusive Desatracadas.
 - **+ Nova embarcação** aparece na tela do Line-up, menos no Histórico.
-- **Planilha e Apps Script não mudam.** "Todas" não é uma aba da planilha: é montada na tela por `montaTodas()` (`js/app.js`) juntando as etapas; cada embarcação guarda em `_etapa` onde está.
+- **Planilha e Apps Script não mudam.** "Todas" não é uma aba da planilha: é montada na tela por `montaTodas()` (`js/lineup.js` (seção app.js)) juntando as etapas; cada embarcação guarda em `_etapa` onde está.
 - **O que cada barra mostra** é decidido por `window.LU_MODO` (`js/sistema.js`): `lineup` (as etapas em andamento), `hist` (só Desatracadas) ou vazio (a **página pública**, sem "Todas").
 - Filtros, busca, tabela completa e impressão funcionam em cada aba (a visão "Todas" continua no código, sem aba na tela; colunas e períodos em `FDATE`, `FDLAB`, `FPRE` de `js/filtros.js` e `COLS_TAB.todas` de `js/tabela.js`).
 - As rotas antigas (`acostagem` + `atracados`, `previstos`...) continuam valendo.
