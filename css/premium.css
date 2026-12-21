@@ -118,6 +118,71 @@ html body dialog.wide .t2[aria-selected="true"] .dot{box-shadow:0 0 0 2px #fff}
   html body dialog.wide .t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 
+/* ---------- SUBMENU DAS PÁGINAS (Line-up, Pré-Gate): faixa colada embaixo do cabeçalho, como extensão dele ----------
+   O sistema (js/sistema.js) leva a barra de abas para #sis-faixa, logo abaixo do cabeçalho. A cor de fundo é a da situação
+   escolhida, a mesma dos blocos Previstas / Fundeadas / Atracadas (css/abas.css). Ao trocar de aba a cor muda suavemente e
+   o bloco branco desliza até a nova aba. */
+.sis-faixa{
+  --sc:#1E3F66; --sc-rgb:30,64,104;
+  position:relative;z-index:6;flex:none;
+  background-color:var(--sc);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cpath d='M0 14Q30 2 60 14T120 14T180 14T240 14' fill='none' stroke='%23fff' stroke-opacity='.07'/%3E%3C/svg%3E");
+  background-size:auto,240px 26px;background-position:0 0,0 6px;
+  border-bottom:4px solid var(--sun);
+  box-shadow:0 20px 30px -18px rgba(7,32,58,.85);
+  transition:background-color .55s var(--pm-ease);
+  animation:pm-drop .5s var(--pm-ease) both;
+}
+.sis-faixa[hidden]{display:none}
+.sis-faixa[data-t="previstos"]{--sc:#52769B;--sc-rgb:82,118,155}
+.sis-faixa[data-t="fundeados"]{--sc:#385B82;--sc-rgb:56,91,130}
+.sis-faixa[data-t="atracados"]{--sc:#1E3F66;--sc-rgb:30,64,104}
+.sis-faixa[data-t="rascunhos"]{--sc:#6F7A88;--sc-rgb:111,122,136}
+.sis-faixa[data-t="pregate"]{--sc:#12446D;--sc-rgb:18,68,109}
+/* o cabeçalho perde a linha clara de baixo: ele e o submenu viram uma peça só */
+.sis:has(.sis-faixa:not([hidden])) .sis-bar::after,
+.sis:has(.sis-faixa:not([hidden])) .sis-nav::after{display:none}
+.sis:has(.sis-faixa:not([hidden])) .sis-bar{border-bottom:0;box-shadow:none}
+
+.sis-faixa .sis-abas{
+  position:relative;display:flex;gap:6px;width:auto;max-width:1400px;margin:0 auto;padding:10px 24px;
+  background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;
+}
+/* bloco branco que desliza até a aba escolhida */
+.sis-faixa .sis-abas::before{
+  content:"";position:absolute;z-index:0;top:10px;bottom:10px;left:24px;width:var(--w,0);
+  transform:translateX(calc(var(--x,0px) - 24px));border-radius:14px;background:#fff;pointer-events:none;
+  box-shadow:0 16px 24px -10px rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.2),inset 0 -3px 0 rgba(var(--sc-rgb),.16);
+}
+.sis-faixa .sis-abas.pronto::before{transition:transform .55s cubic-bezier(.3,1.35,.5,1),width .5s var(--pm-ease)}
+/* cada aba é uma "tecla" em relevo; a ativa fica branca por cima */
+.sis-faixa .sis-abas button{
+  position:relative;z-index:1;min-height:48px;margin:0;padding:10px 26px;border-radius:14px;
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.86);font-weight:700;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -3px 0 rgba(0,0,0,.16),0 6px 10px -8px rgba(0,0,0,.5);
+  transition:background .25s,color .3s,transform .25s var(--pm-ease),box-shadow .25s;
+}
+.sis-faixa .sis-abas button:hover{background:rgba(255,255,255,.18);color:#fff;transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -3px 0 rgba(0,0,0,.14),0 12px 16px -8px rgba(0,0,0,.55)}
+.sis-faixa .sis-abas button:active{transform:translateY(0) scale(.97)}
+.sis-faixa .sis-abas button[aria-selected="true"]{background:transparent;box-shadow:none;color:var(--sc);transform:none;font-weight:800}
+.sis-faixa .sis-abas button[aria-selected="true"]:hover{background:transparent;transform:none}
+.sis-faixa .sis-abas button::after{display:none}
+.sis-faixa .sis-abas .sis-n{background:rgba(255,255,255,.22);color:#fff}
+.sis-faixa .sis-abas button[aria-selected="true"] .sis-n{background:var(--sc);color:#fff;animation:pm-pop .55s var(--pm-ease)}
+.sis-faixa .sis-abas button:focus-visible{outline:0;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--pm-g3)}
+
+@keyframes pm-drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes pm-pop{0%{transform:scale(.55)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+@media (max-width:700px){
+  .sis-faixa .sis-abas{padding:8px 8px;gap:4px;width:100%;max-width:none}
+  .sis-faixa .sis-abas::before{top:8px;bottom:8px;left:8px;transform:translateX(calc(var(--x,0px) - 8px))}
+  .sis-faixa .sis-abas button{flex:1 1 0!important;padding:8px 2px!important;min-height:52px;border-radius:12px}
+}
+@media (prefers-reduced-motion:reduce){.sis-faixa,.sis-faixa .sis-abas::before,.sis-faixa .sis-abas button,.sis-faixa .sis-n{animation:none!important;transition:none!important}}
+
 /* ============================== 2) TÍTULOS E SUBTÍTULOS ============================== */
 /* título de seção: caixa-alta pequena com barra azul na frente */
 .sis-gt,
