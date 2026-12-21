@@ -291,14 +291,12 @@ html body .row.ed .abtns .btn.so{flex:0 0 48px!important;min-width:48px!importan
    10. Versão PÚBLICA no celular
        · Filtrar: só na aba Atracadas (botão só com "Filtrar", sem o ícone de impressora)
        · Imprimir: vai para o topo, ao lado do acesso ao sistema (fora de Atracadas imprime a aba inteira, sem filtro)
-       · Acesso ao sistema: mostra o logo do DockPort no lugar do cadeado
+       · Acesso ao sistema: botão com a roda do leme (timão)
    --------------------------------------------------------------------------------- */
 body:not(.sis-on) .top .right .btn-prt{display:grid!important;place-items:center}
 body.sis-on .top .right .btn-prt{display:none!important}
 
-body:not(.sis-on) .top .right #btn-login{width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(var(--blue-dk-rgb,17,45,75),.10);overflow:hidden}
-body:not(.sis-on) .top .right #btn-login>svg{display:none}
-body:not(.sis-on) .top .right #btn-login .lock-logo{display:block!important;width:100%;height:100%;object-fit:cover;border-radius:50%}
+body:not(.sis-on) .top .right #btn-login{width:38px;height:38px;padding:0}
 body:not(.sis-on) .top .right #btn-login:active{transform:scale(.94)}
 
 /* Filtrar só em Atracadas */
@@ -841,7 +839,6 @@ html body .btn[disabled]:not(#_){
 .gt-tit h1{text-shadow:0 1px 0 rgba(255,255,255,.8)}
 .gt-f>span:first-child{color:#3b4650;text-shadow:0 1px 0 rgba(255,255,255,.7)}
 .gt-msg{color:#3b4650}
-.gt-rod{color:#4a555f;text-shadow:0 1px 0 rgba(255,255,255,.7)}
 
 /* botão ENTRAR: aço azul-naval (igual ao botão principal) */
 html body .gt-go:not(#_){
@@ -904,10 +901,9 @@ html body .gt-pw button:not(#_){min-height:28px;padding:0 8px;font-size:12px}
 html body .gt-go:not(#_){min-height:38px;font-size:14px}
 
 /* "Ver line-up" e o aviso saem do círculo e ficam logo abaixo da escotilha */
-.gt-lineup,.gt-rod{position:absolute;left:50%;transform:translateX(-50%);width:max-content;margin:0}
+.gt-lineup{position:absolute;left:50%;transform:translateX(-50%);width:max-content;margin:0}
 .gt-lineup{top:calc(115.8% + 16px);min-width:170px;max-width:92vw;padding:10px 22px;font-size:13.5px}
 .gt-lineup:empty{display:none}
-.gt-rod{top:calc(115.8% + 70px);max-width:min(92vw,340px);font-size:11.5px;line-height:1.3}
 html body .gt-lineup:not(#_):hover,html body .gt-lineup:not(#_):active{transform:translateX(-50%)}
 
 @media (min-width:560px) and (min-height:760px){
@@ -981,3 +977,73 @@ html body input:-webkit-autofill:not(#_):not(#__),.gt-card .gt-f input:-webkit-a
 /* peso lido da balança continua verde */
 html body dialog .bl-peso input.bal-auto:not(#_):not(#__){background-color:#E4F5EC;border-color:#2E7D5B}
 @media print{html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=search]):not([type=submit]):not([type=button]),textarea,select):not(#_){background-image:none;box-shadow:none}}
+
+/* ################################ LINE-UP PÚBLICO NO ESTILO DO LOGIN ################################
+   Mesma linguagem da tela de login (escotilha): convés de aço escuro com fileira de rebites, chapas de aço claro com grão,
+   abas e botões em aço azul-naval e botões redondos em forma de vigia. Só vale para a página pública (fora do sistema logado).
+   Tudo usa as variáveis do tema (--aco-escuro, --aco-claro, --grao, --fila), então acompanha a cor do porto. */
+
+/* ---- botão de acesso ao sistema: roda do leme (timão) ---- */
+.btn-helm svg{width:24px;height:24px;transition:transform .6s var(--ease,cubic-bezier(.2,.7,.2,1))}
+.btn-helm:hover svg{transform:rotate(45deg)}
+.btn-helm:active svg{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.btn-helm svg{transition:none}.btn-helm:hover svg,.btn-helm:active svg{transform:none}}
+
+/* ---- cabeçalho: convés de aço escuro ---- */
+body:not(.sis-on) .top{
+  position:relative;z-index:30;color:#fff;border:0;padding-bottom:13px;
+  background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 17px)/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 15px)/100% 1px no-repeat,var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 0 rgba(0,0,0,.28),0 12px 20px -4px rgba(0,0,0,.55)}
+body:not(.sis-on) .nav{display:none}
+body:not(.sis-on) .top .titles{border-left-color:rgba(255,255,255,.26)}
+body:not(.sis-on) .top .titles h1{color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.55)}
+body:not(.sis-on) .top .titles p{color:rgba(255,255,255,.86)}
+body:not(.sis-on) .top .live-t,body:not(.sis-on) .top .stamp,body:not(.sis-on) .top .stamp .resp{color:rgba(255,255,255,.82)}
+body:not(.sis-on) .top .stamp b,body:not(.sis-on) .top .stamp strong{color:#fff}
+body:not(.sis-on) .top .live-t b{color:#fff}
+body:not(.sis-on) .top .logo:hover{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+
+/* ---- botões do topo (informações, imprimir, acesso): vigia de aço aparafusada ---- */
+body:not(.sis-on) .top .right{gap:12px}
+html body:not(.sis-on) .top :is(.btn-info,.btn-lock):not(#_){
+  width:40px;height:40px;padding:0;border-radius:50%;color:var(--head,#12446D);text-shadow:none;
+  border:1px solid rgba(0,0,0,.65);
+  background:var(--grao),radial-gradient(circle at 50% 30%,#fbfcfd,#d3dae0 62%,#aeb8c1);
+  box-shadow:inset 0 3px 5px rgba(0,0,0,.4),inset 0 -2px 3px rgba(255,255,255,.55),0 0 0 3px color-mix(in srgb,var(--aco-claro) 78%,#fff),0 0 0 4px rgba(0,0,0,.6),0 5px 8px 1px rgba(0,0,0,.5);
+  transform:none;filter:none;overflow:visible}
+html body:not(.sis-on) .top :is(.btn-info,.btn-lock):not(#_):hover{filter:brightness(1.06);transform:none}
+html body:not(.sis-on) .top :is(.btn-info,.btn-lock):not(#_):active{filter:brightness(.94);transform:scale(.95);box-shadow:inset 0 4px 7px rgba(0,0,0,.5),0 0 0 3px color-mix(in srgb,var(--aco-claro) 78%,#fff),0 0 0 4px rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.5)}
+html body:not(.sis-on) .top :is(.btn-info,.btn-lock):not(#_):focus-visible{outline:3px solid #fff;outline-offset:5px}
+body:not(.sis-on) .top .right #btn-login{width:40px;height:40px}
+@media (max-width:700px){
+  body:not(.sis-on) .top .right{gap:10px}
+  html body:not(.sis-on) .top :is(.btn-info,.btn-lock):not(#_),body:not(.sis-on) .top .right #btn-login{width:36px;height:36px}
+}
+
+/* ---- abas, quadro das embarcações e mapa: chapas de aço claro (o "furo" do login) ---- */
+body:not(.sis-on) .folder .tabs,
+body:not(.sis-on) .folder-body,
+body:not(.sis-on) .mapa-sec{
+  background:var(--grao),linear-gradient(180deg,#f7f9fa,#dde3e8);
+  border:1px solid var(--aco-claro);
+  box-shadow:inset 0 1px 0 #fff,0 2px 0 rgba(0,0,0,.25),0 26px 40px -22px rgba(0,0,0,.6)}
+/* aba marcada: aço azul-naval, igual ao botão Entrar */
+body:not(.sis-on) .folder .tab-ind{
+  background-color:var(--c);
+  background-image:var(--grao),linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.05) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%);
+  border:1px solid rgba(0,0,0,.65);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 3px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.55),0 10px 14px -8px rgba(0,0,0,.6)}
+body:not(.sis-on) .folder .tab[aria-selected="true"]{text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+body:not(.sis-on) .folder .tab:not([aria-selected="true"]){color:#3b4650;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+body:not(.sis-on) .folder .tab:not([aria-selected="true"]):hover{color:#1b232b}
+/* título, lista e cartões */
+body:not(.sis-on) .ft-t,body:not(.sis-on) .ft-s{text-shadow:0 1px 0 rgba(255,255,255,.8)}
+body:not(.sis-on) .mapa-sec .sec-t{text-shadow:0 1px 0 rgba(255,255,255,.8)}
+body:not(.sis-on) .folder .list,body:not(.sis-on) .mapa-card{border:1px solid color-mix(in srgb,var(--aco-claro) 70%,#fff);box-shadow:inset 0 2px 5px rgba(20,32,44,.18),0 1px 0 rgba(255,255,255,.9)}
+
+/* ---- rodapé: aço escuro, com a fileira de rebites no topo ---- */
+body:not(.sis-on) footer{
+  background:var(--fila) 0 8px/24px 10px repeat-x,var(--grao),linear-gradient(180deg,rgba(255,255,255,.12),transparent 26%,rgba(0,0,0,.4)),var(--aco-escuro);
+  border-top:1px solid rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -5px 0 rgba(0,0,0,.2)}
+body:not(.sis-on) footer .f-zona-lk{padding-top:46px}
+body:not(.sis-on) .f-zona-porto{background:rgba(0,0,0,.28);border-top:1px solid rgba(255,255,255,.14)}
