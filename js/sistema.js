@@ -669,7 +669,7 @@ var SIS = (function(){
   }
   /* lê o XML no navegador, mostra o resumo e manda só os lotes de desembarque (Sentido 1) */
   function importaXml(j, navio){
-    var emb = (j.def.cols.filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [], dados = null;
+    var dados = null;
     var d = dlg('<h2>Importar arquivo ANTAQ</h2><div class="fg"><label class="w"><span>Arquivo XML</span><input type="file" id="ix-f" accept=".xml,text/xml"></label><div class="w" id="ix-r"></div>'+
       '<label><span>Viagem *</span><input id="ix-v" maxlength="20" placeholder="ex.: 281/26" autocomplete="off"></label><p class="w">Embarcação: <b>'+esc(navio)+'</b></p></div><div class="msg" id="ix-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="ix-ok" disabled>Importar lotes</button></div>');
     var t = function(e, k){ var x = e.getElementsByTagNameNS("*", k)[0]; return x ? x.textContent.trim() : ""; };
@@ -821,13 +821,12 @@ var SIS = (function(){
     if($("cd-new")) $("cd-new").onclick = function(){ form("paises", ""); };
   }
   function norm2(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
-  function nomeEmb(sg){ var m = EMBS.filter(function(x){ return x[1] === sg; })[0]; return m ? m[0] : sg; }
   function fmtNcm(c){ return c.length >= 6 ? c.slice(0, 4) + "." + c.slice(4, 6) + (c.length > 6 ? "." + c.slice(6) : "") : c; }   /* 17011400 -> 1701.14.00 · 283620 -> 2836.20 · 1701 -> 1701 */
   function codigos(v){ return String(v == null ? "" : v).split(/[\s,;]+/).map(function(x){ return x.replace(/\D/g, ""); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }); }
 
   /* ---------- formulário de Produtos: igual ao da janela da embarcação (NCM da Receita, grupo em lista) ---------- */
   function formProduto(ent, id){
-    var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
+    var j = st.cache[ent], rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     var ro = !j.podeEditar, r0 = rec || {nome:"", grupo:"", ncm:"", ativo:"sim"}, ncms = codigos(r0.ncm);
     var mapa = {}, outros = {}, exatos = {}, grupos = {};
@@ -1088,7 +1087,7 @@ var SIS = (function(){
     function campoForm(c){
       if(ent === "duimps" && /^(saldo|libpor|libem|lote_num)$/.test(c.k)) return "";   /* calculados pelo servidor */
       if(c.lbl){   /* documentos liberados e com saldo, agrupadas por embarcação */
-        var at = String(o[c.k] || ""), gs = {};
+        var at = String(rec0[c.k] || ""), gs = {};
         c.lbl.forEach(function(x){ (gs[x.g] = gs[x.g] || []).push(x); });
         return '<label class="w"><span>Lote / documento (por embarcação)</span><select data-k="'+c.k+'"><option value="">—</option>'+(at && !c.lbl.some(function(x){ return x.v === at; }) ? '<option value="'+esc(at)+'" selected>'+esc(at)+'</option>' : "")+Object.keys(gs).map(function(g){ return '<optgroup label="'+esc(g)+'">'+gs[g].map(function(x){ return '<option value="'+esc(x.v)+'"'+(x.v === at ? " selected" : "")+'>'+esc(x.t)+'</option>'; }).join("")+'</optgroup>'; }).join("")+'</select></label>';
       }
@@ -1604,12 +1603,6 @@ var IMPDOC = (function(){
       if(!docs.length) throw new Error(erros.join(" ") || "Nenhum XML válido.");
       docs.forEach(function(d){ d.vinculo_txt = d.vinculo_ini = d.candidatos.slice(0, 3).map(function(c){ return c.valor; }).join(" "); });
       var inst = (((r[1].def || {}).instalacoes || {}).porto || []).map(function(x){ return x.n; });
-      var linhas = docs.map(function(d, i){
-        return '<tr><td class="nm">' + E(d.tipo + " " + (d.numero || "")) + '<small class="idoc-mu">' + E(d.emit_nome) + '</small></td><td data-l="Placa">' + E(d.placa || "—") + (d.transp_nome ? '<small class="idoc-mu">' + E(d.transp_nome) + '</small>' : "") + '</td>' +
-          '<td data-l="Vínculo">' + (d.candidatos.length ? d.candidatos.slice(0, 3).map(function(c){ return E(c.tipo + " " + c.valor); }).join("<br>") : "—") + '</td>' +
-          '<td data-l="Criar lote"><input type="checkbox" data-sim data-i="' + i + '" data-op="criarLote"' + (d.tipo !== "NF-e" ? " disabled" : "") + ' aria-label="Criar lote"></td>' +
-          '<td data-l="Pré-Gate"><input type="checkbox" data-sim data-i="' + i + '" data-op="criarPregate"' + (d.placa ? "" : " disabled") + ' aria-label="Criar agendamento no Pré-Gate"></td></tr>';
-      }).join("");
       var html = '<p class="idoc-lead"><b>' + docs.length + '</b> documento(s) lido(s).</p>' + avisosHtml(erros) +
         '<h3 class="idoc-h">Confira e corrija os documentos</h3>' + edHtml(docs, COLS_NF, function(d){ return d.tipo + " " + (d.numero || "") + " · " + (d.emit_nome || "").slice(0, 30); }) +
         '<div class="idoc-ck">' + docs.map(function(d, i){ return '<label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarLote"' + (d.tipo !== "NF-e" ? " disabled" : "") + '> Criar lote para ' + E(d.tipo + " " + (d.numero || "")) + ' se não houver lote</label><label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarPregate"' + (d.placa ? "" : " disabled") + '> Agendar no Pré-Gate a placa ' + E(d.placa || "(sem placa)") + '</label>'; }).join("") + '</div>' +

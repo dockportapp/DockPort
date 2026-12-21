@@ -255,7 +255,6 @@ var BAL = (function(){
     });
   }
   function copia(o, m){ return Object.assign({}, o, m); }
-  function bt(a, o, t, c){ return '<button type="button" class="btn '+(c || "")+'" data-b="'+a+'" data-id="'+esc(o.id)+'">'+t+'</button>'; }
 
   function desenha(root, j, recarrega){
     ROOT = root; J = j; REC = recarrega;

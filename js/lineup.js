@@ -338,7 +338,7 @@ function reescalar(){
   });
 }
 function info(){
-  var n = ST.paginas.length, g = ST.g;
+  var n = ST.paginas.length;
   var t = n + (n === 1 ? " página" : " páginas") + " · " + ST.papel + " " + (ST.orient === "paisagem" ? "paisagem" : "retrato") + (ST.f < .995 ? " · ajustado a " + Math.round(ST.f * 100) + "%" : "");
   ST.ui.querySelector("#dpv-i").textContent = t;
 }
@@ -1538,10 +1538,10 @@ function prodPadrao(p){
   return String(p).trim().toUpperCase();
 }
 function prodNaLista(p){ var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0; }
-var PROD_TIPO = {}, PROD_NCM = {}, PROD_GRUPO = {};   /* PROD_GRUPO: grupo (opcional) de cada produto, que junta produtos parecidos na lista */   /* PROD_NCM: começo do código NCM de cada produto da lista */   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
+var PROD_NCM = {}, PROD_GRUPO = {};   /* PROD_GRUPO: grupo (opcional) de cada produto, que junta produtos parecidos na lista */   /* PROD_NCM: começo do código NCM de cada produto da lista */   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
 function catalogoAplicar(lista){   /* a lista fechada de produtos vem do servidor a cada leitura de quem entrou; sem ela vale a lista acima */
   if(!lista || !lista.length) return;
-  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {}; PROD_NCM = {}; PROD_GRUPO = {};
+  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_NCM = {}; PROD_GRUPO = {};
   lista.forEach(function(x){ if(x.grupo) PROD_GRUPO[x.nome] = x.grupo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
 }
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
@@ -1558,7 +1558,7 @@ function qtdNum(v){ var n = parseFloat(qtdLimpa(v, true).replace(",", ".")); ret
 function cargaParse(txt){   /* texto -> [{p:produto, e:[índices das embalagens], u:unidades (só contêiner/bobina), pu:peso unitário em t, t:toneladas}]; o que não for reconhecido fica como produto, sem perder nada */
   return String(txt == null ? "" : txt).split(/\s+\/\s+/).map(function(part){
     part = part.trim(); if(!part) return null;
-    var u = "", pu = "", t = "", teu = "", whole = part, mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
+    var u = "", pu = "", t = "", teu = "", mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
     if(mq){
       var ok = mq[2].split(/\s*·\s*/).every(function(x){ var m = /^([\d.,]+)\s*(T\/UN|UN|TEU|T)$/i.exec(x.trim()); if(!m) return false; var kk = m[2].toUpperCase(); if(kk === "UN") u = qtdFmt(m[1]); else if(kk === "T/UN") pu = qtdFmt(m[1]); else if(kk === "TEU") teu = qtdFmt(m[1]); else t = qtdFmt(m[1]); return true; });
       if(ok && mq[1]) part = mq[1]; else { u = ""; pu = ""; t = ""; teu = ""; }

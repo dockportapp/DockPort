@@ -478,7 +478,7 @@ function etapasUsuTxt(u){
   return t.length === 5 ? "todas" : (t.join(", ") || "nenhuma");
 }
 function openUsuarios(){
-  var d = dlg('<h2>Usuários do sistema</h2><p>Quem pode entrar para editar o line-up e o que cada pessoa pode fazer.</p><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
+  dlg('<h2>Usuários do sistema</h2><p>Quem pode entrar para editar o line-up e o que cada pessoa pode fazer.</p><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
   var lista = [];
   function pintar(){
     E("ul").innerHTML = lista.length ? lista.map(function(u){
@@ -578,7 +578,7 @@ function manobraCampos(p){   /* mesma ordem da ficha de manobra: horários, bord
 }
 function bloco(id, sit, opt){
   opt = opt || {};
-  var pre = sit === "rascunhos" || sit === "previstos";
+
   if(id === "dados"){
     /* Aba "Embarcação": só identificação e características. Tudo o que é carga e movimentação fica na aba "Operação" */
     var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
@@ -1167,7 +1167,7 @@ function abrirForm(cfg){
       if(ncmX){ var lx = LIN[+ncmX.getAttribute("data-ncmx")]; if(lx){ lx.n = ""; lx.nq = ""; lnDraw(); lnSync(); sujo = true; var ni = lnBox.querySelector('.ncm-in[data-i="'+ncmX.getAttribute("data-ncmx")+'"]'); if(ni) ni.focus(); } return; }
       if(nx){ var lc = LIN[+nx.getAttribute("data-nx")]; if(lc){ lc.novo = false; lnDraw(); } return; }
       if(nok){
-        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
+        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
         if(!lk) return; nok.disabled = true; if(mg) mg.textContent = "";
         post({acao:"produto_novo", nome:nome, grupo:grupo, ncm:lk.nnNcm || ""}).then(function(j){
           catalogoAplicar(j.produtos); lk.p = j.nome; lk.novo = false; lk.nn = ""; lk.nnNcm = "";
@@ -1358,7 +1358,7 @@ function abrirForm(cfg){
       if(lb && !lb.hidden && campos.some(function(c){ return c.k === k; })){ if(!erros.some(function(e){ return e[0] === k; })) marcar(k, msg, erros); }
       else sem.push(nome);
     }
-    var mudouSit = !s || dest !== sitKey(s);
+
     if(v.imo){ if(!/^\d{6,7}$/.test(v.imo)) marcar("imo", "O IMO tem 6 ou 7 números.", erros); else if(!imoOk(v.imo)) avs.push("O IMO " + v.imo + " não passa na conferência do dígito final. Confira com o agente."); }
     if(v.cbo){
       if(!/^\d{4}\/\d{2}$/.test(v.cbo)) marcar("cbo", "Use o formato 0000/26.", erros);
@@ -1715,7 +1715,7 @@ function fichaVinculo(d, F, s, tipo){
   atualizar();
 }
 function avancar(s, tipo){
-  var k = sitKey(s), cfg = {s:s, avanco:true, sub:nomeNegrito(s) + (s.cais ? " · berço " + esc(s.cais) : "")};
+  var cfg = {s:s, avanco:true, sub:nomeNegrito(s) + (s.cais ? " · berço " + esc(s.cais) : "")};
   if(tipo === "fundear"){ cfg.titulo = "Registrar fundeio"; cfg.para = "fundeados"; cfg.blocos = [bloco("fundeio", "fundeados")]; cfg.acoes = [{rot:"Registrar fundeio", sit:"fundeados", pri:1, toast:"Fundeio registrado."}]; }
   else if(tipo === "atracar"){ cfg.titulo = "Registrar atracação"; cfg.para = "atracados"; cfg.blocos = [bloco("atracacao", "atracados", {ficha:1})]; cfg.acoes = [{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"atracados", toast:"Atracação registrada. Abrindo a ficha para imprimir.", ficha:"atracacao"}]; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "atracacao"); }; }
   else if(tipo === "desatracar"){
@@ -1755,7 +1755,7 @@ function voltar(s){
   };
 }
 function openHist(s){
-  var d = dlg('<h2>Histórico</h2><p><b>'+esc(s.navio)+'</b></p><div id="hl" class="hist">Carregando…</div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>');
+  dlg('<h2>Histórico</h2><p><b>'+esc(s.navio)+'</b></p><div id="hl" class="hist">Carregando…</div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>');
   post({acao:"historico", id:s.id}).then(function(j){
     E("hl").innerHTML = j.itens.length ? j.itens.map(function(i){ return '<div class="hi"><b>'+esc(i.em)+'</b> · '+esc(i.usuario)+' · '+esc(i.acao)+(i.resumo ? '<br><span>'+esc(i.resumo)+'</span>' : "")+'</div>'; }).join("") : "Nenhum registro ainda.";
   }, function(e){ E("hl").textContent = e.message; });
@@ -2401,7 +2401,7 @@ function mpeAbrir(hist, host, cb, cad){
   }
   svg.addEventListener("pointerdown", function(e){
     if(e.button > 0) return;
-    var t = e.target, k = t.getAttribute && t.getAttribute("data-k"), p = ponto(e), M = MP();
+    var t = e.target, k = t.getAttribute && t.getAttribute("data-k"), p = ponto(e);
     if(k === "ln"){ var li = +t.getAttribute("data-i"); if(li !== S.li && S.tool !== "escala"){ S.li = li; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); return; } k = null; }
     if(k === "b"){ var lb = +t.getAttribute("data-l"); if(lb !== S.li){ S.li = lb; seletores(); escPintar(); } S.selB = +t.getAttribute("data-i"); listaB(); pintar(); return; }
     if(k === "v"){ S.sel = +t.getAttribute("data-i"); S.drag = {t: "v", i: S.sel}; }
@@ -2555,7 +2555,6 @@ function mpeAbrir(hist, host, cb, cad){
    · app.js chama Comunicado.mostrar(lista de textos) a cada leitura. */
 (function(){
   var KEY = "lu_comunicado", el = null, aberto = false, textoAtual = "", ultimoFoco = null, trava = "";
-  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function limpa(t){ t = String(t||"").trim(); if(t && t === t.toUpperCase()){ t = t.toLowerCase(); t = t.charAt(0).toUpperCase()+t.slice(1); } return t; }
   function lido(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function marca(v){ try{ if(v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); }catch(e){} }
