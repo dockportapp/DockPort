@@ -1047,3 +1047,66 @@ body:not(.sis-on) footer{
   border-top:1px solid rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -5px 0 rgba(0,0,0,.2)}
 body:not(.sis-on) footer .f-zona-lk{padding-top:46px}
 body:not(.sis-on) .f-zona-porto{background:rgba(0,0,0,.28);border-top:1px solid rgba(255,255,255,.14)}
+
+/* ################################ MENU PRINCIPAL EM VIGIAS (JANELAS DE ESCOTILHA) ################################
+   Cada botão do menu do sistema é uma janela como a do login: aro de aço aparafusado, furo claro e fundo e o ícone dentro,
+   com o nome embaixo. Marcado/aberto: o furo fica azul-naval e o aro acende com a cor de destaque do porto. */
+:root{--vig-anel:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'><defs><linearGradient id='A' gradientUnits='userSpaceOnUse' x1='140' y1='140' x2='860' y2='860'><stop offset='0' stop-color='%23f2f5f7'/><stop offset='.42' stop-color='%23a9b3bd'/><stop offset='.6' stop-color='%23737e89'/><stop offset='1' stop-color='%23363d44'/></linearGradient><linearGradient id='L' gradientUnits='userSpaceOnUse' x1='140' y1='140' x2='860' y2='860'><stop offset='0' stop-color='%23fff' stop-opacity='.9'/><stop offset='.5' stop-color='%23fff' stop-opacity='0'/><stop offset='1' stop-color='%23000' stop-opacity='.55'/></linearGradient><radialGradient id='B' cx='.36' cy='.3' r='.75'><stop offset='0' stop-color='%23fff'/><stop offset='.25' stop-color='%23e1e7ec'/><stop offset='.65' stop-color='%238b96a1'/><stop offset='1' stop-color='%23434b53'/></radialGradient></defs><circle cx='500' cy='500' r='497' fill='url(%23A)'/><circle cx='500' cy='500' r='478' fill='none' stroke='url(%23L)' stroke-width='22'/><circle cx='500' cy='500' r='497' fill='none' stroke='%23000' stroke-opacity='.65' stroke-width='6'/><circle cx='500' cy='500' r='390' fill='none' stroke='%23000' stroke-opacity='.55' stroke-width='20'/><circle cx='500' cy='500' r='400' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='6'/><circle cx='909.7' cy='673.6' r='32' fill='%23000' opacity='.35'/><circle cx='904.7' cy='667.6' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='894.7' cy='656.6' r='9' fill='%23fff' opacity='.75'/><circle cx='672.6' cy='910.7' r='32' fill='%23000' opacity='.35'/><circle cx='667.6' cy='904.7' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='657.6' cy='893.7' r='9' fill='%23fff' opacity='.75'/><circle cx='337.4' cy='910.7' r='32' fill='%23000' opacity='.35'/><circle cx='332.4' cy='904.7' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='322.4' cy='893.7' r='9' fill='%23fff' opacity='.75'/><circle cx='100.3' cy='673.6' r='32' fill='%23000' opacity='.35'/><circle cx='95.3' cy='667.6' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='85.3' cy='656.6' r='9' fill='%23fff' opacity='.75'/><circle cx='100.3' cy='338.4' r='32' fill='%23000' opacity='.35'/><circle cx='95.3' cy='332.4' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='85.3' cy='321.4' r='9' fill='%23fff' opacity='.75'/><circle cx='337.4' cy='101.3' r='32' fill='%23000' opacity='.35'/><circle cx='332.4' cy='95.3' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='322.4' cy='84.3' r='9' fill='%23fff' opacity='.75'/><circle cx='672.6' cy='101.3' r='32' fill='%23000' opacity='.35'/><circle cx='667.6' cy='95.3' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='657.6' cy='84.3' r='9' fill='%23fff' opacity='.75'/><circle cx='909.7' cy='338.4' r='32' fill='%23000' opacity='.35'/><circle cx='904.7' cy='332.4' r='32' fill='url(%23B)' stroke='%23000' stroke-opacity='.6' stroke-width='5'/><circle cx='894.7' cy='321.4' r='9' fill='%23fff' opacity='.75'/></svg>")}
+
+html body .sis .sis-menu .sis-sec:not(#_){
+  --vig:54px;--vig-top:6px;
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;
+  width:auto;min-height:0;padding:var(--vig-top) 4px 6px;border:0;border-radius:14px;background:none;box-shadow:none;transform:none;
+  font:700 11.5px/1.15 var(--f-body);text-align:center;white-space:normal;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);
+  transition:color .2s}
+/* o aro */
+html body .sis .sis-menu .sis-sec:not(#_)::before{
+  content:"";position:absolute;z-index:0;top:var(--vig-top);left:50%;width:var(--vig);height:var(--vig);margin-left:calc(var(--vig)/-2);
+  border-radius:50%;pointer-events:none;background:var(--vig-anel) center/100% 100% no-repeat;
+  box-shadow:0 3px 0 rgba(0,0,0,.4),0 8px 12px -3px rgba(0,0,0,.55);transition:filter .2s,box-shadow .25s}
+/* o furo, com o ícone */
+html body .sis .sis-menu .sis-sec:not(#_)>svg:first-child{
+  position:relative;z-index:1;display:block;box-sizing:border-box;flex:none;
+  width:calc(var(--vig)*.76);height:calc(var(--vig)*.76);margin:calc(var(--vig)*.12) 0;padding:calc(var(--vig)*.15);
+  border-radius:50%;opacity:1;color:var(--head,#12446D);
+  background:var(--grao),radial-gradient(circle at 50% 32%,#fbfcfd,#d3dae0 62%,#aeb8c1);
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.5),inset 0 -2px 3px rgba(255,255,255,.35);
+  transition:background .25s,color .25s,transform .35s var(--ease)}
+html body .sis .sis-menu .sis-sec:not(#_):hover::before{filter:brightness(1.12)}
+html body .sis .sis-menu .sis-sec:not(#_):hover>svg:first-child{transform:rotate(-8deg) scale(1.04)}
+/* marcado (tela atual) ou aberto: furo azul-naval e aro aceso */
+html body .sis .sis-menu .sis-sec.atual:not(#_),html body .sis .sis-menu .sis-sec[aria-expanded="true"]:not(#_){background:none;border:0;box-shadow:none}
+html body .sis .sis-menu .sis-sec.atual:not(#_)>svg:first-child,html body .sis .sis-menu .sis-sec[aria-expanded="true"]:not(#_)>svg:first-child{
+  color:#fff;background:var(--grao),radial-gradient(circle at 50% 28%,var(--bt-naval-alto),var(--bt-naval-baixo));
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.65),inset 0 0 0 1.5px rgba(0,0,0,.6),inset 0 -2px 3px rgba(255,255,255,.18)}
+html body .sis .sis-menu .sis-sec.atual:not(#_)::before,html body .sis .sis-menu .sis-sec[aria-expanded="true"]:not(#_)::before{
+  box-shadow:0 0 0 2px var(--sun),0 0 14px 2px var(--sun),0 3px 0 rgba(0,0,0,.4),0 8px 12px -3px rgba(0,0,0,.55)}
+html body .sis .sis-menu .sis-sec.atual:not(#_){text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:2px;text-underline-offset:4px}
+html body .sis .sis-menu .sis-sec:not(#_) .cv{display:block;position:absolute;z-index:2;top:calc(var(--vig-top) + var(--vig)/2 - 5px);right:2px;width:10px;height:10px;margin:0;opacity:.6}
+html body .sis .sis-menu .sis-sec:focus-visible:not(#_){outline:3px solid #fff;outline-offset:2px}
+
+/* computador: barra do topo; as janelas dividem a largura e o nome quebra em até duas linhas */
+@media (min-width:861px){
+  html body .sis .sis-nav{min-height:92px}
+  html body .sis .sis-menu{align-items:flex-start;gap:4px;padding:6px 0 4px}
+  html body .sis .sis-menu .sis-sec:not(#_){flex:1 1 0;min-width:78px;max-width:118px}
+}
+@media (min-width:861px) and (max-width:1280px){
+  html body .sis .sis-menu{flex-wrap:nowrap;gap:0}
+  html body .sis .sis-menu .sis-sec:not(#_){--vig:48px;min-width:0;padding-left:1px;padding-right:1px;font-size:10.5px}
+  html body .sis .sis-menu .sis-sec:not(#_) .cv{display:none}
+}
+
+/* celular: gaveta em grade de três colunas; texto escuro sobre a chapa clara */
+@media (max-width:860px){
+  html body .sis .sis-menu{gap:8px 4px;padding:10px 8px 14px}
+  html body .sis .sis-menu .sis-sec:not(#_){--vig:68px;--vig-top:8px;min-height:0;padding-bottom:8px;color:#1b232b;font-size:12.5px;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+  html body .sis .sis-menu .sis-sec.atual:not(#_){color:var(--head,#12446D)}
+  html body .sis .sis-menu .sis-sec:not(#_) .cv{right:calc(50% - var(--vig)/2 - 12px);color:#1b232b}
+}
+@media (max-width:380px){html body .sis .sis-menu .sis-sec:not(#_){--vig:60px;font-size:11.5px}}
+@media (prefers-reduced-motion:reduce){html body .sis .sis-menu .sis-sec:not(#_):hover>svg:first-child{transform:none}}
+@media (min-width:861px) and (max-width:1020px){
+  html body .sis .sis-menu .sis-sec:not(#_){font-size:9.5px;letter-spacing:-.01em}
+  html body .sis .sis-user{max-width:88px}
+}
