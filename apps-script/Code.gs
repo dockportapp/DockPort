@@ -1715,7 +1715,14 @@ var CAD_ = {
     {k: 'tipo_doc', h: 'Tipo do documento', r: 'Tipo do documento de saída', t: 'sel', o: ['DUIMP', 'DI', 'DTA', 'DUE']},
     {k: 'porto_orig', h: 'Porto de origem', r: 'Porto de origem (UN/LOCODE)', max: 40},
     {k: 'porto_dest', h: 'Porto de destino', r: 'Porto de destino (UN/LOCODE)', max: 40},
-    {k: 'adu_em', h: 'Aduaneiro em', r: 'Status aduaneiro atualizado em', max: 30}])},
+    {k: 'adu_em', h: 'Aduaneiro em', r: 'Status aduaneiro atualizado em', max: 30},
+    /* OPERAÇÃO DE DESCARGA de longo curso / Mercosul. lote_num e os são numerados pelo servidor (ver numerarLotes_) */
+    {k: 'lote_num', h: 'Lote nº', r: 'Lote nº / ID (automático)', max: 12},
+    {k: 'os', h: 'OS nº', r: 'OS nº (em branco = automático)', max: 20},
+    {k: 'fob', h: 'Valor FOB (US$)', r: 'Valor FOB (US$)', t: 'num'},
+    {k: 'vol_qtd', h: 'Volumes', r: 'Itens do conhecimento: quantidade de volumes', t: 'num'},
+    {k: 'embalagem', h: 'Embalagem', r: 'Itens do conhecimento: embalagem', ref: 'embalagens', max: 40},
+    {k: 'emb_verif', h: 'Embalagem verificada', r: 'Embalagem verificada na descarga', ref: 'embalagens', max: 40}])},
   /* Documentos fiscais importados (NF-e / CT-e). A chave de acesso é o nome (única). Não aparece em Cadastros: só o importador grava aqui. */
   docfiscais: {aba: 'CAD_DOCFISCAL', rot: 'Documento fiscal', un: 'documento fiscal', cols: sisCols_().concat([
     {k: 'nome', h: 'Chave de acesso', r: 'Chave de acesso (44 dígitos)', req: 1, l: 1, max: 44},
@@ -2624,7 +2631,33 @@ function operadorGarantir_(nome, velhos) {
   if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
   throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Empresas (tipo Operador portuário).');
 }
+/* Numera os lotes que ainda não têm número (antigos, novos ou importados). Lote nº: AA/000000. OS: OS-00000-AA, uma por embarcação + viagem. */
+function chaveEscala_(d) { var e = norm(d.embarcacao); return e ? e + '|' + String(d.viagem || '').trim() : ''; }
+function numerarLotes_() {
+  var s = cadAba_('duimps'), d = cadDef_('duimps'), pos = d.cols.map(function (c) { return c.k; }), iL = pos.indexOf('lote_num'), iO = pos.indexOf('os'), iE = pos.indexOf('embarcacao'), iV = pos.indexOf('viagem'), iId = pos.indexOf('id');
+  var ler = function () { var n = s.getLastRow(); return n < 2 ? [] : s.getRange(2, 1, n - 1, pos.length).getValues(); };
+  var falta = function (r) { return r[iId] && (!r[iL] || (!r[iO] && norm(r[iE]))); };
+  if (!ler().some(falta)) return;
+  var lock = LockService.getScriptLock(), meu = !lock.hasLock(); if (meu) lock.waitLock(20000);
+  try {
+    var vals = ler(), aa = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yy'), maxL = 0, maxO = 0, daEscala = {};
+    vals.forEach(function (r) {
+      var l = String(r[iL]).split('/'), o = /^OS-(\d+)-(\d\d)$/.exec(String(r[iO])), k = chaveEscala_({embarcacao: r[iE], viagem: r[iV]});
+      if (l[0] === aa) maxL = Math.max(maxL, parseInt(l[1], 10) || 0);
+      if (o && o[2] === aa) maxO = Math.max(maxO, parseInt(o[1], 10));
+      if (k && r[iO]) daEscala[k] = String(r[iO]);
+    });
+    vals.forEach(function (r, i) {
+      if (!falta(r)) return;
+      if (!r[iL]) s.getRange(i + 2, iL + 1).setNumberFormat('@').setValue(aa + '/' + ('000000' + (++maxL)).slice(-6));
+      var k = chaveEscala_({embarcacao: r[iE], viagem: r[iV]});
+      if (!r[iO] && k) { if (!daEscala[k]) daEscala[k] = 'OS-' + ('00000' + (++maxO)).slice(-5) + '-' + aa; s.getRange(i + 2, iO + 1).setNumberFormat('@').setValue(daEscala[k]); }
+    });
+    SpreadsheetApp.flush();
+  } finally { if (meu) lock.releaseLock(); }
+}
 function cadLista_(u, b) {
+  if (entNorm_(b.ent) === 'duimps') numerarLotes_();
   b.ent = entNorm_(b.ent);
   var itens = cadItens_(b.ent), extra = {};
   if (b.ent === 'portos') {   /* pode haver milhares: devolve 50 por vez, em ordem alfabética; busca, filtros e página são feitos aqui */
@@ -2697,6 +2730,10 @@ function cadSalvar_(u, b) {
     var ja = ant && ant.sit === 'Liberada';
     novo.libpor = novo.sit === 'Liberada' ? (ja ? ant.libpor : u.nome) : '';
     novo.libem = novo.sit === 'Liberada' ? (ja ? ant.libem : agoraBr_()) : '';
+    /* Lote nº nunca é digitado. OS: se o lote mudou de embarcação/viagem, a OS antiga não vai junto (o servidor numera de novo) */
+    novo.lote_num = ant ? ant.lote_num : '';
+    novo.os = String(novo.os || '').toUpperCase().trim();
+    if (ant && novo.os === String(ant.os || '') && chaveEscala_(novo) !== chaveEscala_(ant)) novo.os = '';
   }
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
@@ -2785,6 +2822,10 @@ function cadSalvar_(u, b) {
       return novo[c.k];
     });
     gravarTexto_(s, alvo >= 0 ? alvo + 2 : s.getLastRow() + 1, linha, d.cols);
+    if (ent === 'duimps' && ant && novo.os && novo.os !== String(ant.os || '')) {   /* a OS é da escala: corrigiu num lote, vale para os demais da mesma embarcação e viagem */
+      var iO = pos.indexOf('os'), iE = pos.indexOf('embarcacao'), iV = pos.indexOf('viagem'), esc_ = chaveEscala_(novo);
+      vals.forEach(function (row, i) { if (i !== alvo && chaveEscala_({embarcacao: row[iE], viagem: row[iV]}) === esc_) s.getRange(i + 2, iO + 1).setNumberFormat('@').setValue(novo.os); });
+    }
     if (ent === 'produtos') { CAT_ = null; }
     if (ent === 'portos') { CAT_P_ = null; }
     cacheLimpa_(); pregateListasLimpa_(ent);
