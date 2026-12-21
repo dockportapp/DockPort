@@ -236,6 +236,7 @@ body.sis-on > :is(header,.nav,main,footer,#warn){visibility:hidden}
   .sis.lu .tools .tools-row:not(.busca-on) .searchbox svg{left:calc(50% - 44px);color:var(--blue)}
   .sis.lu .tools .tools-row:not(.busca-on) .searchbox::after{content:"Pesquisar";position:absolute;inset:0 0 0 22px;display:grid;place-items:center;font:700 13.5px var(--f-body);color:var(--ink);pointer-events:none}
   .sis.lu .tools .tools-row:not(.busca-on) .search{box-shadow:none;background:transparent}
+  .sis.lu .tools .tools-row:not(.busca-on) .search,.sis.lu .tools .tools-row:not(.busca-on) .search::placeholder{color:transparent}   /* o rótulo "Pesquisar" é o único texto enquanto o campo está fechado */
   .sis.lu .tools .tools-row:not(.busca-on) .btn-f{flex:1 1 0;width:auto;display:flex;align-items:center;justify-content:center;gap:8px}
   .sis.lu .tools .tools-row:not(.busca-on) .btn-f::after{content:"Filtrar";font:700 13.5px var(--f-body)}
   .sis.lu .tools .btn-f :is(.ico,.ico svg){color:#fff;background:none;border:0}
