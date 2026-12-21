@@ -1,3 +1,291 @@
+/* DockPort · js/sistema.js: menu do sistema, operação de descarga e importação.
+   Reúne, NA MESMA ORDEM de antes: descarga.js, sistema.js, importador-docs.js. */
+
+/* ################################ descarga.js ################################ */
+/* Operação de descarga (Line-up): lotes da embarcação/viagem x pesagens da Balança.
+   Abre sempre para UMA embarcação: pelo botão "Descarga" do cartão do Line-up ou pela janela de edição (aba Operação). Não é mais uma aba do Line-up.
+   A importação do arquivo ANTAQ (XML) fica só no menu EDI.
+   Descarga = pesagem do lote com destino "Embarcação". A retirada posterior do armazém não conta de novo.
+   REGRA DA ABA: só entram embarcações PROGRAMADAS PARA DESCARGA, isto é, previstas, fundeadas ou atracadas que tenham
+   produto de descarga (aba Operação da embarcação) ou lotes cadastrados/importados. Embarque puro, serviço e passageiros ficam de fora.
+   A movimentação de uma embarcação tem 3 origens, sempre mostradas nesta ordem (aqui e na aba Operação da edição):
+     1) lançada manualmente (toneladas por produto, no Line-up)  2) lançada automaticamente (pesagens da Balança)  3) importada (lotes ANTAQ/DUIMP). */
+var DESC = (function(){
+  var root, L, LJ, M, sel = "", lote = "", pre = "", foco = "", pend = null, ult = 0;
+  function n(v){ return String(v || "").trim().toUpperCase(); }
+  function t(v){ return Number(v || 0).toLocaleString("pt-BR", {maximumFractionDigits:3}) + " t"; }
+  function doNavio(m, ce){ return m.ce === ce && (m.destino === "Embarcação" || (!m.destino && /^Embarcação →/.test(m.oper || ""))); }
+  function feito(itens, ce){ return itens.filter(function(m){ return doNavio(m, ce) && Number(m.liquido) > 0; }); }
+  function soma(a){ return a.reduce(function(s, m){ return s + (Number(m.liquido) || 0); }, 0) / 1000; }
+  /* Armazém do porto: quem diz para onde a carga foi é o tipo de operação escolhido na Balança */
+  function entrou(m){ return /→ Armazém do porto/.test(m.oper || "") && !/^Armazém/.test(m.oper); }
+  function saiu(m){ return /^Armazém do porto → (Fora|Embarcação)/.test(m.oper || ""); }
+  function direto(m){ return /^Embarcação → Fora/.test(m.oper || ""); }
+  function arm(itens, ce){
+    var a = itens.filter(function(m){ return m.ce === ce && Number(m.liquido) > 0; }), e = soma(a.filter(entrou)), r = soma(a.filter(saiu));
+    return {ent:e, ret:r, saldo:Math.round((e - r) * 1000) / 1000, tem:!!(e || r)};
+  }
+  function rumo(m){ return /^Fora do porto → Embarcação/.test(m.oper || "") ? "Embarque" : direto(m) ? "Direto para fora" : saiu(m) ? "Retirada do armazém" : entrou(m) ? "Para o armazém" : "A definir na Balança"; }
+  function arred(v){ return Math.round(v * 1000) / 1000; }
+
+  /* ---------- dados (com um cache curto, para o Line-up e a edição não pedirem tudo de novo) ---------- */
+  function carrega(forca){
+    if(!forca && pend && Date.now() - ult < 5000) return pend;
+    ult = Date.now();
+    pend = Promise.all([post({acao:"cad_lista", ent:"duimps"}), post({acao:"cad_lista", ent:"movimentos"})]).then(function(r){
+      LJ = r[0]; if(window.SIS && SIS.cache) SIS.cache("duimps", LJ);
+      L = r[0].itens.filter(function(d){ return d.ativo !== "nao"; }); M = r[1];
+      return {L:L, M:M, LJ:LJ};
+    });
+    pend.catch(function(){ pend = null; });
+    return pend;
+  }
+
+  /* ---------- quem está programada para descarga ---------- */
+  function temD(x){
+    if(!x) return false;
+    if(typeof linhasDe === "function" && linhasDe(x).some(function(l){ return l.s === "D"; })) return true;
+    return typeof somaSent === "function" && somaSent(x, "D") > 0;
+  }
+  function lotesDe(navio){ return L ? L.filter(function(d){ return n(d.embarcacao) === n(navio); }) : []; }
+  function programada(x){ return !!x && (temD(x) || lotesDe(x.navio).length > 0); }
+
+  function noLineup(aba){ return typeof listOf === "function" ? listOf(aba) : []; }
+  var GRUPOS = [["atracados", "Atracadas"], ["fundeados", "Fundeadas"], ["previstos", "Previstas"]];
+  /* a fila traz as atracadas, fundeadas e previstas que têm descarga programada; as demais viagens que têm lotes ficam à parte */
+  function opcoes(){
+    var ops = [], usadas = {};
+    function add(navio, s, grupo){
+      var vs = lotesDe(navio).map(function(d){ return String(d.viagem); }).filter(function(v, i, a){ return a.indexOf(v) === i; });
+      (vs.length ? vs : [""]).forEach(function(v){
+        var k = n(navio) + "|" + v; if(usadas[k]) return; usadas[k] = 1;
+        ops.push({k:k, navio:navio, viagem:v, s:s, rot:navio + (v ? " · viagem " + v : ""), grupo:grupo, atracada:grupo === "Atracadas"});
+      });
+    }
+    GRUPOS.forEach(function(g){ noLineup(g[0]).filter(programada).forEach(function(x){ add(x.navio, x, g[1]); }); });
+    if(pre && !ops.some(function(o){ return n(o.navio) === n(pre); })){   /* aberta pelo botão do cartão de uma embarcação que já saiu */
+      var dx = noLineup("desatracados").filter(function(x){ return n(x.navio) === n(pre) && programada(x); })[0];
+      if(dx) add(pre, dx, "Desatracadas");
+    }
+    L.slice().reverse().forEach(function(d){ add(d.embarcacao, null, "Outras com lotes"); });
+    return foco ? ops.filter(function(o){ return n(o.navio) === n(foco); }) : ops;   /* a tela mostra só a embarcação aberta (e as suas viagens) */
+  }
+  function kpi(r, v){ return '<div><small>' + r + '</small><b>' + v + '</b></div>'; }
+  /* pesagens da embarcação sem lote: valem a partir da chegada desta escala */
+  function semLote(o){
+    var ini = o.s && typeof parseDate === "function" ? parseDate(o.s.chegada || o.s.atracacao) : null;
+    if(ini) ini.setHours(0, 0, 0, 0);
+    return M.itens.filter(function(m){ return !m.ce && n(m.embarcacao) === n(o.navio) && (!ini || !parseDate(m.ent_em) || parseDate(m.ent_em) >= ini); });
+  }
+  function emb(m){ return /→ Embarcação/.test(m.oper || "") || m.finalidade === "Embarque de Produtos"; }
+
+  /* ---------- 1) lançado manualmente (toneladas por produto, no Line-up) ---------- */
+  function htmlManual(o, comBotao){
+    var x = o.s; if(!x) return "";
+    var h = "", sent = typeof somaSent === "function";
+    [["D", "Descarga"], ["E", "Embarque"]].forEach(function(p){
+      var pv = sent ? somaSent(x, p[0]) : 0, mv = sent ? somaSent(x, p[0], "m") : 0;
+      if(pv || mv) h += kpi(p[1] + " prevista/o", t(pv)) + kpi(p[1] + " lançada/o", t(mv));
+    });
+    if(!h) h = kpi("Previsto", t(x.prev)) + kpi("Lançado", t(x.mov));
+    var pode = comBotao && typeof window.pode === "function" && window.pode("atracados", "atracados", "ton_movimentada") && noLineup("atracados").indexOf(x) >= 0;
+    return '<div class="ds-kpi">' + h + '</div>' + (pode ? '<div><button type="button" class="btn pri" id="ds-man">Lançar manualmente</button></div>' : "");
+  }
+
+  /* ---------- 2) lançado automaticamente (pesagens da Balança) ---------- */
+  function resumoBalanca(o){
+    var soltas = semLote(o), pes = soltas.filter(function(m){ return Number(m.liquido) > 0; }), ls = lotesDe(o.navio), nLot = 0, kgLot = 0, todas = pes.slice();
+    ls.forEach(function(d){ var v = feito(M.itens, d.nome); nLot += v.length; kgLot += soma(v); todas = todas.concat(v); });
+    var ultima = todas.map(function(m){ return m.pes2_em || ""; }).filter(Boolean).sort(function(a, b){ var da = parseDate(a), db = parseDate(b); return (db ? +db : 0) - (da ? +da : 0); })[0] || "";
+    var pend = soltas.length - pes.length;
+    return {descSem:soma(pes.filter(function(m){ return !emb(m); })), embSem:soma(pes.filter(emb)), nSem:pes.length, pend:pend, descLote:kgLot, nLote:nLot, ultima:ultima};
+  }
+  function htmlBalanca(o){
+    var r = resumoBalanca(o);
+    if(!r.nSem && !r.nLote && !r.pend) return '<p class="meta">Nenhuma pesagem da Balança ligada a esta embarcação até agora. Quando um caminhão for pesado com esta embarcação como origem ou destino, a pesagem aparece aqui sozinha.</p>';
+    return '<div class="ds-kpi">' + kpi("Descarga pesada (sem lote)", t(r.descSem)) + kpi("Embarque pesado (sem lote)", t(r.embSem)) + kpi("Descarregado pelos lotes", t(r.descLote)) +
+      kpi("Pesagens", r.nSem + r.nLote + (r.pend ? " (+" + r.pend + " aguardando)" : "")) + (r.ultima ? kpi("Última pesagem", esc(r.ultima)) : "") + '</div>';
+  }
+
+  /* ---------- 3) importado (lotes ANTAQ / DUIMP) ---------- */
+  function htmlLotesResumo(o){
+    var ls = lotesDe(o.navio);
+    if(!ls.length) return '<p class="meta">Nenhum lote cadastrado ou importado para esta embarcação.</p>';
+    var decl = 0, desc = 0;
+    var linhas = ls.map(function(d){
+      var q = Number(d.qtd) || 0, x = soma(feito(M.itens, d.nome)); decl += q; desc += x;
+      return '<li><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b>' + (d.viagem ? ' · viagem ' + esc(d.viagem) : "") + ' · ' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "sem cliente/mercadoria") + ' · ' + t(x) + ' de ' + t(q) + '</li>';
+    }).join("");
+    return '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) + kpi("Saldo", t(arred(decl - desc))) + kpi("Lotes", ls.length) + '</div><ul class="ds-ll">' + linhas + '</ul>';
+  }
+
+  /* Painel de leitura dentro da janela de edição da embarcação (aba Operação) */
+  function painel(el, tipo, s, fechar){
+    var navio = s.navio || (s.rec && s.rec.navio), o = {navio:navio, s:s};
+    carrega().then(function(){
+      if(!el.isConnected) return;
+      el.innerHTML = (tipo === "lotes" ? htmlLotesResumo(o) : htmlBalanca(o)) +
+        '<div class="ds-pl-b"><button type="button" class="btn" data-ds-abrir>Abrir a operação de descarga' + (tipo === "lotes" ? " (cadastrar e editar lotes)" : "") + '</button></div>';
+      el.querySelector("[data-ds-abrir]").onclick = function(){ if(fechar && fechar() === false) return; SIS.descarga(navio); };
+    }, function(e){
+      if(!el.isConnected) return;
+      el.innerHTML = '<p class="meta">Não foi possível carregar agora' + (e && e.message ? ": " + esc(e.message) : "") + '.</p>';
+    });
+  }
+
+  /* ---------- longo curso / Mercosul: cabeçalho da escala, conhecimentos e itens da descarga ---------- */
+  var NAV = {LC:"LONGO CURSO", MS:"MERCOSUL"};
+  function siglaNav(porto){ var v = porto && typeof navegacaoDe === "function" ? navegacaoDe(porto) || (typeof navegacaoPorRota === "function" ? navegacaoPorRota([porto]) : null) : null; return v ? v.sigla : ""; }
+  /* "LC", "MS", "CAB" ou "" (não dá para saber): vale a origem do lote; sem ela, a do produto de descarga no Line-up */
+  function navDoLote(d, s){
+    if(d.natureza === "Cabotagem" || d.natureza === "Carga nacional") return "CAB";
+    var x = siglaNav(d.porto_orig), ls = s && typeof linhasDe === "function" ? linhasDe(s).filter(function(l){ return l.s === "D"; }) : [];
+    if(!x){ var l = ls.filter(function(l){ return n(l.p) === n(d.produto); })[0] || ls[0]; x = l ? siglaNav(l.od || s.origem) : siglaNav(s && s.origem); }
+    if(!x && (d.natureza === "Importação" || d.navegacao === "Longo curso")) x = "LC";
+    return x;
+  }
+  function navExterna(o, ls){
+    if(ls.some(function(d){ var v = navDoLote(d, o.s); return d.fluxo !== "Embarque" && (v === "LC" || v === "MS"); })) return true;
+    return !!(o.s && typeof linhasDe === "function" && linhasDe(o.s).some(function(l){ var v = l.s === "D" ? siglaNav(l.od || o.s.origem) : ""; return v === "LC" || v === "MS"; }));
+  }
+  function num(v, casas){ return v === "" || v == null ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits:casas || 0, maximumFractionDigits:casas == null ? 3 : casas}); }
+  function opEmb(){ var c = ((LJ.def && LJ.def.cols) || []).filter(function(c){ return c.k === "emb_verif"; })[0]; return (c && c.op) || []; }
+  function htmlExterna(o, ls){
+    var lotes = ls.filter(function(d){ var v = navDoLote(d, o.s); return d.fluxo !== "Embarque" && v !== "CAB"; });
+    var os = lotes.map(function(d){ return d.os; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).join(", ");
+    var cab = [["Navio", o.navio], ["Viagem", o.viagem], ["OS Nº", os], ["CBO Atracação", o.s && o.s.cbo]].map(function(p){ return kpi(p[0], esc(p[1] || "—")); }).join("");
+    var th = function(a){ return '<thead><tr>' + a.map(function(x){ return '<th>' + x + '</th>'; }).join("") + '</tr></thead>'; };
+    var vazio = function(c){ return '<tr><td colspan="' + c + '">Nenhum lote de descarga nesta escala.</td></tr>'; };
+    var conh = lotes.map(function(d){
+      var v = navDoLote(d, o.s);
+      return '<tr data-lt="' + esc(d.nome) + '"' + (lote === d.nome ? ' class="on"' : "") + '><td class="nm">' + esc(d.lote_num || "—") + '</td><td>' + esc(d.bl || "—") + '</td><td>' + esc(d.nome) + '</td><td>' + esc(d.cliente || "—") + '</td><td>' + num(d.fob, 2) + '</td><td>' + num((Number(d.qtd) || 0) * 1000, 2) + '</td><td>' +
+        (d.vol_qtd ? num(d.vol_qtd) : "—") + (d.embalagem ? " (" + esc(String(d.embalagem).toUpperCase()) + ")" : "") + '</td><td>' + esc(((NAV[v] || "") + " " + String(d.modal || "").toUpperCase()).trim() || "—") + '</td></tr>';
+    }).join("") || vazio(8);
+    var itens = lotes.map(function(d){
+      var mov = soma(feito(M.itens, d.nome)) * 1000, atual = d.emb_verif || "", ops = opEmb();
+      if(atual && ops.indexOf(atual) < 0) ops = [atual].concat(ops);
+      var sel = LJ.podeEditar ? '<select data-ev="' + esc(d.id) + '" aria-label="Embalagem verificada do lote ' + esc(d.lote_num || d.nome) + '"><option value="">—</option>' + ops.map(function(e){ return '<option value="' + esc(e) + '"' + (e === atual ? " selected" : "") + '>' + esc(e) + '</option>'; }).join("") + '</select>' : esc(atual || "—");
+      return '<tr><td class="nm">' + esc(d.os || "—") + '</td><td>' + esc(d.lote_num || "—") + '</td><td>' + esc(d.bl || "—") + '</td><td>1</td><td>' + esc(d.produto || "—") + '</td><td>' + num(mov) + '</td><td>' + sel + '</td><td>' + esc(d.di || "—") + '</td></tr>';
+    }).join("") || vazio(8);
+    return '<div class="ds-kpi ds-escala">' + cab + '</div>' +
+      '<h3>Conhecimentos</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-conh">' + th(["Lote nº / ID", "BL / CTAC", "CE", "Consignatário", "Valor FOB (US$)", "Peso Bruto (kg)", "Itens do Conhecimento", "Operação"]) + '<tbody>' + conh + '</tbody></table></div>' +
+      '<h3>Itens da descarga</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-itens">' + th(["OS nº", "Lote nº", "Conhecimento (BL)", "Item", "Tipo de Mercadoria", "Quantidade Movimentada (kg)", "Embalagem Verificada", "Documento de Saída Antecipado"]) + '<tbody>' + itens + '</tbody></table></div>';
+  }
+
+  /* ---------- a tela da aba ---------- */
+  function tela(el){
+    root = el; root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    carrega(true).then(function(){ if(root.isConnected) desenha(); }, function(e){ root.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>' + esc(e.message) + '</div>'; });
+  }
+  function previstoD(op){   /* o que a embarcação vai descarregar: produtos do Line-up; sem eles, a soma dos lotes */
+    var p = op.s && typeof somaSent === "function" ? somaSent(op.s, "D") : 0;
+    return p || lotesDe(op.navio).filter(function(d){ return String(d.viagem) === op.viagem; }).reduce(function(s, d){ return s + (Number(d.qtd) || 0); }, 0);
+  }
+  function fila(ops, sel){   /* só aparece quando a embarcação tem mais de uma viagem com lotes */
+    var vis = ops, outras = [];
+    var chips = vis.map(function(o){
+      var pv = previstoD(o);
+      return '<button type="button" class="ds-chip' + (o.k === sel ? " on" : "") + '" data-k="' + esc(o.k) + '" aria-pressed="' + (o.k === sel) + '"><i class="ds-pt ds-' + o.grupo.charAt(0).toLowerCase() + '" aria-hidden="true"></i><b>' + esc(o.rot) + '</b><small>' + (o.grupo === "Outras com lotes" ? "Fora do Line-up" : o.grupo.slice(0, -1)) + (pv ? " · ↓ " + t(pv) : "") + '</small></button>';
+    }).join("");
+    var mais = outras.length ? '<label class="ds-mais">Outras com lotes <select id="ds-outras"><option value="">Escolher…</option>' + outras.map(function(x){ return '<option value="' + esc(x.k) + '"' + (x.k === sel ? " selected" : "") + '>' + esc(x.rot) + '</option>'; }).join("") + '</select></label>' : "";
+    return '<div class="ds-fila" role="group" aria-label="Viagens da embarcação">' + chips + mais + '</div>';
+  }
+
+  function desenha(){
+    var ops = opcoes();
+    if(pre){ var p = ops.filter(function(o){ return n(o.navio) === n(pre); })[0]; if(p){ sel = p.k; lote = ""; } }
+    var o = ops.filter(function(x){ return x.k === sel; })[0] || ops[0];
+    sel = o ? o.k : "";
+    var ls = o ? L.filter(function(d){ return n(d.embarcacao) === n(o.navio) && String(d.viagem) === o.viagem; }) : [];
+    var soltas = o ? semLote(o) : [], pesadas = soltas.filter(function(m){ return Number(m.liquido) > 0; });
+    var decl = 0, desc = 0, viagens = 0, fora = 0, noArm = 0, retir = 0;
+    var pEd = !!LJ.podeEditar;
+    var cards = ls.map(function(d){
+      var v = feito(M.itens, d.nome), q = Number(d.qtd) || 0, x = soma(v), p = q ? Math.min(100, x / q * 100) : 0;
+      var a = arm(M.itens, d.nome), f = soma(v.filter(direto));
+      decl += q; desc += x; viagens += v.length; fora += f; noArm += a.saldo; retir += a.ret;
+      var pode = o.atracada && M.podeEditar && d.sit === "Liberada" && q - x > 0;
+      var linha = [f ? "Direto para fora: " + t(f) : "", a.tem ? "Para o armazém: " + t(a.ent) : "", a.ret ? "Retirado: " + t(a.ret) : "", a.tem ? "Em armazém: <b>" + t(a.saldo) + "</b>" : ""].filter(Boolean).join(" · ");
+      return '<div class="ds-lote' + (lote === d.nome ? " on" : "") + '" data-ce="' + esc(d.nome) + '">' +
+        '<div class="ds-top"><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b>' + (d.di ? '<span>DI ' + esc(d.di) + '</span>' : "") + '<span>' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "Sem cliente/mercadoria") + '</span>' +
+        '<em>' + esc([d.modal, d.sit].filter(Boolean).join(" · ")) + '</em></div>' +
+        '<div class="ds-bar"><i style="width:' + p.toFixed(1) + '%"></i></div>' +
+        '<div class="ds-num"><span>' + t(x) + ' de ' + t(q) + ' · saldo <b>' + t(arred(q - x)) + '</b> · ' + v.length + ' viagens</span>' +
+        (pEd ? '<button type="button" class="btn" data-ed="' + esc(d.id) + '">Editar</button>' : "") + (pode ? '<button type="button" class="btn pri" data-ent="' + esc(d.nome) + '">Registrar entrada</button>' : "") + '</div>' +
+        (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") + '</div>';
+    }).join("");
+    var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
+    var prevD = o && o.s && typeof somaSent === "function" ? somaSent(o.s, "D") : 0, somaL = ls.reduce(function(s, d){ return s + (Number(d.qtd) || 0); }, 0);
+    var avisoL = prevD > 0 && Math.abs(prevD - somaL) > 0.5 ? '<p class="cd-note">Os lotes somam <b>' + t(somaL) + '</b>, e a descarga prevista no Line-up é de <b>' + t(prevD) + '</b>. Confira se faltam lotes ou se a previsão precisa de ajuste.</p>' : "";
+
+    var corpo;
+    if(!o){
+      corpo = '<div class="cd-vazio"><b>' + (foco ? "Esta embarcação não tem descarga programada" : "Nenhuma embarcação escolhida") + '</b>' + (foco ? "Cadastre um lote aqui ou informe um produto de <b>descarga</b> na aba Operação da embarcação." : "Abra a operação de descarga pelo botão <b>Descarga</b> do cartão da embarcação, no Line-up.") + (pEd && foco ? '<div class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button></div>' : "") + '</div>';
+    } else {
+      var quem = '<div class="ds-quem"><b>' + esc(o.navio) + '</b><span>' + esc(o.grupo.toLowerCase().replace(/s$/, "")) + (o.s && o.s.cais ? " · berço " + esc(o.s.cais) : "") + (o.s && o.s.cbo ? " · CBO " + esc(o.s.cbo) : "") + (o.viagem ? " · viagem " + esc(o.viagem) : "") + '</span></div>';
+      corpo = quem + (navExterna(o, ls) ? htmlExterna(o, ls) : "") + (o.atracada ? "" : '<p class="cd-note">Esta embarcação ainda não está atracada (' + esc(o.grupo.toLowerCase()) + '). Dá para cadastrar e importar os lotes agora; a descarga só começa quando ela atracar.</p>') +
+        /* 1) manual */
+        (o.s ? '<h3><span class="ds-n">1</span>Lançado manualmente <small>toneladas por produto, no Line-up</small></h3>' + htmlManual(o, o.atracada) : "") +
+        /* 2) automático */
+        '<h3><span class="ds-n">2</span>Lançado automaticamente <small>pesagens da Balança</small></h3>' +
+        (soltas.length ? '<div class="ds-kpi">' + kpi("Descarga pesada (sem lote)", t(soma(pesadas.filter(function(m){ return !emb(m); })))) + kpi("Embarque pesado (sem lote)", t(soma(pesadas.filter(emb)))) + kpi("Viagens sem lote", pesadas.length) + '</div>' : '<p class="meta">Nenhuma pesagem sem lote. As pesagens de cada lote aparecem em <b>Importado</b>, logo abaixo.</p>') +
+        /* 3) importado */
+        '<h3><span class="ds-n">3</span>Importado <small>lotes ANTAQ / DUIMP</small></h3>' +
+        (pEd ? '<div class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button></div><p class="meta">Para importar os lotes do arquivo da ANTAQ, use o menu <b>EDI › Importar Escala/Cargas</b>.</p>' : "") +
+        (ls.length ? avisoL + '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) +
+          kpi("Saldo", t(arred(decl - desc))) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(arred(noArm))) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + cards
+          : '<p class="cd-note">Esta embarcação não tem lotes' + (pEd ? ': use “+ Novo lote” ou importe o arquivo da ANTAQ pelo menu EDI.' : ".") + '</p>') +
+        '<h3>Movimentações da Balança' + (lote ? " do lote " + esc(lote) : "") + '</h3><div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Placa</th><th>Lote</th><th>Rumo</th><th>Peso líquido</th><th>Pesado em</th></tr></thead><tbody>' +
+        (movs.map(function(m){ return '<tr><td>' + esc(m.nome) + '</td><td>' + esc(m.placa) + '</td><td>' + esc(m.ce || "—") + '</td><td>' + rumo(m) + '</td><td>' + (Number(m.liquido) > 0 ? Number(m.liquido).toLocaleString("pt-BR") + " kg" : "Aguardando pesagem") + '</td><td>' + esc(m.pes2_em || "—") + '</td></tr>'; }).join("") ||
+          '<tr><td colspan="6">Nenhuma movimentação.</td></tr>') + '</tbody></table></div>';
+    }
+    root.innerHTML = '<div class="ds">' + (ops.length > 1 ? fila(ops, sel) : "") + corpo + '</div>';
+    pre = "";
+
+    Array.prototype.forEach.call(root.querySelectorAll(".ds-chip"), function(c){ c.onclick = function(){ sel = c.getAttribute("data-k"); lote = ""; desenha(); }; });
+    var so = root.querySelector("#ds-outras"); if(so) so.onchange = function(){ if(this.value){ sel = this.value; lote = ""; desenha(); } };
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lt]"), function(r){ r.onclick = function(){ var c = r.getAttribute("data-lt"); lote = lote === c ? "" : c; desenha(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-ev]"), function(s){
+      s.onchange = function(){
+        var d = L.filter(function(x){ return x.id === s.getAttribute("data-ev"); })[0], reg = {}, k; if(!d) return;
+        for(k in d) reg[k] = d[k]; reg.emb_verif = s.value; s.disabled = true;
+        post({acao:"cad_salvar", ent:"duimps", registro:reg}).then(function(r){
+          LJ = r; L = r.itens.filter(function(d){ return d.ativo !== "nao"; }); pend = null; if(window.SIS && SIS.cache) SIS.cache("duimps", r); toast("Salvo."); if(root.isConnected) desenha();
+        }, function(e){ s.disabled = false; s.value = d.emb_verif || ""; toast(e.message); });
+      };
+    });
+    var bn = root.querySelector("#ds-novo");
+    if(bn) bn.onclick = function(){ SIS.lote(""); };
+    var bm = root.querySelector("#ds-man");
+    if(bm) bm.onclick = function(){
+      avancar(o.s, "operacao");
+      var dg = document.querySelector("dialog[open]"); if(dg) dg.addEventListener("close", function(){ setTimeout(function(){ if(root.isConnected) tela(root); }, 600); });
+    };
+    Array.prototype.forEach.call(root.querySelectorAll(".ds-lote"), function(c){
+      c.onclick = function(e){
+        var ed = e.target.closest("[data-ed]");
+        if(ed) return SIS.lote(ed.getAttribute("data-ed"));
+        var b = e.target.closest("[data-ent]");
+        if(!b){ lote = lote === c.getAttribute("data-ce") ? "" : c.getAttribute("data-ce"); return desenha(); }
+        var d = L.filter(function(x){ return x.nome === b.getAttribute("data-ent"); })[0];
+        DEST.entrada(M, null, function(r){ M = r; SIS.guarda(r); toast("Salvo."); desenha(); }, {embarcacao:d.embarcacao, ce:d.nome});
+      };
+    });
+  }
+
+  /* resumo do lote na janela de pesagem da Balança */
+  function resumo(j, o){
+    var l = ((j.def && j.def.lotes) || []).filter(function(x){ return x.v === o.ce; })[0];
+    if(!l) return "";
+    var x = soma(feito(j.itens, o.ce)), a = arm(j.itens, o.ce);
+    return '<p class="bl-dica ds-mini">Lote <b>' + esc(l.bl || l.v) + '</b> · declarado ' + t(l.q) + ' · descarregado ' + t(x) + ' · saldo a descarregar <b>' + t(arred(l.q - x)) + '</b>' + (a.tem ? ' · em armazém <b>' + t(a.saldo) + '</b>' : "") + '</p>';
+  }
+
+  return {tela:tela, resumo:resumo, painel:painel, programada:programada, abrir:function(navio){ pre = navio; foco = navio || ""; sel = ""; lote = ""; }};
+})();
+;
+
+/* ################################ sistema.js ################################ */
 /* =====================================================================================
    MENU DO SISTEMA (js/sistema.js)
    Depois do login (cadeado) abre esta tela: Cadastros, Pré-Gate, Portão Principal, Balança, Contêineres, Line-up, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
@@ -950,3 +1238,406 @@ var SIS = (function(){
     lote:function(id){ form("duimps", id || ""); },
     importar:function(j, navio){ importaXml(j, navio); }};   /* usados por js/portaria.js */
 })();
+;
+
+/* ################################ importador-docs.js ################################ */
+/* =====================================================================================
+   IMPORTADOR DE DOCUMENTOS (js/importador-docs.js)
+   Menu EDI: três importações, todas com tela de conferência ANTES de gravar.
+     1) XML SDPv2 da ANTAQ  -> lotes (CE Mercante) da escala: fluxo, natureza, NCM, portos, peso, operador
+     2) CSV/XLSX do CCT (Siscomex) -> documento de saída (DUIMP, DI, DTA, DUE) e situação aduaneira de cada CE
+     3) XML de NF-e / CT-e   -> documento fiscal, placa/transportadora, vínculo com o lote e agendamento no Pré-Gate
+   O arquivo é lido AQUI, no navegador (nada do arquivo sobe cru). O servidor (apps-script/Code.gs, ação importar_documentos)
+   responde duas vezes: primeiro só SIMULA (devolve linha a linha o que vai acontecer), depois, com confirmar:true, grava.
+   Regras de negócio (natureza, trava aduaneira, upsert) ficam no servidor, num lugar só. Aqui ficam: leitura dos formatos,
+   normalização (CE sem zero à esquerda, documentos, portos, NCM) e a tela.
+   Depende de edit.js (post, dlg, toast, say, EDIT), app.js (esc) e, opcionalmente, ncm.js (descrição do NCM).
+   ===================================================================================== */
+var IMPDOC = (function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var TIPOS = {
+    "imp-sdp": {tipo:"sdp",    nome:"Importar Escala/Cargas (XML SDPv2 ANTAQ)",       accept:".xml,text/xml", multi:false, ajuda:"Arquivo XML do SDP da ANTAQ (escala da embarcação). Cria ou atualiza os lotes de cada CE Mercante. Nada é gravado antes da sua conferência."},
+    "imp-cct": {tipo:"cct",    nome:"Atualizar Liberações (CSV/XLSX CCT Siscomex)",   accept:".csv,.txt,.xlsx", multi:false, ajuda:"Planilha exportada do Portal Único Siscomex (estoque / entregas do CCT). Atualiza o documento de saída (DUIMP, DI, DTA, DUE) e a situação aduaneira de cada CE: Liberado ou Bloqueado."},
+    "imp-nfe": {tipo:"fiscal", nome:"Importar NF-e / CT-e (XML Fiscal)",              accept:".xml,text/xml", multi:true,  ajuda:"XML de nota fiscal (ou conhecimento de transporte) enviado pelo despachante ou transportador. Vincula ao lote pelo DUIMP, DI ou CE citado na nota e pode criar o agendamento no Pré-Gate com a placa."}
+  };
+
+  /* ---------------------------------------------------------------- utilidades */
+  function sem(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function dig(t){ return String(t == null ? "" : t).replace(/\D/g, ""); }
+  function ceNorm(t){ return dig(t).replace(/^0+/, ""); }   /* 072605031632404 -> 72605031632404 (o servidor repete esta regra) */
+  function num(t){
+    var s = String(t == null ? "" : t).trim().replace(/\s/g, ""); if(!s) return 0;
+    if(s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); else if((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    var n = parseFloat(s); return isFinite(n) ? n : 0;
+  }
+  function dhBr(s){ var m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(s || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] + " " + m[4] + ":" + m[5] : (s || ""); }
+  function t3(n){ return Number(n || 0).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
+  function E(s){ return typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+  /* ---------------------------------------------------------------- leitura de arquivos */
+  function lerBuffer(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = function(){ no(new Error("Não consegui ler o arquivo " + f.name + ".")); }; r.readAsArrayBuffer(f); }); }
+  function decodifica(buf){   /* UTF-8; se não for, Windows-1252 (planilhas do Excel em português) */
+    var u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf), txt;
+    try { txt = new TextDecoder("utf-8", {fatal:true}).decode(u8); } catch(e){ txt = new TextDecoder("windows-1252").decode(u8); }
+    return txt.replace(/^\uFEFF/, "");
+  }
+  function xmlDe(texto){
+    var doc = new DOMParser().parseFromString(texto, "text/xml");
+    if(doc.getElementsByTagName("parsererror").length) throw new Error("O arquivo não é um XML válido.");
+    return doc;
+  }
+  /* o XML do governo usa namespace: procura sempre pelo nome local */
+  function filhos(el, nome){ var r = []; if(!el) return r; for(var n = el.firstChild; n; n = n.nextSibling) if(n.nodeType === 1 && (n.localName || n.nodeName.replace(/^.*:/, "")) === nome) r.push(n); return r; }
+  function filho(el, nome){ return filhos(el, nome)[0] || null; }
+  function desc(el, nome){ if(!el) return null; var l = el.getElementsByTagNameNS("*", nome); return l.length ? l[0] : null; }
+  function txt(el){ return el ? String(el.textContent || "").trim() : ""; }
+  function val(el, nomes){   /* primeiro filho direto com algum dos nomes; depois, qualquer descendente */
+    if(!el) return ""; if(typeof nomes === "string") nomes = [nomes];
+    for(var i = 0; i < nomes.length; i++){ var f = filho(el, nomes[i]); if(f && txt(f)) return txt(f); }
+    for(var j = 0; j < nomes.length; j++){ var d = desc(el, nomes[j]); if(d && txt(d)) return txt(d); }
+    return "";
+  }
+  function caminho(el, nomes){ for(var i = 0; i < nomes.length && el; i++) el = filho(el, nomes[i]); return el; }
+
+  /* ---------------------------------------------------------------- 1) XML SDPv2 (ANTAQ) */
+  function parseSdp(doc){
+    var at = desc(doc, "Atracacao");
+    if(!at) throw new Error("Este arquivo não parece ser do SDP da ANTAQ (não tem a marcação Atracacao).");
+    var A = {numero:val(at, "NumeroAtracacao"), imo:val(at, ["IMON", "IMO"]), berco:val(at, "LocalAtracacao"), chegada:val(at, "DataHoraChegada"), atracacao:val(at, "DataHoraAtracacao"), desatracacao:val(at, "DataHoraDesatracacao"), viagem:val(at, ["NumeroViagem", "Viagem", "NumViagem"]), inicioOp:val(at, "DataHoraInicioOperacao"), terminoOp:val(at, "DataHoraTerminoOperacao")};
+    var todas = Array.prototype.slice.call(doc.getElementsByTagNameNS("*", "Carga")), semCe = 0;
+    var cargas = todas.map(function(c){
+      return {ce:val(c, "CEMercante"), sentido:val(c, ["Sentido", "SentidoCarga"]), nav:val(c, ["Navegacao", "TipoNavegacao"]), cod:dig(val(c, "CodigoCarga")), peso:num(val(c, "PesoCargaBruta")),
+        };
+    }).filter(function(c){ if(!ceNorm(c.ce)){ semCe++; return false; } return true; });   /* sentido 1 = descarga (importação), 2 = embarque (exportação): os dois entram */
+    return {atracacao:A, cargas:cargas, semCe:semCe};
+  }
+
+  function ncmTexto(cod){   /* descrição do código da carga (4 dígitos = posição, 8 = NCM), para a conferência */
+    if(!cod || typeof NCM === "undefined" || !NCM.pronto || !NCM.pronto()) return "";
+    try { var r = NCM.buscar(cod, {max:1}); var it = r.itens[0]; if(!it) return ""; return cod.length >= 8 ? NCM.rotulo(it) : NCM.posicao(it); } catch(e){ return ""; }
+  }
+
+  /* ---------------------------------------------------------------- 2) planilha CCT (CSV ou XLSX) */
+  function parseCsv(texto){
+    var prim = texto.split(/\r?\n/)[0] || "", cont = function(c){ return (prim.match(new RegExp(c === "\t" ? "\\t" : "\\" + c, "g")) || []).length; };
+    var sep = ";"; if(cont(",") > cont(";") && cont(",") >= cont("\t")) sep = ","; if(cont("\t") > cont(";") && cont("\t") > cont(",")) sep = "\t";
+    var rows = [], row = [], cel = "", asp = false;
+    for(var i = 0; i < texto.length; i++){
+      var ch = texto[i];
+      if(asp){ if(ch === '"'){ if(texto[i + 1] === '"'){ cel += '"'; i++; } else asp = false; } else cel += ch; }
+      else if(ch === '"') asp = true;
+      else if(ch === sep){ row.push(cel); cel = ""; }
+      else if(ch === "\n" || ch === "\r"){ if(ch === "\r" && texto[i + 1] === "\n") i++; row.push(cel); cel = ""; if(row.some(function(x){ return String(x).trim() !== ""; })) rows.push(row); row = []; }
+      else cel += ch;
+    }
+    row.push(cel); if(row.some(function(x){ return String(x).trim() !== ""; })) rows.push(row);
+    return rows;
+  }
+  /* XLSX = ZIP de XMLs. Leitor mínimo (sem biblioteca): diretório central + inflate nativo do navegador (DecompressionStream). */
+  function inflar(dados){
+    if(typeof DecompressionStream === "undefined") return Promise.reject(new Error("Este navegador não abre .xlsx. Salve a planilha como CSV e importe de novo."));
+    return new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function(b){ return new Uint8Array(b); });
+  }
+  function zipEntradas(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), eocd = -1;
+    for(var i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    if(eocd < 0) throw new Error("O arquivo não é um .xlsx válido.");
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), out = {};
+    for(var k = 0; k < n; k++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      var metodo = dv.getUint16(p + 10, true), comp = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      var nome = new TextDecoder("utf-8").decode(u8.subarray(p + 46, p + 46 + nl)); out[nome] = {metodo:metodo, comp:comp, lo:lo};
+      p += 46 + nl + el + cl;
+    }
+    out._u8 = u8; out._dv = dv; return out;
+  }
+  function zipLer(z, nome){
+    var e = z[nome]; if(!e) return Promise.resolve(null);
+    var lo = e.lo, ini = lo + 30 + z._dv.getUint16(lo + 26, true) + z._dv.getUint16(lo + 28, true), dados = z._u8.subarray(ini, ini + e.comp);
+    return (e.metodo === 0 ? Promise.resolve(dados) : inflar(dados)).then(function(b){ return decodifica(b); });
+  }
+  function colIdx(ref){ var m = /^([A-Z]+)/.exec(ref || ""), n = 0; if(!m) return 0; for(var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
+  function lerXlsx(buf){
+    var z = zipEntradas(buf), folhas = Object.keys(z).filter(function(k){ return /^xl\/worksheets\/[^\/]+\.xml$/.test(k); }).sort();
+    if(!folhas.length) throw new Error("Não achei nenhuma planilha dentro do .xlsx.");
+    var folha = z["xl/worksheets/sheet1.xml"] ? "xl/worksheets/sheet1.xml" : folhas[0];
+    return Promise.all([zipLer(z, "xl/sharedStrings.xml"), zipLer(z, folha)]).then(function(r){
+      var sst = [];
+      if(r[0]) Array.prototype.forEach.call(xmlDe(r[0]).getElementsByTagNameNS("*", "si"), function(si){
+        sst.push(Array.prototype.filter.call(si.getElementsByTagNameNS("*", "t"), function(t){ return !(t.parentNode && t.parentNode.localName === "rPh"); }).map(function(t){ return t.textContent; }).join(""));
+      });
+      var rows = [];
+      Array.prototype.forEach.call(xmlDe(r[1]).getElementsByTagNameNS("*", "row"), function(rw){
+        var linha = [];
+        Array.prototype.forEach.call(rw.getElementsByTagNameNS("*", "c"), function(c){
+          var t = c.getAttribute("t"), v = desc(c, "v"), vv = v ? v.textContent : "", s;
+          if(t === "s") s = sst[+vv] || ""; else if(t === "inlineStr") s = txt(desc(c, "is")); else s = vv;
+          linha[colIdx(c.getAttribute("r"))] = s;
+        });
+        for(var i = 0; i < linha.length; i++) if(linha[i] == null) linha[i] = "";
+        if(linha.some(function(x){ return String(x).trim() !== ""; })) rows.push(linha);
+      });
+      return rows;
+    });
+  }
+  /* cabeçalhos do Siscomex mudam de nome entre telas: o sistema sugere as colunas e quem importa confirma */
+  var CAMPOS_CCT = [
+    ["ce", "CE Mercante / identificação", /ce.?mercante|numero do ce|^ce$|\bce\b|identificacao|conhecimento/],
+    ["tipo", "Tipo do documento de saída", /tipo.*(documento|doc).*(saida|entrega)|tipo do documento|tipo doc/],
+    ["doc", "Documento de saída (número)", /(documento|doc).*(saida|entrega)|numero.*(documento|doc)|^documento$|duimp|\bdi\b/],
+    ["sit", "Situação", /situacao|status|desembaraco/],
+    ["blq", "Bloqueio (opcional)", /bloqueio|bloqueada|retencao|impedimento/]
+  ];
+  function sugereColunas(cab){
+    var m = {}, usadas = {};
+    CAMPOS_CCT.forEach(function(c){
+      for(var i = 0; i < cab.length; i++) if(!usadas[i] && c[2].test(sem(cab[i]))){ m[c[0]] = i; usadas[i] = 1; break; }
+      if(m[c[0]] == null) m[c[0]] = -1;
+    });
+    return m;
+  }
+  function acharCabecalho(rows){   /* o cabeçalho pode vir depois de linhas de título do relatório */
+    for(var i = 0; i < Math.min(rows.length, 15); i++) if(rows[i].some(function(c){ return /ce.?mercante|\bce\b|identificacao|conhecimento/.test(sem(c)); }) && rows[i].filter(function(c){ return String(c).trim(); }).length >= 2) return i;
+    return 0;
+  }
+  function tipoDoc(s){ var t = sem(s); return /duimp/.test(t) ? "DUIMP" : /^di$|declaracao de importacao|\bdi\b/.test(t) ? "DI" : /dta|transito aduaneiro/.test(t) ? "DTA" : /\bdue\b|exportacao/.test(t) ? "DUE" : ""; }
+  function docDeTexto(s){   /* "DUIMP 26BR0002482316-4", "DI 26/0789403-3", "DTA 123..." numa célula só */
+    s = String(s || ""); var m;
+    if((m = /\b(DTA|DUE)\b\D*([A-Z0-9\/.\-]{6,})/i.exec(s))) return {tipo:m[1].toUpperCase(), numero:m[2]};   /* a palavra vem primeiro: o número de uma DTA parece o de uma DI */
+    if((m = /\b\d{2}BR\d{10}-?\d\b/i.exec(s))) return {tipo:"DUIMP", numero:m[0]};
+    if((m = /\b\d{2}\/?\d{7}-?\d\b/.exec(s)) && !/\d{12,}/.test(s)) return {tipo:"DI", numero:m[0]};
+    return {tipo:"", numero:s.trim()};
+  }
+  function statusDe(sit, blq, temColBlq){
+    var s = sem(sit), b = sem(blq);
+    if(/^(sim|s|1|true|ativo|bloquead)/.test(b) || /bloquead|retid|retenc|impedid/.test(s)) return "BLOQUEADO";
+    if(/desembaracad|liberad|entregue|autorizad|apto|desbloquead/.test(s)) return "LIBERADO";
+    return "PENDENTE";
+  }
+  function itensCct(rows, hdr, m){
+    var out = [];
+    for(var i = hdr + 1; i < rows.length; i++){
+      var r = rows[i], bruto = m.ce >= 0 ? String(r[m.ce] == null ? "" : r[m.ce]).trim() : "", aviso = "";
+      if(!bruto && !(m.doc >= 0 && r[m.doc])) continue;
+      if(/e\+/i.test(bruto)){ aviso = "CE em notação científica (" + bruto + "): exporte a coluna como texto."; bruto = ""; }
+      var ce = (bruto.match(/\d{14,15}/) || [dig(bruto)])[0] || "";
+      var dtxt = m.doc >= 0 ? String(r[m.doc] == null ? "" : r[m.doc]).trim() : "", tp = m.tipo >= 0 ? tipoDoc(r[m.tipo]) : "", d = docDeTexto(dtxt);
+      out.push({linha:i + 1, ce:ce, tipo_doc:tp || d.tipo, numero:d.numero, status:statusDe(m.sit >= 0 ? r[m.sit] : "", m.blq >= 0 ? r[m.blq] : "", m.blq >= 0), sit_original:m.sit >= 0 ? String(r[m.sit] || "") : "", aviso:aviso});
+    }
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- 3) NF-e / CT-e */
+  function candidatos(texto, excluir){
+    var out = [], vistos = {}, add = function(t, v){ var k = t + v; if(!vistos[k]){ vistos[k] = 1; out.push({tipo:t, valor:v}); } };
+    (texto.match(/\b\d{2}BR\d{10,12}(?:-\d)?\b/ig) || []).forEach(function(v){ add("DUIMP", v.toUpperCase()); });
+    (texto.match(/\b\d{2}\/\d{7}-\d\b/g) || []).forEach(function(v){ add("DI", v); });
+    (texto.match(/\b0?\d{14}\b/g) || []).forEach(function(v){ if(excluir.indexOf(dig(v)) < 0) add("CE", ceNorm(v)); });   /* CNPJ também tem 14 dígitos: o do emitente/destinatário não conta */
+    return out;
+  }
+  function parseFiscal(doc, arquivo){
+    var inf = desc(doc, "infNFe"), cte = desc(doc, "infCte"), d;
+    if(inf){
+      var ide = filho(inf, "ide"), emit = filho(inf, "emit"), dest = filho(inf, "dest"), tot = caminho(inf, ["total", "ICMSTot"]), tr = filho(inf, "transp");
+      var chave = dig(inf.getAttribute("Id")) || dig(val(doc, "chNFe")), dets = filhos(inf, "det"), ncms = [], cfops = [];
+      dets.forEach(function(x){ var pr = filho(x, "prod"), n = dig(val(pr, "NCM")), c = dig(val(pr, "CFOP")); if(n && ncms.indexOf(n) < 0) ncms.push(n); if(c) cfops.push(c); });
+      var pesoB = filhos(tr, "vol").reduce(function(s, v){ return s + num(val(v, "pesoB")); }, 0), veic = filho(tr, "veicTransp");
+      var infCpl = val(filho(inf, "infAdic"), "infCpl") + " " + filhos(filho(inf, "infAdic"), "obsCont").map(function(o){ return txt(o); }).join(" ");
+      var ec = dig(val(emit, ["CNPJ", "CPF"])), dc = dig(val(dest, ["CNPJ", "CPF"]));
+      d = {tipo:"NF-e", chave:chave, numero:val(ide, "nNF"), emit_cnpj:ec, emit_nome:val(emit, "xNome"), dest_cnpj:dc, dest_nome:val(dest, "xNome"), valor:num(val(tot, "vNF")), ncms:ncms, ncm1:ncms[0] || "",
+        peso_kg:pesoB, transp_nome:val(caminho(tr, ["transporta"]), "xNome"), placa:String(val(veic, "placa")).toUpperCase().replace(/[^A-Z0-9]/g, ""), uf_placa:val(veic, "UF"),
+        reboques:filhos(tr, "reboque").map(function(r){ return String(val(r, "placa")).toUpperCase().replace(/[^A-Z0-9]/g, ""); }).filter(Boolean),
+        cfopTipo:cfops.length && cfops.every(function(c){ return c[0] === "7"; }) ? "exportacao" : cfops.some(function(c){ return c[0] === "3"; }) ? "importacao" : "nacional", infCpl:infCpl.trim()};
+      d.candidatos = candidatos(infCpl, [ec, dc]);
+    } else if(cte){
+      var ide2 = filho(cte, "ide"), em = filho(cte, "emit"), de = filho(cte, "dest"), ic = filho(cte, "infCTeNorm"), carga = filho(ic || cte, "infCarga"), obs = val(filho(cte, "compl"), "xObs");
+      var peso = filhos(carga, "infQ").reduce(function(s, q){ return s + (/kg|01/i.test(val(q, "cUnid") + " " + val(q, "tpMed")) || /peso/i.test(val(q, "tpMed")) ? num(val(q, "qCarga")) : 0); }, 0);
+      var ec2 = dig(val(em, ["CNPJ", "CPF"])), dc2 = dig(val(de, ["CNPJ", "CPF"]));
+      d = {tipo:"CT-e", chave:dig(cte.getAttribute("Id")) || dig(val(doc, "chCTe")), numero:val(ide2, "nCT"), emit_cnpj:ec2, emit_nome:val(em, "xNome"), dest_cnpj:dc2, dest_nome:val(de, "xNome"), valor:num(val(filho(cte, "vPrest"), "vTPrest")),
+        ncms:[], ncm1:"", peso_kg:peso, transp_nome:val(em, "xNome"), placa:String(val(desc(cte, "veic"), "placa") || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), uf_placa:"", reboques:[], cfopTipo:"", infCpl:obs};
+      d.candidatos = candidatos(obs, [ec2, dc2]);
+    } else throw new Error("O arquivo " + arquivo + " não é uma NF-e nem um CT-e.");
+    d.arquivo = arquivo; d.criarLote = false; d.criarPregate = false;
+    if(dig(d.chave).length !== 44) throw new Error("A chave de acesso de " + arquivo + " não tem 44 dígitos.");
+    return d;
+  }
+
+  /* ---------------------------------------------------------------- tela */
+  var S = null;   /* importação em andamento: {cfg, dados, d (janela), sim, req} */
+  function chip(acao){ var m = {novo:["ok", "Novo"], atualiza:["", "Atualiza"], sem_mudanca:["off", "Igual"], ignorado:["warn", "Ignorado"]}[acao] || ["", acao]; return '<span class="cd-chip ' + m[0] + '">' + m[1] + '</span>'; }
+  function tabela(sim){
+    var L = sim.linhas || [], max = 300;
+    if(!L.length) return '<div class="cd-vazio"><b>Nada para mostrar</b></div>';
+    return '<table class="cd-tbl idoc-tb"><thead><tr><th>Item</th><th>O que vai acontecer</th><th>Detalhe</th></tr></thead><tbody>' + L.slice(0, max).map(function(l){
+      return '<tr><td class="nm">' + E(l.ref) + '</td><td data-l="Ação">' + chip(l.acao) + '</td><td data-l="Detalhe">' + E(l.detalhe) +
+        (l.mudancas || []).map(function(m){ return '<small class="idoc-mu">' + E(m) + '</small>'; }).join("") +
+        (l.avisos || []).map(function(a){ return '<small class="idoc-av">⚠ ' + E(a) + '</small>'; }).join("") + '</td></tr>';
+    }).join("") + '</tbody></table>' + (L.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + L.length + ' linhas.</p>' : "");
+  }
+  function resumoHtml(r){ return '<p class="idoc-res"><b>' + r.novos + '</b> novos · <b>' + r.atualizados + '</b> atualizados · ' + r.semMudanca + ' sem mudança · ' + r.ignorados + ' ignorados</p>'; }
+
+  /* EDIÇÃO ANTES DE SALVAR: toda linha lida vira uma linha editável (e pode ser tirada da importação). O que for editado vai na simulação,
+     o servidor revalida (CE, documento, trava aduaneira...) e a tabela de baixo mostra o resultado já corrigido. */
+  var SN_ = ["", "Sim", "Não"], NAT_ = ["", "Importação", "Exportação", "Cabotagem", "Carga nacional"], ST_ = ["LIBERADO", "BLOQUEADO", "PENDENTE"], TD_ = ["", "DUIMP", "DI", "DTA", "DUE"];
+  var COLS_SDP = [{k:"ce", r:"CE Mercante"}, {k:"peso", r:"Peso (t)", n:1}, {k:"cod", r:"Código da carga"}, {k:"natureza", r:"Natureza", o:NAT_, auto:1}, {k:"requer", r:"Exige desembaraço", o:SN_, auto:1}];
+  var COLS_CCT = [{k:"ce", r:"CE Mercante"}, {k:"tipo_doc", r:"Tipo", o:TD_}, {k:"numero", r:"Documento de saída"}, {k:"status", r:"Situação", o:ST_}];
+  var COLS_NF = [{k:"placa", r:"Placa"}, {k:"transp_nome", r:"Transportadora"}, {k:"peso_kg", r:"Peso bruto (kg)", n:1}, {k:"ncm1", r:"NCM"}, {k:"vinculo_txt", r:"DUIMP · DI · CE do lote"}];
+  function edHtml(itens, cols, rotulo, max){
+    max = max || 500;
+    return '<div class="idoc-ed"><table class="cd-tbl idoc-tb"><thead><tr><th>Importar</th>' + cols.map(function(c){ return '<th>' + E(c.r) + '</th>'; }).join("") + '</tr></thead><tbody>' + itens.slice(0, max).map(function(it, i){
+      return '<tr><td class="nm"><label class="idoc-inc"><input type="checkbox" data-ed data-i="' + i + '" data-k="_inc"' + (it._inc === false ? "" : " checked") + '> ' + E(rotulo ? rotulo(it, i) : "") + '</label></td>' + cols.map(function(c){
+        var v = it[c.k] == null ? "" : it[c.k];
+        if(c.o) return '<td data-l="' + E(c.r) + '"><select data-ed data-i="' + i + '" data-k="' + c.k + '">' + c.o.map(function(o){ return '<option value="' + E(o) + '"' + (o === v ? " selected" : "") + '>' + E(o || (c.auto ? "(automático)" : "—")) + '</option>'; }).join("") + '</select></td>';
+        return '<td data-l="' + E(c.r) + '"><input data-ed data-i="' + i + '" data-k="' + c.k + '"' + (c.n ? ' data-num inputmode="decimal"' : "") + ' value="' + E(c.n ? (v === "" ? "" : String(v).replace(".", ",")) : v) + '" autocomplete="off"></td>';
+      }).join("") + '</tr>';
+    }).join("") + '</tbody></table>' + (itens.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + itens.length + ' linhas para editar (as demais entram como lidas).</p>' : "") + '</div>';
+  }
+  function edLiga(e){
+    var t = e.target; if(!S || !t.hasAttribute || !t.hasAttribute("data-ed")) return;
+    var it = S.itens[+t.getAttribute("data-i")], k = t.getAttribute("data-k"); if(!it) return;
+    it[k] = t.type === "checkbox" ? t.checked : t.hasAttribute("data-num") ? num(t.value) : t.value.trim();
+    if(k === "_inc") it._inc = t.checked;
+    simula();
+  }
+  function ativos(l){ return l.filter(function(x){ return x._inc !== false; }); }
+  function carga(payloadExtra){ return Object.assign({acao:"importar_documentos", tipo:S.cfg.tipo}, payloadExtra); }
+  function payload(){
+    var d = S.dados, g = function(id){ var e = S.d.querySelector("#" + id); return e ? e.value.trim() : ""; };
+    if(S.cfg.tipo === "sdp") return {cargas:ativos(d.cargas).map(function(c){ return {ce:c.ce, sentido:c.sentido, nav:c.nav, cod:dig(c.cod), peso:c.peso, natureza:c.natureza, requer:c.requer}; }), atrac:d.atracacao.numero, imo:d.atracacao.imo, embarcacao:g("idoc-emb"), viagem:g("idoc-vg")};
+    if(S.cfg.tipo === "cct") return {itens:ativos(d.itens)};
+    var lib = S.d.querySelector("#idoc-lib"), modo = S.d.querySelector('input[name="idoc-modo"]:checked');
+    var docs = ativos(d.docs).map(function(x){ var c = Object.assign({}, x); if(x.vinculo_txt !== x.vinculo_ini){ c.candidatos = candidatos(x.vinculo_txt, []); if(!c.candidatos.length && dig(x.vinculo_txt)) c.candidatos = [{tipo:"CE", valor:ceNorm(x.vinculo_txt)}]; } return c; });
+    return {docs:docs, liberarSemExigencia:!!(lib && lib.checked), pregate:{modo:modo ? modo.value : "embarcacao", instalacao:g("idoc-inst")}};
+  }
+  var tmr = null;
+  function simula(){
+    clearTimeout(tmr); tmr = setTimeout(function(){
+      var n = ++S.req, btn = S.d.querySelector("#idoc-ok"), alvo = S.d.querySelector("#idoc-sim");
+      btn.disabled = true; alvo.innerHTML = '<p class="cd-note">Conferindo com o cadastro…</p>';
+      post(carga(Object.assign(payload(), {confirmar:false}))).then(function(r){
+        if(!S || n !== S.req) return; S.sim = r;
+        alvo.innerHTML = resumoHtml(r.resumo) + tabela(r);
+        if(S.cfg.tipo === "sdp" && r.lineup) lineupInfo(r.lineup);
+        btn.disabled = !(r.resumo.novos + r.resumo.atualizados);
+      }, function(e){ if(S && n === S.req){ alvo.innerHTML = ""; say("idoc-m", e.message, true); } });
+    }, 250);
+  }
+  function lineupInfo(l){
+    var el = S.d.querySelector("#idoc-lu"); if(!el) return;
+    var A = S.dados.atracacao;
+    if(!l.achou){ el.innerHTML = '<p class="cd-note">Nenhuma embarcação do Line-up tem o IMO ' + E(A.imo || "—") + ': escolha a embarcação abaixo.</p>'; return; }
+    var dif = A.berco && l.cais && String(A.berco).replace(/^0+/, "") !== String(l.cais).replace(/^0+/, "");
+    el.innerHTML = '<p class="cd-note">Line-up: <b>' + E(l.navio) + '</b> (IMO ' + E(A.imo) + ')' + (l.situacao ? ' · ' + E(l.situacao) : "") + (dif ? ' · <span class="idoc-av">berço do arquivo (' + E(A.berco) + ') difere do Line-up (' + E(l.cais) + '): confira a atracação</span>' : "") + '</p>';
+    var sel = S.d.querySelector("#idoc-emb"); if(sel && !sel.value){ Array.prototype.forEach.call(sel.options, function(o){ if(sem(o.value) === sem(l.navio)) sel.value = o.value; }); }
+  }
+  function confirmar(){
+    var btn = S.d.querySelector("#idoc-ok");
+    if(S.cfg.tipo === "sdp"){ var p = payload(); if(!p.embarcacao) return say("idoc-m", "Escolha a embarcação.", true); if(!p.viagem) return say("idoc-m", "Informe a viagem (ex.: 281/26).", true); }
+    btn.disabled = true; say("idoc-m", "Gravando…");
+    post(carga(Object.assign(payload(), {confirmar:true}))).then(function(r){
+      var pg = (r.pregates || []).map(function(x){ return '<li>' + (x.ok ? '✔ Pré-Gate criado: ' : '✖ Pré-Gate NÃO criado: ') + E(x.placa) + (x.ok ? "" : " — " + E(x.erro)) + '</li>'; }).join("");
+      S.d.querySelector("#idoc-corpo").innerHTML = '<h3>Importação concluída</h3>' + resumoHtml(r.resumo) + (pg ? '<ul class="idoc-pg">' + pg + '</ul>' : "") + tabela(r) + '<div class="btns"><button type="button" class="btn pri" data-x>Fechar</button></div>';
+      toast(r.resumo.novos + " novos, " + r.resumo.atualizados + " atualizados.");
+    }, function(e){ btn.disabled = false; say("idoc-m", e.message, true); });
+  }
+  function abrirConferencia(cfg, dados, extraHtml, aposAbrir){
+    var corpo = '<div id="idoc-corpo"><h2>' + E(cfg.nome) + '</h2>' + extraHtml + '<div id="idoc-sim"></div><div class="msg" id="idoc-m"></div>' +
+      '<div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="idoc-ok" disabled>Confirmar importação</button></div></div>';
+    S = {cfg:cfg, dados:dados, itens:dados.cargas || dados.itens || dados.docs || [], req:0, sim:null}; S.d = dlg(corpo, true);
+    S.d.addEventListener("input", edLiga); S.d.addEventListener("change", edLiga);
+    S.d.addEventListener("close", function(){ S = null; });
+    S.d.querySelector("#idoc-ok").onclick = confirmar;
+    S.d.addEventListener("input", function(e){ if(e.target.closest("[data-sim]")) simula(); });
+    S.d.addEventListener("change", function(e){ if(e.target.closest("[data-sim]")) simula(); });
+    if(aposAbrir) aposAbrir(S.d);
+    simula();
+  }
+  function avisosHtml(L){ L = L.filter(Boolean); return L.length ? '<ul class="idoc-lw">' + L.map(function(x){ return '<li>⚠ ' + E(x) + '</li>'; }).join("") + '</ul>' : ""; }
+
+  /* --- SDP --- */
+  function abrirSdp(arq){
+    return Promise.all([lerBuffer(arq), null, typeof NCM !== "undefined" && NCM.carregar ? NCM.carregar().catch(function(){}) : null, post({acao:"cad_lista", ent:"duimps"})]).then(function(r){
+      var s = parseSdp(xmlDe(decodifica(r[0]))), A = s.atracacao, avisos = [];
+      s.cargas.forEach(function(c){ c.ncm_txt = ncmTexto(c.cod); });
+      if(s.semCe) avisos.push(s.semCe + " carga(s) sem CE Mercante foram ignoradas.");
+      var semNcm = s.cargas.filter(function(c){ return c.cod && typeof NCM !== "undefined" && NCM.pronto && NCM.pronto() && !c.ncm_txt; }).length; if(semNcm) avisos.push(semNcm + " carga(s) com código que não está em data/ncm.json.");
+      var nav = (((r[3].def || {}).cols || []).filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [];
+      var tot = s.cargas.reduce(function(x, c){ return x + c.peso; }, 0), desc = {}; s.cargas.forEach(function(c){ if(c.ncm_txt) desc[c.cod] = c.ncm_txt; });
+      var html = '<p class="idoc-lead">Atracação <b>' + E(A.numero) + '</b> · IMO <b>' + E(A.imo || "—") + '</b> · berço <b>' + E(A.berco || "—") + '</b><br>' +
+        'Chegada ' + E(dhBr(A.chegada) || "—") + ' · Atracação ' + E(dhBr(A.atracacao) || "—") + ' · Operação ' + E(dhBr(A.inicioOp) || "—") + ' a ' + E(dhBr(A.terminoOp) || "—") + ' · Desatracação ' + E(dhBr(A.desatracacao) || "—") + '<br>' +
+        '<b>' + s.cargas.length + '</b> cargas · <b>' + t3(tot) + ' t</b> </p><div id="idoc-lu"></div>' + avisosHtml(avisos) +
+        (Object.keys(desc).length ? '<details class="idoc-det"><summary>Códigos de carga reconhecidos</summary>' + Object.keys(desc).map(function(k){ return '<div><b>' + E(k) + '</b> ' + E(desc[k]) + '</div>'; }).join("") + '</details>' : "") +
+        '<h3 class="idoc-h">Confira e corrija os lotes</h3>' + edHtml(s.cargas, COLS_SDP, function(c){ return c.ncm_txt ? c.ncm_txt.slice(0, 40) : ""; }) +
+        '<div class="fg" data-sim><label><span>Embarcação (Line-up) *</span><select id="idoc-emb"><option value="">— escolha —</option>' + nav.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
+        '<label><span>Viagem *</span><input id="idoc-vg" maxlength="20" placeholder="ex.: 281/26" autocomplete="off" value="' + E((A.viagem || A.numero || "").slice(0, 20)) + '"></label></div>' +
+        '<p class="cd-note">Viagem: vem preenchida com o nº da viagem do arquivo ou, se não houver, com o nº da atracação da ANTAQ (já existe antes de atracar). Pode trocar. Depois que o lote tiver entrada de veículo, a viagem não muda mais.</p>' +
+        '<p class="cd-note">A escala de atracação (berço e horários) não é gravada por aqui: ela segue no Line-up. Os dados acima servem para conferir.</p>';
+      abrirConferencia(TIPOS["imp-sdp"], s, html);
+    });
+  }
+
+  /* --- CCT --- */
+  function abrirCct(arq){
+    var ext = (arq.name.split(".").pop() || "").toLowerCase();
+    return lerBuffer(arq).then(function(buf){ return ext === "xlsx" ? lerXlsx(buf) : parseCsv(decodifica(buf)); }).then(function(rows){
+      if(rows.length < 2) throw new Error("A planilha está vazia.");
+      var hdr = acharCabecalho(rows), cab = rows[hdr].map(function(c){ return String(c).trim(); }), m = sugereColunas(cab), dados = {rows:rows, hdr:hdr, m:m, itens:[]};
+      var sels = CAMPOS_CCT.map(function(c){ return '<label><span>' + E(c[1]) + '</span><select data-col="' + c[0] + '" data-sim><option value="-1">— não tem —</option>' + cab.map(function(h, i){ return '<option value="' + i + '"' + (m[c[0]] === i ? " selected" : "") + '>' + E(h || "(coluna " + (i + 1) + ")") + '</option>'; }).join("") + '</select></label>'; }).join("");
+      var html = '<p class="idoc-lead"><b>' + (rows.length - hdr - 1) + '</b> linhas em <b>' + E(arq.name) + '</b>. Confira se o sistema entendeu as colunas:</p><div class="fg">' + sels + '</div>' +
+        '<p class="cd-note">Regra da situação: <b>Bloqueado</b> se a coluna de bloqueio ou a situação indicar bloqueio/retenção; <b>Liberado</b> se a situação disser desembaraçada/liberada/entregue e não houver bloqueio; caso contrário a situação não muda. Só lotes de longo curso (que exigem desembaraço) são alterados.</p><div id="idoc-av"></div><h3 class="idoc-h">Confira e corrija as linhas</h3><div id="idoc-edw"></div>';
+      var refaz = function(d){
+        Array.prototype.forEach.call(d.querySelectorAll("[data-col]"), function(s){ dados.m[s.getAttribute("data-col")] = +s.value; });
+        dados.itens = itensCct(dados.rows, dados.hdr, dados.m);
+        var av = []; if(dados.m.ce < 0) av.push("Escolha a coluna do CE Mercante."); var sc = dados.itens.filter(function(i){ return i.aviso; }).length; if(sc) av.push(sc + " linha(s) com CE em notação científica (precisa exportar como texto).");
+        d.querySelector("#idoc-av").innerHTML = avisosHtml(av); S.itens = dados.itens; d.querySelector("#idoc-edw").innerHTML = edHtml(dados.itens, COLS_CCT, function(i){ return "linha " + i.linha; });
+      };
+      abrirConferencia(TIPOS["imp-cct"], dados, html, function(d){ refaz(d); d.addEventListener("change", function(e){ if(e.target.hasAttribute("data-col")) refaz(d); }, true); });
+      dados.itens = itensCct(dados.rows, dados.hdr, dados.m);
+      simula();
+    });
+  }
+
+  /* --- NF-e / CT-e --- */
+  function abrirFiscal(arqs){
+    return Promise.all([Promise.all(arqs.map(function(a){ return lerBuffer(a).then(function(b){ try { return {d:parseFiscal(xmlDe(decodifica(b)), a.name)}; } catch(e){ return {erro:a.name + ": " + e.message}; } }); })), post({acao:"cad_lista", ent:"movimentos"})]).then(function(r){
+      var docs = r[0].filter(function(x){ return x.d; }).map(function(x){ return x.d; }), erros = r[0].filter(function(x){ return x.erro; }).map(function(x){ return x.erro; });
+      if(!docs.length) throw new Error(erros.join(" ") || "Nenhum XML válido.");
+      docs.forEach(function(d){ d.vinculo_txt = d.vinculo_ini = d.candidatos.slice(0, 3).map(function(c){ return c.valor; }).join(" "); });
+      var inst = (((r[1].def || {}).instalacoes || {}).porto || []).map(function(x){ return x.n; });
+      var linhas = docs.map(function(d, i){
+        return '<tr><td class="nm">' + E(d.tipo + " " + (d.numero || "")) + '<small class="idoc-mu">' + E(d.emit_nome) + '</small></td><td data-l="Placa">' + E(d.placa || "—") + (d.transp_nome ? '<small class="idoc-mu">' + E(d.transp_nome) + '</small>' : "") + '</td>' +
+          '<td data-l="Vínculo">' + (d.candidatos.length ? d.candidatos.slice(0, 3).map(function(c){ return E(c.tipo + " " + c.valor); }).join("<br>") : "—") + '</td>' +
+          '<td data-l="Criar lote"><input type="checkbox" data-sim data-i="' + i + '" data-op="criarLote"' + (d.tipo !== "NF-e" ? " disabled" : "") + ' aria-label="Criar lote"></td>' +
+          '<td data-l="Pré-Gate"><input type="checkbox" data-sim data-i="' + i + '" data-op="criarPregate"' + (d.placa ? "" : " disabled") + ' aria-label="Criar agendamento no Pré-Gate"></td></tr>';
+      }).join("");
+      var html = '<p class="idoc-lead"><b>' + docs.length + '</b> documento(s) lido(s).</p>' + avisosHtml(erros) +
+        '<h3 class="idoc-h">Confira e corrija os documentos</h3>' + edHtml(docs, COLS_NF, function(d){ return d.tipo + " " + (d.numero || "") + " · " + (d.emit_nome || "").slice(0, 30); }) +
+        '<div class="idoc-ck">' + docs.map(function(d, i){ return '<label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarLote"' + (d.tipo !== "NF-e" ? " disabled" : "") + '> Criar lote para ' + E(d.tipo + " " + (d.numero || "")) + ' se não houver lote</label><label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarPregate"' + (d.placa ? "" : " disabled") + '> Agendar no Pré-Gate a placa ' + E(d.placa || "(sem placa)") + '</label>'; }).join("") + '</div>' +
+        '<div class="fg" data-sim><label class="w"><span>Agendamento no Pré-Gate (para as notas marcadas)</span></label>' +
+        '<label class="idoc-rd"><input type="radio" name="idoc-modo" value="embarcacao" checked> Descarga do navio (destino Embarcação)</label>' +
+        '<label class="idoc-rd"><input type="radio" name="idoc-modo" value="instalacao"> Retirada em instalação portuária</label>' +
+        '<label><span>Instalação (só para retirada)</span><select id="idoc-inst"><option value="">—</option>' + inst.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
+        '<label class="idoc-rd w"><input type="checkbox" id="idoc-lib"> Liberar automaticamente os lotes criados por nota (carga nacional) quando cliente e produto forem identificados</label></div>' +
+        '<p class="cd-note">“Criar lote” só vale para nota sem lote encontrado e que não seja de exportação/importação: carga nacional e cabotagem não exigem DUIMP/DI. O lote vinculado precisa estar liberado pelo coordenador para o Pré-Gate aceitar.</p>';
+      abrirConferencia(TIPOS["imp-nfe"], {docs:docs}, html);
+    });
+  }
+
+  /* --- ponto de entrada (item do menu EDI) --- */
+  function tela(id, host, setTitulo){
+    var cfg = TIPOS[id]; if(!cfg) return;
+    setTitulo(cfg.nome);
+    host.innerHTML = '<div class="idoc"><p class="idoc-lead">' + E(cfg.ajuda) + '</p><label class="idoc-f"><span>Arquivo' + (cfg.multi ? "s" : "") + '</span><input type="file" id="idoc-f" accept="' + cfg.accept + '"' + (cfg.multi ? " multiple" : "") + '></label><div class="msg" id="idoc-t"></div></div>';
+    $("idoc-f").onchange = function(){
+      var fs = Array.prototype.slice.call(this.files || []), inp = this; if(!fs.length) return;
+      say("idoc-t", "Lendo o arquivo…");
+      var p = cfg.tipo === "sdp" ? abrirSdp(fs[0]) : cfg.tipo === "cct" ? abrirCct(fs[0]) : abrirFiscal(fs);
+      p.then(function(){ say("idoc-t", ""); inp.value = ""; }, function(e){ say("idoc-t", e.message, true); inp.value = ""; });
+    };
+  }
+  var api = {tela:tela, pode:function(){ return !!(typeof EDIT !== "undefined" && (EDIT.admin || (EDIT.etapas || []).indexOf("coordenador") >= 0)); },
+    _t:{ceNorm:ceNorm, num:num, parseSdp:parseSdp, parseFiscal:parseFiscal, parseCsv:parseCsv, lerXlsx:lerXlsx, sugereColunas:sugereColunas, acharCabecalho:acharCabecalho, itensCct:itensCct, statusDe:statusDe, docDeTexto:docDeTexto, tipoDoc:tipoDoc, candidatos:candidatos, decodifica:decodifica, xmlDe:xmlDe}};
+  if(typeof module !== "undefined" && module.exports) module.exports = api;
+  return api;
+})();
+;

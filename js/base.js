@@ -1,3 +1,196 @@
+/* DockPort · js/base.js: portos, cores, países e NCM.
+   Reúne, NA MESMA ORDEM de antes: portos-config.js, cores.js, paises.js, ncm.js. */
+
+/* ################################ portos-config.js ################################ */
+/* =====================================================================
+   PORTOS DO SISTEMA — é aqui que se cadastra cada porto.
+   Hoje só o Porto do Recife (id "a") está em uso. O bloco "b" é um MODELO desligado (ativo: false),
+   guardado para o dia de criar um segundo porto (passo a passo no README).
+   Cada porto tem a SUA planilha e o SEU Apps Script: os dados e os usuários
+   de um porto nunca se misturam com os do outro.
+   Para ligar um porto: preencha api (URL do Apps Script, terminada em /exec) e troque ativo para true.
+   ativo = true/false. Porto desligado não aparece na lista do login e o seu link volta para o porto padrão.
+   id   = código interno (a, b...): NÃO muda nunca, os dados do aparelho e da planilha dependem dele.
+   slug = o nome que aparece no endereço do site (?porto=recife). Só letras minúsculas, números, - e _.
+          Escolha um nome curto e fixo: se mudar o slug, os links já divulgados deixam de apontar para ele
+          (os links antigos com ?porto=a continuam abrindo o porto certo e o endereço é corrigido sozinho).
+   cores = (opcional) cores iniciais do porto, antes de o administrador escolher as suas em Configurações:
+          cores: {principal: "#1F5A94", destaque: "#8DB4D3"}. Sem esta linha, vale o azul original do DockPort.
+   ===================================================================== */
+var PORTOS_SISTEMA = {
+  a: {
+    id: "a", slug: "recife", sigla: "A", ativo: true, nome: "Porto do Recife S.A.",   /* nome de partida; o administrador altera em Configurações */
+    logoPadrao: "assets/logo/logo.png",
+    sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
+    api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
+    endereco: "Praça Comunidade Luso-Brasileira, 70, Bairro do Recife, Recife/PE — CEP: 50030-280",
+    telefones: "(81) 3183-1919",
+    setor: "COOPE — Coordenadoria de Operações do Porto do Recife",
+    emails: "operacoes@portodorecife.pe.gov.br",
+    responsavel: {nome: "Pedro Guarines", cargo: "Coordenador de Operações", email: "pedro.guarines@portodorecife.pe.gov.br", telefone: ""},
+    extras: ["MARINA"],                            /* locais que não são berço, para o campo Berço da embarcação */
+    bercos: ["00-TA", "1", "2", "3", "4", "5", "6", "7", "8", "9"]   /* berços de fábrica (filhos de um cais); valem até o desenho do Mapa do porto trazer os dele. O cais de cada berço vem de Cadastros > Cais */
+  },
+  b: {
+    id: "b", slug: "porto-b", sigla: "B", ativo: false, nome: "Porto B",   /* MODELO desligado */
+    logoPadrao: "assets/logo/logo.png",   /* troque pelo logo do porto, ex.: assets/logo/logo-b.png */
+    sheetId: "",   /* ← ID da planilha do Porto B (bd_dockport_porto_B.xlsx importada no Google Planilhas) */
+    api: "https://script.google.com/macros/s/AKfycbxaFBiDwXPxspq8Vv0_0waAy-jDDlhR2TDZPmuqTWSVBvZ0nwg9E5aNkRl915UoJcdb/exec",
+    endereco: "Av. do Cais, 200 — Porto B — CEP: 00000-000",
+    telefones: "(00) 0000-0000",
+    setor: "Coordenadoria de Operações do Porto B",
+    emails: "operacoes.b@dockport.example",
+    responsavel: {nome: "Responsável Demo B", cargo: "Coordenador de Operações", email: "responsavel.b@dockport.example", telefone: ""},
+    extras: [],
+    bercos: ["1", "2", "3", "4"]                  /* ← ajuste aos berços reais do Porto B (cada berço pertence a um cais, em Cadastros > Cais) */
+  }
+};
+var PORTO_PADRAO = "a";
+/* Portos em uso (ativo diferente de false). Só eles aparecem no login e respondem pelo endereço. */
+function PORTOS_ATIVOS(){ return Object.keys(PORTOS_SISTEMA).filter(function(k){ return PORTOS_SISTEMA[k].ativo !== false; }); }
+function portoAtivo(k){ return !!(k && Object.prototype.hasOwnProperty.call(PORTOS_SISTEMA, k) && PORTOS_SISTEMA[k].ativo !== false); }
+/* Endereço → porto: vale o slug de cada porto e, para os links antigos, o código interno (?porto=a). */
+var PORTO_POR_ENDERECO = {};
+Object.keys(PORTOS_SISTEMA).forEach(function(k){
+  var p = PORTOS_SISTEMA[k];
+  p.slug = String(p.slug || p.id).toLowerCase().replace(/[^a-z0-9_-]/g, "") || p.id;
+});
+PORTOS_ATIVOS().forEach(function(k){ PORTO_POR_ENDERECO[PORTOS_SISTEMA[k].slug] = k; });
+PORTOS_ATIVOS().forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, k)) PORTO_POR_ENDERECO[k] = k; });
+Object.keys(PORTOS_SISTEMA).forEach(function(k){   /* nome que o administrador deu ao porto em Configurações, guardado neste aparelho: a lista de portos do login mostra o nome certo mesmo antes de o servidor responder */
+  try{ var n = localStorage.getItem("dp_nome_" + k); if(n) PORTOS_SISTEMA[k].nome = n; }catch(e){}
+});
+Object.keys(PORTOS_SISTEMA).forEach(function(k){ PORTOS_SISTEMA[k].logo = PORTOS_SISTEMA[k].logoPadrao; });   /* cada porto abre com o seu logo; o logotipo enviado em Configurações (js/config.js) passa na frente */
+
+/* Qual porto está valendo: ?porto=recife na URL > último da sessão > último usado > padrão. */
+var PORTO = (function(){
+  var id = "", cru = "";
+  try{ cru = ((/[?&]porto=([a-z0-9_-]+)/i.exec(location.search) || [])[1] || "").toLowerCase(); }catch(e){}
+  if(Object.prototype.hasOwnProperty.call(PORTO_POR_ENDERECO, cru)) id = PORTO_POR_ENDERECO[cru];
+  if(!portoAtivo(id)){ try{ id = sessionStorage.getItem("dp_porto") || ""; }catch(e){} }
+  if(!portoAtivo(id)){ try{ id = localStorage.getItem("dp_porto_ult") || ""; }catch(e){} }
+  if(!portoAtivo(id)) id = PORTO_PADRAO;
+  try{ sessionStorage.setItem("dp_porto", id); localStorage.setItem("dp_porto_ult", id); }catch(e){}
+  try{   /* o porto que está aberto fica sempre escrito no endereço pelo slug (?porto=recife): recarregar, voltar ou abrir o login nunca troca de porto, e links antigos (?porto=a) são corrigidos */
+    var slug = PORTOS_SISTEMA[id].slug, q = location.search, achou = /[?&]porto=([a-z0-9_-]*)/i.exec(q);
+    if(!achou || achou[1].toLowerCase() !== slug){
+      var nq = achou ? q.replace(/([?&]porto=)[a-z0-9_-]*/i, "$1" + slug) : (q ? q + "&" : "?") + "porto=" + slug;
+      history.replaceState(null, "", location.pathname + nq + location.hash);
+    }
+  }catch(e){}
+  return PORTOS_SISTEMA[id];
+})();
+
+/* Troca os textos fixos do HTML pelo nome do porto (data-pt-t, data-pt-aria, data-pt-alt). Roda de novo quando a configuração muda. */
+function PORTO_TEXTOS(){
+  function tpl(s){ return String(s).replace(/\{nome\}/g, PORTO.nome); }
+  [["data-pt-t", function(el, v){ el.textContent = v; }],
+   ["data-pt-aria", function(el, v){ el.setAttribute("aria-label", v); }],
+   ["data-pt-alt", function(el, v){ el.setAttribute("alt", v); }]].forEach(function(p){
+    Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function(el){ p[1](el, tpl(el.getAttribute(p[0]))); });
+  });
+  document.title = "DockPort · Operações Portuárias · " + PORTO.nome;
+}
+PORTO_TEXTOS();
+;
+
+/* ################################ cores.js ################################ */
+/* Cores do porto: o administrador escolhe duas (principal e de destaque) em Configurações e o sistema inteiro
+   (line-up público e área logada) se pinta a partir delas. Sem escolha, valem as cores originais do CSS.
+   Como funciona: cada tom de azul do CSS é escrito como var(--c-xxxxxx, #XXXXXX), ou seja, a cor original é a reserva.
+   Aqui calculamos, para cada tom original, o tom equivalente na paleta escolhida (mesma ideia de matiz, saturação e claridade
+   em relação à cor-base) e gravamos em --c-xxxxxx. Tons de status (verde, laranja, vermelho) e a impressão não mudam. */
+var CORES = (function(){
+  var PADRAO = {principal: "#1F5A94", destaque: "#8DB4D3"};
+  var PRIM = ["00263D", "004A8F", "0A2A47", "0A2A48", "0A2C4E", "0A2D50", "0B2D50", "0C3459", "0E3254", "0E3556", "0E3A5F", "0E3A60", "0F2A44", "0F3C66", "0F3E6B", "12263A", "122A48", "12385B", "12446D", "14456F", "14507F", "17263A", "1A5A93", "1A5C97", "1B2C42", "1B3A57", "1B3A6B", "1B5189", "1E3F66", "1F3249", "1F4468", "1F5A94", "2A67A3", "2A74B8", "2F6FA7", "385B82", "3F8AD0", "4F83B5"];
+  var ACENTO = ["A6DCF2", "B3C8DD", "B7CBE0", "B9CDE2"];
+  /* Visual premium: só tons sóbrios e suaves (estilo Pantone: dessaturados, nunca neon). Qualquer cor escolhida é "domada" para dentro destes limites.
+     p = cor principal (escura, vira cabeçalho e botões); d = cor de destaque (clara, vira frisos e detalhes). s = saturação máxima, l0..l1 = faixa de claridade (HSL). */
+  var LIM = {p: {s: .42, l0: .14, l1: .38}, d: {s: .38, l0: .58, l1: .82}};
+  var PRESETS = [
+    {nome: "Azul DockPort", p: "#1F5A94", d: "#8DB4D3"},
+    {nome: "Marinho e areia", p: "#2B4568", d: "#C9B88E"},
+    {nome: "Petróleo", p: "#2F6068", d: "#A8C5C7"},
+    {nome: "Sálvia", p: "#3A5F4E", d: "#B2C4B0"},
+    {nome: "Borgonha", p: "#6B2F3E", d: "#D3B3B9"},
+    {nome: "Ameixa", p: "#524468", d: "#C2B8D2"},
+    {nome: "Terracota", p: "#884B37", d: "#DABCAC"},
+    {nome: "Ardósia", p: "#3C4857", d: "#ADB5C0"}
+  ];
+  function ok(h){ return /^#[0-9a-f]{6}$/i.test(String(h || "")); }
+  function rgb(h){ return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function hex(c){ return "#" + c.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }).join("").toUpperCase(); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function hsl(h){
+    var c = rgb(h).map(function(v){ return v / 255; }), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]), l = (mx + mn) / 2, s = 0, H = 0, d = mx - mn;
+    if(d){
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      H = mx === c[0] ? (c[1] - c[2]) / d + (c[1] < c[2] ? 6 : 0) : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+      H *= 60;
+    }
+    return [H, s, l];
+  }
+  function deHsl(H, s, l){
+    H = ((H % 360) + 360) % 360; s = clamp(s, 0, 1); l = clamp(l, 0, 1);
+    var a = s * Math.min(l, 1 - l);
+    function f(n){ var k = (n + H / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }
+    return hex([f(0) * 255, f(8) * 255, f(4) * 255]);
+  }
+  function mistura(a, b, t){ var x = rgb(a), y = rgb(b); return hex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); }
+  function lum(h){ var c = rgb(h).map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contraste(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  /* tom original -> tom na paleta nova: leva junto a diferença de matiz, a proporção de saturação e a diferença de claridade da cor-base */
+  function leva(orig, base0, base1){
+    var o = hsl(orig), a = hsl(base0), b = hsl(base1);
+    var sat = a[1] > .02 ? o[1] * (b[1] / a[1]) : o[1];
+    var dl = o[2] > .8 ? 0 : (b[2] - a[2]) * (o[2] > .62 ? .5 : 1);
+    return deHsl(o[0] + (b[0] - a[0]), Math.min(sat, Math.max(o[1], b[1])), o[2] + dl);
+  }
+  /* leva qualquer cor para a faixa sóbria do papel ("p" principal, "d" destaque). O azul padrão do DockPort é aceito como está. */
+  function domar(h, papel){
+    h = String(h).toUpperCase();
+    if(h === (papel === "p" ? PADRAO.principal : PADRAO.destaque)) return h;
+    var q = hsl(h), L = LIM[papel], s = Math.min(q[1], L.s), l = clamp(q[2], L.l0, L.l1), r = deHsl(q[0], s, l);
+    if(papel === "p") while(contraste(r, "#FFFFFF") < 4.5 && l > .1){ l -= .02; r = deHsl(q[0], s, l); }   /* tons amarelados: escurece até o texto branco ficar legível */
+    return r;
+  }
+  function eIgual(p, d){ return String(p).toUpperCase() === PADRAO.principal && String(d).toUpperCase() === PADRAO.destaque; }
+  /* todas as variáveis CSS da paleta (nome -> valor) */
+  function vars(p, d){
+    var v = {}, P = hsl(p), D = hsl(d);
+    PRIM.forEach(function(h){ v["--c-" + h.toLowerCase()] = leva("#" + h, PADRAO.principal, p); });
+    ACENTO.forEach(function(h){ v["--c-" + h.toLowerCase()] = leva("#" + h, PADRAO.destaque, d); });
+    v["--blue"] = p.toUpperCase(); v["--blue-rgb"] = rgb(p).join(",");
+    v["--blue-dk-rgb"] = rgb(leva("#1B5189", PADRAO.principal, p)).join(",");
+    v["--blue-soft"] = mistura(p, "#FFFFFF", .92);
+    v["--head"] = leva("#12446D", PADRAO.principal, p);
+    v["--foot"] = leva("#0E2F4D", PADRAO.principal, p);
+    v["--focus"] = leva("#2F6FA7", PADRAO.principal, p);
+    v["--head-muted"] = v["--foot-ink"] = deHsl(P[0], Math.min(.4, P[1] * .6), .86);
+    v["--sun"] = d.toUpperCase();
+    v["--sun-soft"] = mistura(d, "#FFFFFF", .86);
+    v["--sun-ink"] = deHsl(D[0], clamp(D[1] * .9, .3, .6), .33);
+    v["--on-blue"] = "#FFFFFF";
+    return v;
+  }
+  function texto(p, d){ var v = vars(p, d); return Object.keys(v).map(function(k){ return k + ":" + v[k]; }).join(";"); }
+  var NOMES = null;
+  function aplicar(p, d){   /* p e d vazios (ou iguais ao padrão) = volta às cores originais do CSS */
+    var el = document.documentElement;
+    if(NOMES){ NOMES.forEach(function(k){ el.style.removeProperty(k); }); NOMES = null; }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(!ok(p) || !ok(d) || eIgual(p, d)){ if(meta) meta.setAttribute("content", "#12446D"); return; }
+    var v = vars(p, d); NOMES = Object.keys(v);
+    NOMES.forEach(function(k){ el.style.setProperty(k, v[k]); });
+    if(meta) meta.setAttribute("content", v["--head"]);
+  }
+  return {PADRAO: PADRAO, PRESETS: PRESETS, domar: domar, ok: ok, contraste: contraste, vars: vars, texto: texto, aplicar: aplicar, eIgual: eIgual,
+          /* a cor principal precisa aguentar texto branco (botões, cabeçalho) */
+          legivel: function(p){ return ok(p) && contraste(p, "#FFFFFF") >= 4.5; }};
+})();
+;
+
+/* ################################ paises.js ################################ */
 /* Países e bandeiras (origem: paises_bandeiras_svg.json). Cada linha: [código de 2 letras, código de 3 letras, país, nome da bandeira].
    O desenho da bandeira (SVG pequeno) vem do endereço abaixo + código de 2 letras (ex.: .../4x3/br.svg).
    Carrega ANTES do edit.js, tabela.js e app.js. */
@@ -386,3 +579,67 @@ function navegacaoItem(s){
   if(!s) return null;
   return navegacaoDe(s.nacionalidade) || navegacaoPorRota([s.origem, s.anterior, s.proximo]);
 }
+;
+
+/* ################################ ncm.js ################################ */
+/* NCM (Receita Federal): busca por nome ou por código.
+   data/ncm.json (gerado por tools/gerar_ncm.py) só é baixado quando alguém usa o campo de NCM: 1,5 MB na origem, uns 230 KB no ar.
+   Cada item guarda o caminho dele (ex.: "Carbonato dissódico › Anidro") e o título da posição de 4 dígitos fica uma vez só. */
+var NCM = (function(){
+  var J = null, IDX = null, POR = {}, PEND = null, ARQ = "data/ncm.json?v=20261212a";
+  function sem(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function dig(c){ return String(c == null ? "" : c).replace(/\D/g, ""); }
+  function fmt(c){ c = dig(c); return c.length === 8 ? c.slice(0, 4) + "." + c.slice(4, 6) + "." + c.slice(6) : c; }
+  function montar(j){
+    J = j; POR = {};
+    IDX = j.ncm.map(function(x){ var pos = j.pos[x[0].slice(0, 4)] || ""; var o = {c:x[0], t:x[1], p:pos, kt:sem(x[1]), kp:sem(pos)}; POR[x[0]] = o; return o; });
+  }
+  function carregar(){
+    if(IDX) return Promise.resolve();
+    if(PEND) return PEND;
+    PEND = fetch(ARQ).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(montar).catch(function(e){ PEND = null; throw e; });
+    return PEND;
+  }
+  function item(c){ return POR[dig(c)] || null; }
+  function rotulo(it){ var s = it.t.split(" › ").slice(-2).join(" › "); return s.length > 140 ? s.slice(0, 137) + "…" : s; }
+  function posicao(it){ var s = it.p || ""; return s.length > 110 ? s.slice(0, 107) + "…" : s; }
+  /* prefixos: ["283620", "7208"] (só dígitos) -> os itens desses grupos vêm primeiro (ou, sem texto, são a própria lista).
+     mapa: {PRODUTO: [prefixos]} -> o que é de produto do porto sobe na lista, e escrever o nome do produto (ex.: barrilha) já mostra os NCM dele. */
+  function buscar(txt, o){
+    o = o || {}; var max = o.max || 30, pref = (o.prefixos || []).map(dig).filter(Boolean), mapa = o.mapa || null, q = String(txt || "").trim(), r = [];
+    function dosProd(it){ return pref.some(function(p){ return it.c.indexOf(p) === 0; }); }
+    if(!q){ r = pref.length ? IDX.filter(dosProd) : []; }
+    else if(/^[\d.\-\s]+$/.test(q) && dig(q).length >= 2){ var d = dig(q); r = IDX.filter(function(it){ return it.c.indexOf(d) === 0; }); }
+    else {
+      var tk = sem(q).split(/\s+/).filter(Boolean), nomes = [], vis = {};
+      if(mapa && sem(q).length >= 3) Object.keys(mapa).forEach(function(n){ if(sem(n).indexOf(sem(q)) === 0) nomes = nomes.concat(mapa[n] || []); });
+      nomes = nomes.map(dig).filter(Boolean);
+      if(nomes.length) IDX.forEach(function(it){ if(nomes.some(function(p){ return it.c.indexOf(p) === 0; })){ r.push(it); vis[it.c] = 1; } });
+      var achados = IDX.map(function(it){
+        var sc = 0;
+        for(var i = 0; i < tk.length; i++){ var k = tk[i]; if(it.kt.indexOf(k) >= 0) sc += 2; else if(it.kp.indexOf(k) >= 0) sc += 1; else return null; if(it.kp.indexOf(k) === 0 || it.kt.indexOf(k) === 0) sc += 2; }
+        return {it:it, sc:sc + (dosProd(it) ? 3 : 0) + (mapa && produtoDe(it.c, mapa) ? 4 : 0)};
+      }).filter(Boolean).sort(function(a, b){ return b.sc - a.sc || (a.it.c < b.it.c ? -1 : 1); }).map(function(x){ return x.it; });
+      achados.forEach(function(it){ if(!vis[it.c]) r.push(it); });
+    }
+    return {itens:r.slice(0, max), total:r.length};
+  }
+  /* produto do catálogo a que um NCM pertence: vale o prefixo mais comprido. mapa = {"AÇÚCAR": ["1701"], ...} */
+  function produtoDe(c, mapa){
+    c = dig(c); var melhor = "", tam = 0;
+    Object.keys(mapa || {}).forEach(function(nome){ (mapa[nome] || []).forEach(function(p){ p = dig(p); if(p && c.indexOf(p) === 0 && p.length > tam){ melhor = nome; tam = p.length; } }); });
+    return melhor;
+  }
+  /* nome curto para cadastrar um produto novo a partir de um NCM: o último nível que diga alguma coisa, só com letras permitidas */
+  function sugestaoNome(it){
+    if(!it) return "";
+    var partes = (it.p ? [it.p] : []).concat(it.t.split(" › ")).reverse(), generico = /^(outros?|outras?|demais|anidro|anidra|em gr[aã]o|inteiro ou partido|de outros?)$/i, nome = "";
+    for(var i = 0; i < partes.length; i++){ if(!generico.test(sem(partes[i]).trim()) && sem(partes[i]).trim()){ nome = partes[i]; break; } }
+    nome = String(nome).replace(/\([^)]*\)/g, " ").split(/[;,:]/)[0].toUpperCase().replace(/[^A-ZÀ-ÖØ-Þ0-9 .\-]/g, " ").replace(/\s+/g, " ").trim();
+    nome = nome.replace(/\s(E|OU)\s.*$/, "").replace(/^(OUTROS?|OUTRAS?|DEMAIS)\s+/, "").trim();
+    if(nome.length > 40){ nome = nome.slice(0, 40); nome = nome.slice(0, Math.max(nome.lastIndexOf(" "), 10)).trim(); }
+    return nome;
+  }
+  return {carregar:carregar, pronto:function(){ return !!IDX; }, carregarDe:montar, buscar:buscar, item:item, fmt:fmt, dig:dig, rotulo:rotulo, posicao:posicao, produtoDe:produtoDe, sugestaoNome:sugestaoNome, meta:function(){ return J && J.meta; }};
+})();
+;

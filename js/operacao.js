@@ -1,0 +1,1299 @@
+/* DockPort · js/operacao.js: balança, pré-gate e portaria.
+   Reúne, NA MESMA ORDEM de antes: balanca-auto.js, balanca.js, pregate-destino.js, portaria.js. */
+
+/* ################################ balanca-auto.js ################################ */
+/* LEITURA AUTOMÁTICA DA BALANÇA — parte da tela (js/balanca-auto.js). Vem do SISPLAN OFF (js/balanca.js do app Electron).
+
+   - Barra no topo de Balança › Operação de pesagem: liga/desliga, lado (Terra/Mar), peso ao vivo e estado da conexão.
+   - Na janela de pesagem o campo "Peso (kg)" é preenchido sozinho quando a balança estabiliza e fica TRAVADO (campo verde).
+     Sem sinal da balança, o campo é liberado para digitar. Com a leitura DESLIGADA nada muda (tudo manual, como antes).
+   - Depois de uma pesagem automática, o próximo preenchimento só acontece depois que a balança esvaziar (evita pegar o veículo anterior).
+   - O peso gravado leva a origem (Balança ou Manual) nas colunas "Origem da 1ª/2ª pesagem" de MOVIMENTOS.
+   - Quem liga: qualquer usuário que pesa. Quem DESLIGA e quem abre as configurações (menu Sistema › Balança): só o administrador
+     (no SISPLAN OFF isso era uma senha fixa; aqui vale o perfil de administrador do DockPort).
+   - A configuração é DESTE computador (guardada no navegador): cada balança tem o seu computador, o seu cabo e o seu IP.
+   Leitura dos quadros: js/balanca-leitor.js. */
+var BALAUTO = (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CHAVE = "dockport_balanca_" + PORTO.id;
+  var PADRAO = function () {
+    return {
+      ativa: false, lado: "terra", ponteUrl: "ws://127.0.0.1:9100",
+      lados: {
+        terra: {nome: "Lado Terra", transporte: "ponte", ip: "10.81.2.40", porta: 9000, serial: {baud: "auto", formato: "auto", ultimo: null}},
+        mar:   {nome: "Lado Mar",   transporte: "ponte", ip: "10.81.2.41", porta: 9000, serial: {baud: "auto", formato: "auto", ultimo: null}}
+      },
+      opcoes: {quadrosIguais: 8, usarBitMovimento: true, campoPeso: "primeiro", pesoMin: 500}   /* pesoMin: abaixo disso a balança é considerada vazia */
+    };
+  };
+  var B = {cfg: null, leitor: null, estado: "parado", msg: "", amostra: null, armado: true, subs: [], diag: false, raw: null, portas: {terra: null, mar: null}, redet: 0};
+
+  /* ---------- configuração (por computador) ---------- */
+  function mescla(base, x) {
+    var r = JSON.parse(JSON.stringify(base)); if (!x || typeof x !== "object") return r;
+    if (typeof x.ativa === "boolean") r.ativa = x.ativa;
+    if (x.lado === "mar" || x.lado === "terra") r.lado = x.lado;
+    if (typeof x.ponteUrl === "string" && /^wss?:\/\/[\w.\-]+(:\d{1,5})?(\/\S*)?$/.test(x.ponteUrl.trim())) r.ponteUrl = x.ponteUrl.trim();
+    ["terra", "mar"].forEach(function (l) {
+      var b = x.lados && x.lados[l]; if (!b) return; var d = r.lados[l];
+      if (b.transporte === "serial" || b.transporte === "ponte") d.transporte = b.transporte;
+      if (typeof b.ip === "string" && /^(\d{1,3}\.){3}\d{1,3}$/.test(b.ip.trim()) && b.ip.trim().split(".").every(function (n) { return +n <= 255; })) d.ip = b.ip.trim();
+      var p = Number(b.porta); if (p >= 1 && p <= 65535 && p % 1 === 0) d.porta = p;
+      var s = b.serial; if (s && typeof s === "object") {
+        if (s.baud === "auto" || BALLEIT.VELOCIDADES.indexOf(Number(s.baud)) >= 0) d.serial.baud = s.baud === "auto" ? "auto" : Number(s.baud);
+        if (s.formato === "auto" || BALLEIT.FORMATOS[s.formato]) d.serial.formato = s.formato;
+        if ("ultimo" in s) d.serial.ultimo = s.ultimo && s.ultimo.baud ? s.ultimo : null;
+      }
+    });
+    var o = x.opcoes; if (o) {
+      var q = Number(o.quadrosIguais); if (q >= 2 && q <= 50 && q % 1 === 0) r.opcoes.quadrosIguais = q;
+      if (typeof o.usarBitMovimento === "boolean") r.opcoes.usarBitMovimento = o.usarBitMovimento;
+      if (o.campoPeso === "primeiro" || o.campoPeso === "segundo") r.opcoes.campoPeso = o.campoPeso;
+      var m = Number(o.pesoMin); if (m >= 0 && m <= 50000) r.opcoes.pesoMin = Math.round(m);
+    }
+    return r;
+  }
+  function carrega() { var x = null; try { x = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) {} B.cfg = mescla(PADRAO(), x); }
+  function guarda() { try { localStorage.setItem(CHAVE, JSON.stringify(B.cfg)); } catch (e) {} }
+  function altera(parcial) { B.cfg = mescla(B.cfg, parcial); guarda(); ajusta(); avisa(); }
+  carrega();
+
+  /* ---------- o leitor (um só por aba) ---------- */
+  function ajusta() {
+    var deve = B.cfg.ativa || B.diag, lado = B.cfg.lado, l = B.cfg.lados[lado];
+    var ass = JSON.stringify([lado, l.transporte, l.ip, l.porta, l.serial.baud, l.serial.formato, B.cfg.ponteUrl, B.cfg.opcoes, B.redet]);
+    if (B.leitor && (!deve || B.leitor._ass !== ass)) { B.leitor.descartar(); B.leitor = null; B.estado = "parado"; B.msg = ""; B.amostra = null; }
+    if (deve && !B.leitor) {
+      B.leitor = new BALLEIT.Leitor({
+        lado: lado, transporte: l.transporte, serial: {baud: l.serial.baud, formato: l.serial.formato, ultimo: l.serial.ultimo}, ponte: {url: B.cfg.ponteUrl, ip: l.ip, porta: l.porta}, opcoes: B.cfg.opcoes,
+        onStatus: function (s) { B.estado = s.estado; B.msg = s.msg || ""; if (s.estado !== "ok") B.amostra = null; avisa(); },
+        onDados: function (a) { B.amostra = a; B.estado = "ok"; if (a.valido && a.estavel && a.peso < B.cfg.opcoes.pesoMin) B.armado = true; avisa(); },   /* balança vazia: libera o próximo preenchimento, mesmo sem janela aberta */
+        onRaw: function (r) { if (B.raw) B.raw(r); },
+        onSerialDetectada: function (i) { B.cfg.lados[lado].serial.ultimo = i; guarda(); }
+      });
+      B.leitor._ass = ass; B.leitor.iniciar(B.portas[lado]);
+    }
+  }
+  function avisa() { B.subs = B.subs.filter(function (f) { try { return f() !== false; } catch (e) { return false; } }); }
+  function assina(f) { B.subs.push(f); f(); }
+  function parar() { B.diag = false; B.raw = null; B.armado = true; if (B.leitor) { B.leitor.descartar(); B.leitor = null; } B.estado = "parado"; B.amostra = null; B.subs = []; }
+
+  function fmt(n) { return Number(n).toLocaleString("pt-BR"); }
+  function resumo() {   /* texto do estado para a barra e para a janela de pesagem */
+    var c = B.cfg, a = B.amostra, nome = c.lados[c.lado].nome;
+    if (!c.ativa) return {t: "Leitura automática desligada: os pesos são digitados.", cor: "off", peso: "", est: ""};
+    if (B.estado === "ok" && a) {
+      var est = !a.valido ? (a.sobrecarga ? "sobrecarga" : "leitura inválida") : a.movimento ? "em movimento" : a.estavel ? (a.peso < c.opcoes.pesoMin ? "balança vazia" : "estável") : "pesando…";
+      return {t: "Leitura automática ligada · " + nome, cor: a.valido && a.estavel ? "ok" : "esp", peso: fmt(a.peso) + " kg", est: est};
+    }
+    if (B.estado === "erro" || B.estado === "sem_dados") return {t: "Sem sinal da balança (" + nome + "): digite o peso.", cor: "erro", peso: "", est: B.msg};
+    return {t: "Conectando à balança (" + nome + ")…", cor: "esp", peso: "", est: B.msg};
+  }
+
+  /* ---------- barra da tela de pesagem ---------- */
+  function monta(el, op) {
+    op = op || {};
+    var serial = function () { return B.cfg.lados[B.cfg.lado].transporte === "serial"; };
+    el.className = "ba-bar";
+    el.innerHTML = '<button type="button" class="ba-chk" id="ba-chk" role="switch" aria-checked="false"><i class="ba-dot"></i><span id="ba-t"></span></button>' +
+      '<select id="ba-lado" class="ba-lado" aria-label="Lado da balança" title="Lado da balança"><option value="terra">' + esc(B.cfg.lados.terra.nome) + '</option><option value="mar">' + esc(B.cfg.lados.mar.nome) + '</option></select>' +
+      '<output class="ba-peso" id="ba-p" aria-live="polite"></output><span class="ba-est" id="ba-e"></span>' +
+      '<button type="button" class="btn" id="ba-sel" hidden>Selecionar porta</button>' +
+      "";
+    $("ba-chk").onclick = function () {
+      if (!op.pode) return toast("Só quem faz pesagem liga a leitura automática.", true);
+      if (B.cfg.ativa && !op.admin) return toast("Só o administrador desliga a leitura automática.", true);
+      B.armado = true; altera({ativa: !B.cfg.ativa});
+    };
+    $("ba-lado").onchange = function () { if (!op.pode) { this.value = B.cfg.lado; return; } B.amostra = null; B.armado = true; altera({lado: this.value}); };
+    $("ba-sel").onclick = function () { escolhePorta(); };
+    assina(function () {
+      if (!document.body.contains(el)) return false;
+      var r = resumo(), ch = $("ba-chk"); if (!ch) return false;
+      ch.setAttribute("aria-checked", String(!!B.cfg.ativa)); ch.className = "ba-chk " + r.cor;
+      $("ba-t").textContent = (B.cfg.ativa ? "☑ " : "☐ ") + (B.cfg.ativa ? r.t : "LEITURA AUTOMÁTICA desligada");
+      ch.title = r.t + (B.cfg.ativa ? (op.admin ? " Clique para desligar." : "") : " Clique para ligar.");
+      $("ba-lado").value = B.cfg.lado; $("ba-lado").hidden = !B.cfg.ativa;
+      $("ba-p").textContent = r.peso; $("ba-e").textContent = r.est; $("ba-p").className = "ba-peso " + r.cor;
+      $("ba-sel").hidden = !(B.cfg.ativa && serial() && BALLEIT.suportaSerial() && (B.estado === "erro" || B.estado === "parado"));
+    });
+    ajusta();
+  }
+  function escolhePorta() {
+    if (!BALLEIT.suportaSerial()) return toast("Este navegador não lê porta serial. Use o Chrome ou o Edge.", true);
+    navigator.serial.requestPort().then(function (p) { B.portas[B.cfg.lado] = p; B.redet++; B.cfg.lados[B.cfg.lado].serial.ultimo = null; guarda(); ajusta(); avisa(); }, function (e) { if (e && e.name !== "NotFoundError") toast("Não foi possível abrir a porta: " + e.message, true); });
+  }
+
+  /* ---------- campo de peso da janela de pesagem ---------- */
+  /* el = <input> do peso; op.info = elemento de texto do estado; op.ignoraArmado = pode repetir o veículo que ainda está na balança (veículo rodando, 2ª pesagem).
+     Devolve {origem(): "Balança"|"Manual", consumiu(), fim()}. */
+  function vinculaPeso(el, op) {
+    op = op || {}; var c = {auto: false, travado: false, manual: false, valor: 0}, ph0 = el.placeholder;
+    el.addEventListener("input", function (e) { if (e.isTrusted) { c.manual = true; c.auto = false; c.travado = false; el.classList.remove("bal-auto"); } });
+    function libera() { if (el.dataset.balBloq === "1") { el.disabled = false; el.placeholder = ph0; el.classList.remove("bal-bloqueado"); delete el.dataset.balBloq; } }
+    function trava(ph) { el.dataset.balBloq = "1"; el.disabled = true; el.placeholder = ph; el.classList.add("bal-bloqueado"); }
+    var fim = false;
+    assina(function () {
+      if (fim || !document.body.contains(el)) return false;
+      var r = resumo(), a = B.amostra, min = B.cfg.opcoes.pesoMin;
+      if (op.info) { op.info.textContent = B.cfg.ativa ? r.t.replace("Leitura automática ligada · ", "Balança ") + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "") : ""; op.info.className = "ba-mini " + r.cor; op.info.hidden = !B.cfg.ativa; }
+      if (!B.cfg.ativa || B.estado !== "ok") { libera(); return; }   /* desligada ou sem sinal: digitação liberada */
+      var estavel = a && a.valido && a.estavel, vazio = el.value.trim() === "";
+      if (estavel && a.peso < min && c.auto) c.travado = true;   /* o veículo saiu da balança: congela o valor */
+      var pode = B.armado || op.ignoraArmado;
+      if (estavel && a.peso >= min && pode && !c.manual && !c.travado && (vazio || c.auto)) { el.value = fmt(a.peso); c.auto = true; c.valor = a.peso; }
+      el.classList.toggle("bal-auto", c.auto || c.travado);
+      var proprio = el.value.trim() !== "" && !c.auto && !c.travado;   /* o que o operador digitou (sem sinal) continua editável */
+      if (proprio) libera();
+      else trava(a && a.valido && !a.estavel ? "AUTO · pesando…" : !pode && a && a.peso >= min ? "AUTO · retire o veículo anterior da balança" : "AUTO · aguardando a balança");
+    });
+    return {
+      origem: function () { return c.auto && String(el.value).replace(/\D/g, "") === String(c.valor) ? "Balança" : "Manual"; },
+      consumiu: function () { B.armado = false; },   /* o próximo preenchimento só depois que a balança esvaziar */
+      fim: function () { fim = true; }
+    };
+  }
+
+  /* ---------- configuração e diagnóstico (administrador) ---------- */
+  function visivel(t) { return t.replace(/[\x00-\x1f\x7f]/g, function (ch) { return "⟨" + ch.charCodeAt(0).toString(16).padStart(2, "0") + "⟩"; }); }
+  function configurar(host) {   /* sem host: janela própria; com host: embutida (Configurações do sistema › Balança). Devolve a função que encerra o diagnóstico */
+    if ($("ba-dg")) return null;
+    B.diag = true; ajusta();
+    var c = B.cfg, bauds = ["auto"].concat(BALLEIT.VELOCIDADES.slice().sort(function (a, b) { return a - b; })), forms = ["auto"].concat(Object.keys(BALLEIT.FORMATOS));
+    function bloco(l) {
+      var d = c.lados[l];
+      return '<fieldset class="ba-lado-cfg"><legend>' + esc(d.nome) + '</legend><div class="fg">' +
+        '<label><span>Conexão com o indicador</span><select data-l="' + l + '" data-c="transporte"><option value="ponte"' + (d.transporte === "ponte" ? " selected" : "") + '>Indicador por rede (IP, via ponte)</option><option value="serial"' + (d.transporte === "serial" ? " selected" : "") + '>Cabo serial (adaptador USB)</option></select></label>' +
+        '<label data-m="ponte"><span>IP do indicador</span><input data-l="' + l + '" data-c="ip" value="' + esc(d.ip) + '" inputmode="decimal" autocomplete="off"></label>' +
+        '<label data-m="ponte"><span>Porta TCP</span><input data-l="' + l + '" data-c="porta" value="' + esc(d.porta) + '" inputmode="numeric" autocomplete="off"></label>' +
+        '<label data-m="serial"><span>Velocidade</span><select data-l="' + l + '" data-c="baud">' + bauds.map(function (b) { return '<option value="' + b + '"' + (String(d.serial.baud) === String(b) ? " selected" : "") + '>' + (b === "auto" ? "automática" : b) + '</option>'; }).join("") + '</select></label>' +
+        '<label data-m="serial"><span>Formato</span><select data-l="' + l + '" data-c="formato">' + forms.map(function (f) { return '<option value="' + f + '"' + (d.serial.formato === f ? " selected" : "") + '>' + (f === "auto" ? "automático" : f) + '</option>'; }).join("") + '</select></label>' +
+        '</div></fieldset>';
+    }
+    var html = ('<div id="ba-dg"' + (host ? ' class="ba-emb"' : '') + '><h2>Balança: configuração e diagnóstico</h2><p class="dp-lead">Vale só para <b>este computador</b>. Feche outros programas que usem o indicador (Hercules, SISPLAN OFF…): ele aceita um programa por vez.</p>' +
+      '<div class="ba-live"><div><label class="ba-lb">Leitura atual · <span id="ba-dl"></span></label><pre id="ba-dv"></pre></div><div><label class="ba-lb">Peso que está no mostrador do indicador (kg), para conferir</label><input id="ba-real" inputmode="numeric" placeholder="ex.: 14390" autocomplete="off"></div></div>' +
+      bloco("terra") + bloco("mar") +
+      '<div class="fg"><label class="w"><span>Endereço da ponte (programa tools/ponte-balanca.js neste computador)</span><input id="ba-ponte" value="' + esc(c.ponteUrl) + '" autocomplete="off"></label>' +
+      '<label><span>Qual bloco de 6 dígitos é o peso?</span><select id="ba-campo"><option value="primeiro"' + (c.opcoes.campoPeso === "primeiro" ? " selected" : "") + '>1º bloco (padrão)</option><option value="segundo"' + (c.opcoes.campoPeso === "segundo" ? " selected" : "") + '>2º bloco</option></select></label>' +
+      '<label><span>Quadros iguais seguidos para estável</span><input id="ba-q" inputmode="numeric" value="' + c.opcoes.quadrosIguais + '"></label>' +
+      '<label><span>Balança vazia abaixo de (kg)</span><input id="ba-min" inputmode="numeric" value="' + c.opcoes.pesoMin + '"></label>' +
+      '<label class="ba-ck"><input type="checkbox" id="ba-bit"' + (c.opcoes.usarBitMovimento ? " checked" : "") + '><span>Exigir também "sem movimento" informado pelo indicador</span></label></div>' +
+      '<div class="ba-raw"><div><label class="ba-lb">Dados brutos (⟨hh⟩ = caractere de controle)</label><pre id="ba-rt"></pre></div><div><label class="ba-lb">Em hexadecimal</label><pre id="ba-rh"></pre></div></div>' +
+      '<div class="msg" id="ba-m"></div><div class="btns"><button type="button" class="btn" id="ba-det" title="Esquece a velocidade e a porta já encontradas e procura tudo de novo">Detectar de novo</button><button type="button" class="btn" id="ba-cp">Copiar captura</button><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ba-ok">Salvar</button></div></div>');
+    var dg;
+    if (host) { host.innerHTML = html; dg = host.querySelector("#ba-dg"); } else dg = dlg(html, true);
+    var raw = {t: [], h: []};
+    B.raw = function (r) { raw.t.push(visivel(r.texto)); raw.h.push(r.hex); if (raw.t.length > 160) { raw.t = raw.t.slice(-80); raw.h = raw.h.slice(-80); } if ($("ba-rt")) { $("ba-rt").textContent = raw.t.slice(-40).join("\n"); $("ba-rh").textContent = raw.h.slice(-40).join("\n"); $("ba-rt").scrollTop = $("ba-rt").scrollHeight; $("ba-rh").scrollTop = $("ba-rh").scrollHeight; } };
+    function modos() {
+      Array.prototype.forEach.call(dg.querySelectorAll(".ba-lado-cfg"), function (fs) {
+        var m = fs.querySelector('[data-c="transporte"]').value;
+        Array.prototype.forEach.call(fs.querySelectorAll("[data-m]"), function (x) { x.hidden = x.getAttribute("data-m") !== m; });
+      });
+    }
+    dg.addEventListener("change", function (e) { if (e.target.getAttribute("data-c") === "transporte") modos(); });
+    modos();
+    assina(function () {
+      if (!$("ba-dv")) return false;
+      var a = B.amostra, l = B.cfg.lados[B.cfg.lado];
+      $("ba-dl").textContent = l.nome + " · " + (l.transporte === "serial" ? "cabo serial" : l.ip + ":" + l.porta + " via ponte");
+      $("ba-dv").textContent = "Conexão: " + B.estado + (B.msg ? " (" + B.msg + ")" : "") + "\n" + (a ? "Peso (decodificado): " + a.peso + " kg\nTara (2º bloco): " + a.tara + "\nEstável: " + (a.estavel ? "sim" : "não") + "   Movimento: " + (a.movimento ? "sim" : "não") + "\nStatus: " + a.status : "Sem leitura decodificada ainda.");
+    });
+    function encerra() { if (B.diag) { B.diag = false; B.raw = null; ajusta(); avisa(); } }
+    if (!host) dg.addEventListener("close", encerra);
+    $("ba-det").onclick = function () { B.cfg.lados[B.cfg.lado].serial.ultimo = null; guarda(); B.redet++; B.portas[B.cfg.lado] = null; ajusta(); say("ba-m", "Procurando a balança de novo…"); };
+    $("ba-cp").onclick = function () {
+      var a = B.amostra, txt = ["DockPort · captura da balança · " + new Date().toLocaleString("pt-BR"), "Lado: " + B.cfg.lados[B.cfg.lado].nome + " (" + B.estado + (B.msg ? ": " + B.msg : "") + ")", "Peso no indicador: " + ($("ba-real").value || "(não informado)"), "Decodificado: " + (a ? JSON.stringify(a) : "(nada)"), "", "--- TEXTO ---"].concat(raw.t.slice(-40), ["", "--- HEX ---"], raw.h.slice(-40)).join("\n");
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { say("ba-m", "Captura copiada."); }, function () { say("ba-m", "Não foi possível copiar automaticamente.", true); });
+    };
+    $("ba-ok").onclick = function () {
+      var lados = {}, ok = true;
+      ["terra", "mar"].forEach(function (l) {
+        var o = {serial: {}}; Array.prototype.forEach.call(dg.querySelectorAll('[data-l="' + l + '"]'), function (x) { var k = x.getAttribute("data-c"); if (k === "baud" || k === "formato") o.serial[k] = x.value; else o[k] = x.value; });
+        var mm = mescla(PADRAO(), {lados: (function () { var r = {}; r[l] = o; return r; })()}).lados[l];
+        if (o.transporte === "ponte" && (mm.ip !== String(o.ip).trim() || mm.porta !== Number(o.porta))) { say("ba-m", "Confira o IP e a porta do " + B.cfg.lados[l].nome + ".", true); ok = false; }
+        lados[l] = o;
+      });
+      if (!ok) return;
+      var q = +$("ba-q").value, min = +$("ba-min").value, url = $("ba-ponte").value.trim();
+      if (!(q >= 2 && q <= 50)) return say("ba-m", "Quadros iguais: de 2 a 50.", true);
+      if (!(min >= 0 && min <= 50000)) return say("ba-m", "Balança vazia: de 0 a 50.000 kg.", true);
+      if (mescla(PADRAO(), {ponteUrl: url}).ponteUrl !== url) return say("ba-m", "Endereço da ponte inválido (exemplo: ws://127.0.0.1:9100).", true);
+      altera({ponteUrl: url, lados: lados, opcoes: {campoPeso: $("ba-campo").value, quadrosIguais: q, usarBitMovimento: $("ba-bit").checked, pesoMin: min}});
+      say("ba-m", "Configurações salvas.");
+    };
+    if (host) { $("ba-ok").textContent = "Salvar leitura da balança"; return encerra; }
+    return null;
+  }
+
+  return {monta: monta, vinculaPeso: vinculaPeso, parar: parar, configurar: configurar, estado: function () { return {cfg: B.cfg, estado: B.estado, amostra: B.amostra, armado: B.armado}; }, _mescla: mescla};
+})();
+;
+
+/* ################################ balanca.js ################################ */
+/* BALANÇA (js/balanca.js): painel de pesagem (escolhe-se a autorização de entrada e digita-se ou lê-se o peso) com a lista de entradas autorizadas logo abaixo.
+   O cadastro de veículos e motoristas fica em Cadastros; a entrada, no Pré-Gate. Regras por tipo de operação: movAntes_ (Code.gs). */
+var BAL = (function(){
+  var F = {q:"", aba:"pesar", sel:""}, J, ROOT, REC, AUTO;
+  var $ = function(id){ return document.getElementById(id); };
+  var ABAS = [["pesar","Aguardando 1ª pesagem"],["saida","Aguardando 2ª pesagem"],["feitos","Pesagem concluída"],["todos","Todas"]];
+  function grupo(o){ return o.sai_em || o.virou ? "" : o.peso1 === "" ? "pesar" : o.peso2 === "" && !o.vazio ? "saida" : "feitos"; }
+  function lista(k){ var c = J.def.cols.filter(function(x){ return x.k === k; })[0] || {}; return c.op || c.o || []; }
+  function kg(v){ return v === "" || v == null ? "—" : Number(v).toLocaleString("pt-BR") + " kg"; }
+  function ehVira(o){ return /\(Vira\)/.test(o.oper || ""); }
+  function gravar(reg){ return post({acao:"cad_salvar", ent:"movimentos", registro:reg}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); return j; }); }
+  var PEND = {};   /* pesagens sendo salvas em segundo plano, por id da entrada */
+  function pesarFundo(o, m){
+    PEND[o.id] = 1; if(typeof SALVANDO === "number") SALVANDO++;
+    F.sel = ""; campoSel(); painel(); toast("Salvando pesagem " + o.placa + "…");
+    function fim(){ delete PEND[o.id]; if(typeof SALVANDO === "number") SALVANDO--; if($("bl-pn")) painel(); }
+    gravar(copia(o, m)).then(function(j){
+      fim(); toast("Pesagem salva: " + o.placa);
+      PORT.ticket(j.itens.filter(function(x){ return x.id === o.id; })[0]);
+    }, function(x){
+      fim();
+      if(confirm("A pesagem da placa " + o.placa + " NÃO foi salva (" + kg(m.peso2 || m.peso1) + ").\n" + x.message + "\n\nTentar salvar de novo?")) pesarFundo(o, m);
+    });
+  }
+  function copia(o, m){ return Object.assign({}, o, m); }
+  function bt(a, o, t, c){ return '<button type="button" class="btn '+(c || "")+'" data-b="'+a+'" data-id="'+esc(o.id)+'">'+t+'</button>'; }
+
+  function desenha(root, j, recarrega){
+    ROOT = root; J = j; REC = recarrega;
+    var antes = {sel:F.sel, v:[]};   /* a tela pode ser redesenhada quando um salvamento termina: não apagar o que está sendo digitado */
+    if($("bl-pn")) Array.prototype.forEach.call($("bl-pn").querySelectorAll("[data-k],#bl-p"), function(el){ if(el.value && !el.classList.contains("bal-auto")) antes.v.push([el.id === "bl-p" ? "#bl-p" : '[data-k="' + el.getAttribute("data-k") + '"]', el.value]); });
+    setTimeout(function(){ if(F.sel && F.sel === antes.sel && $("bl-pn")) antes.v.forEach(function(p){ var el = $("bl-pn").querySelector(p[0]); if(el && !el.readOnly) el.value = p[1]; }); }, 0);
+    var n = {pesar:0, saida:0, feitos:0}; J.itens.forEach(function(o){ var g = grupo(o); if(g) n[g]++; });
+    n.todos = n.pesar + n.saida + n.feitos;
+    root.innerHTML = '<div id="bl-auto"></div>'+
+      '<section class="bl-pes"><h3 class="sis-gt">Pesagem</h3><label class="bl-sel"><span>Autorização de entrada</span><input id="bl-sel" list="bl-sel-l" placeholder="Digite a placa ou o nº, ou escolha na lista" autocomplete="off" aria-label="Autorização de entrada"><datalist id="bl-sel-l"></datalist></label><div id="bl-pn"></div></section>'+
+      '<h3 class="sis-gt">Entradas autorizadas</h3><div class="bl-abas" role="tablist">'+ABAS.map(function(a){ return '<button type="button" role="tab" class="bl-kpi" data-aba="'+a[0]+'" aria-selected="'+(F.aba === a[0])+'"><b>'+n[a[0]]+'</b><span>'+a[1]+'</span></button>'; }).join("")+'</div>'+
+      '<div class="cd-top"><input class="q" id="bl-q" type="search" placeholder="Placa, motorista, DI, solicitação… (a busca inclui viagens anteriores)" aria-label="Buscar" value="'+esc(F.q)+'"><button type="button" class="btn" id="bl-atu">Atualizar</button>'+(J.podeEditar && J.def.finBalanca ? '<button type="button" class="btn pri" id="bl-dsb">+ Veículo desembarcado</button>' : "")+'</div>'+
+      '<div id="bl-l"></div>';
+    BALAUTO.monta($("bl-auto"), {admin: !!EDIT.admin, pode: !!J.podeEditar});   /* leitura automática da balança (js/balanca-auto.js) */
+    $("bl-q").oninput = function(){ F.q = this.value; cartoes(); };
+    $("bl-atu").onclick = REC;
+    if($("bl-dsb")) $("bl-dsb").onclick = desembarcado;
+    root.querySelector(".bl-abas").onclick = function(e){   /* só troca a lista: o que está no painel de pesagem não se perde */
+      var b = e.target.closest("[data-aba]"); if(!b) return; F.aba = b.getAttribute("data-aba");
+      Array.prototype.forEach.call(root.querySelectorAll("[data-aba]"), function(x){ x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+      cartoes();
+    };
+    $("bl-l").onclick = acao;
+    campoSel();
+    painel();
+    cartoes();
+  }
+  /* ---------- painel de pesagem ---------- */
+  function rotuloSel(o){ return "Nº " + o.nome + " · " + (o.placa || "—") + (o.transp ? " · " + o.transp : ""); }
+  /* Tipo de operação sugerido a partir do destino e da finalidade da autorização de entrada (o Pré-Gate não pergunta a operação) */
+  var OPER_DE = {
+    "Embarcação|Descarga de Produtos":"Embarcação → Fora do porto (Descarga)", "Embarcação|Embarque de Produtos":"Fora do porto → Embarcação (Embarque)",
+    "Embarcação|Embarque de veículo (rodando)":"Fora do porto → Embarcação (Embarque de veículo)", "Embarcação|Desembarque de veículo (rodando)":"Embarcação → Fora do porto (Desembarque de veículo)", "Embarcação|Equipamento para operação":"Equipamento para operação",
+    "Instalação portuária|Entrega de carga":"Fora do porto → Armazém do porto", "Instalação portuária|Retirada de carga":"Armazém do porto → Fora do porto (Expedição)",
+    "Instalação portuária|Transferência/remanejamento de carga":"Armazém do porto → Armazém do porto", "Instalação portuária|Serviços":"Entrada para serviços",
+    "Instalação de terceiros|Retirada de carga":"Armazém/Pátio de terceiros → Fora do porto (Expedição de terceiros)", "Instalação de terceiros|Serviços":"Entrada para serviços",
+    "Balança|Pesagem":"Apenas pesagem de aferição"
+  };
+  function operDe(o){
+    if(o.oper) return o.oper;
+    var v = OPER_DE[(o.destino || "") + "|" + (o.finalidade || "")];
+    if(!v && o.destino === "Embarcação" && o.finalidade) v = "Entrada para serviços";   /* reparo, abastecimento, retirada de óleo/lixo… */
+    return v && lista("oper").indexOf(v) >= 0 ? v : "";
+  }
+  function campoSel(){
+    var its = J.itens.filter(function(o){ return grupo(o) === "pesar" || grupo(o) === "saida"; }).sort(function(a, b){ return +b.nome - +a.nome; });
+    $("bl-sel-l").innerHTML = its.map(function(o){ return '<option value="'+esc(rotuloSel(o))+'">'; }).join("");
+    var cur = F.sel && J.itens.filter(function(x){ return x.id === F.sel; })[0]; $("bl-sel").value = cur ? rotuloSel(cur) : "";
+    $("bl-sel").oninput = function(){
+      var v = this.value.trim().toUpperCase(), ach = null;
+      if(v){
+        var lim = v.replace(/[^A-Z0-9]/g, "");
+        ach = J.itens.filter(function(o){ return rotuloSel(o).toUpperCase() === v; })[0]
+          || J.itens.filter(function(o){ return (grupo(o) === "pesar" || grupo(o) === "saida") && (String(o.nome) === v.replace(/^N[º°O]?\s*/, "") || String(o.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === lim); })[0];
+      }
+      var novo = ach ? ach.id : ""; if(novo !== F.sel){ F.sel = novo; painel(); }
+    };
+  }
+  function selecionar(id){
+    F.sel = id; campoSel(); painel();
+    var el = ROOT && ROOT.querySelector(".bl-pes"); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  function dado(r, v){ return v ? '<div><dt>'+r+'</dt><dd>'+esc(v)+'</dd></div>' : ""; }
+  function painel(){
+    if(AUTO){ AUTO.fim(); AUTO = null; }
+    var host = $("bl-pn"); if(!host) return;
+    var o = F.sel && J.itens.filter(function(x){ return x.id === F.sel; })[0];
+    if(o && PEND[o.id]){ host.innerHTML = '<p class="bl-dica">Salvando a pesagem de <b>' + esc(o.placa) + '</b>… você já pode escolher outro veículo.</p>'; return; }
+    if(!o){ F.sel = ""; host.innerHTML = '<p class="bl-dica">Escolha uma autorização de entrada para pesar. Os dados da entrada aparecem aqui e só falta o peso.</p>'; return; }
+    var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
+    var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
+      dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
+      (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
+    if(!passo){
+      host.innerHTML = dados+'<p class="bl-dica">'+(o.sai_em || o.virou ? "Esta entrada já foi encerrada." : "A pesagem desta entrada já foi concluída.")+'</p><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(o.peso1 !== "" ? '<button type="button" class="btn pri" id="bl-tk">Imprimir ticket</button>' : "")+'</div>';
+      $("bl-lp").onclick = function(){ F.sel = ""; campoSel(); painel(); };
+      if($("bl-tk")) $("bl-tk").onclick = function(){ PORT.ticket(o); };
+      return;
+    }
+    var pode = J.podeEditar;
+    host.innerHTML = dados+(pode ? '<div class="fg bl-ctl">'+
+      (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+
+      sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1, lista("bal1"))+
+      '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
+      '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
+      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(passo === 2 ? '<button type="button" class="btn" id="bl-vz">Saída vazia</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>'
+      : '<p class="bl-dica">Você não tem permissão para registrar pesagens.</p>');
+    if(!pode) return;
+    AUTO = BALAUTO.vinculaPeso($("bl-p"), {info: $("bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
+    $("bl-lp").onclick = function(){ F.sel = ""; campoSel(); painel(); };
+    if($("bl-vz")) $("bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); F.sel = ""; desenha(ROOT, J, REC); }, function(x){ toast(x.message, true); }); };
+    $("bl-ok").onclick = function(){
+      var p = +$("bl-p").value.replace(/\D/g, ""), m = {};
+      Array.prototype.forEach.call(host.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
+      if(!p) return say("bl-m", "Informe o peso.", true);
+      if(passo === 1){
+        var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
+        if(/^Fora/.test(op)) m.tipo = "Recebimento"; else if(/→/.test(op)) m.tipo = "Retirada";
+      }
+      var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
+      if(((min && p < min) || (max && p > max)) && !confirm("Peso " + kg(p) + " fora da faixa esperada. Salvar assim mesmo?")) return;
+      m["peso"+passo] = p; m["orig"+passo] = AUTO.origem();   /* Balança (leitura automática) ou Manual: o servidor confere (movAntes_) */
+      if(m["orig"+passo] === "Balança") AUTO.consumiu();   /* essa leitura não preenche o próximo veículo */
+      pesarFundo(o, m);
+    };
+  }
+  function cartoes(){
+    var t = F.q.trim().toUpperCase(), pode = J.podeEditar;
+    var its = J.itens.filter(function(o){
+      if(t) return [o.nome, o.placa, o.carreta, o.motorista, o.transp, o.di, o.solicit, o.cliente].join(" ").toUpperCase().indexOf(t) >= 0;
+      var g = grupo(o); return g && (F.aba === "todos" || g === F.aba);
+    }).sort(function(a, b){ return +b.nome - +a.nome; }).slice(0, 100);
+    var I = function(a, o, ic, nome, cls, rot){ return PORT.bi("b", a, ic, nome, cls, rot, o.id); };   /* mesmos botões (ícone + nome) dos cartões do Line-up */
+    $("bl-l").innerHTML = its.length ? '<div class="list mvl">'+PORT.cabeca()+its.map(function(o){
+      var g = grupo(o), b = "", ic = PORT.ico;
+      if(pode){
+        if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri", "1ª pesagem");
+        if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri", "Pesar saída"); b += I("vz", o, ic.vazio, "Registrar saída vazia (sem 2ª pesagem)", "", "Vazio"); }
+        b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
+        b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
+      }
+      b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
+      if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Ticket de pesagem", "", "Ticket");
+      if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
+      return PORT.linha(o, b);
+    }).join("")+'</div>' : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após a Autorização de Entrada no Pré-Gate.</div>';
+  }
+  function acao(e){
+    var b = e.target.closest("[data-b]"); if(!b) return;
+    var a = b.getAttribute("data-b"), o = J.itens.filter(function(x){ return x.id === b.getAttribute("data-id"); })[0]; if(!o) return;
+    if(PEND[o.id] && a !== "tk" && a !== "re") return toast("Aguarde: esta pesagem ainda está sendo salva.");
+    if(a === "tk") return PORT.ticket(o);
+    if(a === "re") return PORT.entrada(o);
+    if(a === "ed") return SIS.formMov(o.id, "Pesagem");
+    if(a === "ex"){ if(confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) post({acao:"cad_excluir", ent:"movimentos", id:o.id}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); }); return; }
+    if(a === "vz"){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); }, function(x){ toast(x.message, true); }); return; }
+    if(a === "nv") return PORT.duplicar(o);   /* já pesado: regra da Vira/duplicar abaixo; ainda sem peso: cópia simples (portaria.js) */
+    selecionar(o.id);   /* 1ª ou 2ª pesagem: carrega a entrada no painel de pesagem, no alto da tela */
+  }
+  function campo(k, r, v, ops){
+    return '<label><span>'+r+'</span><input data-k="'+k+'" value="'+esc(v || "")+'" list="bl-'+k+'" autocomplete="off"><datalist id="bl-'+k+'">'+(ops || []).map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label>';
+  }
+  function sel(k, r, v, ops){ return '<label><span>'+r+'</span><select data-k="'+k+'"><option value="">—</option>'+ops.map(function(x){ return '<option'+(x === v ? " selected" : "")+'>'+esc(x)+'</option>'; }).join("")+'</select></label>'; }
+  /* Veículo que desce do navio rodando: não passa pelo Pré-Gate, nasce aqui. Pesa-se entrada e saída com o MESMO peso (zera a balança, líquido 0)
+     e ele só sai do porto depois da autorização no Portão Principal. Destino e finalidade já vêm definidos (lista do servidor: def.finBalanca). */
+  function desembarcado(){
+    var d = dlg('<h2>Veículo desembarcado</h2><p class="dp-lead">Tipo de entrada: <b>Embarcação → '+esc(J.def.finBalanca[0])+'</b></p><div class="fg">'+
+      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", [])+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+sel("embarcacao", "Embarcação (do Line-up)", "", (J.def.navios || []).map(function(x){ return x.n; }))+
+      '</div><div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="bl-ok">Criar e pesar</button></div>');
+    post({acao:"pregate_listas"}).then(function(r){ var dl = d.querySelector("#bl-motorista"); if(dl) dl.innerHTML = (r.motoristas || []).slice(0, 500).map(function(x){ return '<option value="'+esc(x.n)+'">'; }).join(""); }, function(){});   /* motoristas do cadastro */
+    d.querySelector("#bl-ok").onclick = function(){
+      var m = {destino:"Embarcação", finalidade:J.def.finBalanca[0], oper:"Embarcação → Fora do porto (Desembarque de veículo)"};
+      Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
+      if(!m.placa) return say("bl-m", "Informe a placa.", true);
+      var ok = this; ok.disabled = true; say("bl-m", "Salvando…");
+      gravar(m).then(function(j){
+        d.close(); toast("Veículo registrado.");
+        var novo = j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]; if(novo) selecionar(novo.id);   /* já carrega a 1ª pesagem no painel */
+      }, function(x){ ok.disabled = false; say("bl-m", x.message, true); });
+    };
+  }
+  /* Vira reaproveita a tara e pede só o peso carregado; as demais operações abrem nova entrada para pesar tara nova. */
+  function viagem(o){
+    var vira = ehVira(o);
+    var d = dlg('<h2>'+(vira ? "Nova viagem (Vira)" : "Duplicar entrada")+' · '+esc(o.placa)+'</h2><p>'+(vira ? "Tara reaproveitada: <b>"+kg(o.peso1)+"</b>. Informe o peso carregado, ou deixe em branco para encerrar saindo vazio." : "Cria uma nova entrada com os mesmos dados, para pesar de novo.")+'</p>'+
+      (vira ? '<div class="fg"><label class="w bl-peso"><span>Peso carregado (kg)</span><input id="bl-p" inputmode="numeric" autocomplete="off"></label></div>' : "")+
+      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(vira ? '<button type="button" class="btn" id="bl-nt">Pesar tara nova</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Confirmar</button></div>');
+    function criar(peso2, taraNova){
+      if(!o.destino && J.def.destinos){   /* entrada antiga, de antes do cadastro de destino: a nova viagem precisa de destino e finalidade */
+        toast("Esta entrada é antiga e não tem destino. Use Editar para informar o destino e a finalidade e tente de novo.", true);
+        return;
+      }
+      var novo = copia(o, {id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", sai_em:"", gate_sai:"", solicit:""});
+      if(vira && !taraNova){ novo.peso1 = o.peso1; if(peso2) novo.peso2 = peso2; else novo.vazio = "Sim"; }
+      var aberta = grupo(o);
+      if(aberta === "saida") return say("bl-m", "Registre antes a saída da viagem atual.", true);
+      Array.prototype.forEach.call(d.querySelectorAll("button"), function(x){ x.disabled = true; }); say("bl-m", "Salvando…");
+      (aberta ? gravar(copia(o, {virou:"Sim"})) : Promise.resolve()).then(function(){ return gravar(novo); }).then(function(j){
+        d.close(); toast("Nova viagem criada."); if(peso2) PORT.ticket(j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]);
+      }, function(x){ Array.prototype.forEach.call(d.querySelectorAll("button"), function(y){ y.disabled = false; }); say("bl-m", x.message, true); });
+    }
+    d.querySelector("#bl-ok").onclick = function(){ var el = d.querySelector("#bl-p"); criar(el ? +el.value.replace(/\D/g, "") : 0); };
+    if(vira) d.querySelector("#bl-nt").onclick = function(){ criar(0, true); };
+  }
+  return {desenha:desenha, viagem:function(o, j){ J = j; viagem(o); }};
+})();
+;
+
+/* ################################ pregate-destino.js ################################ */
+/* =====================================================================================
+   PRÉ-GATE: AUTORIZAÇÃO DE ENTRADA (js/pregate-destino.js)
+   Tudo em um formulário só, nesta ordem: Motorista e Placa → veículo e transportadora → Tipo de entrada → dados da carga.
+   · "Tipo de entrada" é um selectbox só com as finalidades; as de instalação aparecem uma vez só.
+   · A lista NÃO fica aqui: vem do servidor (DESTINOS_FIN_ em apps-script/Code.gs, entregue em def.destinos), então a tela e a validação usam
+     sempre a mesma lista. Formato: [{d:"Embarcação", f:["Embarque de Produtos", ...]}, ...]
+   · Instalação portuária ou de terceiros o segundo campo, obrigatório, diz o local e se é do Porto ou de terceiros (Cadastros > Áreas; def.instalacoes = {porto:[...], terc:[...]}).
+   Uso: DEST.entrada(lista, id, function(r){ ... })
+   Depende de edit.js (dlg, post, say) e app.js (esc). Estilos: css/sistema.css (.pg-*).
+   ===================================================================================== */
+var DEST = (function(){
+  /* ---------- autorização de entrada do Pré-Gate ---------- */
+  function agoraBr(){ var n = new Date(), p = function(x){ return ("0" + x).slice(-2); }; return p(n.getDate()) + "/" + p(n.getMonth() + 1) + "/" + n.getFullYear() + " " + p(n.getHours()) + ":" + p(n.getMinutes()); }
+  function col(j, k){ return j.def.cols.filter(function(c){ return c.k === k; })[0] || {}; }
+  function opcoes(lista, atual, vazio){
+    var h = '<option value="">' + esc(vazio) + '</option>';
+    if(atual && lista.indexOf(atual) < 0) h += '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora da lista)</option>';
+    return h + lista.map(function(t){ return '<option value="' + esc(t) + '"' + (t === atual ? " selected" : "") + '>' + esc(t) + '</option>'; }).join("");
+  }
+  
+  /* finalidades que só nascem na Balança (ex.: desembarque de veículo rodando) não aparecem no Pré-Gate */
+  function catalogo(j){
+    var fora = (j.def && j.def.finBalanca) || [];
+    return ((j.def && j.def.destinos) || []).map(function(g){ return {d: g.d, h: g.h, inst: g.inst || "", f: g.f.filter(function(x){ return fora.indexOf(x) < 0; })}; });
+  }
+  /* Listas de motoristas e veículos: baixadas UMA vez ao abrir a entrada (ao abrir a tela) e filtradas aqui mesmo, letra por letra, sem esperar o servidor. */
+  var LST = null, LST_T = 0, LST_P = null;   /* LST: motoristas (só na memória: têm CPF) */
+  var VEI = null, VEI_IDX = {}, VEI_T = 0, CK = "dockport_veiculos_" + location.pathname;   /* VEI: veículos, já com a chave de busca pronta; também guardados no aparelho (localStorage) para abrir instantâneo */
+  function compilaVei(bruto){   /* aceita texto ("PLACA"), lista [placa, carreta, tipo, empresa] ou objeto {p,r,t,e}; a chave de busca é feita UMA vez aqui, não a cada tecla */
+    VEI_IDX = {};
+    return (bruto || []).map(function(x){
+      var v = typeof x === "string" ? {p: x, r: "", t: ""} : Array.isArray(x) ? {p: x[0], r: x[1] || "", t: x[2] || ""} : x;
+      v.k = pk(v.p); v.kc = pk(v.r); VEI_IDX[v.k] = v; return v;
+    });
+  }
+  function lerCacheVei(){
+    try { var c = JSON.parse(localStorage.getItem(CK) || "null"); if(c && c.v && c.v.length){ VEI = compilaVei(c.v); VEI_T = c.t || 0; } } catch(e){}
+  }
+  function gravaCacheVei(bruto){
+    try { localStorage.setItem(CK, JSON.stringify({t: Date.now(), v: bruto})); } catch(e){}   /* sem espaço ou bloqueado: segue sem cache */
+  }
+  function carregaListas(){
+    if(!VEI) lerCacheVei();                                   /* abre na hora com a lista da última vez; a atualização vem em segundo plano */
+    if(LST && VEI && Date.now() - LST_T < 300000) return;     /* ainda válida (5 min) */
+    if(LST_P) return;
+    LST_P = post({acao: "pregate_listas"}).then(function(r){
+      LST = {mot: r.motoristas || []}; LST_T = Date.now();
+      VEI = compilaVei(r.veiculos); VEI_T = Date.now(); gravaCacheVei(r.veiculos); LST_P = null;
+    }, function(){ LST_P = null; });   /* se falhar, a busca pelo servidor continua valendo */
+  }
+  function nk(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function pk(t){ return String(t == null ? "" : t).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function filtraMot(q){
+    var t = nk(q), dig = String(q).replace(/\D/g, ""), soNum = /^[\d.\-\s]+$/.test(q) && dig.length >= 3, ps = t.split(/\s+/).filter(Boolean), ini = [], meio = [];
+    LST.mot.forEach(function(m){
+      var n = nk(m.n);
+      if(soNum){ if(String(m.c).replace(/\D/g, "").indexOf(dig) >= 0) ini.push(m); return; }
+      if(!ps.every(function(p){ return n.indexOf(p) >= 0; })) return;
+      if(n.indexOf(ps[0]) === 0) ini.push(m); else meio.push(m);
+    });
+    return ini.concat(meio).slice(0, 20);
+  }
+  function filtraVei(q){
+    var k = pk(q), ini = [], meio = [];
+    for(var i = 0; i < VEI.length; i++){
+      var v = VEI[i], a = v.k.indexOf(k), c = v.kc ? v.kc.indexOf(k) : -1;
+      if(a === 0 || c === 0) ini.push(v); else if(a > 0 || c > 0) meio.push(v);
+      if(ini.length >= 20) break;   /* já tem 20 que começam com o texto: não precisa varrer o resto */
+    }
+    return ini.concat(meio).slice(0, 20);
+  }
+  var PRE = null;
+  function entrada(j, id, cb, pre){
+    PRE = pre || null;   /* {embarcacao, ce}: vem da Operação de descarga */
+    var rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
+    if(id && !rec) return;
+    if(j.podeEditar) carregaListas();
+    formulario(j, rec, cb);
+  }
+
+  function instalacoes(j){ return (j.def && j.def.instalacoes) || {porto: [], terc: []}; }
+  /* Embarcações do line-up que ainda estão no porto ou chegando (programada, ao largo, atracada): vêm do servidor em def.navios = [{n, s}] */
+  function norm(t){ return String(t || "").trim().toLowerCase(); }
+  function navios(j, atual){
+    var l = (j.def && j.def.navios) || [], tem = !atual || l.some(function(x){ return norm(x.n) === norm(atual); });
+    return '<option value="">Selecione…</option>' + (tem ? "" : '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora do line-up)</option>') +
+      l.map(function(x){ return '<option value="' + esc(x.n) + '"' + (norm(x.n) === norm(atual) ? " selected" : "") + '>' + esc(x.n) + (x.s ? " · " + esc(x.s) : "") + '</option>'; }).join("");
+  }
+  /* documentos (lotes liberados e com saldo) da embarcação escolhida; vêm do servidor em def.cols[ce].lbl (cada um com e = embarcação) */
+  function lotes(j, emb, atual){
+    var l = (col(j, "ce").lbl || []).filter(function(x){ return norm(x.e || String(x.g || "").split(" · viagem ")[0]) === norm(emb); });
+    if(!emb) return '<option value="">Escolha a embarcação primeiro</option>';
+    return (l.length ? '<option value="">Selecione…</option>' : '<option value="">Nenhum documento liberado para esta embarcação</option>') +
+      (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
+      l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t) + '</option>'; }).join("");
+  }
+  /* Documentos (lotes liberados) para carga em instalação portuária: o cliente é escolhido primeiro e a lista mostra só os documentos dele */
+  function lotesPorto(j, cliente, atual){
+    var l = cliente ? (col(j, "ce").lbl || []).filter(function(x){ return norm(x.c) === norm(cliente); }) : [];
+    return (l.length ? '<option value="">Selecione…</option>' : '<option value="">' + (cliente ? "Nenhum documento liberado para este cliente" : "Escolha o cliente primeiro") + '</option>') +
+      (atual && !l.some(function(x){ return x.v === atual; }) ? '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>' : "") +
+      l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t + (x.e ? " · " + x.e : "")) + '</option>'; }).join("");
+  }
+  /* Texto do tipo de entrada, sem repetir o título do grupo: "Embarque de Produtos", "Retirada de carga no Armazém 1" */
+  function rotulo(d, f, i){
+    if(!i) return f || d || "";
+    var p = String(i).split(/\s+/)[0].toLowerCase(), art = /(a|ção|são)$/.test(p) ? "na" : "no";
+    return (f ? f + " " + art + " " : "") + i;
+  }
+  /* finalidades de instalação (Porto e terceiros), sem repetir */
+  function finInst(cat){
+    var l = [];
+    cat.forEach(function(g){ if(g.inst) g.f.forEach(function(x){ if(l.indexOf(x) < 0) l.push(x); }); });
+    return l;
+  }
+  /* selectbox "Tipo de entrada": Porto e terceiros dividem uma única lista de finalidades; quem é o local é escolhido no campo seguinte. Valor = destino|finalidade ("*" = instalação) */
+  function opcoesTipo(cat, d, f){
+    var achou = false, posInst = false;
+    function eInst(dd){ return cat.some(function(g){ return g.d === dd && g.inst; }); }
+    function op(dd, x){
+      var on = x === f && (dd === "*" ? eInst(d) : dd === d); if(on) achou = true;
+      return '<option value="' + esc(dd + "|" + x) + '"' + (on ? " selected" : "") + '>' + esc(x) + '</option>';
+    }
+    function grupo(t, itens){ return '<optgroup label="' + esc(t) + '">' + itens + '</optgroup>'; }
+    var h = cat.map(function(g){
+      if(!g.inst) return grupo(g.d, g.f.map(function(x){ return op(g.d, x); }).join(""));
+      if(posInst) return "";
+      posInst = true;
+      return grupo("Instalações", finInst(cat).map(function(x){ return op("*", x); }).join(""));
+    }).join("");
+    return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f) + '" selected>' + esc(f || d) + '</option>' : "") + h;
+  }
+  function formulario(j, rec, cb){
+    var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
+    var S = {d: r0.destino || "", i: r0.instalacao || "", f: r0.finalidade || ""};
+    function tipoInst(){ var g = cat.filter(function(x){ return x.d === S.d; })[0]; return g && g.inst || ""; }   /* "porto", "terc" ou "" */
+    var pedeLocal = !!tipoInst();   /* a finalidade escolhida é de instalação: o destino (Porto ou terceiros) vem do local */
+    var transps = col(j, "transp").op || [], tiposV = col(j, "tipo_veic").o || [], dis = ro ? " disabled" : "";
+    var dg = dlg('<h2>' + (rec ? "Autorização nº " + esc(r0.nome) : "Nova entrada") + '</h2>' +
+      '<div class="pg-pane"><div class="fg">' +
+        '<label><span>Autorização nº</span><input value="' + esc(rec ? r0.nome : "[Auto]") + '" disabled></label>' +
+        '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
+        '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
+          '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
+        '<div class="w pg-viag" id="pg-viag" hidden></div>' +
+        '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
+          '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
+        '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
+        '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
+        '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, S.d, S.f) + '</select></label>' +
+        '<label class="w" id="pg-inst-w" hidden><span>Local (Porto ou terceiros) *</span><select id="pg-inst"' + dis + '></select></label>' +
+        '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
+        '<label class="w" id="pg-ce-w" hidden><span>Documento da carga *</span><select data-k="ce" id="pg-ce"' + dis + '>' + lotes(j, r0.embarcacao, r0.ce) + '</select></label>' +
+        '<label id="pg-cli-w" hidden><span id="pg-cli-t">Cliente</span><select data-k="cliente" id="pg-cli"' + dis + '>' + opcoes(col(j, "cliente").op || [], r0.cliente || "", "Selecione…") + '</select></label>' +
+        '<label class="w" id="pg-ce2-w" hidden><span>Documento</span><select data-k="ce" id="pg-ce2"' + dis + '>' + lotesPorto(j, r0.cliente, r0.ce) + '</select></label>' +
+        '<label id="pg-prod-w" hidden><span>Produto</span><select data-k="produto" id="pg-prod"' + dis + '>' + opcoes(col(j, "produto").op || [], r0.produto || "", "Selecione…") + '</select></label>' +
+        '<label class="w"><span>Observações</span><textarea class="cd-ta" data-k="obs" maxlength="300"' + dis + '>' + esc(r0.obs) + '</textarea></label>' +
+      '</div></div>' +
+      '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
+
+    var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
+    function semLotes(){ var e = selEmb.value; return !!e && !((j.def && j.def.lotes) || []).some(function(l){ return norm(l.e) === norm(e); }); }   /* embarcação sem lotes: lança sem documento */
+    function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos" && !semLotes(); }   /* só a descarga de produtos busca documento */
+    var selTipo = dg.querySelector("#pg-tipo"), selInst = dg.querySelector("#pg-inst");
+    function pintaInst(){   /* instalação: obriga a escolher o local, dizendo se é do Porto ou de terceiros */
+      dg.querySelector("#pg-inst-w").hidden = !pedeLocal;
+      if(!pedeLocal){ S.i = ""; return; }
+      var achou = false, h = cat.filter(function(g){ return g.inst && g.f.indexOf(S.f) >= 0; }).map(function(g){
+        var quem = g.inst === "terc" ? "Terceiros" : "Porto";
+        return (instalacoes(j)[g.inst] || []).map(function(x){
+          var on = g.d === S.d && x.n === S.i; if(on) achou = true;
+          return '<option value="' + esc(g.d + "|" + x.n) + '"' + (on ? " selected" : "") + '>' + esc(quem + " - " + x.n) + '</option>';
+        }).join("");
+      }).join("");
+      var atual = S.i && !achou ? '<option value="' + esc(S.d + "|" + S.i) + '" selected>' + esc(S.i) + ' (fora da lista)</option>' : "";
+      selInst.innerHTML = '<option value="">' + (h ? "Selecione…" : "Nenhum local cadastrado em Cadastros > Áreas") + '</option>' + atual + h;
+    }
+    function pintaTipo(){
+      pintaInst();
+      dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
+      dg.querySelector("#pg-ce-w").hidden = !precisaDoc();
+      if(S.d !== "Embarcação") selEmb.value = "";
+      if(!precisaDoc()) selCe.value = "";
+      pintaCarga();
+    }
+    var selCe2 = dg.querySelector("#pg-ce2"), selCli = dg.querySelector("#pg-cli"), selProd = dg.querySelector("#pg-prod");
+    function retPorto(){ return tipoInst() === "porto" && S.f === "Retirada de carga"; }   /* caminhão busca carga do Porto: precisa do cliente */
+    function comCarga(){ return !!tipoInst() && S.f !== "Serviços"; }                       /* entrega, retirada ou transferência de carga em instalação */
+    function poeOpcao(sl, v){ if(!v) return; if(!Array.prototype.some.call(sl.options, function(o){ return o.value === v; })){ var o = document.createElement("option"); o.value = v; o.textContent = v; sl.appendChild(o); } sl.value = v; }
+    function lote(){ return (col(j, "ce").lbl || []).filter(function(x){ return x.v === selCe2.value; })[0]; }
+    function pintaCarga(){   /* escolhe o cliente; em instalação portuária aparecem os documentos dele; o documento escolhido define o produto */
+      var c = comCarga(), porto = tipoInst() === "porto", lt = porto && selCe2.value ? lote() : null;
+      dg.querySelector("#pg-ce2-w").hidden = !(c && porto);
+      dg.querySelector("#pg-cli-w").hidden = !c; dg.querySelector("#pg-prod-w").hidden = !c;
+      dg.querySelector("#pg-cli-t").textContent = retPorto() ? "Cliente *" : "Cliente";
+      if(!(c && porto)) selCe2.value = "";
+      selCli.disabled = ro; selProd.disabled = ro || !!lt;   /* com o documento escolhido, o produto vem dele */
+    }
+    function pintaLote(){   /* trocou o cliente: a lista de documentos acompanha; se o escolhido não é dele, sai */
+      var at = selCe2.value, x = at ? lote() : null; if(x && norm(x.c) !== norm(selCli.value)) at = "";
+      selCe2.innerHTML = lotesPorto(j, selCli.value, at); selCe2.value = at;
+    }
+    function escolheLote(){
+      var x = selCe2.value ? lote() : null;
+      if(x){ poeOpcao(selCli, x.c); poeOpcao(selProd, x.p); }
+      pintaCarga();
+    }
+    function pintaDocs(){ selCe.innerHTML = lotes(j, selEmb.value, ""); }   /* trocou a embarcação: puxa os documentos dela */
+    function ler(){
+      var o = {}; if(rec) Object.keys(rec).forEach(function(k){ o[k] = rec[k]; });   /* o servidor grava o registro inteiro: o que não está nesta tela segue como estava */
+      Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.closest("[hidden]")) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
+      if(!precisaDoc() && !(comCarga() && tipoInst() === "porto")) o.ce = "";
+      if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
+      o.destino = S.d; o.finalidade = S.f; o.instalacao = tipoInst() ? S.i : "";
+      return o;
+    }
+    selTipo.onchange = function(){
+      var p = selTipo.value.split("|"), d = p[0] || "";
+      S.f = p[1] || ""; pedeLocal = d === "*";
+      if(pedeLocal){   /* mantém o local já escolhido, se ele aceita a nova finalidade */
+        if(!cat.some(function(g){ return g.d === S.d && g.inst && g.f.indexOf(S.f) >= 0; })){ S.d = ""; S.i = ""; }
+      } else { S.d = d; S.i = ""; }
+      pintaTipo();
+    };
+    selInst.onchange = function(){ var v = selInst.value, k = v.indexOf("|"); S.d = k < 0 ? "" : v.slice(0, k); S.i = k < 0 ? "" : v.slice(k + 1); pintaTipo(); };
+    selEmb.onchange = function(){ pintaDocs(); dg.querySelector("#pg-ce-w").hidden = !precisaDoc(); if(!precisaDoc()) selCe.value = ""; };
+    if(PRE && !rec){ var p0 = PRE; PRE = null; setTimeout(function(){   /* aberto pela Operação de descarga: navio e lote já escolhidos */
+      selTipo.value = "Embarcação|Descarga de Produtos"; if(!selTipo.value) return; selTipo.onchange();
+      selEmb.value = Array.prototype.map.call(selEmb.options, function(o){ return o.value; }).filter(function(v){ return v.toUpperCase() === p0.embarcacao.toUpperCase(); })[0] || "";
+      pintaDocs(); selCe.value = p0.ce; if(selCe.onchange) selCe.onchange();
+    }, 0); }
+    selCli.onchange = function(){ if(tipoInst() === "porto"){ pintaLote(); pintaCarga(); } };
+    selCe2.onchange = escolheLote;
+
+    /* Sugestões do cadastro (Motorista e Placa). Ao digitar, o servidor procura em Cadastros e a lista aparece embaixo do campo; escolher um item preenche o campo e o que dá para completar.
+       Enquanto busca aparece "Buscando…"; se der erro (sem conexão, servidor desatualizado) o motivo aparece na própria lista, em vez de não acontecer nada. Texto digitado e não escolhido segue valendo. */
+    function sugestao(cf){
+      var input = cf.input, ul = cf.ul, tm = 0, nm = 0, res = [], ativo = -1;
+      function fecha(){ ul.hidden = true; input.setAttribute("aria-expanded", "false"); ativo = -1; }
+      function abre(){ ul.hidden = false; input.setAttribute("aria-expanded", "true"); ativo = -1; if(ul.scrollIntoView) ul.scrollIntoView({block:"nearest"}); }
+      function aviso(t){ ul.innerHTML = '<li class="pg-sug-vz">' + esc(t) + '</li>'; abre(); }
+      function mostra(){ ul.innerHTML = res.map(function(x, i){ return '<li role="option" data-i="' + i + '">' + cf.linha(x) + '</li>'; }).join(""); abre(); }
+      function marca(){ Array.prototype.forEach.call(ul.children, function(li, i){ li.classList.toggle("on", i === ativo); li.setAttribute("aria-selected", i === ativo); }); if(ul.children[ativo] && ul.children[ativo].scrollIntoView) ul.children[ativo].scrollIntoView({block:"nearest"}); }
+      function escolhe(i){ var x = res[i]; if(!x) return; fecha(); cf.escolhe(x); }
+      input.addEventListener("input", function(){
+        clearTimeout(tm); var q = input.value.trim();
+        if(!cf.minimo(q)){ nm++; res = []; fecha(); return; }
+        clearTimeout(tm);
+        if(!cf.pronto() && cf.local && LST_P){   /* lista ainda baixando: espera (não dispara uma busca lenta por letra) e refaz a busca quando chegar */
+          var n0 = ++nm; res = []; aviso("Carregando o cadastro…");
+          LST_P.then(function(){ if(n0 === nm) input.dispatchEvent(new Event("input")); });
+          return;
+        }
+        if(cf.pronto() && cf.local){
+          res = cf.local(q); if(res.length){ nm++; mostra(); return; }
+          if(cf.fresco()){ nm++; res = []; aviso(cf.vazio); carregaListas(); return; }   /* lista recente e sem a placa: responde na hora (e já atualiza em segundo plano, caso tenha sido cadastrada há pouco) */
+        }   /* lista antiga: confere no servidor */
+        var n = ++nm; res = []; aviso("Buscando…");
+        tm = setTimeout(function(){
+          post(cf.pedido(q)).then(function(r){
+            if(n !== nm) return;
+            res = cf.lista(r) || [];
+            if(!res.length){ aviso(cf.vazio); return; }
+            mostra();
+          }, function(e){ if(n === nm){ res = []; aviso("Não foi possível buscar agora: " + (e && e.message ? e.message : "erro desconhecido") + "."); } });
+        }, 250);
+      });
+      input.addEventListener("keydown", function(e){
+        if(ul.hidden || !res.length) return;
+        if(e.key === "ArrowDown"){ e.preventDefault(); ativo = Math.min(res.length - 1, ativo + 1); marca(); }
+        else if(e.key === "ArrowUp"){ e.preventDefault(); ativo = Math.max(0, ativo - 1); marca(); }
+        else if(e.key === "Enter" && ativo >= 0){ e.preventDefault(); escolhe(ativo); }
+        else if(e.key === "Escape"){ e.stopPropagation(); fecha(); }
+      });
+      ul.addEventListener("mousedown", function(e){ var li = e.target.closest("li[data-i]"); if(li){ e.preventDefault(); escolhe(+li.getAttribute("data-i")); } });   /* mousedown: antes de o campo perder o foco */
+      input.addEventListener("blur", function(){ setTimeout(fecha, 150); });
+    }
+    function preenche(k, v){   /* completa o campo só se estiver em branco (e, nas listas, só se o valor existir nas opções) */
+      var f = dg.querySelector('[data-k="' + k + '"]'); if(!f || !v || f.value) return;
+      if(f.tagName === "SELECT"){ if(Array.prototype.some.call(f.options, function(o){ return o.value === v; })) f.value = v; } else f.value = v;
+    }
+    /* Últimas viagens do motorista escolhido: tocar em uma preenche o formulário (placa, tipo de entrada, embarcação, cliente, produto…) provisoriamente, para o operador só conferir e ajustar. */
+    var boxV = dg.querySelector("#pg-viag");
+    function ponta(sl, v){ if(!v) return false; var ok = Array.prototype.some.call(sl.options, function(o){ return o.value === v; }); if(ok) sl.value = v; return ok; }
+    function aplicaViagem(v){
+      var inP = dg.querySelector("#pg-placa"); inP.value = v.placa; ponta(dg.querySelector('[data-k="tipo_veic"]'), v.tipo_veic); ponta(dg.querySelector('[data-k="transp"]'), v.transp);
+      var inst = cat.some(function(g){ return g.d === v.destino && g.inst; }), chave = (inst ? "*" : v.destino) + "|" + v.finalidade;
+      selTipo.value = chave;
+      if(selTipo.value !== chave){ say("pg-msg", "O tipo de entrada dessa viagem não existe mais. Escolha o tipo de entrada.", true); return; }
+      selTipo.onchange();
+      if(inst){ ponta(selInst, v.destino + "|" + v.instalacao); selInst.onchange(); }
+      if(v.destino === "Embarcação"){ if(ponta(selEmb, v.embarcacao)){ pintaDocs(); ponta(selCe, v.ce); } }
+      if(comCarga()){ ponta(selCli, v.cliente); if(tipoInst() === "porto"){ pintaLote(); pintaCarga(); ponta(selCe2, v.ce); if(selCe2.value) escolheLote(); } ponta(selProd, v.produto); }
+      say("pg-msg", "Dados preenchidos da viagem de " + (v.em || "antes") + ". Confira antes de salvar.");
+    }
+    function viagens(m){
+      if(!boxV || rec) return; boxV.hidden = true; boxV.innerHTML = "";
+      post({acao: "motorista_viagens", nome: m.n, cpf: m.c || ""}).then(function(r){
+        var l = (r && r.viagens) || []; if(!l.length || inMot.value !== m.n) return;
+        boxV.innerHTML = '<b>Últimas viagens de ' + esc(m.n) + ' · toque para repetir</b>' + l.map(function(v, i){
+          var t = rotulo(v.destino, v.finalidade, v.instalacao);
+          return '<button type="button" class="pg-v" data-i="' + i + '"><span>' + esc(v.placa || "—") + (v.transp ? " · " + esc(v.transp) : "") + '</span><small>' + esc(t) + (v.embarcacao ? " · " + esc(v.embarcacao) : "") + (v.cliente ? " · " + esc(v.cliente) : "") + (v.em ? " · " + esc(v.em) : "") + '</small></button>';
+        }).join("");
+        boxV.hidden = false;
+        boxV.onclick = function(e){ var b = e.target.closest(".pg-v"); if(b) aplicaViagem(l[+b.getAttribute("data-i")]); };
+      }, function(){});   /* sem conexão ou servidor antigo: a lista só não aparece */
+    }
+    var inMot = dg.querySelector("#pg-mot"), inCpf = dg.querySelector("#pg-cpf"), cpfI = dg.querySelector("#pg-cpf-i");
+    function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
+    function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
+    infoCpf();
+    if(!ro){
+      /* Motorista: nome ou CPF. Escolher grava também o CPF, que separa os homônimos. */
+      inMot.addEventListener("input", function(){ inCpf.value = ""; infoCpf(); if(boxV) boxV.hidden = true; });   /* mudou o texto: o CPF escolhido antes não vale mais */
+      sugestao({
+        input: inMot, ul: dg.querySelector("#pg-sug"),
+        minimo: function(q){ return q.replace(/\D/g, "").length >= 3 || q.length >= 2; },
+        pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
+        lista: function(r){ return r.motoristas; },
+        local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
+        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
+        vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); viagens(m); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
+      });
+      /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
+      var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
+      function limpaAuto(){   /* trocou de placa: o que foi preenchido sozinho para a placa anterior sai (o que a pessoa mexeu fica) */
+        Object.keys(AUTO).forEach(function(k){ var f = dg.querySelector('[data-k="' + k + '"]'); if(f && f.value === AUTO[k]) f.value = ""; });
+        AUTO = {};
+      }
+      function poe(k, v){ var f = dg.querySelector('[data-k="' + k + '"]'); if(!v || !f || f.value) return; preenche(k, v); if(f.value === v) AUTO[k] = v; }
+      function completaPlaca(placa, tipoCad){
+        if(rec) return;                                        /* editando uma autorização já salva: não mexe no que está lá */
+        var k = pk(placa); if(k.length < 5 || k === ULT) return;
+        ULT = k; limpaAuto(); poe("tipo_veic", tipoCad);       /* o tipo do cadastro entra na hora; o resto vem do histórico */
+        post({acao: "veiculo_ultimo", placa: placa}).then(function(r){
+          if(pk(inPla.value) !== k) return;                    /* já mudou a placa enquanto buscava */
+          var u = (r && r.ultimo) || {}; poe("tipo_veic", u.t); poe("transp", u.e);
+        }, function(){ ULT = ""; });                           /* servidor antigo ou sem conexão: o preenchimento automático só não acontece */
+      }
+      inPla.addEventListener("input", function(){ var k = pk(inPla.value); if(k !== ULT && VEI_IDX[k]) completaPlaca(inPla.value, VEI_IDX[k].t); });   /* digitou uma placa que existe no cadastro: preenche sem precisar escolher na lista */
+      inPla.addEventListener("blur", function(){ completaPlaca(inPla.value, ""); });                                                                       /* placa fora do cadastro: ainda usa o histórico de entradas */
+      sugestao({
+        input: inPla, ul: dg.querySelector("#pg-sug-p"),
+        minimo: function(q){ return q.replace(/[^A-Za-z0-9]/g, "").length >= 2; },
+        pedido: function(q){ return {acao: "veiculo_buscar", q: q.toUpperCase()}; },
+        lista: function(r){ return r.veiculos; },
+        local: filtraVei, pronto: function(){ return !!VEI; }, fresco: function(){ return Date.now() - VEI_T < 300000; },
+        linha: function(v){ return '<b>' + esc(v.p) + '</b><span>' + [v.r ? "carreta " + esc(v.r) : "", esc(v.t)].filter(Boolean).join(" · ") + '</span>'; },
+        vazio: "Nenhum veículo com essa placa no cadastro de Veículos. A placa digitada será cadastrada automaticamente ao salvar.",
+        escolhe: function(v){ inPla.value = v.p; completaPlaca(v.p, v.t); }
+      });
+    }
+    var ok = dg.querySelector("#pg-ok");
+    if(ok) ok.onclick = function(){
+      var o = ler();
+      if(!String(o.placa || "").trim()){ say("pg-msg", "Preencha: Placa do veículo.", true); return; }
+      if(pedeLocal && !S.d){ say("pg-msg", "Escolha o local (Porto ou terceiros).", true); return; }
+      if(!rec && (!S.d || !S.f)){ say("pg-msg", "Escolha o tipo de entrada (destino e finalidade).", true); return; }
+      if(!ro && tipoInst() && !S.i && (!rec || S.d !== rec.destino)){ say("pg-msg", "Escolha o local " + (tipoInst() === "terc" ? "de terceiros." : "no Porto."), true); return; }
+      if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
+      if(retPorto() && !o.ce && !o.cliente){ say("pg-msg", "Retirada de carga: escolha o cliente.", true); return; }
+      if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento da carga.", true); return; }
+      ok.disabled = true; say("pg-msg", "Salvando…");
+      post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ dg.close(); cb(r); }, function(e){ ok.disabled = false; say("pg-msg", e.message, true); });
+    };
+    pintaTipo();
+    if(selCe2.value) escolheLote();
+    var f1 = dg.querySelector('[data-k="motorista"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
+  }
+  return {entrada:entrada, rotulo:rotulo, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
+})();
+;
+
+/* ################################ portaria.js ################################ */
+/* =====================================================================================
+   PORTARIA E BALANÇA (js/portaria.js)
+   Autorização de Entrada (Pré-Gate), Registro de Saída e Trânsito no Terminal (Portão Principal), Pesagem, Ticket e Relatórios de Pesagem (Balança),
+   Autorizar Saída (Portão Principal) e Veículos no Terminal (Relatórios, só consulta).
+   · Os dados são a aba MOVIMENTOS (cadastro "movimentos" de apps-script/Code.gs; as regras ficam em movAntes_).
+     Uma linha = uma passagem de veículo: Entrada → 1ª pesagem → 2ª pesagem → Autorização de saída → Saída.
+   · O formulário é o mesmo motor dos cadastros (sistema.js, função form): aqui ficam as listas por etapa, o ticket e os relatórios.
+     Cada lista abre o formulário já posicionado na seção da etapa (Pesagem, Autorização de saída, Saída).
+   Depende de edit.js (post, toast, say, dlg, EDIT), app.js (esc, PORTO) e sistema.js (SIS.formMov, SIS.guarda).
+   ===================================================================================== */
+var PORT = (function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
+  /* cada tela de lista: que situações mostra e em que seção do formulário abre */
+  var ETAPAS = {
+    "mv-entrada":  {tit:"Entradas autorizadas", lead:"Entradas autorizadas de hoje. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
+    "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
+    "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
+    "mv-saida":    {tit:"Veículos com saída autorizada", lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
+    "mv-terminal": {tit:"Veículos no terminal", lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
+    "mv-transito": {tit:"Todos os veículos", lead:"Todos os veículos que passaram pelo terminal, com a permanência de cada um.", foco:"Entrada", so:null, completo:true}
+  };
+  var CHIP = {"No terminal":"warn", "1ª pesagem feita":"warn", "Pesagem concluída":"warn", "Saída autorizada":"ok", "Saiu":"off"};
+
+  function norm(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function nf(v){ return v === "" || v == null ? "" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
+  function dh(s){ var m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(s || ""); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null; }
+  function iso(d){ return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function perm(o){   /* permanência em horas:minutos (até a saída, ou até agora se ainda está no terminal) */
+    var a = dh(o.ent_em); if(!a) return "";
+    var b = dh(o.sai_em) || new Date(), mi = Math.max(0, Math.round((b - a) / 60000));
+    return Math.floor(mi / 60) + ":" + ("0" + (mi % 60)).slice(-2);
+  }
+  function sit(o){
+    if(o.sai_em) return "Saiu";
+    if(o.aut === "Autorizada") return "Saída autorizada";
+    if(o.virou) return "Viagem encerrada";
+    if(o.peso1 !== "" && (o.peso2 !== "" || o.vazio)) return "Pesagem concluída";
+    if(o.peso1 !== "") return "1ª pesagem feita";
+    return "No terminal";
+  }
+  /* Recebimento: 1ª pesagem = veículo cheio (bruto). Retirada: 1ª pesagem = veículo vazio (tara). */
+  function bruto(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.max(o.peso1, o.peso2); }
+  function tara(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.min(o.peso1, o.peso2); }
+  function opts(lista, sel, vazio){ return '<option value="">'+esc(vazio)+'</option>' + lista.map(function(x){ return '<option'+(x === sel ? " selected" : "")+'>'+esc(x)+'</option>'; }).join(""); }
+  function distintos(campo){ var m = {}; S.j.itens.forEach(function(o){ if(o[campo]) m[o[campo]] = 1; }); return Object.keys(m).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }); }
+  /* destino e finalidade: a lista vem do servidor (def.destinos); valores antigos que saíram da lista continuam aparecendo no filtro (histórico) */
+  function ordena(m){ return Object.keys(m).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }); }
+  function listaDest(){ var m = {}; (S.j.def.destinos || []).forEach(function(g){ m[g.d] = 1; }); S.j.itens.forEach(function(o){ if(o.destino) m[o.destino] = 1; }); return ordena(m); }
+  function listaFin(dest){
+    var m = {}; (S.j.def.destinos || []).forEach(function(g){ if(!dest || g.d === dest) g.f.forEach(function(x){ m[x] = 1; }); });
+    S.j.itens.forEach(function(o){ if(o.finalidade && (!dest || o.destino === dest)) m[o.finalidade] = 1; });
+    return ordena(m);
+  }
+  /* descrição do destino (ex.: "Pátio/Cais/armazém/Administração/oficina"), vinda do servidor: aparece ao passar o mouse */
+  function txtDest(o){ return [window.DEST ? DEST.rotulo(o.destino, o.finalidade, o.instalacao) : o.finalidade, o.tipo].filter(Boolean).join(" - "); }   /* Tipo de entrada: texto corrido, sem cor nem destaque */
+  function celDest(o){ return esc(txtDest(o) || "—"); }
+  /* Autorização de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
+  function formEntrada(id){
+    if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
+    DEST.entrada(S.j, id, function(r){ SIS.guarda(r); atualiza(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); });
+  }
+  function opcoesDef(k){ var c = S.j.def.cols.filter(function(x){ return x.k === k; })[0]; return c && c.op ? c.op : []; }
+
+  /* ---------- entrada da tela ---------- */
+  function tela(root, item){
+    S.item = item; S.root = root; S.fopen = false; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:""};
+    if(ETAPAS[item] && ETAPAS[item].hoje) S.f.de = S.f.ate = iso(new Date());   /* "de hoje": começo e fim no mesmo dia (o chip e o atalho Hoje refletem isso) */
+    root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    if(/^mv-/.test(item) && window.DEST && DEST.preparar) DEST.preparar();   /* já baixa motoristas e veículos para a "Nova entrada" sugerir na hora */
+    post({acao:"cad_lista", ent:ENT}).then(function(j){
+      if(S.item !== item) return;
+      S.j = j; SIS.guarda(j); desenha();
+    }, function(e){
+      if(S.item !== item) return;
+      root.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="mv-tent">Tentar de novo</button></div></div>';
+      $("mv-tent").onclick = function(){ tela(root, item); };
+    });
+  }
+  function ativa(item){ return /^mv-/.test(item || "") && S.item === item; }
+  function atualiza(r){ S.j = r; if(S.item) desenha(); }
+  function desenha(){
+    if(S.item === "mv-ticket") return telaTicket();
+    if(S.item === "mv-reldest") return telaRelDest();
+    if(S.item === "mv-rel" || S.item === "mv-relterc") return telaRel(S.item === "mv-relterc");
+    if(S.item === "mv-balanca") return BAL.desenha(S.root, S.j, function(){ tela(S.root, S.item); });
+    telaLista();
+  }
+
+  /* ---------- cartões no padrão do Line-up ----------
+     Mesmas classes do Line-up (js/app.js rowBase + js/edit.js botoes): .row.ed com Berço/Embarcação/Carga/Agência/Datas/Progresso, chip de situação
+     e a coluna "Botões de ação" com ícone + nome. Aqui: Entrada (nº) / Veículo / Carga / Tipo de entrada / Datas / Pesagem.
+     Usado pelas listas desta tela, pelo Ticket e pelo "Trânsito no terminal" da Balança (balanca.js). */
+  var IC = {
+    peso:   bico('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="m19 8-2.5 6a2.5 2.5 0 0 0 5 0z"/>'),
+    ticket: bico('<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2.2"/>'),
+    reg:    bico('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4M8.5 12h7M8.5 15.5h7"/>'),
+    vazio:  bico('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>'),
+    ok:     bico('<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 4.8-5.2"/>')
+  };
+  /* botão de ação, igual ao do Line-up (ícone + nome; o nome completo fica no title). attr = nome do atributo data-* que a tela usa para tratar o clique */
+  function bi(attr, act, icone, nome, cls, rot, id){ return '<button class="btn ico'+(cls ? " "+cls : "")+'" type="button" data-'+attr+'="'+act+'" data-id="'+esc(id)+'" title="'+esc(nome)+'">'+icone+'<span class="bl">'+esc(rot || nome)+'</span></button>'; }
+  function selo(v){ return v === "Balança" ? ' <small class="ba-sel" title="Peso lido da balança (leitura automática)">⚖ auto</small>' : v === "Manual" ? ' <small class="ba-sel man" title="Peso digitado">manual</small>' : ""; }
+  function cabeca(){ return '<div class="row head ed">'+["Entrada", "Veículo", "Carga", "Tipo de entrada", "Datas", "Pesagem"].map(function(h){ return '<div>'+h+'</div>'; }).join("")+'<div class="h-acts">Botões de ação</div></div>'; }
+  function linha(o, btns){
+    var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
+    var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
+    var tipo = '<div class="tp-txt">'+esc(txtDest(o) || o.oper || "Não informado")+'</div>';
+    var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
+    /* Pré-Gate: o veículo ainda não passou pelo Portão Principal, então não está "no terminal": é só uma entrada autorizada */
+    if(S.item === "mv-entrada" && s === "No terminal"){ s = "Acesso autorizado"; cls = "ok"; }
+    return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
+      '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
+      '<div class="c-ship"><div class="ship">'+esc(o.placa || "—")+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</div><div class="specs">'+sp("Motorista", o.motorista)+sp("Transportadora", o.transp)+'</div></div>'+
+      '<div class="c-rest">'+
+        '<div class="c-cargo"><span class="lab">Carga</span><div class="cargo">'+esc(o.produto || "Não informada")+'</div>'+(o.cliente ? '<div class="meta">Cliente: '+esc(o.cliente)+'</div>' : "")+(o.embarcacao ? '<div class="meta">Embarcação: '+esc(o.embarcacao)+'</div>' : "")+(o.di ? '<div class="meta">DI: '+esc(o.di)+'</div>' : "")+'</div>'+
+        '<div class="c-who"><span class="lab">Tipo de entrada</span>'+tipo+'</div>'+
+        '<div class="c-when when"><span class="lab">Datas</span><div>Entrada '+esc(o.ent_em || "—")+'</div>'+(o.sai_em ? '<div>Saída '+esc(o.sai_em)+'</div>' : "")+'<div class="meta">Permanência '+esc(perm(o) || "—")+'</div></div>'+
+        '<div class="c-prog prog"><span class="lab">Pesagem</span><div>1ª <b>'+kg(o.peso1)+'</b>'+selo(o.orig1)+'</div><div>2ª <b>'+(o.vazio ? "Vazio" : kg(o.peso2))+'</b>'+(o.vazio ? "" : selo(o.orig2))+'</div><div class="meta">Líquido <b>'+kg(o.liquido)+'</b></div></div>'+
+      '</div><div class="acts"><span class="chip '+cls+'">'+esc(s)+'</span><div class="abtns">'+(btns || "")+'</div></div></div>';
+  }
+  /* botões das listas desta tela: o azul é o PRÓXIMO PASSO da etapa; o resto é comum a todas (Editar, Registro, Ticket, Duplicar, Excluir) */
+  function botoesLinha(o, foco){
+    var pode = S.j.podeEditar, h = "", b = function(a, ic, n, c, r){ return bi("act", a, ic, n, c, r, o.id); };
+    if(pode){
+      if(foco === "Pesagem") h += b("pesar", IC.peso, "Lançar o peso", "pri", "Pesagem");
+      if(foco === "Autorização de saída") h += b("autorizar", IC.ok, "Autorizar a saída", "pri", "Autorizar");
+      if(foco === "Saída") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri", "Saída");
+      h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
+    }
+    h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
+    if(o.peso1 !== "") h += b("ticket", IC.ticket, "Imprimir o ticket de pesagem", foco === "Ticket" ? "pri" : "", "Ticket");
+    if(pode) h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
+    if(S.j.podeExcluir) h += b("excluir", BICO_LIXO, "Excluir a entrada", "dng", "Excluir");
+    return h;
+  }
+  function acaoLinha(e){
+    var bt = e.target.closest("button[data-act]"); if(!bt) return;
+    var a = bt.getAttribute("data-act"), o = achar(bt.getAttribute("data-id")); if(!o) return;
+    if(a === "pesar") SIS.formMov(o.id, "Pesagem");
+    else if(a === "autorizar") autorizar(o.id);
+    else if(a === "saida") registrarSaida(o.id);
+    else if(a === "editar") formEntrada(o.id);
+    else if(a === "registro") registroEntrada(o);
+    else if(a === "ticket") ticket(o);
+    else if(a === "duplicar") duplicar(o);
+    else if(a === "excluir") excluir(o);
+  }
+  function excluir(o){
+    if(!confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) return;
+    post({acao:"cad_excluir", ent:ENT, id:o.id}).then(function(j){ SIS.guarda(j); atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); });
+  }
+  /* Duplicar: nova entrada com os mesmos dados do veículo. Já pesado: segue a regra da Balança (Vira reaproveita a tara; as demais viram nova entrada). */
+  function duplicar(o){
+    if(o.peso1 !== "" && window.BAL) return BAL.viagem(o, S.j);
+    if(!o.destino && S.j.def.destinos) return toast("Esta entrada é antiga e não tem destino. Use Editar para informar o destino e a finalidade e tente de novo.", true);
+    var d = dlg('<h2>Duplicar entrada · '+esc(o.placa)+'</h2><p>Cria uma nova entrada com os mesmos dados do veículo, para registrar outra passagem. Pesos, autorização e saída começam em branco.</p>'+
+      '<div class="msg" id="dp-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="dp-ok">Duplicar</button></div>');
+    d.querySelector("#dp-ok").onclick = function(){
+      var bt = this; bt.disabled = true; say("dp-m", "Salvando…");
+      var reg = {}; Object.keys(o).forEach(function(k){ reg[k] = o[k]; });
+      ["id", "nome", "ent_em", "peso1", "pes1_em", "peso2", "pes2_em", "liquido", "vazio", "virou", "aut", "aut_em", "conf", "sai_em", "gate_sai", "solicit", "orig1", "orig2"].forEach(function(k){ reg[k] = ""; });
+      post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ d.close(); SIS.guarda(r); atualiza(r); toast("Entrada duplicada."); }, function(x){ bt.disabled = false; say("dp-m", x.message, true); });
+    };
+  }
+  function listaCartoes(its, LIM, foco){
+    return '<div class="list mvl">'+cabeca()+its.slice(0, LIM).map(function(o){ return linha(o, botoesLinha(o, foco)); }).join("")+'</div>'+
+      (its.length > LIM ? '<p class="cd-note">Mostrando os '+LIM+' mais recentes de '+its.length+'. Use o período ou a busca para ver os demais.</p>' : "");
+  }
+
+  /* ---------- listas por etapa ---------- */
+  function filtra(){
+    var f = S.f, cfg = ETAPAS[S.item], t = norm(f.q);
+    var de = f.de ? new Date(f.de + "T00:00:00") : null, ate = f.ate ? new Date(f.ate + "T23:59:59") : null;
+    return S.j.itens.filter(function(o){
+      var s = sit(o), d = dh(o.ent_em);
+      if(cfg.so && cfg.so.indexOf(s) < 0) return false;
+      if(f.tp && o.tipo !== f.tp) return false;
+      if(f.transp && o.transp !== f.transp) return false;
+      if(f.dest && o.destino !== f.dest) return false;
+      if(f.fin && o.finalidade !== f.fin) return false;
+      if(f.sit && s !== f.sit) return false;
+      if(de && (!d || d < de)) return false;
+      if(ate && (!d || d > ate)) return false;
+      if(t && norm([o.nome, o.placa, o.carreta, o.transp, o.motorista, o.produto, o.cliente, o.solicit, o.destino, o.finalidade].join(" ")).indexOf(t) < 0) return false;
+      return true;
+    }).sort(function(a, b){ return ((dh(b.ent_em) || 0) - (dh(a.ent_em) || 0)) || ((+b.nome) - (+a.nome)); });
+  }
+  /* ---------- filtros recolhíveis (Autorização de Entrada): atalhos de período, chips dos filtros ativos ---------- */
+  var PRE = [["Hoje", 0, 0], ["Últimos 7 dias", -7, 0], ["Últimos 30 dias", -30, 0]];
+  function fpre(p){ var h = new Date(); return [iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[1])), iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() + p[2]))]; }
+  function brd(v){ return v ? v.split("-").reverse().join("/") : ""; }
+  function chipsF(){
+    var f = S.f, o = [];
+    if(f.de || f.ate) o.push(["date", "Entrada: " + (f.de && f.de === f.ate ? brd(f.de) : f.de && f.ate ? brd(f.de) + " – " + brd(f.ate) : f.de ? "a partir de " + brd(f.de) : "até " + brd(f.ate))]);
+    if(f.transp) o.push(["transp", "Transportadora: " + f.transp]);
+    if(f.tp) o.push(["tp", "Tipo: " + f.tp]);
+    if(f.dest) o.push(["dest", "Destino: " + f.dest]);
+    if(f.fin) o.push(["fin", "Finalidade: " + f.fin]);
+    if(f.sit) o.push(["sit", "Situação: " + f.sit]);
+    return o;
+  }
+  function limpaF(k){   /* tira um filtro e deixa os campos do painel de acordo */
+    var f = S.f;
+    if(k === "date"){ f.de = ""; f.ate = ""; if($("mv-de")) $("mv-de").value = ""; if($("mv-ate")) $("mv-ate").value = ""; return; }
+    f[k] = ""; if($("mv-" + k)) $("mv-" + k).value = "";
+    if(k === "dest"){ f.fin = ""; if($("mv-fin")) $("mv-fin").innerHTML = opts(listaFin(""), "", "Todas as finalidades"); }
+  }
+  function resumoF(){
+    var box = $("mv-fsum"); if(!box) return;
+    var ch = chipsF(), b = $("mv-fbadge"), f = S.f;
+    if(b){ b.hidden = !ch.length; b.textContent = ch.length; }
+    Array.prototype.forEach.call(document.querySelectorAll("#mv-fpanel [data-pre]"), function(x){ x.setAttribute("aria-pressed", String(x.getAttribute("data-from") === f.de && x.getAttribute("data-to") === f.ate)); });
+    box.innerHTML = ch.map(function(c){ return '<span class="fchip">'+esc(c[1])+'<button type="button" data-rm="'+esc(c[0])+'" aria-label="Remover filtro '+esc(c[1])+'">×</button></span>'; }).join("") +
+      (ch.length || f.q ? '<button class="fclear" type="button" data-clearall>Limpar tudo</button>' : "");
+  }
+  function telaLista(){
+    var cfg = ETAPAS[S.item], j = S.j, f = S.f, pode = j.podeEditar;
+    var novo = cfg.hoje || cfg.completo;   /* o botão de nova entrada aparece no Autorização de Entrada e no Trânsito */
+    var temDest = !!S.j.def.destinos;
+    var cQ = '<input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">';
+    var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
+    var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados">Imprimir</button>' : "";
+    var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
+    var cabeca = '<p class="sis-lead">'+esc(cfg.lead)+'</p><div class="mv-cont" id="mv-cont"></div>';
+    {
+      /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
+      var ff = function(rot, corpo, w2){ return '<div class="ff'+(w2 ? " w2" : "")+'"><span class="fl">'+rot+'</span>'+corpo+'</div>'; };
+      var pre = PRE.map(function(p){ var r = fpre(p); return '<button type="button" data-pre data-from="'+r[0]+'" data-to="'+r[1]+'" aria-pressed="'+(f.de === r[0] && f.ate === r[1])+'">'+p[0]+'</button>'; }).join("");
+      var painel = (cfg.leitura ? "" : ff("Período · Entrada", '<div class="dr"><input type="date" id="mv-de" value="'+esc(f.de)+'" aria-label="De"><span>até</span><input type="date" id="mv-ate" value="'+esc(f.ate)+'" aria-label="Até"></div><div class="pre">'+pre+'</div>', true))+
+        ff("Transportadora", '<select id="mv-transp" aria-label="Transportadora">'+opts(distintos("transp"), f.transp, "Todas as transportadoras")+'</select>')+
+        ff("Tipo", '<select id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>')+
+        (temDest ? ff("Destino", '<select id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select>')+ff("Finalidade", '<select id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>') : "")+
+        (cfg.completo ? ff("Situação", '<select id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>') : "");
+      S.root.innerHTML = cabeca+
+        '<div class="cd-top mv-tools">'+cQ+
+        '<button class="btn-f ibtn mv-fbtn'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel" title="Filtros" aria-label="Filtros"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span class="badge" id="mv-fbadge" hidden>0</span></button>'+
+        '<span class="n" id="mv-n"></span>'+bImpA+bNovo+bLeit+'</div>'+
+        '<div class="fpanel mv-fpanel" id="mv-fpanel"'+(S.fopen ? "" : " hidden")+'>'+painel+'</div>'+
+        '<div class="fsum mv-fsum" id="mv-fsum" aria-live="polite"></div>'+
+        '<section class="mv-bloco"><h3 class="mv-h">'+esc(cfg.tit)+' <small id="mv-hn"></small></h3><div id="mv-lista"></div></section>';
+      $("mv-fbtn").onclick = function(){
+        S.fopen = !S.fopen; $("mv-fpanel").hidden = !S.fopen; this.setAttribute("aria-expanded", String(S.fopen)); this.classList.toggle("on", S.fopen);
+        if(S.fopen) $("mv-fpanel").scrollIntoView({block:"nearest", behavior:"smooth"});
+      };
+      $("mv-fpanel").onclick = function(e){   /* atalhos de período (Hoje, 7 dias, 30 dias) */
+        var b = e.target.closest("[data-pre]"); if(!b) return;
+        var on = b.getAttribute("aria-pressed") === "true";
+        f.de = on ? "" : b.getAttribute("data-from"); f.ate = on ? "" : b.getAttribute("data-to");
+        if($("mv-de")) $("mv-de").value = f.de; if($("mv-ate")) $("mv-ate").value = f.ate; lista();
+      };
+      $("mv-fsum").onclick = function(e){
+        var rm = e.target.closest("[data-rm]"), todos = ["date", "transp", "tp", "dest", "fin", "sit"];
+        if(rm) limpaF(rm.getAttribute("data-rm"));
+        else if(e.target.closest("[data-clearall]")){ todos.forEach(limpaF); f.q = ""; $("mv-q").value = ""; }
+        else return;
+        lista();
+      };
+    }
+    var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
+    Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
+    if($("mv-dest")){
+      $("mv-dest").onchange = function(){ f.dest = this.value; f.fin = ""; $("mv-fin").innerHTML = opts(listaFin(f.dest), "", "Todas as finalidades"); lista(); };   /* trocou o destino: as finalidades do filtro acompanham */
+      $("mv-fin").onchange = function(){ f.fin = this.value; lista(); };
+    }
+    if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
+    if($("mv-impa")) $("mv-impa").onclick = impLista;
+    if($("mv-atu")) $("mv-atu").onclick = function(){ tela(S.root, S.item); };
+    if($("mv-imp")) $("mv-imp").onclick = function(){ var its = filtra(); imprimir("Trânsito de Veículos no Porto", '<table><thead><tr><th>Entrada nº</th><th>Entrada em</th><th>Permanência</th><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Destino</th><th>Finalidade</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+perm(o)+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc((o.destino || "") + (o.instalacao ? " · " + o.instalacao : ""))+'</td><td>'+esc(o.finalidade || "")+'</td><td>'+esc(sit(o))+'</td></tr>'; }).join("")+'</tbody></table>'); };
+    if(cfg.leitura) return lista();
+    if(!cfg.leitura) $("mv-lista").onclick = acaoLinha;
+    lista();
+  }
+  /* Imprimir a lista de Entradas autorizadas, respeitando busca e filtros (período, transportadora, tipo, destino, finalidade) */
+  function impLista(){
+    var its = filtra(), f = S.f, ch = chipsF().map(function(c){ return c[1]; });
+    if(f.q) ch.unshift("Busca: " + f.q);
+    if(!its.length) return toast("Não há entradas na lista para imprimir.", true);
+    imprimir("Entradas autorizadas",
+      (ch.length ? '<p class="foot">Filtros: '+esc(ch.join(" · "))+'</p>' : "")+
+      '<table><thead><tr><th>Autorização nº</th><th>Autorizada em</th><th>Placa</th><th>Transportadora</th><th>Motorista</th><th>Produto</th><th>Cliente</th><th>Documento</th><th>Destino</th><th>Instalação</th><th>Finalidade</th></tr></thead><tbody>'+
+      its.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.placa)+(o.carreta ? " / " + esc(o.carreta) : "")+'</td><td>'+esc(o.transp || "")+'</td><td>'+esc(o.motorista || "")+'</td><td>'+esc(o.produto || "")+'</td><td>'+esc(o.cliente || "")+'</td><td>'+esc(o.di || "")+'</td><td>'+esc(o.destino || "")+'</td><td>'+esc(o.instalacao || "")+'</td><td>'+esc(o.finalidade || "")+'</td></tr>'; }).join("")+
+      '</tbody></table><p class="foot">'+its.length+' entrada'+(its.length === 1 ? "" : "s")+' · impresso em '+new Date().toLocaleString("pt-BR")+'</p>');
+  }
+  function achar(id){ return S.j.itens.filter(function(o){ return o.id === id; })[0]; }
+
+  /* ---------- Autorizar Saída: janela enxuta, só o resumo do veículo e a decisão (autorizar ou não) ---------- */
+  function resumoVeic(o){   /* quadro com os dados do veículo, usado nas janelas de Autorizar Saída e Registro de Saída */
+    var L = function(r, v){ return v === "" || v == null ? "" : '<div><dt>'+esc(r)+'</dt><dd>'+esc(v)+'</dd></div>'; };
+    return '<dl class="au-res">'+L("Placa", o.placa + (o.carreta ? " / " + o.carreta : "")) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Produto", o.produto) + L("Cliente", o.cliente) +
+      L("Tipo de entrada", txtDest(o)) + L("Entrada em", o.ent_em) + L("Permanência", perm(o)) + L("Situação", sit(o)) +
+      L("Autorizada em", o.aut_em) + L("Peso líquido", o.liquido !== "" && o.liquido != null ? nf(o.liquido) + " kg" : "") + '</dl>';
+  }
+  function salvaDecisao(dg, o, mudancas, ok){   /* grava o registro inteiro com só as mudanças desta janela; erro mantém a janela aberta */
+    var reg = {}; Object.keys(o).forEach(function(k){ reg[k] = o[k]; });
+    Object.keys(mudancas).forEach(function(k){ reg[k] = mudancas[k]; });
+    var trava = function(v){ Array.prototype.forEach.call(dg.querySelectorAll(".btns button:not([data-x])"), function(x){ x.disabled = v; }); };
+    trava(true); say("au-msg", "Salvando…");
+    post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ dg.close(); SIS.guarda(r); atualiza(r); toast(ok); },
+      function(er){ trava(false); say("au-msg", er.message, true); });
+  }
+  function autorizar(id){
+    var o = achar(id); if(!o) return;
+    var pode = S.j.podeEditar;
+    var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+resumoVeic(o)+
+      (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>'+(o.aut_motivo ? ": " + esc(o.aut_motivo) : "")+'.</p>' : "")+
+      (pode ? '<label class="au-gate" id="au-mot" hidden><span>Motivo de não autorizar *</span><input id="au-motivo" maxlength="200" autocomplete="off" placeholder="Ex.: documentação pendente" value="'+esc(o.aut_motivo || "")+'"></label>' : "")+
+      '<div class="msg" id="au-msg"></div>'+
+      '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
+      (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');
+    dg.onclick = function(e){
+      var bt = e.target.closest("button[data-v]"); if(!bt) return;
+      var v = bt.getAttribute("data-v");
+      if(v === "Autorizada") return salvaDecisao(dg, o, {aut:v, aut_motivo:""}, "Saída autorizada.");
+      if($("au-mot").hidden){   /* 1º toque em "Não autorizar": pede o motivo; o 2º confirma */
+        $("au-mot").hidden = false; bt.textContent = "Confirmar: não autorizar"; $("au-motivo").focus(); return;
+      }
+      var mt = $("au-motivo").value.trim();
+      if(!mt){ say("au-msg", "Informe o motivo de não autorizar a saída.", true); $("au-motivo").focus(); return; }
+      salvaDecisao(dg, o, {aut:v, aut_motivo:mt}, "Saída marcada como não autorizada.");
+    };
+  }
+  /* Registro de Saída: janela enxuta; escolher a portaria de saída e confirmar (o servidor preenche a data e a hora) */
+  function registrarSaida(id){
+    var o = achar(id); if(!o) return;
+    var pode = S.j.podeEditar, gates = opcoesDef("gate_sai");
+    if(!gates.length) return SIS.formMov(id, "Saída");   /* servidor antigo, sem a lista de portarias: usa o formulário geral */
+    var g0 = o.gate_sai || (gates.length === 1 ? gates[0] : "");
+    var dg = dlg('<h2>Registrar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · saída autorizada. Escolha a portaria e confirme.</p>'+resumoVeic(o)+
+      (pode ? '<label class="au-gate"><span>Portaria de saída *</span><select id="sa-gate">'+opts(gates, g0, "Selecione…")+'</select></label>' : "")+
+      '<div class="msg" id="au-msg"></div>'+
+      '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+(pode ? '<button class="btn pri" type="button" id="sa-ok">Registrar saída</button>' : "")+'</div>');
+    if($("sa-ok")) $("sa-ok").onclick = function(){
+      var gt = $("sa-gate").value;
+      if(!gt){ say("au-msg", "Escolha a portaria de saída.", true); return; }
+      salvaDecisao(dg, o, {gate_sai:gt}, "Saída registrada.");
+    };
+  }
+  function lista(){
+    resumoF();
+    var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
+    var dentro = todos.filter(function(o){ return !o.sai_em && !o.virou; }).length;
+    var L = ETAPAS[S.item].leitura;
+    $("mv-cont").innerHTML = L ? '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>' : '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
+      '<div class="mv-c"><b>'+its.filter(function(o){ return o.sai_em; }).length+'</b><span>Já saíram (no filtro)</span></div>';
+    $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
+    if($("mv-hn")) $("mv-hn").textContent = "(" + its.length + ")";
+    if(L && its.length){
+      $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
+      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
+        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
+      return;
+    }
+    $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' : listaCartoes(its, LIM, ETAPAS[S.item].foco);
+  }
+
+  /* ---------- impressão (ticket e relatórios) ---------- */
+  function imprimir(titulo, corpo, orient){
+    /* visualizador do sistema (js/impressao.js). Tabela com cabeçalho (lista/relatório) abre em paisagem; ticket e autorização, em retrato. */
+    if(!window.DockPrint){ toast("O visualizador de impressão não carregou. Atualize a página.", true); return; }
+    DockPrint.abrir({titulo:titulo, html:corpo, orientacao:orient || (/<thead/.test(corpo) ? "paisagem" : "retrato"), arquivo:titulo});
+  }
+  function ticket(o){
+    var L = function(r, v){ return v === "" || v == null ? "" : '<tr><td>'+esc(r)+'</td><td>'+esc(v)+'</td></tr>'; };
+    var b = bruto(o), t = tara(o);
+    imprimir("Ticket de pesagem · Entrada nº " + o.nome, '<table class="t"><tbody>'+
+      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("Documento", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
+      L("Produto", o.produto) + L("Cliente", o.cliente) + L("Operador portuário", o.operador) + L("Solicitação", o.solicit) +
+      L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") + (o.orig1 === "Balança" ? " · leitura automática" : o.orig1 === "Manual" ? " · manual" : "") : "") +
+      L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") + (o.orig2 === "Balança" ? " · leitura automática" : o.orig2 === "Manual" ? " · manual" : "") : "") +
+      L("Peso bruto", b !== "" ? nf(b) + " kg" : "") + L("Tara", t !== "" ? nf(t) + " kg" : "") +
+      (o.liquido !== "" ? '<tr class="big"><td>Peso líquido</td><td>'+esc(nf(o.liquido))+' kg</td></tr>' : "")+'</tbody></table>');
+  }
+
+  function registroEntrada(o){
+    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", txtDest(o)], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
+    imprimir("Autorização de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
+  }
+
+  /* ---------- reimpressão de ticket (antigo OP0003): lista de entradas pesadas, em cartões, com busca ---------- */
+  function telaTicket(){
+    S.root.innerHTML = '<p class="sis-lead">Segunda via do ticket de pesagem. Busque pelo número da entrada, placa, motorista ou transportadora e toque em Ticket.</p>'+
+      '<div class="cd-top"><input class="q" id="tk-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora…" aria-label="Buscar" autocomplete="off" value="'+esc(S.f.q)+'"><span class="n" id="tk-n"></span></div>'+
+      '<section class="mv-bloco"><h3 class="mv-h">Entradas pesadas <small id="tk-hn"></small></h3><div id="mv-lista"></div></section>';
+    function lista2(){
+      var t = norm(S.f.q), LIM = 100;
+      var its = S.j.itens.filter(function(o){ return o.peso1 !== "" && (!t || norm([o.nome, o.placa, o.carreta, o.motorista, o.transp, o.produto, o.cliente, o.solicit].join(" ")).indexOf(t) >= 0); })
+        .sort(function(a, b){ return (+b.nome) - (+a.nome); });
+      $("tk-n").textContent = its.length + (its.length === 1 ? " entrada" : " entradas"); $("tk-hn").textContent = "(" + its.length + ")";
+      $("mv-lista").innerHTML = its.length ? listaCartoes(its, LIM, "Ticket") : '<div class="cd-vazio"><b>'+(t ? "Nada encontrado" : "Nenhuma entrada pesada ainda")+'</b>'+(t ? "Tente outro número ou placa." : "O ticket só existe depois da 1ª pesagem.")+'</div>';
+    }
+    $("tk-q").oninput = function(){ S.f.q = this.value; lista2(); };
+    $("mv-lista").onclick = acaoLinha;
+    lista2();
+  }
+
+  /* ---------- relatórios de pesagem (antigos OP0035 e OP0037) ---------- */
+  function telaRel(terc){
+    var f = S.f, j = S.j;
+    S.root.innerHTML = '<p class="sis-lead">'+(terc ? "Pesagens de uma transportadora no período. Escolha a transportadora e as datas." : "Pesagens por período, cliente, produto e tipo de movimento. Só entram veículos com as duas pesagens, a menos que você marque a opção abaixo.")+'</p>'+
+      '<div class="sis-box mv-box"><div class="fg">'+
+      '<label><span>Data inicial</span><input type="date" id="rl-de" value="'+esc(f.de)+'"></label><label><span>Data final</span><input type="date" id="rl-ate" value="'+esc(f.ate)+'"></label>'+
+      '<label class="w"><span>Transportadora'+(terc ? " *" : "")+'</span><select id="rl-transp">'+opts(distintos("transp"), f.transp, terc ? "Escolha a transportadora" : "Todas")+'</select></label>'+
+      (terc ? "" : '<label><span>Cliente</span><select id="rl-cli">'+opts(distintos("cliente"), f.cli, "Todos")+'</select></label><label><span>Produto</span><select id="rl-prod">'+opts(distintos("produto"), f.prod, "Todos")+'</select></label>'+
+        '<label><span>Tipo de movimento</span><select id="rl-tp">'+opts(["Recebimento", "Retirada"], f.tp, "Todos")+'</select></label>')+
+      '<label class="w cd-chk"><input type="checkbox" id="rl-todas"'+(f.todas ? " checked" : "")+'><span>Incluir também veículos sem as duas pesagens (peso 0)</span></label></div>'+
+      '<div class="msg" id="rl-msg"></div><div class="btns"><button class="btn" id="rl-print" type="button" disabled>Imprimir</button><button class="btn pri" id="rl-ok" type="button">Gerar relatório</button></div></div><div id="rl-res"></div>';
+    function le(){
+      f.de = $("rl-de").value; f.ate = $("rl-ate").value; f.transp = $("rl-transp").value; f.todas = $("rl-todas").checked;
+      if(!terc){ f.cli = $("rl-cli").value; f.prod = $("rl-prod").value; f.tp = $("rl-tp").value; }
+    }
+    $("rl-ok").onclick = function(){
+      le();
+      if(terc && !f.transp){ say("rl-msg", "Escolha a transportadora.", true); return; }
+      if(f.de && f.ate && f.de > f.ate){ say("rl-msg", "A data inicial está depois da final.", true); return; }
+      say("rl-msg", "");
+      var de = f.de ? new Date(f.de + "T00:00:00") : null, ate = f.ate ? new Date(f.ate + "T23:59:59") : null;
+      var rows = j.itens.filter(function(o){
+        var d = dh(o.ent_em);
+        if(!f.todas && o.liquido === "") return false;
+        if(f.transp && o.transp !== f.transp) return false;
+        if(!terc && ((f.cli && o.cliente !== f.cli) || (f.prod && o.produto !== f.prod) || (f.tp && o.tipo !== f.tp))) return false;
+        if(de && (!d || d < de)) return false; if(ate && (!d || d > ate)) return false;
+        return true;
+      }).sort(function(a, b){ return (dh(a.ent_em) || 0) - (dh(b.ent_em) || 0); });
+      var tot = {}, geral = 0; rows.forEach(function(o){ var l = o.liquido === "" ? 0 : o.liquido; geral += l; var k = o.tipo || "Sem movimento de carga"; tot[k] = (tot[k] || 0) + l; });
+      var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
+      var cab = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Tipo</th>'+(terc ? "" : "<th>Transportadora</th>")+'<th>Placa</th><th>Produto</th><th>Cliente</th><th class="n">Bruto (kg)</th><th class="n">Tara (kg)</th><th class="n">Líquido (kg)</th></tr></thead><tbody>';
+      var corpo = rows.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.tipo)+'</td>'+(terc ? "" : '<td>'+esc(o.transp)+'</td>')+'<td>'+esc(o.placa)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.cliente)+'</td><td class="n">'+nf(bruto(o))+'</td><td class="n">'+nf(tara(o))+'</td><td class="n">'+nf(o.liquido)+'</td></tr>'; }).join("");
+      var span = terc ? 6 : 7;
+      var rod = '</tbody><tfoot>'+Object.keys(tot).map(function(k){ return '<tr><td colspan="'+(span + 1)+'">Total · '+esc(k)+'</td><td class="n" colspan="2">'+nf(tot[k])+' kg</td></tr>'; }).join("")+'<tr><td colspan="'+(span + 1)+'">Total geral · '+rows.length+(rows.length === 1 ? " veículo" : " veículos")+'</td><td class="n" colspan="2">'+nf(geral)+' kg</td></tr></tfoot></table>';
+      var html = cab + corpo + rod, tit = (terc ? "Pesagem de terceiros · " + f.transp : "Relatório de pesagem") + " · " + periodo;
+      $("rl-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+html.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div></div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhum veículo atende a esses filtros.</div>';
+      S.r = rows.length ? {tit:tit, html:html} : null; $("rl-print").disabled = !S.r;
+    };
+    $("rl-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
+  }
+  /* ---------- relatório gerencial: entradas por destino e finalidade ---------- */
+  function telaRelDest(){
+    var f = S.f, j = S.j;
+    S.root.innerHTML = '<p class="sis-lead">Quantas entradas por destino e finalidade, no período. Entradas antigas, de antes do cadastro de destino, aparecem como “Não informado”.</p>'+
+      '<div class="sis-box mv-box"><div class="fg">'+
+      '<label><span>Data inicial</span><input type="date" id="rd-de" value="'+esc(f.de)+'"></label><label><span>Data final</span><input type="date" id="rd-ate" value="'+esc(f.ate)+'"></label>'+
+      '<label><span>Destino</span><select id="rd-dest">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select></label>'+
+      '<label><span>Finalidade</span><select id="rd-fin">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select></label></div>'+
+      '<div class="msg" id="rd-msg"></div><div class="btns"><button class="btn" id="rd-print" type="button" disabled>Imprimir</button><button class="btn pri" id="rd-ok" type="button">Gerar relatório</button></div></div><div id="rd-res"></div>';
+    $("rd-dest").onchange = function(){ f.dest = this.value; f.fin = ""; $("rd-fin").innerHTML = opts(listaFin(f.dest), "", "Todas as finalidades"); };
+    $("rd-ok").onclick = function(){
+      f.de = $("rd-de").value; f.ate = $("rd-ate").value; f.dest = $("rd-dest").value; f.fin = $("rd-fin").value;
+      if(f.de && f.ate && f.de > f.ate){ say("rd-msg", "A data inicial está depois da final.", true); return; }
+      say("rd-msg", "");
+      var de = f.de ? new Date(f.de + "T00:00:00") : null, ate = f.ate ? new Date(f.ate + "T23:59:59") : null;
+      var rows = j.itens.filter(function(o){
+        var d = dh(o.ent_em);
+        if(f.dest && o.destino !== f.dest) return false; if(f.fin && o.finalidade !== f.fin) return false;
+        if(de && (!d || d < de)) return false; if(ate && (!d || d > ate)) return false;
+        return true;
+      }).sort(function(a, b){ return (dh(a.ent_em) || 0) - (dh(b.ent_em) || 0); });
+      var g = {}; rows.forEach(function(o){ var d = o.destino || "Não informado", fi = o.finalidade || "—"; (g[d] = g[d] || {})[fi] = (g[d][fi] || 0) + 1; });
+      var ds = Object.keys(g).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); });
+      var resumo = '<table><thead><tr><th>Destino</th><th>Finalidade</th><th class="n">Entradas</th></tr></thead><tbody>'+ds.map(function(d){
+        var fs = Object.keys(g[d]).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }), tot = fs.reduce(function(n, k){ return n + g[d][k]; }, 0);
+        return fs.map(function(k){ return '<tr><td>'+esc(d)+'</td><td>'+esc(k)+'</td><td class="n">'+g[d][k]+'</td></tr>'; }).join("")+'<tr class="sub"><td colspan="2"><b>Total · '+esc(d)+'</b></td><td class="n"><b>'+tot+'</b></td></tr>';
+      }).join("")+'</tbody><tfoot><tr><td colspan="2">Total geral</td><td class="n">'+rows.length+'</td></tr></tfoot></table>';
+      var lista = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Destino</th><th>Finalidade</th><th>Placa</th><th>Transportadora</th></tr></thead><tbody>'+rows.map(function(o){
+        return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.destino || "Não informado")+'</td><td>'+esc(o.finalidade || "—")+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td></tr>';
+      }).join("")+'</tbody></table>';
+      var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
+      var tit = "Entradas por destino e finalidade · " + periodo;
+      $("rd-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+resumo.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div><h3 style="margin-top:18px">Entradas do período</h3><div class="mv-scroll">'+lista.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div></div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhuma entrada atende a esses filtros.</div>';
+      S.r = rows.length ? {tit:tit, html:resumo + '<h2 style="margin-top:18px">Entradas do período</h2>' + lista} : null; $("rd-print").disabled = !S.r;
+    };
+    $("rd-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
+  }
+  return {txt:txtDest, ticket:ticket, entrada:registroEntrada, duplicar:duplicar, linha:linha, cabeca:cabeca, bi:bi, ico:IC, tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
+})();
+;
