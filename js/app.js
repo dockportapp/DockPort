@@ -866,8 +866,6 @@ function renderRodape(){   /* endereço, telefone, setor e e-mail do rodapé; ro
 renderRodape();
 renderSheetPorto();
 state.tab = TELA_INICIAL;
-var h0 = (location.hash||"").replace("#","");
-if(h0 !== "rascunhos" && TABS.some(function(t){return t.id===h0})) state.tab = h0;
 renderAll();
 refresh();
 setInterval(refresh, Math.max(15, CONFIG.refreshSeconds)*1000);

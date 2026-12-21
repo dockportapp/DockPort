@@ -325,24 +325,11 @@ var SIS = (function(){
   function fechouPagina(){ if(st.sec === "conta" && !el.in.querySelector("dialog.pagina")) ir("", ""); }
   function titulo(t, mostrarGo){ el.in.setAttribute("data-t", t); el.h.textContent = t; $("sis-go").hidden = !mostrarGo || !!setores(); document.title = t + " · DockPort · " + PORTO.nome; }
   function vazio(sim){ el.root.classList.toggle("vazio", sim); document.body.classList.toggle("sis-vazio", sim); }
-  /* tela inicial: logotipo DockPort flutuando sobre a água (visual em css/inicio.css; o desenho é assets/logo/DockPort_vetor.svg) */
-  var INI_ESTRELAS = [[18, 30, 20, 0], [78, 22, 26, 1.6], [64, 62, 18, 3.1], [30, 70, 22, 4.4], [88, 52, 16, 2.3], [46, 14, 24, 5.2]];
-  function inicioHtml(){
-    return '<div class="ini"><div class="ini-palco"><div class="ini-halo"></div><div class="ini-ondas"><i></i><i></i><i></i></div><div class="ini-sombra"></div>' +
-      '<div class="ini-flut"><div class="ini-tilt"><div class="ini-logo"><img src="assets/logo/DockPort_vetor.svg" alt="DockPort" draggable="false"></div><div class="ini-brilho"></div><div class="ini-vidro"></div></div></div>' +
-      INI_ESTRELAS.map(function(e){ return '<i class="ini-st" style="left:' + e[0] + '%;top:' + e[1] + '%;--s:' + e[2] + 'px;--d:' + e[3] + 's"></i>'; }).join("") + '</div></div>';
-  }
-  function inicioLiga(){   /* o logotipo inclina de leve e o reflexo acompanha o ponteiro (não roda para quem pediu menos movimento) */
-    var ini = el.in.querySelector(".ini"); if(!ini || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    ini.addEventListener("pointermove", function(e){
-      var r = ini.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      ini.style.setProperty("--rx", (x * 10).toFixed(2)); ini.style.setProperty("--ry", (y * 10).toFixed(2));
-      ini.style.setProperty("--lx", (50 + x * 60).toFixed(1) + "%"); ini.style.setProperty("--ly", (30 + y * 40).toFixed(1) + "%");
-    });
-    ini.addEventListener("pointerleave", function(){ ["--rx", "--ry", "--lx", "--ly"].forEach(function(k){ ini.style.removeProperty(k); }); });
-  }
-  function inicio(){   /* tela limpa: só o menu e o logotipo sobre a água */
-    titulo("Início", false); el.h.textContent = ""; el.in.innerHTML = inicioHtml(); vazio(true); inicioLiga();
+  /* não há mais tela de início: a tela principal é o Line-up na aba Atracadas. Quem só tem um setor (Pré-Gate, Balança ou Portão) vai direto para a tela dele. */
+  function inicio(){
+    var so = setores();
+    if(!so || so.indexOf("acostagem") >= 0) return ir("acostagem", "atracados");
+    ir(so[0], so[0] === "balanca" ? "mv-balanca" : so[0] === "pregate" ? "mv-entrada" : "mv-autorizar");
   }
   function construcao(nome){
     titulo(nome, true);
@@ -913,23 +900,14 @@ var SIS = (function(){
   }
   function fechar(){ abrir("acostagem", "atracados"); }
   /* chamados por edit.js */
-  function entrou(){
-    var v = ""; try{ v = sessionStorage.getItem("lu_sis_"+PORTO.id) || ""; }catch(x){}
-    if(v === "lineup" || v === "operacional|lineup") v = "acostagem|atracados";   /* valores das versões anteriores */
-    var p = v.split("|"), x = p[0] && sec(p[0]);
-    if(p[0] === "acostagem" && (p[1] === "todas" || p[1] === "descarga")) p[1] = "atracados";   /* a lista "Todas" e a aba Descarga saíram do Line-up */
-    var ehAbaLU = p[0] === "acostagem" && ABAS.indexOf(p[1]) >= 0;
-    var doPublico = veioDoLineup; veioDoLineup = false;
-    if(doPublico) abrir("acostagem", aba0());   /* entrou pelo cadeado da página pública: continua no Line-up */
-    else if(x && (!p[1] || ehAbaLU || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || "");   /* página recarregada: volta para onde estava */
-    else abrir("", "");   /* nos demais casos, a página inicial é o Início */
+  function entrou(){   /* ao entrar ou recarregar a página, abre sempre na tela principal: Line-up, aba Atracadas */
+    abrir("acostagem", "atracados");
   }
-  var veioDoLineup = false;
-  function aba0(){ return typeof state !== "undefined" && ABAS.indexOf(state.tab) >= 0 && (state.tab !== "rascunhos" || verRascunhos()) ? state.tab : "atracados"; }   /* continua na etapa que a pessoa estava vendo na página pública */
-  function doLineup(){ veioDoLineup = true; }
+  function doLineup(){}   /* chamado por edit.js ao entrar pelo cadeado; a tela de abertura é sempre a mesma */
   function saiu(){
     lineupDevolve();
     if(!montado){ return; }
+    if(typeof state !== "undefined" && state.tab !== "atracados"){ state.tab = "atracados"; if(typeof renderAll === "function") renderAll(); }   /* a página pública também volta para Atracadas */
     if(window.MPE) window.MPE.sair(true);
     el.root.hidden = true; el.root.classList.remove("open", "lu", "mp"); document.body.classList.remove("sis-on", "sis-vazio"); st.cache = {}; st.sec = st.item = "";
     try{ sessionStorage.removeItem("lu_sis_"+PORTO.id); }catch(x){}
