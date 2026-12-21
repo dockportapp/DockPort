@@ -1981,7 +1981,7 @@ function movAntes_(novo, velha, pos, vals) {
     var v = novo[p[0]]; if (v === '') return;
     if (v < 0 || v > 200000) throw erro('Peso inválido na ' + p[1] + '. Informe em quilos (0 a 200.000).');
   });
-  if (!velha && vals.some(function (row) { return chavePorto_(row[pos.indexOf('placa')]) === chavePorto_(novo.placa) && !row[pos.indexOf('sai_em')] && !row[pos.indexOf('virou')]; })) throw erro('A placa ' + novo.placa + ' já tem uma entrada em aberto no terminal.');
+  if ((!velha || chavePorto_(velha[pos.indexOf('placa')]) !== chavePorto_(novo.placa)) && !novo.sai_em && vals.some(function (row) { return row !== velha && chavePorto_(row[pos.indexOf('placa')]) === chavePorto_(novo.placa) && !row[pos.indexOf('sai_em')] && !row[pos.indexOf('virou')]; })) throw erro('A placa ' + novo.placa + ' já tem uma entrada em aberto no terminal.');
   if (novo.oper && novo.peso1 !== '') {
     var rg = REGRA_OPER_[novo.oper], falta = [['motorista', 'Motorista'], ['transp', 'Transportadora']];
     if (rg.indexOf('c') >= 0) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
@@ -2104,7 +2104,7 @@ function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já
   return Math.round(Number(d.qtd) * 1000 - kg) / 1000;
 }
 function diOpcoes_() {
-  var movs = cadItens_('movimentos');
+
   return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
     .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), c: String(d.cliente || ''), p: String(d.produto || ''), d: String(d.di || ''), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
 }
