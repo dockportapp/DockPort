@@ -39,7 +39,6 @@ js/
   operacao.js           balança automática, Pré-Gate, Portão, Balança e relatórios
   sistema.js            operação de descarga, menu, cadastros e importação de documentos
   lineup.js             tabela, filtros, ficha, mapa, impressão/PDF, leitura do line-up e links
-  agua.js               fundo animado
   vendor/html2canvas.min.js   biblioteca (MIT) carregada só em "Baixar PDF" ou "Compartilhar"
 data/
   ncm.json              tabela NCM (Receita Federal)
@@ -85,7 +84,7 @@ Abas e quem as cria:
 
 ## 5. Funções do administrador
 
-- **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)**, **cores do sistema** e **fundo animado** (ligar/desligar as ondas de água do fundo; vale para todos os usuários do porto).
+- **Configurações**: logo, nome, endereço, telefones, setor, e-mails, responsável, **acesso público (ligar/desligar o line-up público)**, **cores do sistema** (para todos os usuários do porto).
 - **Usuários**: criar, editar, redefinir senha, ativar/desativar.
 - **Mapa do porto** (menu *Acostagem > Line-up*, ao lado de *Comunicado geral*): **desenhar** os trechos de cais já cadastrados (a borda onde ficam os berços) e posicionar as divisões dos berços. **O editor não cadastra nada**: cais, trechos, berços (com comprimento) e cabeços vêm de *Cadastros > Cais* e *Cadastros > Berços*; no editor só se escolhe qual trecho cadastrado cada linha representa (a lista só oferece os que ainda não estão no mapa). O editor abre em tela cheia, como um programa de desenho: ferramentas com ícone à esquerda (Mover `V`, Traçar o trecho `P`, Calibrar escala `R`, imagem de fundo, inverter sentido, apagar ponto), o desenho no centro com zoom (`+`, `−`, `0` = ver tudo) e as propriedades (trecho de cais, berços, escala, teste de embarcação, mapa e versões) à direita. `Esc` cancela.
 - **Cadastros** (em 4 grupos): Infraestrutura (áreas, **cais** com seus berços, cabeços e defensas, equipamentos), Cargas (produtos, embalagens), Empresas (cadastro único: cada empresa tem um ou mais tipos, como Agência de navegação, Operador portuário e Cliente) e Logística (motoristas, veículos). O **Mapa do porto** não é cadastro: tem seção própria no menu (só administrador) e organiza os dados já cadastrados.
@@ -106,7 +105,7 @@ No **Mapa do porto**, cada "linha" do desenho é **um trecho de cais cadastrado*
 ### Cores
 O administrador escolhe duas cores (principal e destaque) por paleta pronta ou código hex. Por serem de visual premium, cores fortes são **suavizadas automaticamente** (limites em `js/cores.js` e conferidos de novo no servidor, `corSobria_` em `Code.gs`). Sem escolha, vale o azul padrão `#1F5A94` / `#8DB4D3`.
 ### Fundo animado
-Em *Configurações do sistema → Fundo da tela*, o administrador desmarca **Fundo animado (ondas de água)** para deixar o fundo liso (a animação é desenhada por `js/agua.js`). A escolha fica na chave `agua` (`sim`/`não`) da aba `CONFIG` e é aplicada na hora, sem recarregar. Exige o `Code.gs` atualizado (ver seção 7); com o Apps Script antigo o site avisa ao salvar. Para desligar só no seu aparelho, abra o site com `?agua=off`.
+O fundo animado de água foi removido: o fundo do sistema agora é liso (cor `--page` em `css/base.css`).
 
 Para criar novas partes de CSS que acompanhem o tema, escreva o azul como `var(--c-xxxxxx,#XXXXXX)` (a cor original fica de reserva) e, se for um tom novo, inclua-o nas listas `PRIM`/`ACENTO` de `js/cores.js`.
 
@@ -347,5 +346,5 @@ Os nomes antigos citados neste README são agora seções dentro destes arquivos
 - `js/operacao.js`: balanca-auto.js, balanca.js, pregate-destino.js, portaria.js
 - `js/sistema.js`: descarga.js, sistema.js, importador-docs.js
 - `js/lineup.js`: tabela.js, impressao.js, filtros.js, ficha.js, mapa.js, mapa-zoom.js, app.js, links.js
-- `js/balanca-leitor.js` e `js/agua.js` continuam separados.
+- `js/balanca-leitor.js` continua separado.
 - `css/`: `base.css`, `sistema.css`, `telas.css` e `premium.css`.
