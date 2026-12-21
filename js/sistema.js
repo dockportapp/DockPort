@@ -410,8 +410,8 @@ var SIS = (function(){
     document.addEventListener("pointerdown", function(e){ if(TOPO.matches && !e.target.closest("#sis-menu")) fechaPainel(); });
     document.addEventListener("keydown", function(e){ if(TOPO.matches && e.key === "Escape") fechaPainel(); });
     window.addEventListener("resize", function(){ if(TOPO.matches && st.aberta) marcarMenu(); });
-    window.addEventListener("resize", function(){ posInd(); });
-    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ posInd(); });   /* a fonte muda a largura das abas */
+    window.addEventListener("resize", function(){ });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ });   /* a fonte muda a largura das abas */
     el.root.querySelector(".sis-user").tabIndex = 0;
   }
   function pintarMenu(){
@@ -456,14 +456,8 @@ var SIS = (function(){
 
   /* ---------- navegação ---------- */
   /* SUBMENU colado no cabeçalho: a barra de abas que a tela desenha dentro do painel (Line-up, Pré-Gate) é levada para #sis-faixa, logo abaixo do cabeçalho.
-     Ao trocar de aba a barra NÃO é recriada: só muda a aba marcada, a cor de fundo e o bloco branco desliza até a nova aba. */
+     Ao trocar de aba a barra NÃO é recriada: só muda a aba marcada, a cor de fundo */
   function assinaturaBarra(b){ return (b.getAttribute("aria-label") || "") + "|" + Array.prototype.map.call(b.querySelectorAll("button"), function(x){ return x.getAttribute("data-lab") || x.getAttribute("data-aba") || ""; }).join(","); }
-  function posInd(){
-    var b = el.sub && el.sub.firstElementChild; if(!b || el.sub.hidden) return;
-    var a = b.querySelector('[aria-selected="true"]');
-    if(a){ b.style.setProperty("--x", a.offsetLeft + "px"); b.style.setProperty("--w", a.offsetWidth + "px"); }
-    if(!b.classList.contains("pronto")) requestAnimationFrame(function(){ b.classList.add("pronto"); });   /* só depois da 1ª posição liga o deslizar */
-  }
   function hoist(){
     if(!el.sub) return;
     var nova = el.in.querySelector(":scope > .sis-abas");
@@ -476,7 +470,7 @@ var SIS = (function(){
     } else { el.sub.innerHTML = ""; el.sub.appendChild(nova); }
     el.sub.setAttribute("data-t", (el.sub.firstElementChild.getAttribute("data-t") || ""));
     el.sub.hidden = false;
-    contagens(); posInd();
+    contagens();
   }
   function ir(s, i){ var r = irBase(s, i); hoist(); return r; }
   function irBase(s, i){
@@ -1221,7 +1215,7 @@ var SIS = (function(){
     if(el.root.classList.contains("lu") && st.sec === "acostagem" && st.item !== atual && ABAS.indexOf(atual) >= 0){
       st.item = atual; memo("acostagem|" + atual); marcarMenu(); cmdNova();
       Array.prototype.forEach.call(el.root.querySelectorAll(".sis-abas [data-lab]"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-lab") === atual ? "true" : "false"); });
-      if(el.sub && !el.sub.hidden){ el.sub.setAttribute("data-t", atual); if(el.sub.firstElementChild) el.sub.firstElementChild.setAttribute("data-t", atual); posInd(); }
+      if(el.sub && !el.sub.hidden){ el.sub.setAttribute("data-t", atual); if(el.sub.firstElementChild) el.sub.firstElementChild.setAttribute("data-t", atual); }
     }
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
