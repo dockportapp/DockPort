@@ -811,7 +811,7 @@ var SIS = (function(){
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
     function campoForm(c){
-      if(ent === "duimps" && /^(saldo|libpor|libem)$/.test(c.k)) return "";   /* calculados pelo servidor */
+      if(ent === "duimps" && /^(saldo|libpor|libem|lote_num)$/.test(c.k)) return "";   /* calculados pelo servidor */
       if(c.lbl){   /* documentos liberados e com saldo, agrupadas por embarcação */
         var at = String(o[c.k] || ""), gs = {};
         c.lbl.forEach(function(x){ (gs[x.g] = gs[x.g] || []).push(x); });
