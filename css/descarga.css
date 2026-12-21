@@ -44,3 +44,6 @@
 .pnl .ds-kpi div{background:#F6FAFD;padding:9px 12px}
 .pnl .ds-kpi b{font-size:1.05rem}
 .pnl .meta{margin:0}
+
+/* botão Voltar da Operação de descarga (abre de dentro da embarcação, não é mais aba do Line-up) */
+.ds-voltar{margin:0 0 12px}
