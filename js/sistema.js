@@ -32,9 +32,8 @@ var SIS = (function(){
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M4 20V9l8-4 8 4v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]].concat(ec(["Solicitações e Agendamentos"]))},
     {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<path d="M5 20V6M19 20V6"/><path d="M5 9h14M5 14h14"/><path d="M3 20h18"/>'), itens:ec(["Entrada de Veículos"]).concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
-    {id:"acostagem", direto:"todas", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{todas:"Line-up", descarga:"Line-up", comunicado:"Line-up", editor:"Line-up"}, itens:[
-      ["todas","Previstas / Fundeadas / Atracadas","Todas as embarcações em andamento, com a situação de cada uma (filtre por situação na própria tela)"],
-      ["descarga","Descarga","Embarcações programadas para descarga: lançado manualmente, pela Balança e lotes importados"],
+    {id:"acostagem", direto:"atracados", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{atracados:"Line-up", comunicado:"Line-up", editor:"Line-up"}, itens:[
+      ["atracados","Line-up de embarcações","Previstas, fundeadas e atracadas, cada uma na sua aba"],
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
@@ -159,7 +158,7 @@ var SIS = (function(){
         sub.style.top = (b.offsetTop + b.offsetHeight + 10) + "px";
       } else { sub.style.left = sub.style.top = ""; }
     });
-    var atual = st.item === "duimps" ? "descarga" : (st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? "todas" : st.item);   /* os filtros (Atracadas, Fundeadas...) são da tela "Previstas / Fundeadas / Atracadas" */
+    var atual = st.sec === "acostagem" && (ABAS.indexOf(st.item) >= 0 || st.item === "descarga") ? "atracados" : st.item;   /* Previstas, Fundeadas, Atracadas e a Operação de descarga ficam todas dentro do item "Line-up de embarcações" */
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-it"), function(b){
       if((b.getAttribute("data-s") === st.sec || (st.sec === "mapa" && b.getAttribute("data-s") === "acostagem")) && b.getAttribute("data-i") === atual) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -187,7 +186,7 @@ var SIS = (function(){
     if(s === "mapa" && i === "editor" && !EDIT.admin) return;
     if(s === "relatorios" && i === "filtros"){ ir("acostagem", aba()); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
     if(s === "acostagem" && i === "desatracados") s = "relatorios";   /* o Histórico (desatracadas) agora é um relatório */
-    if(s === "acostagem" && !i) i = "todas";   /* o Line-up abre na lista única */
+    if(s === "acostagem" && (!i || i === "todas")) i = "atracados";   /* o Line-up abre na aba Atracadas (a lista única "Todas" saiu da tela) */
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     var so = setores();
     if(so && s !== "sobre" && so.indexOf(s) < 0){ s = so.length === 1 ? so[0] : ""; i = s === "balanca" ? "mv-balanca" : ""; }
@@ -205,8 +204,13 @@ var SIS = (function(){
     if(ehLU) return lineup(i);
     if(s === "mapa" && i === "editor") return mapaTela();
     if(s === "cadastros" && i === "paises") return paisesTela();
-    if(s === "acostagem" && i === "descarga"){ titulo("Operação de descarga", true); el.in.innerHTML = abasLU("descarga") + '<div id="ds-corpo"></div>'; ligaAbasLU(); return DESC.tela($("ds-corpo")); }
-    if(s === "acostagem" && i === "duimps") return ir("acostagem", "descarga");   /* os lotes agora ficam dentro da Operação de descarga */
+    if(s === "acostagem" && i === "descarga"){   /* Operação de descarga de UMA embarcação: abre pelo botão "Descarga" do cartão ou pela janela de edição, e não é mais uma aba do Line-up */
+      titulo("Operação de descarga", true);
+      el.in.innerHTML = '<div class="ds-voltar"><button type="button" class="btn" id="ds-volta">← Voltar</button></div><div id="ds-corpo"></div>';
+      $("ds-volta").onclick = function(){ ir(volta.s, volta.i); };
+      return DESC.tela($("ds-corpo"));
+    }
+    if(s === "acostagem" && i === "duimps") return ir("acostagem", "atracados");   /* rota antiga: os lotes agora ficam na Operação de descarga de cada embarcação */
     if(s === "edi" && /^imp-/.test(i || "")){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return IMPDOC.tela(i, el.in, titulo); }   /* importação de documentos: js/importador-docs.js */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
@@ -222,11 +226,14 @@ var SIS = (function(){
     inicio();
   }
   /* Pré-Gate: uma tela só (Autorização de Entrada), com abas */
-  /* Line-up: abas da tela (Previstas / Fundeadas / Atracadas · Descarga), no mesmo padrão do Pré-Gate. O Histórico saiu daqui: fica em Relatórios. */
+  /* Line-up: uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas), no mesmo padrão do Pré-Gate. O Histórico saiu daqui: fica em Relatórios.
+     A Descarga também saiu das abas: agora é aberta de dentro de cada embarcação (botão "Descarga" do cartão e janela de edição). */
+  var volta = {s:"acostagem", i:"atracados"};   /* para onde o botão "Voltar" da Operação de descarga leva */
   function abasLU(atual){
-    var k = atual === "descarga" ? "descarga" : "todas";
-    var A = [["todas", "Previstas / Fundeadas / Atracadas"], ["descarga", "Descarga"]];
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + a[1] + '</button>'; }).join("") + '</div>';
+    var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"]];
+    if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
+    var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
+    return '<div class="sis-abas" role="tablist" aria-label="Line-up">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + a[1] + '<span class="sis-n"></span></button>'; }).join("") + '</div>';
   }
   function ligaAbasLU(){
     Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
@@ -236,6 +243,7 @@ var SIS = (function(){
         ir("acostagem", k);
       };
     });
+    contagens();
   }
   function pregateTela(i){
     titulo("Autorização de Entrada", true);
@@ -883,9 +891,11 @@ var SIS = (function(){
     var v = ""; try{ v = sessionStorage.getItem("lu_sis_"+PORTO.id) || ""; }catch(x){}
     if(v === "lineup" || v === "operacional|lineup") v = "acostagem|atracados";   /* valores das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);
+    if(p[0] === "acostagem" && (p[1] === "todas" || p[1] === "descarga")) p[1] = "atracados";   /* a lista "Todas" e a aba Descarga saíram do Line-up */
+    var ehAbaLU = p[0] === "acostagem" && ABAS.indexOf(p[1]) >= 0;
     var doPublico = veioDoLineup; veioDoLineup = false;
     if(doPublico) abrir("acostagem", aba0());   /* entrou pelo cadeado da página pública: continua no Line-up */
-    else if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || "");   /* página recarregada: volta para onde estava */
+    else if(x && (!p[1] || ehAbaLU || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || "");   /* página recarregada: volta para onde estava */
     else abrir("", "");   /* nos demais casos, a página inicial é o Início */
   }
   var veioDoLineup = false;
@@ -909,17 +919,28 @@ var SIS = (function(){
       if(!n){ n = document.createElement("span"); n.className = "sis-n"; b.appendChild(n); }
       if(n.textContent !== v) n.textContent = v;
     });
+    Array.prototype.forEach.call(el.in.querySelectorAll(".sis-abas [data-lab] .sis-n"), function(n){   /* número de embarcações ao lado de cada aba do Line-up */
+      var k = n.parentNode.getAttribute("data-lab"), v = CONT && CONT[k] != null ? String(CONT[k]) : "";
+      if(n.textContent !== v) n.textContent = v;
+    });
   }
   function abas(atual, cont){
     if(!montado) return;
     CONT = cont; contagens();
     if(el.root.classList.contains("lu") && st.sec === "acostagem" && st.item !== atual && ABAS.indexOf(atual) >= 0){
       st.item = atual; memo("acostagem|" + atual); marcarMenu(); cmdNova();
+      Array.prototype.forEach.call(el.in.querySelectorAll(".sis-abas [data-lab]"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-lab") === atual ? "true" : "false"); });
     }
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
     formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; },
-    descarga:function(navio){ DESC.abrir(navio); ir("acostagem", "descarga"); },
+    descarga:function(navio){
+      if(!(st.sec === "acostagem" && st.item === "descarga")){   /* guarda de onde veio, para o botão "Voltar" */
+        var doLU = st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0, doHist = st.sec === "relatorios" && st.item === "desatracados";
+        volta = doLU || doHist ? {s:st.sec, i:st.item} : {s:"acostagem", i:"atracados"};
+      }
+      DESC.abrir(navio); ir("acostagem", "descarga");
+    },
     cache:function(ent, j){ st.cache[ent] = j; },
     lote:function(id){ form("duimps", id || ""); },
     importar:function(j, navio){ importaXml(j, navio); }};   /* usados por js/portaria.js */

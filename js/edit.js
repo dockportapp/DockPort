@@ -1467,7 +1467,7 @@ function abrirForm(cfg){
   if(cfg.preValidar){ var a0 = cfg.acoes.filter(function(a){ return a.sit === cfg.preValidar; })[0]; if(a0) mostrar(checar(a0, ler())); }
   ligarChips(d, F, rec);
   contar();
-  Array.prototype.forEach.call(d.querySelectorAll("[data-painel]"), function(p){   /* Balança e lotes: leitura (a edição é na aba Descarga do Line-up) */
+  Array.prototype.forEach.call(d.querySelectorAll("[data-painel]"), function(p){   /* Balança e lotes: leitura (os lotes se editam na Operação de descarga da embarcação) */
     if(s && window.DESC && DESC.painel) DESC.painel(p, p.getAttribute("data-painel"), s, function(){ if(sujo && !confirm("Descartar o que você preencheu?")) return false; d.close(); return true; });
     else { var cd = p.closest("details"); if(cd) cd.remove(); }
   });

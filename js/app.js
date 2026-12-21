@@ -54,10 +54,10 @@ var TABS = [
   {id:"atracados",label:"Atracadas"},
   {id:"desatracados",label:"Desatracadas"}
 ];
-/* Line-up unificado (dentro do sistema): uma lista só com atracadas, fundeadas e previstas, cada uma com a situação marcada.
-   "todas" NÃO é etapa da planilha: é montada em montaTodas() a partir das outras. window.LU_MODO diz o que a barra de abas mostra:
-   "lineup" (Todas + etapas), "hist" (só Desatracadas, aba Histórico) ou vazio (página pública: as 5 etapas de sempre). */
-var TABS_LU = [{id:"todas",label:"Todas"},{id:"atracados",label:"Atracadas"},{id:"fundeados",label:"Fundeadas"},{id:"previstos",label:"Previstas"},{id:"rascunhos",label:"Rascunhos"}];
+/* Line-up (dentro do sistema): uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas).
+   "todas" NÃO é etapa da planilha: é montada em montaTodas() a partir das outras e já não tem aba. window.LU_MODO diz o que a barra de abas mostra:
+   "lineup" (as etapas em andamento), "hist" (só Desatracadas, aba Histórico) ou vazio (página pública: as 5 etapas de sempre). */
+var TABS_LU = [{id:"rascunhos",label:"Rascunhos"},{id:"previstos",label:"Previstas"},{id:"fundeados",label:"Fundeadas"},{id:"atracados",label:"Atracadas"}];   /* cada situação na sua própria aba (a lista única "Todas" saiu da tela) */
 var ORD_ETAPA = ["atracados","fundeados","previstos","rascunhos"];
 var ROT_SIT = {atracados:"Atracada",fundeados:"Fundeada",previstos:"Prevista",rascunhos:"Rascunho",desatracados:"Desatracada"};
 var TELA_INICIAL = "atracados";   /* aba que abre por padrão, independente da ordem dos botões */
@@ -579,7 +579,7 @@ function tabsAtivas(){
 /* a aba em exibição tem de existir na barra do momento (ex.: saiu do sistema e "todas" não existe na página pública) */
 function ajustaAba(){
   var ids = tabsAtivas().map(function(t){ return t.id; });
-  if(ids.indexOf(state.tab) < 0) state.tab = window.LU_MODO === "lineup" ? "todas" : window.LU_MODO === "hist" ? "desatracados" : TELA_INICIAL;
+  if(ids.indexOf(state.tab) < 0) state.tab = window.LU_MODO === "lineup" ? "atracados" : window.LU_MODO === "hist" ? "desatracados" : TELA_INICIAL;
 }
 /* junta as etapas em andamento numa lista só; cada embarcação guarda em _etapa onde está */
 function montaTodas(){
