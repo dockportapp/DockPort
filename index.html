@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/base.css?v=20261221k">
 <link rel="stylesheet" href="css/sistema.css?v=20261221k">
-<link rel="stylesheet" href="css/telas.css?v=20261221k">
-<link rel="stylesheet" href="css/premium.css?v=20261221t">
+<link rel="stylesheet" href="css/telas.css?v=20261221l">
+<link rel="stylesheet" href="css/premium.css?v=20261221u">
 </head>
 <body class="gate-on">
 
@@ -24,7 +24,7 @@
       <button class="btn-info" id="btn-info" type="button" aria-haspopup="dialog" aria-controls="msheet" aria-label="Informações do porto, responsável e atualização" title="Informações"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/></svg></button>
       <div class="stamp">Atualizado em<b id="stamp">—</b><span class="resp" id="resp" hidden>Responsável pela última atualização: <strong id="resp-n"></strong><span id="resp-c"></span><span class="resp-ct" id="resp-ct" hidden></span></span></div>
       <button class="btn-lock btn-prt" id="btn-print-top" type="button" title="Imprimir" aria-label="Imprimir a relação" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button>
-      <button class="btn-lock" id="btn-login" type="button" title="Entrar para editar" aria-label="Entrar para editar" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg><img class="lock-logo" src="assets/logo/favicon.png?v=20261219a" alt="" width="40" height="40" style="display:none"></button>
+      <button class="btn-lock btn-helm" id="btn-login" type="button" title="Entrar para editar" aria-label="Entrar para editar" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="12" r="2.3"/><path d="M14.3 12h8.3M13.63 13.63l5.87 5.87M12 14.3v8.3M10.37 13.63 4.5 19.5M9.7 12H1.4M10.37 10.37 4.5 4.5M12 9.7V1.4M13.63 10.37 19.5 4.5"/></svg></button>
     </div>
   </div>
 </header>
@@ -171,34 +171,27 @@
 
 <div id="print-area" aria-hidden="true"></div>
 
-<!-- Tela de login (escolha do porto, usuário e senha) -->
+<!-- Tela de login (usuário e senha) -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt-t">
   <div class="gt-card" id="gt-card">
     <div class="gt-faixa" aria-hidden="true"></div>
     <div class="gt-corpo">
       <div class="gt-dock"><img src="assets/logo/DockPort_horizontal.png?v=20261211d" alt="DockPort"></div>
       <div class="gt-tit"><h1 id="gt-t">ACESSO AO SISTEMA</h1></div>
-      <label class="gt-f"><span>Porto</span>
-        <span class="gt-sel">
-          <span class="gt-logo" id="gt-slot" aria-live="polite"><img id="gt-plogo" data-logo alt=""></span>
-          <select id="gt-porto"></select>
-        </span>
-      </label>
       <label class="gt-f"><span>Usuário</span><input id="gt-u" placeholder="Usuário" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" placeholder="Senha" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha">Mostrar</button></span></label>
       <p class="gt-msg" id="gt-msg" role="alert"></p>
       <button class="gt-go" id="gt-go" type="button">Entrar</button>
-      <a class="gt-lineup" id="gt-lineup" href="?publico=1"></a>
-      <p class="gt-rod">Cada porto tem o seu próprio cadastro de usuários.</p>
+      <a class="gt-lineup" id="gt-lineup" href="?porto=recife&amp;publico=1">Ver o line-up</a>
     </div>
   </div>
 </div>
 
 <script src="js/base.js?v=20261221k"></script>
-<script src="js/edicao.js?v=20261221j"></script>
+<script src="js/edicao.js?v=20261221k"></script>
 <script src="js/balanca-leitor.js?v=20261214d"></script>
 <script src="js/operacao.js?v=20261221j"></script>
-<script src="js/sistema.js?v=20261221m"></script>
+<script src="js/sistema.js?v=20261221n"></script>
 <script src="js/lineup.js?v=20261221j"></script>
 </body>
 </html>
