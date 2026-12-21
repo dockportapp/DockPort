@@ -330,7 +330,7 @@ var SIS = (function(){
       ["desatracados","Histórico de Embarcações","Embarcações desatracadas, que já deixaram o cais (consulta, filtro e impressão)"],
       ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
       ["mv-reldest","Entradas por Destino e Finalidade","Quantas entradas por destino e finalidade, no período (gerencial)"],
-      ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
+      ["filtros","Filtrar / Imprimir o Histórico","Abre as desatracadas já com o painel de filtros"]].concat(ec(["Comercial","Entradas e Saídas","Histórico de Lote","Consulta de Container","Importações por Continente","Média de Permanência / Movimentação",
       "Posição de Estoque","Processo de Descarga Marítima","Processo de Carregamento","Relatório Geral"]))},
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados e importação de documentos.", ver:function(){ return window.IMPDOC && IMPDOC.pode(); }, ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:[
       ["imp-sdp","Importar Escala/Cargas (XML SDPv2 ANTAQ)","Lotes e cargas do arquivo da ANTAQ", function(){ return IMPDOC.pode(); }],
@@ -492,7 +492,7 @@ var SIS = (function(){
     }
     if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
     if(s === "mapa" && i === "editor" && !EDIT.admin) return;
-    if(s === "relatorios" && i === "filtros"){ ir("acostagem", aba()); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
+    if(s === "relatorios" && i === "filtros"){ ir("relatorios", "desatracados"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
     if(s === "acostagem" && i === "desatracados") s = "relatorios";   /* o Histórico (desatracadas) agora é um relatório */
     if(s === "acostagem" && (!i || i === "todas")) i = "atracados";   /* o Line-up abre na aba Atracadas (a lista única "Todas" saiu da tela) */
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */

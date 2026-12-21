@@ -675,7 +675,7 @@ function matches(s){
   return true;
 }
 function fsort(items){
-  var f = fget(), t = f.sort; if(!t) return items;
+  var f = fget(), t = f.sort || (state.tab === "desatracados" ? "data-desc" : ""); if(!t) return items;   /* histórico: as saídas mais recentes primeiro */
   var campo = FDATE[state.tab];
   function dd(s){ var d = parseDate(s[campo]); return d ? +d : null; }
   var cmp = {
@@ -835,8 +835,11 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
     state.fopen = !state.fopen; closeMs(); renderFilters(true);
     if(state.fopen) P.scrollIntoView({block:"nearest", behavior:"smooth"});
   });
-  var bp = document.getElementById("btn-print-top");
-  if(bp) bp.addEventListener("click", function(){ imprimirRelacao(state.tab !== "atracados"); });
+  document.getElementById("btn-print-aba").addEventListener("click", function(){ imprimirRelacao(); });
+  document.getElementById("panel").addEventListener("click", function(e){
+    if(!e.target.closest("[data-mais]")) return;
+    state.lote += LOTE; renderPanel();
+  });
   document.getElementById("viewsw").addEventListener("click", function(e){
     var b = e.target.closest("[data-v]"); if(!b) return;
     state.views = state.views || {}; state.views[state.tab] = b.getAttribute("data-v"); renderPanel();
@@ -2092,6 +2095,7 @@ function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> [
   return out;
 }
 function renderBerths(){ if(typeof renderMapa === "function") renderMapa(); }   /* a antiga grade "Ocupação dos berços" saiu; o mapa é a ocupação */
+var LOTE = 20;
 function renderPanel(){
   var id = state.tab, el = $("panel");
   if(el.classList.contains("leaving")) return;   /* a lista anterior ainda está saindo; a troca termina em trocarAba() */
@@ -2110,14 +2114,19 @@ function renderPanel(){
   }
   var all = data[id].items, items = fsort(all.filter(matches));
   state.n = [items.length, all.length]; renderFsum();
+  /* a lista mostra LOTE por vez (o Histórico tem centenas); trocar de aba, busca, filtro ou modo volta ao início. A impressão continua com todas */
+  var chave = id + "|" + viewOf(id) + "|" + state.q + "|" + JSON.stringify(fget(id)), total = items.length;
+  if(state.loteDe !== chave){ state.loteDe = chave; state.lote = LOTE; }
+  items = items.slice(0, state.lote);
+  var mais = total > items.length ? '<div class="mais"><span>Mostrando <b>' + items.length + '</b> de <b>' + total + '</b> embarcações</span><button type="button" class="btn" data-mais>Carregar mais ' + Math.min(LOTE, total - items.length) + '</button></div>' : '';
   if(!items.length){
     el.innerHTML = '<div class="empty">'+(all.length ? 'Nenhuma embarcação encontrada com esses filtros.<br><button class="fclear" type="button" data-clearall>Limpar filtros</button>' : EMPTY[id])+'</div>';
     return;
   }
-  if(viewOf(id)==="tabela"){ el.innerHTML = tabelaHtml(id, items) + legendaHtml(items); el.classList.add("wide"); return; }
+  if(viewOf(id)==="tabela"){ el.innerHTML = tabelaHtml(id, items) + legendaHtml(items) + mais; el.classList.add("wide"); return; }
   var ed = typeof EDIT !== "undefined" && EDIT.on;   /* editor logado: coluna extra "Botões de ação" */
   el.innerHTML = '<div class="row head'+(ed ? ' ed' : '')+'">'+HEADS[id].map(function(h){return '<div>'+h+'</div>'}).join("")+(ed ? '<div class="h-acts">Botões de ação</div>' : '')+'</div>' +
-    (id === "todas" ? gruposTodas(items) : items.map(function(s){ return row(s,id); }).join("")) + legendaHtml(items);
+    (id === "todas" ? gruposTodas(items) : items.map(function(s){ return row(s,id); }).join("")) + legendaHtml(items) + mais;
 }
 /* "Todas": uma faixa de título por situação (Atracadas, Fundeadas, Previstas, Rascunhos). Dentro de cada faixa vale a ordem escolhida nos filtros. */
 function gruposTodas(items){
