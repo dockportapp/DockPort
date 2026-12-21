@@ -313,29 +313,33 @@ Regras: cada elemento de primeiro nível do conteúdo é um bloco que não se pa
 
 ## 13. Line-up unificado (menu Line-up)
 
-O menu **Line-up** abre direto, como Pré-Gate e Balança. A tela tem **duas abas** (e o Histórico saiu daqui, ver abaixo):
+O menu **Line-up** abre direto, como Pré-Gate e Balança. A tela tem **uma aba para cada situação** (e o Histórico saiu daqui, ver abaixo). Cada aba mostra o número de embarcações:
 
 | Aba da tela | O que mostra |
 |---|---|
-| **Previstas / Fundeadas / Atracadas** | Lista única com atracadas, fundeadas e previstas (e rascunhos, para quem é da previsão). Cada cartão traz uma etiqueta com a situação. Ordem: atracadas, fundeadas, previstas (por data de chegada) e rascunhos. Os botões acima da lista filtram: **Todas · Atracadas · Fundeadas · Previstas · Rascunhos** |
-| **Descarga** | Só as embarcações **programadas para descarga** (ver 13.1) |
+| **Rascunhos** | Só para quem é da previsão (acostagem): previsões ainda não publicadas |
+| **Previstas** | Embarcações com chegada prevista |
+| **Fundeadas** | Embarcações ao largo |
+| **Atracadas** | Embarcações no cais (é a aba que abre primeiro) |
+
+A antiga lista única "Todas" e a antiga aba **Descarga** saíram da tela. A **Operação de descarga** agora é aberta **de dentro de cada embarcação** (ver 13.1).
 
 - **Histórico de Embarcações** (desatracadas) agora é um relatório: **Relatórios → Histórico de Embarcações**. É a mesma lista de antes (busca, filtros, tabela completa, impressão, Duplicar). A rota antiga `acostagem` + `desatracados` redireciona para lá. A **página pública** não mudou: continua com as 5 etapas, inclusive Desatracadas.
 - **+ Nova embarcação** aparece na tela do Line-up, menos no Histórico.
 - **Planilha e Apps Script não mudam.** "Todas" não é uma aba da planilha: é montada na tela por `montaTodas()` (`js/app.js`) juntando as etapas; cada embarcação guarda em `_etapa` onde está.
-- **O que cada barra mostra** é decidido por `window.LU_MODO` (`js/sistema.js`): `lineup` (Todas + etapas), `hist` (só Desatracadas) ou vazio (a **página pública**, sem "Todas").
-- Filtros, busca, tabela completa e impressão funcionam em "Todas" (colunas e períodos em `FDATE`, `FDLAB`, `FPRE` de `js/filtros.js` e `COLS_TAB.todas` de `js/tabela.js`).
+- **O que cada barra mostra** é decidido por `window.LU_MODO` (`js/sistema.js`): `lineup` (as etapas em andamento), `hist` (só Desatracadas) ou vazio (a **página pública**, sem "Todas").
+- Filtros, busca, tabela completa e impressão funcionam em cada aba (a visão "Todas" continua no código, sem aba na tela; colunas e períodos em `FDATE`, `FDLAB`, `FPRE` de `js/filtros.js` e `COLS_TAB.todas` de `js/tabela.js`).
 - As rotas antigas (`acostagem` + `atracados`, `previstos`...) continuam valendo.
 
-### 13.1 Aba Descarga: só embarcação programada para descarga
-Entra na fila a embarcação **prevista, fundeada ou atracada** que tenha **produto de descarga** (aba Operação da embarcação, sentido ↓ Descarga) **ou lotes** cadastrados/importados. Embarque puro, serviço (dragagem etc.) e passageiros ficam de fora. Regra em `DESC.programada()` (`js/descarga.js`); o botão **Descarga** dos cartões usa a mesma regra. As embarcações vêm em botões (com situação e descarga prevista); lotes de viagens que não estão no Line-up atual ficam numa lista "Outras com lotes".
+### 13.1 Operação de descarga: abre de dentro da embarcação
+Não é mais uma aba do Line-up. Abre para **uma embarcação**, pelo botão **Descarga** do cartão ou pelo botão **Abrir a operação de descarga** da aba Operação da janela de edição, com o botão **← Voltar** para onde a pessoa estava (rota interna `acostagem` + `descarga`, sem item no menu). Se a embarcação tiver mais de uma viagem com lotes, aparecem botões para trocar de viagem. A importação do arquivo ANTAQ (XML) ficou **só no menu EDI**; o botão que havia nesta tela foi retirado. O botão **Descarga** do cartão aparece nas **atracadas** (e no Histórico) que estejam **programadas para descarga**: com **produto de descarga** (aba Operação da embarcação, sentido ↓ Descarga) **ou lotes** cadastrados/importados. Embarque puro, serviço (dragagem etc.) e passageiros ficam de fora. Regra em `DESC.programada()` (`js/descarga.js`). Para embarcações **previstas ou fundeadas**, o caminho é a janela de edição (aba Operação), onde os lotes já podem ser conferidos e o botão abre a mesma tela.
 
-A tela mostra a movimentação em **3 origens, sempre nesta ordem**: **1 Lançado manualmente** (toneladas por produto, no Line-up) · **2 Lançado automaticamente** (pesagens da Balança) · **3 Importado** (lotes ANTAQ/DUIMP, com **+ Novo lote** e **Importar arquivo ANTAQ**).
+A tela mostra a movimentação em **3 origens, sempre nesta ordem**: **1 Lançado manualmente** (toneladas por produto, no Line-up) · **2 Lançado automaticamente** (pesagens da Balança) · **3 Importado** (lotes ANTAQ/DUIMP, com **+ Novo lote**, **Editar** e **Registrar entrada**; a importação do arquivo ANTAQ é pelo menu **EDI**).
 
 ### 13.2 Editar embarcação: abas Embarcação e Operação
 - **Embarcação** tem só **identificação e características** (nome, IMO, bandeira, tipo, agência, medidas, portos anterior/próximo).
 - A aba da etapa fica no meio: **Previsão** (rascunho/prevista: chegada, berço, previsões e observações), **Chegada** (fundeada) ou **Atracação** (atracada e desatracada; a desatracada tem ainda a aba **Desatracação**, só com saída e manobra).
-- **Operação** reúne **tudo sobre a movimentação da carga**: operação e produtos (programado) → movimentação lançada manualmente → pesagens automáticas da Balança (leitura) → lotes importados (leitura) → horários e equipamento → passageiros → previsão de saída e observações. Os painéis da Balança e dos lotes têm o botão **Abrir na aba Descarga** para cadastrar/importar. Os lotes aparecem a partir da etapa Prevista; Balança, a partir da Atracada. Serviço (dragagem etc.) e passageiros não mostram toneladas, Balança nem lotes.
+- **Operação** reúne **tudo sobre a movimentação da carga**: operação e produtos (programado) → movimentação lançada manualmente → pesagens automáticas da Balança (leitura) → lotes importados (leitura) → horários e equipamento → passageiros → previsão de saída e observações. Os painéis da Balança e dos lotes têm o botão **Abrir a operação de descarga** para cadastrar e editar lotes. Os lotes aparecem a partir da etapa Prevista; Balança, a partir da Atracada. Serviço (dragagem etc.) e passageiros não mostram toneladas, Balança nem lotes.
 - O botão **Operação** do cartão abre só a aba Operação (sem a lista de produtos), para atualizar as toneladas rápido.
 - Código: `bloco()`, `idsBlocos()` e `blocosDe()` em `js/edit.js`; os painéis são montados por `DESC.painel()`.
 - **Correção**: antes, o que se digitava numa aba era ignorado ao salvar de outra aba (e as exigências de campos de abas ocultas não eram conferidas). Agora todas as abas são lidas e conferidas.
