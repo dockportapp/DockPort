@@ -78,12 +78,9 @@ footer .lk-card{text-decoration:none}
 .lk-card:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 /* ícones de linha com movimento sutil (só os atalhos que ainda não têm logo) */
-.lk-ic .w1,.lk-ic .w2{transition:transform .6s var(--ease)}
+.lk-ic .w2{transition:transform .6s var(--ease)}
 @media (hover:hover){
-  .lk-card:hover .w1{animation:lkWave 1.6s ease-in-out infinite}
   .lk-card:hover .w2{animation:lkWave 1.6s ease-in-out -.8s infinite}
-  .lk-card:hover .lk-sway{animation:lkSway 2.4s ease-in-out infinite;transform-origin:50% 100%}
-  .lk-card:hover .lk-spin{animation:lkSpin 6s linear infinite;transform-origin:12px 12px}
 }
 @keyframes lkWave{0%,100%{transform:translateX(-1.6px)}50%{transform:translateX(1.6px)}}
 @keyframes lkSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}

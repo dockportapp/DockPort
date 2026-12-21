@@ -150,7 +150,7 @@ dialog.wide .scroller{padding:6px 16px 28px}
 dialog.wide .st{margin:22px 0 0;padding:0 0 8px;font:700 13px/1.2 var(--f-body);letter-spacing:.02em;color:var(--blue);border-bottom:1.5px solid #DCE6F0}
 dialog.wide .info{padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.45}
 dialog.wide .fg{grid-template-columns:repeat(2,minmax(0,1fr))}
-dialog.wide .btns,dialog.wide .btns.fixo{
+dialog.wide .btns{
   gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
   background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--mp-bar);
 }
@@ -177,8 +177,7 @@ dialog .btns .btn.pri{box-shadow:0 12px 22px -14px rgba(18,68,109,.85)}
 .sis-in .btn.pri{box-shadow:0 12px 22px -14px rgba(18,68,109,.85)}
 
 /* Adicionar/remover linha (produto, rebocador, cabeço…) */
-dialog .add,dialog .btn.add,dialog button.mini{min-height:44px;padding:0 14px;border-radius:var(--mp-r);font-size:13.5px}
-dialog .rm,dialog .x,dialog button.rm{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:var(--mp-r)}
+dialog .x{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:var(--mp-r)}
 
 /* ---------------------------------------------------------------------------------
    5. Barra de comandos dos cartões (Line-up, Entradas, Balança):

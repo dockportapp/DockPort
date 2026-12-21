@@ -37,24 +37,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .stamp{font-size:13px;color:var(--head-muted);text-align:right}
 .stamp b{display:block;font:500 15px var(--f-mono);color:var(--head-ink)}
 .stamp em{display:block;font-style:normal;font-size:12px;margin-top:2px}
-
-.notice{background:var(--sun-soft);color:var(--sun-ink);border-bottom:1px solid var(--line)}
-.notice .wrap{padding-block:10px;display:flex;gap:10px;align-items:baseline;font-size:14px}
-.notice strong{font:600 12px var(--f-body);letter-spacing:.12em;text-transform:uppercase;flex:none}
 .warn{background:var(--danger-soft);color:var(--danger);border-bottom:1px solid var(--line)}
 .warn .wrap{padding-block:10px;font-size:14px}
-
-
-.berths{margin-top:20px}
 .sec-t{font:600 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-.berth-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.berth{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;height:96px;overflow:hidden}
-.berth .c{font:500 11px var(--f-mono);letter-spacing:.06em;color:var(--muted)}
-.berth .s{font-weight:600;font-size:13px;line-height:1.3}
-.berth .s span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.berth .s .mais{font-weight:500;font-size:11.5px;color:var(--muted)}
-.berth.busy{border-color:var(--blue);background:var(--blue-soft)}
-.berth.free .s{color:var(--muted);font-weight:400}
 
 /* ===== Barra de ferramentas: busca + botão Filtros + modo de exibição; filtros num painel recolhível ===== */
 .tools{margin-top:22px}
@@ -124,9 +109,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .meta{font-size:12.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
 .mono{font-family:var(--f-mono);font-size:12px}
 .cargo{font-weight:600;overflow-wrap:anywhere}
-.pill{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;background:var(--blue-soft);color:var(--blue)}
-.pill.exp{background:var(--sun-soft);color:var(--sun-ink)}
-.pill.neutral{background:var(--track);color:var(--muted)}
 .who b{display:block;font-weight:600;overflow-wrap:anywhere}
 .when div{white-space:nowrap}
 .when .rel{color:var(--blue);font-size:12.5px;font-weight:600}
@@ -177,7 +159,6 @@ footer b{color:var(--ink);font-weight:600}
 .nav h1{display:block;font:700 clamp(26px,4.2vw,36px)/1.1 var(--f-display);letter-spacing:.01em;text-transform:none}
 .nav h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:var(--sun);margin:9px 0 8px}
 .nav span{display:block;font:500 clamp(13px,1.8vw,15.5px)/1.4 var(--f-body);color:#E6F1FB}
-.pill.exp{background:var(--sun);color:var(--c-00263d,#00263D)}
 
 /* ===== Título ao lado do logo (como no original); a barra azul vira só um friso ===== */
 .brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-width:0}
@@ -218,9 +199,6 @@ footer b{color:var(--ink);font-weight:600}
   .stamp{font-size:12px}
   .right .btn{padding:8px 12px;min-height:40px;font-size:14px}
   .nav{height:8px;border-bottom-width:3px}
-  .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .berth{padding:6px 7px;height:86px}
-  .berth .s{font-size:11.5px}
   .searchbox{flex:1 1 100%}
   .btn-f{flex:none}
   .viewsw{margin-left:0;flex:1 1 0;min-width:0}
@@ -229,11 +207,10 @@ footer b{color:var(--ink);font-weight:600}
   .ff.w2{grid-column:auto}
   .ms-p{position:static;width:auto;max-width:none;margin-top:4px;box-shadow:none}
   .row{padding:14px}
-  .editbar .btn{flex:1 1 140px}
 }
 
 /* ===== Ocupação no fim da página + mapa dos cais ===== */
-.berths,.mapa-sec{margin-top:28px}
+.mapa-sec{margin-top:28px}
 .mapa-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .mapa{position:relative;min-width:640px}
 .mapa img{display:block;width:100%;height:auto}
@@ -281,9 +258,6 @@ footer b{color:var(--ink);font-weight:600}
 .row.head>div{overflow-wrap:anywhere;line-height:1.3}
 
 /* Quadro de ocupação: altura acompanha o conteúdo; nomes longos quebram em até 2 linhas em vez de cortar */
-.berth{height:auto;min-height:84px}
-.berth .s span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;text-overflow:clip}
-.berth .s span+span{margin-top:2px}
 
 /* Tablet e celular: cartão por embarcação */
 @media (max-width:900px){
@@ -293,8 +267,6 @@ footer b{color:var(--ink);font-weight:600}
   .c-prog{grid-column:auto}
 }
 @media (max-width:700px){
-  .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .berth{height:auto;min-height:72px;padding:7px 8px}
   .stamp{width:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;text-align:left}
   .stamp b{display:inline;font-size:14px}
   .stamp em{flex-basis:100%;margin:0}
@@ -302,7 +274,6 @@ footer b{color:var(--ink);font-weight:600}
   .right .btn{width:100%}
 }
 @media (max-width:520px){
-  .berth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .c-rest{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 14px}
   .c-when,.c-prog{grid-column:1/-1}
   .row{padding:14px 12px;gap:10px 12px}
@@ -333,7 +304,6 @@ footer b{color:var(--ink);font-weight:600}
 .aviso span{flex:1 1 240px;min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .tabaviso{margin-top:14px}
 .tabaviso .aviso{background:#FFF6DA;color:#5C4300;border-color:#F1DB9C;border-left-color:#F2B705}
-.editbar+.avisos{margin-top:16px}
 
 /* Tabela completa no celular: igual à do PC, deslizando para os lados com o dedo */
 @media (max-width:700px){
@@ -358,9 +328,6 @@ footer b{color:var(--ink);font-weight:600}
 .tbl td.nw{white-space:nowrap}
 
 /* Rótulos Importação / Exportação: fundos suaves, texto escuro, legíveis (a exportação deixa de usar o ciano forte) */
-.pill{border:1px solid #BCD6EE;background:var(--blue-soft);color:var(--c-004a8f,#004A8F)}
-.pill.exp{border-color:var(--c-a6dcf2,#A6DCF2);background:var(--sun-soft);color:var(--sun-ink)}
-.pill.neutral{border-color:var(--line);background:var(--track);color:var(--muted)}
 
 /* ===== Largura da página em telas grandes: ajuste só este valor (era 1180px) ===== */
 :root{--largura:1840px}
@@ -426,18 +393,14 @@ footer b{color:var(--ink);font-weight:600}
   .specs .mono{font-size:11px}
   .meta{font-size:11.5px;margin-top:2px}
   .cargo{font-size:12.5px}
-  .pill{font-size:9.5px;padding:1px 8px;margin-top:3px}
   .when .rel{font-size:11.5px}
   .bar{height:6px;margin:2px 0 4px}
   .list>.row .acts{left:10px;gap:6px;padding-top:2px}
   .empty{padding:26px 14px}
 
   /* Quadro de ocupação e mapa */
-  .berths,.mapa-sec{margin-top:20px}
+  .mapa-sec{margin-top:20px}
   .sec-t{font-size:15px;margin-bottom:6px}
-  .berth{min-height:64px;padding:6px 8px}
-  .berth .c{font-size:10px}
-  .berth .s{font-size:11.5px}
   .mapa-leg{font-size:12.5px}
   .mapa-leg .lg{width:12px;height:12px;margin:0 5px 0 14px}
 
@@ -565,8 +528,6 @@ footer #f-mail-box[hidden]{display:none}
 .leg-emb span{font-weight:700;margin-right:4px}
 
 /* Legenda de siglas técnicas, para o público */
-.legenda{margin:14px 2px 0;font-size:12px;color:#5a6b7b;line-height:1.4}
-.legenda b{color:var(--blue)}
 abbr[title]{text-decoration:none;cursor:help}
 
 /* IMO clicável (MarineTraffic) */
@@ -674,7 +635,6 @@ body .btn.dng{box-shadow:none}
 
 /* bandeiras, selos e avisos */
 img.flag{border-radius:3px;box-shadow:0 0 0 1px rgba(17,45,75,.14),0 1px 3px rgba(17,45,75,.18)}
-.pill{border-radius:999px;letter-spacing:.07em}
 .bar{height:7px;background:#E7ECF2;box-shadow:inset 0 1px 2px rgba(17,45,75,.08)}
 .aviso{background:#FBF7EC;color:#5E4A1A;border-color:#EDE3C4;border-left-color:#C9A24A;border-radius:12px;box-shadow:var(--sh-1)}
 .tabaviso .aviso{background:#FBF7EC;color:#5E4A1A;border-color:#EDE3C4;border-left-color:#C9A24A}
@@ -753,7 +713,6 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 .mapa-card .mapa-leg li{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .mapa-card .mapa-leg .lg{display:block;flex:none;width:10px;height:10px;margin:0;border:0;vertical-align:baseline;box-shadow:0 0 0 3px rgba(17,45,75,.08)}
 .mapa-swipe{display:none}
-.legenda{margin:16px 8px 0;text-align:center;font-size:11.5px;color:#7A8999}
 
 /* Só do celular (ver mobile.css): texto "Filtrar/Imprimir" no botão e ✕ da busca. No computador ficam escondidos. */
 .btn-f-t,.search-x{display:none}

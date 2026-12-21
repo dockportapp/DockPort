@@ -83,7 +83,6 @@
   .ms-setor{margin:8px 0 0;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
   .ms-addr{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:var(--muted);text-decoration:none}
   .ms-addr::after{content:" ↗ ver no mapa";color:var(--blue);font-weight:600;white-space:nowrap}
-  .ms-site{display:block;margin-top:12px;min-height:48px;line-height:48px;border-radius:14px;background:var(--head);color:#fff;text-align:center;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 12px 22px -14px rgba(10,42,71,.7)}
   .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
   @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
 
@@ -127,15 +126,6 @@
   .list .c-berth small{color:#6A7888}
 
   /* ---------- Barra do editor: quem está logado, "Nova embarcação" em destaque e os atalhos ---------- */
-  .editbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding:10px;border-radius:12px}
-  .editbar[hidden]{display:none}
-  .editbar span{grid-column:1/3;order:1;margin:0;font-size:12px;line-height:1.3;align-self:center}
-  .editbar #btn-out{grid-column:3;order:2;border-color:transparent;background:transparent;color:var(--sun-ink);text-decoration:underline;text-underline-offset:3px}
-  .editbar #btn-new{grid-column:1/-1;order:3;min-height:44px;font-size:14px;border-radius:10px}
-  .editbar #btn-aviso{order:4}
-  .editbar #btn-usu{order:5}
-  .editbar #btn-pw{order:6}
-  .editbar .btn{width:100%;min-height:34px;padding:4px 6px;font-size:12px;border-radius:8px}
 
   /* ---------- Busca e filtros ---------- */
   .tools{margin-top:10px}
@@ -196,19 +186,14 @@
   .empty{padding:28px 16px;font-size:13.5px}
 
   /* ---------- Ocupação dos berços e mapa ---------- */
-  .berths,.mapa-sec{margin-top:22px}
+  .mapa-sec{margin-top:22px}
   .mapa-sec{margin-top:14px;padding:16px 10px 10px}   /* mesma janela branca do computador (abas.css) */
   .mapa-sec .sec-t{margin:0 4px 12px}
   .mapa-card{border-radius:16px}
   .mapa-card .mapa-leg{gap:9px 14px;padding:12px 14px 14px;font-size:12px}
   .mapa-swipe{display:block;position:absolute;top:10px;right:10px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(10,42,71,.82);color:#fff;font:600 11px/1 var(--f-body);letter-spacing:.02em;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .35s ease}
   .mapa-card.moved .mapa-swipe{opacity:0}
-  .legenda{margin:14px 10px 0;font-size:11px}
   .sec-t{font-size:15px}
-  .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .berth{min-height:60px;height:auto;padding:7px 9px;border-radius:10px}
-  .berth .c{font-size:10px}
-  .berth .s{font-size:12px}
   /* Rodapé: o mesmo do computador (faixa azul-escuro, centralizado). Fica com folga embaixo para a barra fixa de situações não cobrir o texto. */
   footer{margin-top:26px;padding:20px 0 calc(24px + env(safe-area-inset-bottom,0px));font-size:12.5px}
   footer .wrap{align-items:center;gap:4px}

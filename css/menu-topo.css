@@ -1,6 +1,6 @@
 /* MENU NO TOPO (PC) — mesma linguagem do login: azul do cabeçalho, friso claro, água e painéis brancos arredondados.
    Celular (até 860px) continua com a gaveta de css/sistema.css. */
-.sis-ph,.sis-it small,#sis-bc{display:none}
+.sis-ph,.sis-it small{display:none}
 /* tela inicial: só o menu sobre a água do login */
 .sis.vazio{background:transparent}
 body.sis-vazio > :is(header,.nav,main,footer,#warn){visibility:hidden}
