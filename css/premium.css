@@ -686,7 +686,6 @@ html body .sis .sis-faixa .sis-abas button[aria-selected="false"]{background:lin
   --bt-ferro-alto:  #c4483f;                                 /* excluir: aço vermelho-cais */
   --bt-ferro-baixo: #6b1712;
   --bt-brilho: 1;                                            /* 0 a 1.4: força do reflexo */
-  --bt-rebite: radial-gradient(circle at 38% 32%,#fff 0 .5px,rgba(255,255,255,.6) 1.3px,rgba(0,0,0,.45) 2.6px,transparent 3.3px);
 }
 
 /* ---------- 1) BASE: chapa de aço claro (botão comum) ---------- */
@@ -699,8 +698,6 @@ html body .btn-lock:not(#_){
   text-shadow:0 1px 0 rgba(255,255,255,.75);                 /* letra "gravada" no metal */
   border:1px solid rgba(0,0,0,.5);
   background:
-    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
-    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
     var(--grao,none),
     linear-gradient(180deg,
       rgba(255,255,255,calc(.62*var(--bt-brilho))) 0,
@@ -742,8 +739,6 @@ html body .btn-print:not(#_){
   text-shadow:0 -1px 0 rgba(0,0,0,.65);
   border-color:rgba(0,0,0,.65);
   background:
-    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
-    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
     var(--grao,none),
     linear-gradient(180deg,
       rgba(255,255,255,calc(.34*var(--bt-brilho))) 0,
@@ -770,8 +765,6 @@ html body .btn.dng:not(#_){
   text-shadow:0 -1px 0 rgba(0,0,0,.6);
   border-color:rgba(0,0,0,.6);
   background:
-    var(--bt-rebite) 9px 50%/7px 7px no-repeat,
-    var(--bt-rebite) calc(100% - 9px) 50%/7px 7px no-repeat,
     var(--grao,none),
     linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),
     linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo));
