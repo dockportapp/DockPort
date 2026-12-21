@@ -1070,7 +1070,7 @@ function abrirFicha(s, tipo){
 var MAPA = {W:1050, H:390, K:1050/2057};   /* tela do mapa (1050 de largura) e fator px do desenho -> tela, do mapa que está aberto */
 var MAPAS = [], LINHAS = [], GEO = {}, MAPA_LAYOUT = null, MAPA_ASSINA = "", MAPA_ATIVO = 0;
 var MAPA_PADRAO = {   /* desenhos de fábrica, por porto (formato v1 ou v2) */
-  a: {"v":1,"w":2057,"h":764,"img":"assets/mapa/mapa-cais-desenho.png?v=20261020b","imgv":"","agua":"e","pxm":0,"cais":[[1868,242],[1313,225],[1092,341],[966,395],[835,458],[0,504]],"bercos":[{"n":"00-TA","l":180},{"n":"1","l":160},{"n":"2","l":228.51},{"n":"3","l":162.9},{"n":"4","l":200.29},{"n":"5","l":211.42},{"n":"6","l":196.59},{"n":"7","l":137},{"n":"8","l":120},{"n":"9","l":239.9}],"cortes":[0,0.091395,0.172636,0.288662,0.367074,0.463485,0.565252,0.663365,0.731738,0.791627,0.911354]}
+  a: {"v":1,"w":2057,"h":764,"img":"assets/mapa/mapa-cais-desenho.png?v=20261221a","imgv":"","agua":"e","pxm":0,"cais":[[1868,242],[1313,225],[1092,341],[966,395],[835,458],[0,504]],"bercos":[{"n":"00-TA","l":180},{"n":"1","l":160},{"n":"2","l":228.51},{"n":"3","l":162.9},{"n":"4","l":200.29},{"n":"5","l":211.42},{"n":"6","l":196.59},{"n":"7","l":137},{"n":"8","l":120},{"n":"9","l":239.9}],"cortes":[0,0.091395,0.172636,0.288662,0.367074,0.463485,0.565252,0.663365,0.731738,0.791627,0.911354]}
 };
 function mapaV2(L){   /* v1 (uma linha) -> v2 */
   if(!L || L.mapas) return L || null;
