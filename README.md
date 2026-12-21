@@ -345,3 +345,15 @@ A tela mostra a movimentação em **3 origens, sempre nesta ordem**: **1 Lançad
 - **Correção**: antes, o que se digitava numa aba era ignorado ao salvar de outra aba (e as exigências de campos de abas ocultas não eram conferidas). Agora todas as abas são lidas e conferidas.
 
 **Ainda por vir** (planejado): edição simplificada (essenciais + "mais detalhes"), edição rápida pelo cartão, agenda de berços, condições para atracar, mudança de berço no histórico e pesagem opcional no Pré-Gate. Importação do Porto Sem Papel (arquivo ou texto colado, sem API): em espera até haver um exemplo.
+
+## Onde fica cada código (arquivos agrupados)
+
+Os nomes antigos citados neste README são agora seções dentro destes arquivos (procure por `#### nome.js` ou `#### nome.css`):
+
+- `js/base.js`: portos-config.js, cores.js, paises.js, ncm.js
+- `js/edicao.js`: edit.js, login.js, config.js, mapa-editor.js, comunicado.js
+- `js/operacao.js`: balanca-auto.js, balanca.js, pregate-destino.js, portaria.js
+- `js/sistema.js`: descarga.js, sistema.js, importador-docs.js
+- `js/lineup.js`: tabela.js, impressao.js, filtros.js, ficha.js, mapa.js, mapa-zoom.js, app.js, links.js
+- `js/balanca-leitor.js` e `js/agua.js` continuam separados.
+- `css/`: `base.css`, `sistema.css`, `telas.css` e `premium.css`.
