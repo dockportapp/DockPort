@@ -1070,10 +1070,21 @@ function abrirFicha(s, tipo){
 var MAPA = {W:1050, H:390, K:1050/2057};   /* tela do mapa (1050 de largura) e fator px do desenho -> tela, do mapa que está aberto */
 var MAPAS = [], LINHAS = [], GEO = {}, MAPA_LAYOUT = null, MAPA_ASSINA = "", MAPA_ATIVO = 0;
 var MAPA_PADRAO = {   /* desenhos de fábrica, por porto (formato v1 ou v2) */
-  a: {"v":1,"w":2057,"h":764,"img":"assets/mapa/mapa-cais-desenho.png?v=20261221a","imgv":"","agua":"e","pxm":0,"cais":[[1868,242],[1313,225],[1092,341],[966,395],[835,458],[0,504]],"bercos":[{"n":"00-TA","l":180},{"n":"1","l":160},{"n":"2","l":228.51},{"n":"3","l":162.9},{"n":"4","l":200.29},{"n":"5","l":211.42},{"n":"6","l":196.59},{"n":"7","l":137},{"n":"8","l":120},{"n":"9","l":239.9}],"cortes":[0,0.091395,0.172636,0.288662,0.367074,0.463485,0.565252,0.663365,0.731738,0.791627,0.911354]}
+  a: {"v":1,"w":1289,"h":513,"img":"assets/mapa/mapa-cais-desenho.png?v=20261221b","imgv":"","agua":"e","pxm":0,"cais":[[1217,238],[889,237],[606,395],[500,402],[0,438]],"bercos":[{"n":"00-TA","l":180},{"n":"1","l":160},{"n":"2","l":228.51},{"n":"3","l":162.9},{"n":"4","l":200.29},{"n":"5","l":211.42},{"n":"6","l":196.59},{"n":"7","l":137},{"n":"8","l":120},{"n":"9","l":239.9}],"cortes":[0,0.082445,0.155729,0.260392,0.335004,0.426742,0.523578,0.613621,0.67637,0.731333,0.841214]}
 };
+function mapaCorrigeFabrica(L){   /* desenho salvo que ainda é o de fábrica antigo (cais fora da beira da imagem): troca pelo alinhado. Desenho ajustado à mão não é tocado. */
+  if(!L || !L.mapas) return L;
+  L.mapas.forEach(function(m){
+    var ln = m.linhas && m.linhas[0];
+    if(!ln || m.w !== 2057 || m.h !== 764 || String(m.img).indexOf("assets/mapa/mapa-cais-desenho.png") !== 0) return;
+    if(JSON.stringify(ln.cais) !== "[[1868,242],[1313,225],[1092,341],[966,395],[835,458],[0,504]]" || JSON.stringify(ln.cortes) !== "[0,0.091395,0.172636,0.288662,0.367074,0.463485,0.565252,0.663365,0.731738,0.791627,0.911354]") return;
+    var f = MAPA_PADRAO.a;
+    m.w = f.w; m.h = f.h; m.img = f.img; ln.cais = JSON.parse(JSON.stringify(f.cais)); ln.cortes = f.cortes.slice();
+  });
+  return L;
+}
 function mapaV2(L){   /* v1 (uma linha) -> v2 */
-  if(!L || L.mapas) return L || null;
+  if(!L || L.mapas) return mapaCorrigeFabrica(L || null);
   return {v:2, mapas:[{id:"m1", nome:"Mapa do porto", w:L.w, h:L.h, img:L.img, imgv:L.imgv || "", pxm:L.pxm || 0,
     linhas:[{id:"l1", nome:"Cais 1", agua:L.agua || "e", num:"continua", cais:L.cais, bercos:L.bercos, cortes:L.cortes}]}]};
 }
