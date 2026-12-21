@@ -1832,40 +1832,18 @@ window.addEventListener("load", function(){
 ;
 
 /* ################################ login.js ################################ */
-/* Tela de login: escolhe o porto, entra com usuário e senha. Usa post/entrou/EDIT de edit.js. */
+/* Tela de login: entra com usuário e senha. Usa post/entrou/EDIT de edit.js. */
 var GATE = (function(){
-  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0, trocando = false;
+  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0;
   function ligado(){ return !!PORTO.api; }
   function msg(t, ruim){ var m = $("gt-msg"); m.textContent = t || ""; m.className = "gt-msg" + (ruim ? " bad" : ""); }
-  function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); $("gt-porto").disabled = sim; }   /* a lista de portos fica livre mesmo com o porto desconectado */
-  function pintarPortos(){
-    var sel = $("gt-porto"), h = "";
-    PORTOS_ATIVOS().forEach(function(k){ var p = PORTOS_SISTEMA[k]; h += '<option value="' + p.id + '"' + (p.id === PORTO.id ? " selected" : "") + '>' + p.nome + '</option>'; });
-    sel.innerHTML = h;
-    sel.value = PORTO.id;                      /* sempre o porto que estava aberto (o do line-up de onde veio o cadeado) */
-    marca(PORTO.id);
-    sel.onchange = function(){
-      var k = sel.value; if(k === PORTO.id || trocando) return;
-      trocando = true; marca(k, true);        /* mostra já o logo do porto escolhido e só então recarrega configurado para ele */
-      setTimeout(function(){ location.href = location.pathname + "?porto=" + PORTOS_SISTEMA[k].slug; }, 320);
-    };
-  }
-  function logoDe(k){   /* porto aberto: o logo em uso (inclui o enviado em Configurações); os outros: o último guardado neste aparelho ou o padrão */
-    var p = PORTOS_SISTEMA[k]; if(!p) return "";
-    if(k === PORTO.id) return PORTO.logo || p.logoPadrao;
-    try{ var c = JSON.parse(localStorage.getItem("dp_logo_" + k) || "null"); if(c && c.data) return c.data; }catch(e){}
-    return p.logoPadrao;
-  }
-  function marca(k, suave){   /* espaço do logo do porto na tela de login */
-    var p = PORTOS_SISTEMA[k], im = $("gt-plogo"), lk = $("gt-lineup"); if(!p || !im) return;
-    function poe(){   /* só o logo (o nome fica no texto alternativo); o atalho leva ao line-up público do porto escolhido */
-      im.src = logoDe(k); im.alt = "Logotipo do " + p.nome; im.classList.remove("troca");
-      lk.href = location.pathname + "?porto=" + p.slug + "&publico=1"; lk.textContent = "Ver o line-up do " + p.nome + " →";
-    }
-    if(suave){ im.classList.add("troca"); setTimeout(poe, 150); } else poe();
+  function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); }
+  function marca(){   /* o atalho leva ao line-up público do porto (o sistema atende só o Porto do Recife) */
+    var lk = $("gt-lineup"); if(!lk) return;
+    lk.href = location.pathname + "?porto=" + PORTO.slug + "&publico=1"; lk.textContent = "Ver o line-up";
   }
   function pintar(){
-    pintarPortos();
+    marca();
     if(!ligado()){ msg("O " + PORTO.nome + " ainda não foi conectado ao sistema. Peça ao administrador para concluir a instalação.", true); travar(false); }
     else if(!ocupado) msg("");
     travar(ocupado);
@@ -1903,8 +1881,8 @@ var GATE = (function(){
   try{ publico = ligado() && /[?&]publico=1/.test(location.search); }catch(e){}
   try{ temToken = !!sessionStorage.getItem("lu_t_" + PORTO.id); }catch(e){}
     if(publico && !temToken) fechar(true);
-  else{ pintarPortos(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
-  return {nomes: pintarPortos, abrir: abrir, fechar: fechar, livre: livre, aviso: aviso};
+  else{ marca(); if(temToken && ligado()){ ocupado = true; pintar(); msg("Verificando a sessão…"); } else pintar(); }
+  return {nomes: marca, abrir: abrir, fechar: fechar, livre: livre, aviso: aviso};
 })();
 ;
 
