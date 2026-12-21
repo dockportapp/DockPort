@@ -294,7 +294,7 @@ Passo a passo no computador da balança:
 
 ## Impressão e PDF (visualizador do sistema)
 
-Uma só janela serve a qualquer tela, no celular e no computador (`js/impressao.js` + `css/impressao.css`): mostra as folhas em tamanho de papel, já em **paisagem** ou **retrato**, com as quebras de página prontas (o cabeçalho da tabela se repete em cada folha) e numeração "Página X de Y". Dentro dela dá para trocar orientação, papel (A4, A3, Carta, Ofício), margem e escala (automática encolhe só se a tabela for mais larga que a folha).
+Uma só janela serve a qualquer tela, no celular e no computador (`js/impressao.js` + `css/telas.css`): mostra as folhas em tamanho de papel, já em **paisagem** ou **retrato**, com as quebras de página prontas (o cabeçalho da tabela se repete em cada folha) e numeração "Página X de Y". Dentro dela dá para trocar orientação, papel (A4, A3, Carta, Ofício), margem e escala (automática encolhe só se a tabela for mais larga que a folha).
 
 - **Imprimir**: abre a janela de impressão do aparelho (é lá que se escolhe a impressora; página web não consegue listar impressoras). No Android/PC a orientação já vai certa. No iPhone/iPad o Safari ignora a orientação da página: use Baixar PDF ou Compartilhar.
 - **Baixar PDF**: gera o arquivo no próprio aparelho, no tamanho e orientação escolhidos (as folhas viram imagem: o texto do PDF não é selecionável; para PDF com texto selecionável, no computador use Imprimir → "Salvar como PDF").
