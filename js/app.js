@@ -145,25 +145,11 @@ function cargaParse(txt){   /* texto -> [{p:produto, e:[índices das embalagens]
     return {p:part, e:[], u:u, pu:pu, t:t, teu:teu};
   }).filter(Boolean);
 }
-function cargaCompose(rows){
-  return rows.filter(function(r){ return r.p.trim(); }).map(function(r){
-    var q = []; if(qtdFmt(r.u)) q.push(qtdFmt(r.u) + " UN"); if(qtdFmt(r.u) && qtdFmt(r.pu)) q.push(qtdFmt(r.pu) + " T/UN"); if(qtdFmt(r.t)) q.push(qtdFmt(r.t) + " T"); if(qtdFmt(r.teu)) q.push(qtdFmt(r.teu) + " TEU");
-    return r.p.trim().toUpperCase() + (r.e.length ? " (" + r.e.map(function(i){ return EMBS[i][0].toUpperCase(); }).join(" + ") + ")" : "") + (q.length ? " [" + q.join(" · ") + "]" : "");
-  }).join(" / ");
-}
 /* Como a carga aparece para o público: PRODUTO-EMBALAGEM (ex.: BARRILHA-GS, BARRILHA-BB, DIVERSOS-CG).
    Produto com duas embalagens vira dois rótulos, ligados por " + ". Quantidades vão entre parênteses. */
 function cargaRotulos(r){
   var P = String(r.p).trim().toUpperCase();
   return r.e.length ? r.e.map(function(i){ return P + "-" + EMBS[i][1]; }) : [P];
-}
-/* Sempre em toneladas. Unidades (só contêiner/bobina) aparecem como complemento: "500 t · 100 un". */
-function cargaQtd(r){ var q = []; if(r.t) q.push(r.t + " t"); if(r.u) q.push(r.u + " un"); if(r.teu) q.push(r.teu + " TEU"); return q.join(" · "); }
-function cargaAbrev(txt){   /* texto simples (tabela, impressão, busca): BARRILHA-GS + BARRILHA-BB (500 t) / DIVERSOS-CG */
-  return cargaParse(txt).map(function(r){ var q = cargaQtd(r); return cargaRotulos(r).join(" + ") + (q ? " (" + q + ")" : ""); }).join(" / ");
-}
-function cargaHtml(txt){   /* cartão: um produto por linha; passar o mouse na sigla mostra o nome da embalagem */
-  return cargaParse(txt).map(function(r){ var q = cargaQtd(r), P = String(r.p).trim().toUpperCase(), rot = r.e.length ? r.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P); return '<div class="cargo-l">' + rot + (q ? ' <span class="meta">(' + esc(q) + ')</span>' : '') + '</div>'; }).join("");
 }
 /* ---- Produtos da embarcação (linhas): cada produto tem sentido (descarga/embarque), característica, toneladas, operador, origem/destino e,
    só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; a embarcação só passa a ter "linhas" depois do toItem (edit.js). */
@@ -595,7 +581,6 @@ function montaTodas(){
   data.todas = {items:items, aviso:base.aviso, atualizado:base.atualizado};
   errors.todas = !!(errors.atracados && errors.fundeados && errors.previstos);
 }
-function chipSit(s, h){ return h.replace('<div class="c-ship">', '<div class="c-ship"><span class="sitchip st-'+s._etapa+'">'+esc(ROT_SIT[s._etapa] || "")+'</span>'); }
 function tabVisivel(t){ return t.id !== "rascunhos" || (typeof verRascunhos === "function" && verRascunhos()); }
 /* Ícones das abas: traço fino, desenhados aqui mesmo (nada externo). Para trocar um, mude só o desenho da etapa. */
 function icoAba(d){ return '<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>'; }

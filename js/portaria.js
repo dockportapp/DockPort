@@ -53,7 +53,6 @@ var PORT = (function(){
     return ordena(m);
   }
   /* descrição do destino (ex.: "Pátio/Cais/armazém/Administração/oficina"), vinda do servidor: aparece ao passar o mouse */
-  function dicaDest(d){ var g = ((S.j && S.j.def && S.j.def.destinos) || []).filter(function(x){ return x.d === d; })[0]; return g && g.h ? d + ": " + g.h : d || ""; }
   function txtDest(o){ return [window.DEST ? DEST.rotulo(o.destino, o.finalidade, o.instalacao) : o.finalidade, o.tipo].filter(Boolean).join(" - "); }   /* Tipo de entrada: texto corrido, sem cor nem destaque */
   function celDest(o){ return esc(txtDest(o) || "—"); }
   /* Autorização de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */

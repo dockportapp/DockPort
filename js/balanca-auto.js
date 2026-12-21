@@ -75,7 +75,6 @@ var BALAUTO = (function () {
   function parar() { B.diag = false; B.raw = null; B.armado = true; if (B.leitor) { B.leitor.descartar(); B.leitor = null; } B.estado = "parado"; B.amostra = null; B.subs = []; }
 
   function fmt(n) { return Number(n).toLocaleString("pt-BR"); }
-  function lerPeso() { var a = B.amostra; return B.cfg.ativa && B.estado === "ok" && a && a.valido && a.estavel && a.peso >= B.cfg.opcoes.pesoMin ? a : null; }
   function resumo() {   /* texto do estado para a barra e para a janela de pesagem */
     var c = B.cfg, a = B.amostra, nome = c.lados[c.lado].nome;
     if (!c.ativa) return {t: "Leitura automática desligada: os pesos são digitados.", cor: "off", peso: "", est: ""};
