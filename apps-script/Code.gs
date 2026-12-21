@@ -98,7 +98,6 @@ var COLS = [
 ];
 var DATAS = ['prev_chegada', 'chegada_conf', 'prev_atrac', 'atrac', 'prev_saida', 'desatrac', 'inicio_operacao', 'fim_operacao'];
 var HORAS = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'd_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra'];
-var NUMS = ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prev', 'ton_mov', 'ton_final', 'saldo', 'passageiros', 'tripulantes', 'pax_desemb', 'pax_emb', 'trip_desemb', 'trip_emb', 'pax_transito', 'trip_transito'];
 
 /* Campos como a página os conhece (iguais aos do formulário) e quem pode mexer em cada grupo. */
 var G_IDENT = ['navio', 'nacionalidade', 'imo', 'comprimento', 'tipo_embarcacao', 'dwt', 'gt', 'calado', 'agencia', 'operador', 'carga', 'operacao', 'origem_destino', 'porto_anterior', 'proximo_porto', 'ton_prevista', 'observacoes', 'cargas'];
@@ -793,7 +792,6 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
     }
     if (falta.length) throw erro('Falta preencher: ' + falta.join(', ') + '.');
   }
-  var compN = toNum(f('comprimento'));
   if (mexeu('imo') && f('imo') && !/^\d{6,7}$/.test(f('imo'))) throw erro('IMO inválido: use só números (6 ou 7 dígitos).');
   ['cabecos', 'd_cabecos'].forEach(function (k) {   /* cabeços do cais são números fixos: só números separados por vírgula */
     if (mexeu(k) && f(k) && !/^\d{1,3}(\s*,\s*\d{1,3})*$/.test(f(k))) throw erro('Cabeços inválidos: use só números separados por vírgula (ex.: 47, 50, 53, 57).');
@@ -1001,7 +999,6 @@ function salvarLinks_(u, b) {
    a aba também pode ser editada à mão, porque tudo é conferido de novo na leitura.
    O logotipo é guardado como imagem em texto (data URI) repartida em linhas logo_0, logo_1... (nada de Drive, nenhuma permissão nova). */
 var CFG_TXT = {nome: 60, endereco: 200, telefones: 120, setor: 120, emails: 160};
-var CFG_RESP = {resp_nome: 80, resp_cargo: 80, resp_email: 120, resp_telefone: 40};
 var LOGO_MAX = 150000, LOGO_PEDACO = 45000;
 function cfgBruto_() {
   var s = ss_().getSheetByName(ABA_CONFIG), o = {}; if (!s || s.getLastRow() < 2) return o;
@@ -2101,7 +2098,6 @@ function cadValor_(c, v) {
   if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
   return t;
 }
-var OPER_DI_ = ['Embarcação → Fora do porto (Descarga)', 'Armazém do porto → Fora do porto (Expedição)'];
 function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já pesado */
   /* só conta o que sai do navio: a retirada do armazém com o mesmo CE não desconta de novo */
   var kg = movs.reduce(function (s, m) { return m.ce === d.nome && (m.destino === 'Embarcação' || (!m.destino && /^Embarcação →/.test(m.oper || ''))) ? s + (Number(m.liquido) || 0) : s; }, 0);
