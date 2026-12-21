@@ -1,0 +1,175 @@
+/* =====================================================================================
+   DOCKPORT · PADRÃO VISUAL PREMIUM (css/premium.css)
+   Esta folha é carregada POR ÚLTIMO e define um único visual para tudo o que se repete no sistema:
+     1) ABAS         Line-up, Autorização de Entrada, Configurações, Mapas, Balança e janelas de edição
+     2) TÍTULOS      títulos de seção (.sis-gt, .cf-sec) e subtítulos (.sis-lead)
+     3) BOTÕES       padrão, principal (.pri), perigo (.dng), contorno (.ghost), imprimir/filtrar/info
+     4) BUSCA        campos de pesquisa e filtros das listas
+     5) JANELAS      caixas de diálogo (borda, sombra e fundo escurecido) e cartões
+   Para mudar o visual de TODO o sistema, altere só as variáveis --pm-* logo abaixo.
+   As regras antigas (edit.css, sistema.css, config.css...) continuam valendo para o resto (layout, posição).
+   ===================================================================================== */
+:root{
+  --pm-ink:#0F3C66;            /* texto forte / aba ativa */
+  --pm-mut:#667A8E;            /* texto secundário / aba inativa */
+  --pm-sub:#5E7186;            /* subtítulos */
+  --pm-line:#E1E9F1;           /* linhas finas */
+  --pm-bord:#C9D7E5;           /* bordas de campos e botões */
+  --pm-hover:#F1F6FB;          /* fundo ao passar o mouse */
+  --pm-g1:#1B5189; --pm-g2:#2A74B8; --pm-g3:#3F8AD0;   /* degradê azul da marca */
+  --pm-r:12px;                 /* raio de botões e campos */
+  --pm-r-card:16px;            /* raio de cartões */
+  --pm-r-win:20px;             /* raio de janelas */
+  --pm-ease:cubic-bezier(.2,.7,.2,1);
+  --pm-ring:0 0 0 4px rgba(63,138,208,.20);             /* anel de foco */
+  --pm-sh-btn:0 1px 2px rgba(17,45,75,.06),0 8px 16px -12px rgba(17,45,75,.45);
+  --pm-sh-card:0 1px 2px rgba(17,45,75,.05),0 14px 26px -20px rgba(17,45,75,.45);
+  --pm-sh-win:0 28px 70px -24px rgba(9,36,66,.65),0 2px 6px rgba(9,36,66,.12);
+}
+
+/* ============================== 1) ABAS ============================== */
+/* Mesma aparência em todas: texto cinza-azulado, aba ativa em azul-escuro com barra em degradê que desliza por baixo. */
+.sis-abas,
+.cf-tabs,
+.sis .sis-in dialog.pagina .cf-tabs{
+  display:flex;grid-template-columns:none;gap:4px;margin:0 0 18px;padding:0 4px;
+  background:transparent;border:0;border-bottom:1px solid var(--pm-line);border-radius:0;
+  box-shadow:0 12px 20px -18px rgba(17,45,75,.5);
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.sis-abas::-webkit-scrollbar,.cf-tabs::-webkit-scrollbar{display:none}
+
+.sis-abas button,
+.cf-tab,
+.sis .sis-in dialog.pagina .cf-tab,
+.mapa-abas button{
+  position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;margin:0 0 -1px;padding:12px 22px 14px;
+  border:0;border-bottom:0;border-radius:12px 12px 0 0;background:transparent;box-shadow:none;
+  color:var(--pm-mut);font:600 15px/1.2 var(--f-body);letter-spacing:.005em;white-space:nowrap;
+  cursor:pointer;transition:color .2s,background .2s;
+}
+.sis-abas button::after,
+.cf-tab::after,
+.mapa-abas button::after{
+  content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;
+  background:linear-gradient(90deg,var(--pm-g1),var(--pm-g3));
+  transform:scaleX(0);transition:transform .34s var(--pm-ease);
+}
+.sis-abas button:hover,
+.cf-tab:hover,
+.mapa-abas button:hover{background:var(--pm-hover);color:var(--pm-ink)}
+.sis-abas button[aria-selected="true"],
+.cf-tab[aria-selected="true"],
+.mapa-abas button.on,
+.mapa-abas button[aria-selected="true"]{background:transparent;color:var(--pm-ink);font-weight:700;border-bottom:0}
+.sis-abas button[aria-selected="true"]::after,
+.cf-tab[aria-selected="true"]::after,
+.mapa-abas button.on::after,
+.mapa-abas button[aria-selected="true"]::after{transform:scaleX(1)}
+.sis-abas button:focus-visible,
+.cf-tab:focus-visible,
+.mapa-abas button:focus-visible,
+.t2:focus-visible,
+.bl-kpi:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--pm-g3)}
+
+/* contador ao lado do nome da aba (Line-up e mapas) */
+.sis-abas .sis-n,
+.mapa-abas button b{
+  display:inline-grid;place-items:center;min-width:22px;height:20px;margin:0;padding:0 7px;border-radius:999px;
+  background:#E6EEF7;color:var(--pm-g1);font:700 11.5px/1 var(--f-body);
+}
+.sis-abas .sis-n:empty{display:none}
+.sis-abas button[aria-selected="true"] .sis-n,
+.mapa-abas button.on b{background:linear-gradient(120deg,var(--pm-g1),var(--pm-g3));color:#fff}
+
+/* abas das janelas de edição (.t2): já são o modelo; aqui só se garante o mesmo contador e foco */
+.t2{letter-spacing:.005em}
+
+/* Balança: as "abas" são cartões com número; recebem o mesmo acabamento dos demais cartões */
+.bl-kpi{border:1px solid #D7E2ED;border-radius:var(--pm-r-card);box-shadow:var(--pm-sh-card);transition:transform .2s var(--pm-ease),box-shadow .2s,border-color .2s}
+.bl-kpi:hover{transform:translateY(-2px);border-color:var(--pm-g1)}
+.bl-kpi b{color:var(--pm-g1);letter-spacing:-.01em}
+.bl-kpi[aria-selected="true"]{background:linear-gradient(135deg,#12446D,var(--pm-g1) 60%,var(--pm-g2));border-color:transparent;box-shadow:0 16px 28px -16px rgba(9,36,66,.8)}
+
+@media (max-width:700px){
+  .sis-abas button,.cf-tab,.sis .sis-in dialog.pagina .cf-tab{flex:1 1 0!important;min-width:0;padding:12px 4px 14px!important;font-size:13px!important;font-weight:700;gap:5px}
+  .sis-abas button[aria-selected="true"],.cf-tab[aria-selected="true"]{font-weight:800}
+  .sis-abas .sis-n{min-width:18px;height:18px;padding:0 5px;font-size:10.5px}
+  .sis-abas button::after,.cf-tab::after{left:10%;right:10%}
+  .mapa-abas button{min-height:44px;padding:10px 14px 12px}
+}
+
+/* ============================== 2) TÍTULOS E SUBTÍTULOS ============================== */
+/* título de seção: caixa-alta pequena com barra azul na frente */
+.sis-gt,
+.sis .cf-sec{
+  display:flex;align-items:center;gap:10px;margin:26px 0 12px;padding:0;border:0;
+  font:700 12.5px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:#47617B;
+}
+.sis-gt::before,
+.sis .cf-sec::before{content:"";flex:none;width:4px;height:16px;border-radius:3px;background:linear-gradient(180deg,var(--pm-g3),var(--pm-g1))}
+.sis dialog.pagina .cf-sec::before{display:none}   /* nas janelas de configuração o título já é uma faixa azul */
+.bl-pes .sis-gt{margin-top:0}
+.cf-card>.cf-sec:first-child{margin-top:0}
+
+/* subtítulo / texto de apoio abaixo do título */
+.sis-lead{margin:0 0 18px;max-width:72ch;color:var(--pm-sub);font-size:14.5px;line-height:1.55}
+
+/* ============================== 3) BOTÕES ============================== */
+/* padrão: branco com leve degradê, borda azulada, cantos arredondados.
+   Usa :where() para não passar por cima de botões pequenos ou de ícone que têm medidas próprias. */
+:where(.sis,dialog) .btn:where(:not(.ico,.esc,.pri,.dng,.ghost)){
+  border:1px solid var(--pm-bord);border-radius:var(--pm-r);
+  background:linear-gradient(180deg,#fff,#F3F7FB);color:var(--pm-ink);
+  font-weight:700;letter-spacing:.005em;box-shadow:var(--pm-sh-btn);
+  transition:transform .2s var(--pm-ease),box-shadow .2s,border-color .2s,background .2s;
+}
+:where(.sis,dialog) .btn:where(:not(.ico,.esc,.pri,.dng,.ghost)):hover{border-color:var(--pm-g1);transform:translateY(-1px)}
+/* principal: degradê azul com brilho */
+:where(.sis,dialog) .btn.pri{
+  border:0;border-radius:var(--pm-r);color:#fff;font-weight:700;letter-spacing:.01em;
+  background:linear-gradient(135deg,var(--pm-g1) 0%,var(--pm-g2) 100%);
+  box-shadow:0 12px 22px -12px rgba(27,81,137,.75);
+}
+:where(.sis,dialog) .btn.pri:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07)}
+/* contorno e perigo */
+:where(.sis,dialog) .btn.ghost{border:1.5px solid var(--pm-g1);border-radius:var(--pm-r);background:transparent;color:var(--pm-g1);font-weight:700}
+:where(.sis,dialog) .btn.dng{border-radius:var(--pm-r);font-weight:700}
+:where(.sis,dialog) .btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+:where(.sis,dialog) .btn:focus-visible,.btn-f:focus-visible,.btn-lock:focus-visible,.btn-info:focus-visible{outline:0;box-shadow:var(--pm-ring)}
+:where(.sis,dialog) .btn:disabled{opacity:.55;box-shadow:none}
+
+/* Filtrar/Imprimir, imprimir, informações e cadeado (botões redondos e de filtro) */
+.btn-f{border:1px solid var(--pm-bord);border-radius:var(--pm-r);font-weight:700;box-shadow:var(--pm-sh-btn);transition:border-color .2s,box-shadow .2s,transform .2s var(--pm-ease)}
+.btn-f:hover{border-color:var(--pm-g1)}
+.btn-f.on{background:#E6EEF7;border-color:var(--pm-g1);color:var(--pm-g1)}
+.btn-lock,.btn-info{border:1px solid var(--pm-bord);background:linear-gradient(180deg,#fff,#F3F7FB);color:var(--pm-g1);box-shadow:var(--pm-sh-btn);transition:border-color .2s,transform .2s var(--pm-ease),background .2s}
+.btn-lock:hover,.btn-info:hover{border-color:var(--pm-g1);background:var(--pm-hover);transform:translateY(-1px)}
+.btn-lock:active,.btn-info:active{transform:scale(.95)}
+
+/* ============================== 4) BUSCA E CAMPOS ============================== */
+.cd-top .q,.cd-top .cd-tp,.cd-top .cd-fil,
+.mv-tools input[type="search"],.mv-tools .q,
+.fpanel input,.fpanel select{
+  border:1px solid var(--pm-bord);border-radius:var(--pm-r);background-color:#fff;color:var(--ink);
+  box-shadow:inset 0 1px 2px rgba(17,45,75,.06);transition:border-color .2s,box-shadow .2s;
+}
+.cd-top .q:focus,.cd-top .cd-tp:focus,.cd-top .cd-fil:focus,
+.mv-tools input[type="search"]:focus,.mv-tools .q:focus,
+.fpanel input:focus,.fpanel select:focus{outline:0;border-color:var(--pm-g3);box-shadow:var(--pm-ring)}
+.cd-top .q::placeholder,.mv-tools .q::placeholder{color:#8DA0B3}
+/* barra de busca/filtro padrão (computador e público): mesmo acabamento dos campos acima.
+   No Line-up do celular o par "Pesquisar | Filtrar" tem estilo próprio em menu-topo.css e não é alterado aqui. */
+.searchbox .search{border:1px solid var(--pm-bord);border-radius:var(--pm-r);box-shadow:inset 0 1px 2px rgba(17,45,75,.06)}
+.searchbox .search:focus{outline:0;border-color:var(--pm-g3);box-shadow:var(--pm-ring)}
+
+/* ============================== 5) JANELAS E CARTÕES ============================== */
+dialog:not(.pagina){border-radius:var(--pm-r-win);box-shadow:var(--pm-sh-win)}
+dialog::backdrop{background:rgba(9,36,66,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.cf-card,.bl-c,.ds-lote,.ds-kpi div,.ds-chip{border:1px solid #D7E2ED;border-radius:var(--pm-r-card);box-shadow:var(--pm-sh-card)}
+.cf-card:hover,.bl-c:hover{border-color:#BFD0E2}
+
+@media (prefers-reduced-motion:reduce){
+  .sis-abas button::after,.cf-tab::after,.mapa-abas button::after,.bl-kpi,.btn,.btn-f,.btn-lock,.btn-info{transition:none!important}
+}
