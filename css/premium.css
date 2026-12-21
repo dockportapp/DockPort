@@ -102,7 +102,7 @@ dialog input[type="checkbox"],dialog input[type="radio"],.sis-in input[type="che
 
 /* Botões de escolha (Sim/Não, Importação/Exportação…) */
 .seg2{display:flex;gap:6px;padding:4px;background:#EAF0F6;border-radius:14px}
-.seg2 button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border:0;border-radius:11px;background:transparent;font:700 13.5px/1.2 var(--f-body);color:#3A4D61;white-space:normal}
+.seg2 button{flex:1 1 0;min-width:0;min-height:44px;border:0;border-radius:11px;background:transparent;font:700 13.5px/1.2 var(--f-body);color:#3A4D61;white-space:normal}
 .seg2 button[aria-pressed="true"],.seg2 button.on,.seg2 button[aria-selected="true"]{background:#fff;color:var(--blue);box-shadow:0 2px 8px -2px rgba(17,45,75,.35)}
 
 /* ---------------------------------------------------------------------------------
@@ -235,19 +235,19 @@ html body .row.ed .abtns .btn.so{flex:0 0 48px!important;min-width:48px!importan
    6. Abas, indicadores e filtros
    --------------------------------------------------------------------------------- */
 /* Abas internas (Pré-Gate etc.): rolagem lateral, sem quebrar linha */
-.sis-abas{margin:0 -4px 14px;padding:0 4px;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sis-abas{scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sis-abas::-webkit-scrollbar{display:none}
-.sis-abas button{flex:1 1 0!important;min-width:0;min-height:48px;padding:8px 6px!important;font-size:13px!important;font-weight:700;line-height:1.2;white-space:normal;text-align:center}
+.sis-abas button{text-align:center}
 
 /* Indicadores (Balança, Portão): 2 por linha, texto curto sem esmagar */
 .bl-abas{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
-.bl-kpi{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:78px;padding:12px 14px;border-radius:16px}
+.bl-kpi{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:78px;padding:12px 14px}
 .bl-kpi b{font-size:26px}
 .bl-kpi span{font-size:12.5px;line-height:1.25}
 .ba-bar{gap:8px;padding:10px 12px;border-radius:14px}
 .ba-bar .btn{min-height:44px;padding:0 14px;font-size:13.5px}
 .ba-chk{min-height:44px;padding:8px 4px!important}
-.bl-c{padding:14px;border-radius:16px}
+.bl-c{padding:14px}
 
 /* Barra de busca + Filtros + Imprimir + Nova */
 .mv-tools,.cd-top{gap:8px}
@@ -259,7 +259,7 @@ html body .row.ed .abtns .btn.so{flex:0 0 48px!important;min-width:48px!importan
 /* Barra A–Z dos Portos: uma fileira que rola */
 :has(>.cd-l){display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 :has(>.cd-l)::-webkit-scrollbar{display:none}
-.cd-l{flex:none;min-width:42px;height:42px;padding:0 12px;border-radius:11px;font-size:14px;white-space:nowrap}
+.cd-l{flex:none;min-width:42px;height:42px;padding:0 12px;font-size:14px;white-space:nowrap}
 
 /* ---------------------------------------------------------------------------------
    7. Editor do mapa: controles com toque confortável
