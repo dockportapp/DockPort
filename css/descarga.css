@@ -47,3 +47,11 @@
 
 /* botão Voltar da Operação de descarga (abre de dentro da embarcação, não é mais aba do Line-up) */
 .ds-voltar{margin:0 0 12px}
+
+/* longo curso / Mercosul: cabeçalho da escala e tabelas da descarga */
+.ds-sc{overflow-x:auto;max-width:100%}
+.ds-sc .cd-tbl{width:100%;font-size:13px}
+.ds-sc .cd-tbl :is(th,td){padding:9px 10px;white-space:nowrap}
+.ds-conh tbody tr.on td{background:#E8F2FB}
+.ds-itens tbody tr{cursor:default}
+.ds-itens select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid #cfdbe6;background:#fff;color:#1c2b3a}
