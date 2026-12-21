@@ -1921,8 +1921,6 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   if(c.nome){ PORTO.nome = c.nome; try{ localStorage.setItem("dp_nome_" + PORTO.id, c.nome); }catch(e){} }
   ["endereco", "telefones", "setor", "emails", "peso_min", "peso_max"].forEach(function(k){ if(k in c) PORTO[k] = c[k]; });
   if(c.resp) PORTO.responsavel = c.resp;
-  window.DP_AGUA = c.agua !== false;   /* fundo animado: ligado, a menos que o administrador tenha desligado */
-  if(window.AguaFundo) AguaFundo.ativar(window.DP_AGUA);
   var cr = c.cores || PORTO.cores || null;   /* cores escolhidas pelo administrador; sem elas, as do arquivo ou o azul original */
   CORES.aplicar(cr && cr.principal, cr && cr.destaque);
   if(typeof CONFIG !== "undefined"){
@@ -2039,9 +2037,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
       '<div class="pv-corpo"><div class="pv-tabs"><span class="on">Atracadas</span><span>Fundeadas</span><span>Previstas</span></div>' +
       '<div class="pv-lin"><b>MV EXEMPLO</b><i>Berço 3</i><u>Ver detalhes →</u><span class="pv-btn">Entrar</span></div></div></div>' +
     '<div class="cf-av" id="cf-av" role="status"></div>' +
-    '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' + '</div>' +
-      '<div class="cf-card"><h3 class="cf-sec">Fundo da tela</h3>' +
-      '<label class="chk"><input type="checkbox" id="cf-agua"' + (CFG_ATUAL.agua === false ? "" : " checked") + '><span><b>Fundo animado (ondas de água)</b> — desmarque para deixar o fundo liso, sem animação. Vale para todos os usuários e deixa o sistema mais leve em aparelhos mais simples</span></label></div>') +
+    '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' + '</div>') +
     pn("acesso", '<div class="cf-card"><h3 class="cf-sec">Acesso público</h3>' +
       '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label></div>') +
     pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><p class="cf-nota">Peso esperado nas pesagens (kg). Fora dela, a balança pede confirmação. Vale para todos e é gravada com o botão <b>Salvar configurações</b>, no fim da página.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
@@ -2096,7 +2092,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   d.querySelector("#cf-padrao").onclick = function(){ corP = padraoPorto.principal.toUpperCase(); corD = padraoPorto.destaque.toUpperCase(); ajustou = false; pintaCores(); say("cfmsg", "As cores padrão voltam a valer depois de salvar."); };
   pintaCores();
   d.querySelector("#cf-ok").onclick = function(){
-    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked, agua: d.querySelector("#cf-agua").checked};
+    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked};
     var igual = corP === padraoPorto.principal.toUpperCase() && corD === padraoPorto.destaque.toUpperCase();
     if(!CORES.legivel(corP)){ say("cfmsg", "Escolha uma cor principal mais escura.", true); return; }
     c.cor_principal = igual ? "" : corP; c.cor_destaque = igual ? "" : corD;   /* vazio = volta às cores padrão do porto */
@@ -2107,8 +2103,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
     post(c).then(function(j){
       if(novoLogo && j.cfg && j.cfg.logo_v){ try{ localStorage.setItem("dp_logo_" + PORTO.id, JSON.stringify({v: j.cfg.logo_v, data: novoLogo})); }catch(e){} }   /* já usa a imagem enviada, sem baixar de novo */
       d.close(); cfgAplicar(j.cfg);
-      if(!c.agua && !(j.cfg && "agua" in j.cfg)) toast("Configurações salvas, mas o fundo animado continua ligado: o Apps Script deste porto precisa ser atualizado (ver README).", true);
-      else if(c.cor_principal && !(j.cfg && j.cfg.cores)) toast("Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado (ver README).", true);
+      if(c.cor_principal && !(j.cfg && j.cfg.cores)) toast("Configurações salvas, mas as cores não foram gravadas: o Apps Script deste porto precisa ser atualizado (ver README).", true);
       else toast("Configurações salvas.");
     },
       function(e){ bt.disabled = false; say("cfmsg", e.message, true); });
