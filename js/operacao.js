@@ -1140,7 +1140,6 @@ var PORT = (function(){
         '<button class="pg-b" id="pg-bbusca" type="button" aria-expanded="' + !!f.q + '" aria-controls="mv-q">' + icoPG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
         (S.j.podeEditar ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
       '</div></header>' +
-      '<div class="mv-cont pg-kpi" id="mv-cont"></div>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
       '<div class="pg-barra"><span id="mv-n"></span></div>' +
       '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab"><thead><tr>' +
@@ -1279,8 +1278,7 @@ var PORT = (function(){
     var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
     var dentro = todos.filter(function(o){ return !o.sai_em && !o.virou; }).length;
     var L = ETAPAS[S.item].leitura;
-    $("mv-cont").innerHTML = L ? '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>' : '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+its.length+'</b><span>'+(ETAPAS[S.item].completo ? "Entradas no filtro" : "Veículos nesta lista")+'</span></div>'+
-      '<div class="mv-c"><b>'+its.filter(function(o){ return o.sai_em; }).length+'</b><span>Já saíram (no filtro)</span></div>';
+    if(L) $("mv-cont").innerHTML = '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>';
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
     if(ETAPAS[S.item].hoje) return linhasPG(its);
     if($("mv-hn")) $("mv-hn").textContent = "(" + its.length + ")";
