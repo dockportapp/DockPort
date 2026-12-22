@@ -1191,7 +1191,9 @@ html body .mais .btn:not(#_){min-width:220px;min-height:44px;border-radius:12px}
 /* #### visualizador de impressão no padrão do sistema: casco de aço, plaquetas e rebites (a folha continua branca) #### */
 .dpv{--luz-aco:linear-gradient(180deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.07) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%);
   --luz-clara:linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,.1) 46%,rgba(0,0,0,.015) 54%,rgba(0,0,0,.07) 100%)}
-html body .dpv:not(#_){background:var(--chapa),var(--grao),linear-gradient(180deg,#8d98a3,#68737f)}
+html body .dpv:not(#_){background:var(--chapa),var(--grao-leve),linear-gradient(160deg,#fff,#f7f9fa 60%)}
+html body .dpv .dpv-vazio:not(#_){color:#3b4650}
+html body .dpv .dpv-pg:not(#_){outline:1px solid rgba(0,0,0,.28)}
 html body .dpv .dpv-bar:not(#_){position:relative;z-index:2;padding-bottom:17px;
   background:var(--fila) 0 calc(100% - 3px)/24px 10px repeat-x,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 15px)/100% 2px no-repeat,
     var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.3)),var(--aco-escuro);
@@ -1543,3 +1545,14 @@ html body .sis.lu #folder .ftitle .lu-cmds #lu-imp:not(#_):not(#__):not(#___){fl
 /* #### Line-up interno: sem a linha azul-clara abaixo das abas e abaixo do título #### */
 html body .sis.lu .sis-faixa:not(#_):not(#__):not(#___),
 html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___):not(#____){border-bottom:0}
+
+/* #### fundo dos cards: o mesmo branco da tela de login (chapa + grão claro) #### */
+@media screen{
+  :root{--fundo-login:var(--chapa),var(--grao-leve),linear-gradient(160deg,#fff,#f7f9fa 60%)}
+  html body .list>.row:not(.head),html body .mv-c,html body .sis .mv-cont .mv-c,
+  html body .cf-card,html body .ms-card,html body dialog .fcard{background:var(--fundo-login)!important}
+  html body dialog .fcard>.fg{background:transparent!important}
+}
+@media screen and (max-width:860px){
+  html body .sis .sis-in .cd-tbl tr{background:var(--fundo-login)!important}
+}
