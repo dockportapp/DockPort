@@ -923,6 +923,8 @@ var PORT = (function(){
   function bi(attr, act, icone, nome, cls, rot, id){ return '<button class="btn ico'+(cls ? " "+cls : "")+'" type="button" data-'+attr+'="'+act+'" data-id="'+esc(id)+'" title="'+esc(nome)+'">'+icone+'<span class="bl">'+esc(rot || nome)+'</span></button>'; }
   function selo(v){ return v === "Balança" ? ' <small class="ba-sel" title="Peso lido da balança (leitura automática)">⚖ auto</small>' : v === "Manual" ? ' <small class="ba-sel man" title="Peso digitado">manual</small>' : ""; }
   function cabeca(){ return '<div class="row head ed">'+["Entrada", "Veículo", "Carga", "Tipo de entrada", "Datas", "Pesagem"].map(function(h){ return '<div>'+h+'</div>'; }).join("")+'<div class="h-acts">Botões de ação</div></div>'; }
+  /* placa do veículo desenhada como placa (só na tela do Pré-Gate) */
+  function placa(v, cls){ return '<span class="pg-placa'+(cls ? " " + cls : "")+'"><i aria-hidden="true"></i><b>'+esc(v || "—")+'</b></span>'; }
   function linha(o, btns){
     var s = sit(o), sp = function(r, v){ return v ? '<div><span>'+r+'</span> <b>'+esc(v)+'</b></div>' : ""; };
     var kg = function(v){ return v === "" || v == null ? "—" : nf(v) + " kg"; };
@@ -930,9 +932,9 @@ var PORT = (function(){
     var cls = s === "Saída autorizada" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
     /* Pré-Gate: o veículo ainda não passou pelo Portão Principal, então não está "no terminal": é só uma entrada autorizada */
     if(S.item === "mv-entrada" && s === "No terminal"){ s = "Acesso autorizado"; cls = "ok"; }
-    return '<div class="row ed mvr" data-id="'+esc(o.id)+'">'+
+    return '<div class="row ed mvr s-'+(cls || "off")+'" data-id="'+esc(o.id)+'">'+
       '<div class="c-berth berth-n'+(String(o.nome).length > 3 ? " sm" : "")+'"><small>ENTRADA</small>'+esc(o.nome)+'</div>'+
-      '<div class="c-ship"><div class="ship">'+esc(o.placa || "—")+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</div><div class="specs">'+sp("Motorista", o.motorista)+sp("Transportadora", o.transp)+'</div></div>'+
+      '<div class="c-ship"><div class="ship">'+(S.item === "mv-entrada" ? placa(o.placa) + (o.carreta ? placa(o.carreta, "car") : "") : esc(o.placa || "—")+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : ""))+'</div><div class="specs">'+sp("Motorista", o.motorista)+sp("Transportadora", o.transp)+'</div></div>'+
       '<div class="c-rest">'+
         '<div class="c-cargo"><span class="lab">Carga</span><div class="cargo">'+esc(o.produto || "Não informada")+'</div>'+(o.cliente ? '<div class="meta">Cliente: '+esc(o.cliente)+'</div>' : "")+(o.embarcacao ? '<div class="meta">Embarcação: '+esc(o.embarcacao)+'</div>' : "")+(o.di ? '<div class="meta">DI: '+esc(o.di)+'</div>' : "")+'</div>'+
         '<div class="c-who"><span class="lab">Tipo de entrada</span>'+tipo+'</div>'+
@@ -1044,6 +1046,7 @@ var PORT = (function(){
     var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados">Imprimir</button>' : "";
     var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
     var cabeca = '<div class="mv-cont" id="mv-cont"></div>';
+    var pg = !!cfg.hoje;   /* Pré-Gate: moldura igual à do Histórico do Line-up (pesquisar, filtros, imprimir) */
     {
       /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
       var ff = function(rot, corpo, w2){ return '<div class="ff'+(w2 ? " w2" : "")+'"><span class="fl">'+rot+'</span>'+corpo+'</div>'; };
@@ -1053,7 +1056,18 @@ var PORT = (function(){
         ff("Tipo", '<select id="mv-tp" aria-label="Tipo">'+opts(["Recebimento", "Retirada"], f.tp, "Recebimentos e retiradas")+'</select>')+
         (temDest ? ff("Destino", '<select id="mv-dest" aria-label="Destino">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select>')+ff("Finalidade", '<select id="mv-fin" aria-label="Finalidade">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select>') : "")+
         (cfg.completo ? ff("Situação", '<select id="mv-sit" aria-label="Situação">'+opts(["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Saiu"], f.sit, "Todas as situações")+'</select>') : "");
-      S.root.innerHTML = cabeca+
+      var painelF = '<div class="fpanel mv-fpanel" id="mv-fpanel"'+(S.fopen ? "" : " hidden")+'>'+painel+'</div>'+'<div class="fsum mv-fsum" id="mv-fsum" aria-live="polite"></div>';
+      if(pg) S.root.innerHTML = '<div class="pg">'+
+        '<header class="pg-topo"><h2>'+esc(cfg.tit)+'</h2><div class="pg-cmds">'+
+          '<button class="pg-b" id="mv-bbusca" type="button" aria-expanded="'+!!f.q+'" aria-controls="mv-q"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Pesquisar</span></button>'+
+          '<button class="pg-b'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span>Filtros</span><em class="badge" id="mv-fbadge" hidden>0</em></button>'+
+          '<button class="pg-b" id="mv-impa" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.500a1.8 1.8 0 0 1-1.800-1.800v-4.900a1.8 1.8 0 0 1 1.800-1.800h13a1.8 1.8 0 0 1 1.800 1.800v4.900a1.8 1.8 0 0 1-1.800 1.800H17"/><path d="M7 13.500h10V20H7z"/></svg><span>Imprimir</span></button>'+
+          (bNovo ? '<button class="pg-b novo" id="mv-new" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova entrada</span></button>' : "")+
+        '</div></header>'+
+        '<div class="mv-cont pg-kpi" id="mv-cont"></div>'+
+        '<div class="pg-busca" id="pg-busca"'+(f.q ? "" : " hidden")+'>'+cQ+'</div>'+painelF+
+        '<span class="n pg-n" id="mv-n"></span><div id="mv-lista"></div></div>';
+      else S.root.innerHTML = cabeca+
         '<div class="cd-top mv-tools">'+cQ+
         '<button class="btn-f ibtn mv-fbtn'+(S.fopen ? " on" : "")+'" id="mv-fbtn" type="button" aria-expanded="'+S.fopen+'" aria-controls="mv-fpanel" title="Filtros" aria-label="Filtros"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span class="badge" id="mv-fbadge" hidden>0</span></button>'+
         '<span class="n" id="mv-n"></span>'+bImpA+bNovo+bLeit+'</div>'+
@@ -1078,6 +1092,10 @@ var PORT = (function(){
         lista();
       };
     }
+    if($("mv-bbusca")) $("mv-bbusca").onclick = function(){   /* Pesquisar abre e fecha o campo; ao fechar, limpa a busca */
+      var box = $("pg-busca"), abre = box.hidden; box.hidden = !abre; this.setAttribute("aria-expanded", String(abre));
+      if(abre) $("mv-q").focus(); else if(f.q){ f.q = ""; $("mv-q").value = ""; lista(); }
+    };
     var nova = {q:"mv-q", de:"mv-de", ate:"mv-ate", transp:"mv-transp", tp:"mv-tp", sit:"mv-sit"};
     Object.keys(nova).forEach(function(k){ var e = $(nova[k]); if(e) e[k === "q" ? "oninput" : "onchange"] = function(){ f[k] = e.value; lista(); }; });
     if($("mv-dest")){
