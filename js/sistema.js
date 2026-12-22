@@ -307,7 +307,7 @@ var SIS = (function(){
       CNT_ = ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]), GRP_ARM = {};
   ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
   var SECOES = [
-    {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", desc:"Dados-base: empresas (agências, operadores, clientes…), cargas, infraestrutura (cais, trechos de cais, berços, cabeços) e logística. O Mapa do porto é montado a partir deles.", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
+    {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["empresas","Empresas","Cadastro único: agências de navegação, operadores portuários, clientes, arrendatários e outros tipos"],
       ["embalagens","Embalagens","Granel, sacos, big bags…"],["produtos","Produtos","Lista usada no Line-up (com NCM)"],["tiposcontainer","Tipos de contêiner","Tipo, tamanho, tara e códigos ANTAQ e ISO"],
       ["paises","Países","Lista oficial de países, com bandeira, códigos e tipo de navegação (consulta)"],["portos","Portos","Portos de origem, destino, anterior e próximo: nome, país e UN/LOCODE"],
@@ -418,7 +418,7 @@ var SIS = (function(){
     el.menu.innerHTML = secoes().map(function(s){
       var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b><p>'+esc(s.desc || "")+'</p></div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b>'+(s.desc ? '<p>'+esc(s.desc)+'</p>' : '')+'</div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
     }).join("");
     contagens();
     el.menu.onclick = function(e){
