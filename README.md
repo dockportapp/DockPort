@@ -350,3 +350,9 @@ Os nomes antigos citados neste README são agora seções dentro destes arquivos
 - `js/lineup.js`: tabela.js, impressao.js, filtros.js, ficha.js, mapa.js, mapa-zoom.js, app.js, links.js
 - `js/balanca-leitor.js` continua separado.
 - `css/`: `base.css`, `sistema.css`, `telas.css` e `premium.css`.
+
+## Autorização de Entrada impressa (com QR code)
+
+- Segue o modelo de Autorização de Entrada / Saída do porto; o QR code leva nº da autorização, placa e data (sem CPF).
+- Cadastro de Motoristas ganhou **RG** e **Validade da CNH** (colunas novas no fim da aba). **Publique o `Code.gs` novo** (nova versão da implantação).
+- QR gerado no próprio navegador por `js/vendor/qrcode.js` (qrcode-generator, licença MIT).
