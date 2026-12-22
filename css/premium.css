@@ -1398,3 +1398,15 @@ html body .sis.lu.lu-busca #folder:not([data-t="desatracados"]) .tools .tools-ro
   /* comandos do meio: todos com a mesma largura, em aço quase branco */
   html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___){background:var(--grao,none),linear-gradient(180deg,#fff,#eceff2)!important}
 }
+
+/* #### Line-up interno no celular: sem busca (só o Histórico/Desatracadas tem) e Imprimir só com o ícone #### */
+@media (max-width:860px){
+  html body .sis.lu #folder:not([data-t="desatracados"]) .lu-cmds #lu-busca:not(#_):not(#__):not(#___),
+  html body .sis.lu #folder:not([data-t="desatracados"]) .tools .tools-row .searchbox:not(#_):not(#__):not(#___):not(#____){display:none}
+  html body .sis.lu #folder .ftitle .lu-cmds:not(#_):not(#__){display:flex;flex-wrap:nowrap;flex:1 0 100%;justify-content:flex-end;gap:10px}
+  html body .sis.lu #folder .lu-cmds #lu-nova:not(#_):not(#__):not(#___){flex:1 1 0;width:auto;min-width:0;flex-direction:row;gap:8px;height:48px;min-height:48px;font-size:14px}
+  html body .sis.lu #folder .lu-cmds #lu-imp:not(#_):not(#__):not(#___){flex:0 0 52px;width:52px;height:48px;min-height:48px;padding:0}
+  html body .sis.lu #folder .lu-cmds #lu-imp svg{width:23px;height:23px}
+  html body .sis.lu #folder .lu-cmds #lu-imp span:not(#_){display:none}
+  html body .sis.lu #folder .lu-cmds .btn[hidden]:not(#_):not(#__):not(#___):not(#____){display:none}
+}
