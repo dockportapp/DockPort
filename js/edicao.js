@@ -1803,6 +1803,8 @@ function askDel(s){
       .then(function(){ d.close(); toast(rasc ? "Rascunho descartado." : "Embarcação excluída."); refresh(); }, function(e){ E("dgo").disabled = false; say("dmsg", e.message, true); });
   };
 }
+/* botão de olho da senha no login: só troca o estado (o desenho muda pelo CSS) */
+function verSenha(sim){ var b = $("gt-ver"); b.setAttribute("aria-pressed", String(sim)); b.setAttribute("aria-label", sim ? "Ocultar a senha" : "Mostrar a senha"); }
 function openAviso(){
   var d = dlg('<h2>Comunicado Importante</h2><p>Aparece em uma janela de destaque para quem abrir a página. Deixe vazio para tirar.</p><textarea id="atx" aria-label="Comunicado Importante">'+esc(AVISO)+'</textarea><div class="msg" id="amsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="ago" type="button">Salvar comunicado</button></div>');
   E("ago").onclick = function(){
@@ -1853,7 +1855,7 @@ var GATE = (function(){
   function mudar(m){
     modo = m;
     $("gt-u").closest(".gt-f").hidden = m === 2; $("gt-c").closest(".gt-f").hidden = m !== 2; $("gt-p").closest(".gt-f").hidden = m === 1;
-    $("gt-p").value = $("gt-c").value = ""; $("gt-p").type = "password"; $("gt-ver").textContent = "Mostrar";
+    $("gt-p").value = $("gt-c").value = ""; $("gt-p").type = "password"; verSenha(false);
     $("gt-p").placeholder = m === 2 ? "Nova senha" : "Senha"; $("gt-p").autocomplete = m === 2 ? "new-password" : "current-password";
     $("gt-t").textContent = m ? "REDEFINIR SENHA" : "ACESSO AO SISTEMA";
     $("gt-esq").textContent = m ? "Voltar ao login" : "Esqueci minha senha";
@@ -1899,7 +1901,7 @@ var GATE = (function(){
   $("gt-go").onclick = entrar;
   $("gt-esq").onclick = function(){ mudar(modo ? 0 : 1); };
   $("gt-u").onkeydown = $("gt-c").onkeydown = $("gt-p").onkeydown = function(e){ if(e.key === "Enter") entrar(); };
-  $("gt-ver").onclick = function(){ var p = $("gt-p"), ver = p.type === "password"; p.type = ver ? "text" : "password"; this.textContent = ver ? "Ocultar" : "Mostrar"; };
+  $("gt-ver").onclick = function(){ var p = $("gt-p"), ver = p.type === "password"; p.type = ver ? "text" : "password"; verSenha(ver); };
 
   /* estado inicial */
   var publico = false, temToken = false;
