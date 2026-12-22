@@ -1352,3 +1352,6 @@ html body .sis.lu #folder .ftitle:not(#_) :is(h2,h3,b,span,small,p):not(#__){col
   html body .sis.lu #folder .ftitle:not(#_)::before{margin-left:0}}
 html body .sis.lu #folder .ftitle:not(#_):not(#__)::before,html body .sis.lu #folder .ftitle :is(h2,h3,.ft-t):not(#_):not(#__)::before{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
 html body .sis.lu #folder #ft-dot:not(#_):not(#__){background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+/* título encostado nas duas laterais (e no topo) do quadro onde está */
+html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___){margin:0 -10px 12px;width:auto;border-radius:19px 19px 0 0}
+@media (min-width:861px){html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___){margin:-2px -18px 12px;padding:14px 19px}}
