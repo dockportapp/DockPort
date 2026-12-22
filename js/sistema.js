@@ -541,7 +541,7 @@ var SIS = (function(){
     var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + a[1] + '<span class="sis-n"></span></button>'; }).join("") + '</div>';
+    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") + '</div>';
   }
   function ligaAbasLU(){
     Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
