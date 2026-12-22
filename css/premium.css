@@ -1426,3 +1426,8 @@ html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___){display:flex;align
   background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
 html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___)::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
 @media (max-width:860px){html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___){padding:14px 16px;border-bottom:4px solid rgb(141,180,211);box-shadow:0 14px 26px -16px rgba(9,36,66,.7)}}
+
+/* #### Legenda do mapa: mesmo estilo das legendas dos cartões (CARGA, AGÊNCIA, DATAS) #### */
+html body .sis.lu #mapa-sec .mapa-card .mapa-leg:not(#_):not(#__):not(#___){margin:0;padding:14px 16px 16px;gap:11px 22px;border:0;
+  background:linear-gradient(180deg,#fff,#f0f5fa);font:700 10.5px/1.3 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:rgb(97,112,130)}
+html body .sis.lu #mapa-sec .mapa-card .mapa-leg li:not(#_):not(#__){color:rgb(97,112,130)}
