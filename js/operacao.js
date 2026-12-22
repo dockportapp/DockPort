@@ -517,7 +517,7 @@ var DEST = (function(){
   }
   var PRE = null;
   function entrada(j, id, cb, pre){
-    PRE = pre || null;   /* {embarcacao, ce}: vem da Operação de descarga */
+    PRE = pre || null;   /* {embarcacao, ce}: vem da Operação de descarga · {copia: entrada}: botão Duplicar do Pré-Gate */
     var rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     if(j.podeEditar) carregaListas();
@@ -577,7 +577,11 @@ var DEST = (function(){
     return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f) + '" selected>' + esc(f || d) + '</option>' : "") + h;
   }
   function formulario(j, rec, cb){
-    var cat = catalogo(j), ro = !j.podeEditar, r0 = rec || {};
+    var cat = catalogo(j), ro = !j.podeEditar;
+    /* Duplicar: é uma entrada NOVA, só com os campos preenchidos a partir de outra. Nada é gravado até o operador tocar em Salvar. */
+    var dup = !rec && PRE && PRE.copia || null; if(dup) PRE = null;
+    var r0 = rec || {};
+    if(dup) ["motorista", "mot_cpf", "placa", "carreta", "bitrem", "tipo_veic", "transp", "destino", "instalacao", "finalidade", "embarcacao", "ce", "cliente", "produto", "obs", "operador", "gate_ent"].forEach(function(k){ r0[k] = dup[k] || ""; });
     var S = {d: r0.destino || "", i: r0.instalacao || "", f: r0.finalidade || ""};
     function tipoInst(){ var g = cat.filter(function(x){ return x.d === S.d; })[0]; return g && g.inst || ""; }   /* "porto", "terc" ou "" */
     var pedeLocal = !!tipoInst();   /* a finalidade escolhida é de instalação: o destino (Porto ou terceiros) vem do local */
@@ -654,6 +658,10 @@ var DEST = (function(){
     function pintaDocs(){ selCe.innerHTML = lotes(j, selEmb.value, ""); }   /* trocou a embarcação: puxa os documentos dela */
     function ler(){
       var o = {}; if(rec) Object.keys(rec).forEach(function(k){ o[k] = rec[k]; });   /* o servidor grava o registro inteiro: o que não está nesta tela segue como estava */
+      if(dup){   /* da entrada copiada, fora da tela, só vão portaria, operador e (se for o mesmo veículo) as carretas */
+        var mesmoVei = pk(dg.querySelector("#pg-placa").value) === pk(r0.placa);
+        (mesmoVei ? ["operador", "gate_ent", "carreta", "bitrem"] : ["operador", "gate_ent"]).forEach(function(k){ if(r0[k]) o[k] = r0[k]; });
+      }
       Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.closest("[hidden]")) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "Sim" : "") : f.value; });
       if(!precisaDoc() && !(comCarga() && tipoInst() === "porto")) o.ce = "";
       if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
@@ -770,6 +778,7 @@ var DEST = (function(){
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
       var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
+      if(dup){ ULT = pk(r0.placa); if(r0.tipo_veic) AUTO.tipo_veic = r0.tipo_veic; }   /* se trocar a placa, o tipo de veículo copiado dá lugar ao do novo veículo */
       function limpaAuto(){   /* trocou de placa: o que foi preenchido sozinho para a placa anterior sai (o que a pessoa mexeu fica) */
         Object.keys(AUTO).forEach(function(k){ var f = dg.querySelector('[data-k="' + k + '"]'); if(f && f.value === AUTO[k]) f.value = ""; });
         AUTO = {};
@@ -820,6 +829,7 @@ var DEST = (function(){
     };
     pintaTipo();
     if(selCe2.value) escolheLote();
+    if(dup) say("pg-msg", "Dados copiados da entrada nº " + dup.nome + ". Confira e altere o que mudou antes de salvar." + (!dup.sai_em && !dup.virou ? " Atenção: essa entrada ainda está sem saída; a mesma placa só pode entrar de novo depois de registrada a saída." : ""));
     var f1 = dg.querySelector('[data-k="motorista"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
   return {entrada:entrada, rotulo:rotulo, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
@@ -886,9 +896,9 @@ var PORT = (function(){
   function txtDest(o){ return [window.DEST ? DEST.rotulo(o.destino, o.finalidade, o.instalacao) : o.finalidade, o.tipo].filter(Boolean).join(" - "); }   /* Tipo de entrada: texto corrido, sem cor nem destaque */
   function celDest(o){ return esc(txtDest(o) || "—"); }
   /* Autorização de Entrada do Pré-Gate: janela enxuta (js/pregate-destino.js). Servidor antigo, sem a lista de destinos: cai no formulário geral. */
-  function formEntrada(id){
+  function formEntrada(id, pre){
     if(!window.DEST || !S.j.def.destinos) return SIS.formMov(id, "Entrada");
-    DEST.entrada(S.j, id, function(r){ SIS.guarda(r); atualiza(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); });
+    DEST.entrada(S.j, id, function(r){ SIS.guarda(r); atualiza(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, pre);
   }
   function opcoesDef(k){ var c = S.j.def.cols.filter(function(x){ return x.k === k; })[0]; return c && c.op ? c.op : []; }
 
@@ -974,7 +984,7 @@ var PORT = (function(){
     else if(a === "editar") formEntrada(o.id);
     else if(a === "registro") registroEntrada(o);
     else if(a === "ticket") ticket(o);
-    else if(a === "duplicar") duplicar(o);
+    else if(a === "duplicar"){ if(S.item === "mv-entrada") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
     else if(a === "excluir") excluir(o);
   }
   function excluir(o){
