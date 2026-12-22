@@ -807,8 +807,16 @@ var DEST = (function(){
       if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
       if(retPorto() && !o.ce && !o.cliente){ say("pg-msg", "Retirada de carga: escolha o cliente.", true); return; }
       if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento da carga.", true); return; }
-      ok.disabled = true; say("pg-msg", "Salvando…");
-      post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ dg.close(); cb(r); }, function(e){ ok.disabled = false; say("pg-msg", e.message, true); });
+      /* salva em segundo plano: a janela fecha na hora e o porteiro segue trabalhando; se o servidor recusar ou a rede cair, ela volta preenchida com o motivo */
+      var placaSalva = String(o.placa).toUpperCase();
+      ok.disabled = true; say("pg-msg", "");
+      dg._segura = true; dg.close(); dg.remove();
+      if(typeof SALVANDO === "number") SALVANDO++;
+      toast("Salvando a entrada de " + placaSalva + "…"); clearTimeout(toast.t);
+      var fim = function(){ if(typeof SALVANDO === "number") SALVANDO--; };
+      post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ fim(); cb(r); }, function(e){
+        fim(); ok.disabled = false; dg._segura = false; document.body.appendChild(dg); dg.showModal(); say("pg-msg", e.message, true); toast("Não salvou: " + placaSalva, true);
+      });
     };
     pintaTipo();
     if(selCe2.value) escolheLote();
@@ -899,7 +907,7 @@ var PORT = (function(){
     });
   }
   function ativa(item){ return /^mv-/.test(item || "") && S.item === item; }
-  function atualiza(r){ S.j = r; if(S.item) desenha(); }
+  function atualiza(r){ S.j = r; if(S.item && S.root && S.root.isConnected) desenha(); }   /* resposta que chega depois de trocar de tela só guarda os dados */
   function desenha(){
     if(S.item === "mv-ticket") return telaTicket();
     if(S.item === "mv-reldest") return telaRelDest();
