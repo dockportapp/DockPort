@@ -480,7 +480,7 @@ function etapasUsuTxt(u){
   return t.length === 5 ? "todas" : (t.join(", ") || "nenhuma");
 }
 function openUsuarios(){
-  dlg('<h2>Usuários do sistema</h2><p>Quem pode entrar para editar o line-up e o que cada pessoa pode fazer.</p><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
+  dlg('<h2>Usuários do sistema</h2><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
   var lista = [];
   function pintar(){
     E("ul").innerHTML = lista.length ? lista.map(function(u){
@@ -1806,7 +1806,7 @@ function askDel(s){
 /* botão de olho da senha no login: só troca o estado (o desenho muda pelo CSS) */
 function verSenha(sim){ var b = $("gt-ver"); b.setAttribute("aria-pressed", String(sim)); b.setAttribute("aria-label", sim ? "Ocultar a senha" : "Mostrar a senha"); }
 function openAviso(){
-  var d = dlg('<h2>Comunicado Importante</h2><p>Aparece em uma janela de destaque para quem abrir a página. Deixe vazio para tirar.</p><textarea id="atx" aria-label="Comunicado Importante">'+esc(AVISO)+'</textarea><div class="msg" id="amsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="ago" type="button">Salvar comunicado</button></div>');
+  var d = dlg('<h2>Comunicado Importante</h2><textarea id="atx" aria-label="Comunicado Importante">'+esc(AVISO)+'</textarea><div class="msg" id="amsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="ago" type="button">Salvar comunicado</button></div>');
   E("ago").onclick = function(){
     E("ago").disabled = true; say("amsg", "Salvando…");
     post({acao:"aviso", texto:E("atx").value}).then(function(){ d.close(); toast("Comunicado Importante atualizado."); refresh(); },
@@ -2020,7 +2020,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   var ABAS = [["aparencia", "Aparência"], ["acesso", "Acesso"], ["balanca", "Balança"], ["permissoes", "Permissões"]];
   function pn(id, conteudo){ var vis = sis ? id === abaIni : id === "dados"; return '<section class="cf-pn" data-pn="' + id + '"' + (vis ? "" : " hidden") + '>' + conteudo + '</section>'; }
   var abas = sis ? '<div class="cf-tabs" role="tablist" aria-label="Assuntos">' + ABAS.map(function(a){ return '<button type="button" role="tab" class="cf-tab" data-aba="' + a[0] + '" aria-selected="' + (a[0] === abaIni ? "true" : "false") + '">' + a[1] + '</button>'; }).join("") + '</div>' : "";
-  var d = dlg('<div class="cf"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2><p class="cf-lead">' + (sis ? 'Aparência, acesso e balança · <b>' + cfgEsc(PORTO.nome) + '</b>' : 'Dados · <b>' + cfgEsc(PORTO.nome) + '</b> · aparecem no cabeçalho, no rodapé, na ficha e na impressão') + '. Só administradores alteram.' + (sis ? ' As configurações gravadas valem para todos na hora; a leitura do indicador (aba Balança) vale só para este computador.' : ' A mudança vale para todo mundo na hora.') + '</p>' + abas +
+  var d = dlg('<div class="cf"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2>' + abas +
     pn("dados", '<div class="cf-card"><h3 class="cf-sec">Logotipo</h3>' + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
     '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' + '</div>' +
@@ -2045,9 +2045,9 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
     '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' + '</div>') +
     pn("acesso", '<div class="cf-card"><h3 class="cf-sec">Acesso público</h3>' +
       '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label></div>') +
-    pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><p class="cf-nota">Peso esperado nas pesagens (kg). Fora dela, a balança pede confirmação. Vale para todos e é gravada com o botão <b>Salvar configurações</b>, no fim da página.</p><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
-      '<div class="cf-card"><h3 class="cf-sec">Leitura automática do indicador</h3><p class="cf-nota">Conexão com o indicador desta balança, diagnóstico e ajustes finos. Vale só para <b>este computador</b> e tem o botão próprio <b>Salvar leitura da balança</b>.</p><div id="cf-bal"></div></div>') +
-    pn("permissoes", '<div class="cf-card cf-breve"><h3 class="cf-sec">Permissões dos usuários</h3><p class="cf-nota">Aqui ficará o controle do que cada perfil pode ver e fazer em cada área (Portaria, Balança, Line-up, Cadastros, Relatórios, EDI…), junto com a gestão de usuários do administrador.</p><p class="cf-breve-tag">Em breve — a organização das permissões será feita quando o sistema estiver montado. Por enquanto, as permissões continuam como estão (Usuários, no menu do usuário).</p></div>') +
+    pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
+      '<div class="cf-card"><h3 class="cf-sec">Leitura automática do indicador</h3><div id="cf-bal"></div></div>') +
+    pn("permissoes", '<div class="cf-card cf-breve"><h3 class="cf-sec">Permissões dos usuários</h3><p class="cf-breve-tag">Em breve</p></div>') +
     '<div class="msg" id="cfmsg"></div>' +
     '<div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="cf-ok" type="button">Salvar configurações</button></div></div>', true);
   var balFecha = null;

@@ -417,7 +417,7 @@ var SIS = (function(){
     el.menu.innerHTML = secoes().map(function(s){
       var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b>'+(s.desc ? '<p>'+esc(s.desc)+'</p>' : '')+'</div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+(i[2] ? '<small>'+esc(i[2])+'</small>' : "")+'</span></button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b>'+'</div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+'</span></button>'; }).join("")+'</div>' : "");
     }).join("");
     contagens();
     el.menu.onclick = function(e){
@@ -751,7 +751,7 @@ var SIS = (function(){
       '<select class="cd-tp" id="cd-pais" aria-label="Filtrar por país"></select>'+
       '<select class="cd-tp cd-fil" id="cd-fil" aria-label="Filtrar por situação"><option value="">Qualquer situação</option><option value="ativo">Só ativos</option><option value="inativo">Só inativos</option><option value="sempais">Sem país</option><option value="semloc">Sem UN/LOCODE</option></select>'+
       (j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo porto</button>' : "")+'</div>'+
-      '<div class="cd-meta"><span class="n" id="cd-n"></span><details class="cd-help"><summary>Como funciona</summary><p>Lista fechada usada em Origem/Destino, Porto anterior e Próximo porto. O país é obrigatório (a navegação — cabotagem, Mercosul ou longo curso — depende dele) e o UN/LOCODE tem 5 letras. O nome não muda depois de criado, porque o histórico usa o nome. Portos não são apagados: desmarque “Cadastro ativo” para tirar da lista. Para cadastrar muitos de uma vez, cole as linhas na aba PORTOS da planilha (Porto, País, UN/LOCODE, Ativo).</p></details></div>'+
+      '<div class="cd-meta"><span class="n" id="cd-n"></span></div>'+
       '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div><div id="cd-lista"></div><div class="cd-pag" id="cd-pag"></div>';
     var q = $("cd-q"); $("cd-fil").value = f.fil;
     function tabela(){
@@ -1627,7 +1627,7 @@ var IMPDOC = (function(){
   function tela(id, host, setTitulo){
     var cfg = TIPOS[id]; if(!cfg) return;
     setTitulo(cfg.nome);
-    host.innerHTML = '<div class="idoc"><p class="idoc-lead">' + E(cfg.ajuda) + '</p><label class="idoc-f"><span>Arquivo' + (cfg.multi ? "s" : "") + '</span><input type="file" id="idoc-f" accept="' + cfg.accept + '"' + (cfg.multi ? " multiple" : "") + '></label><div class="msg" id="idoc-t"></div></div>';
+    host.innerHTML = '<div class="idoc"><label class="idoc-f"><span>Arquivo' + (cfg.multi ? "s" : "") + '</span><input type="file" id="idoc-f" accept="' + cfg.accept + '"' + (cfg.multi ? " multiple" : "") + '></label><div class="msg" id="idoc-t"></div></div>';
     $("idoc-f").onchange = function(){
       var fs = Array.prototype.slice.call(this.files || []), inp = this; if(!fs.length) return;
       say("idoc-t", "Lendo o arquivo…");

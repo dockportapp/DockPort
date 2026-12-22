@@ -1043,7 +1043,7 @@ var PORT = (function(){
     var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
     var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados">Imprimir</button>' : "";
     var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
-    var cabeca = '<p class="sis-lead">'+esc(cfg.lead)+'</p><div class="mv-cont" id="mv-cont"></div>';
+    var cabeca = '<div class="mv-cont" id="mv-cont"></div>';
     {
       /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
       var ff = function(rot, corpo, w2){ return '<div class="ff'+(w2 ? " w2" : "")+'"><span class="fl">'+rot+'</span>'+corpo+'</div>'; };
@@ -1200,7 +1200,7 @@ var PORT = (function(){
 
   /* ---------- reimpressão de ticket (antigo OP0003): lista de entradas pesadas, em cartões, com busca ---------- */
   function telaTicket(){
-    S.root.innerHTML = '<p class="sis-lead">Segunda via do ticket de pesagem. Busque pelo número da entrada, placa, motorista ou transportadora e toque em Ticket.</p>'+
+    S.root.innerHTML = 
       '<div class="cd-top"><input class="q" id="tk-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora…" aria-label="Buscar" autocomplete="off" value="'+esc(S.f.q)+'"><span class="n" id="tk-n"></span></div>'+
       '<section class="mv-bloco"><h3 class="mv-h">Entradas pesadas <small id="tk-hn"></small></h3><div id="mv-lista"></div></section>';
     function lista2(){
@@ -1218,7 +1218,7 @@ var PORT = (function(){
   /* ---------- relatórios de pesagem (antigos OP0035 e OP0037) ---------- */
   function telaRel(terc){
     var f = S.f, j = S.j;
-    S.root.innerHTML = '<p class="sis-lead">'+(terc ? "Pesagens de uma transportadora no período. Escolha a transportadora e as datas." : "Pesagens por período, cliente, produto e tipo de movimento. Só entram veículos com as duas pesagens, a menos que você marque a opção abaixo.")+'</p>'+
+    S.root.innerHTML = 
       '<div class="sis-box mv-box"><div class="fg">'+
       '<label><span>Data inicial</span><input type="date" id="rl-de" value="'+esc(f.de)+'"></label><label><span>Data final</span><input type="date" id="rl-ate" value="'+esc(f.ate)+'"></label>'+
       '<label class="w"><span>Transportadora'+(terc ? " *" : "")+'</span><select id="rl-transp">'+opts(distintos("transp"), f.transp, terc ? "Escolha a transportadora" : "Todas")+'</select></label>'+
@@ -1259,7 +1259,7 @@ var PORT = (function(){
   /* ---------- relatório gerencial: entradas por destino e finalidade ---------- */
   function telaRelDest(){
     var f = S.f, j = S.j;
-    S.root.innerHTML = '<p class="sis-lead">Quantas entradas por destino e finalidade, no período. Entradas antigas, de antes do cadastro de destino, aparecem como “Não informado”.</p>'+
+    S.root.innerHTML = 
       '<div class="sis-box mv-box"><div class="fg">'+
       '<label><span>Data inicial</span><input type="date" id="rd-de" value="'+esc(f.de)+'"></label><label><span>Data final</span><input type="date" id="rd-ate" value="'+esc(f.ate)+'"></label>'+
       '<label><span>Destino</span><select id="rd-dest">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select></label>'+
