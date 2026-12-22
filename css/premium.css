@@ -1721,3 +1721,11 @@ html body .gt-pw button[aria-pressed="true"]:not(#_):not(#__){color:#fff;text-sh
   html body .sis .pg .pg-kpi .mv-c+.mv-c:not(#_):not(#__):not(#___){border-left:1px solid rgba(255,255,255,.16)}
   html body .sis .pg .pg-kpi .mv-c:not(#_):not(#__):not(#___)::before,html body .sis .pg .pg-kpi .mv-c:not(#_):not(#__):not(#___)::after{display:none}
 }
+
+
+/* #### Sair do sistema com a mesma cor do Excluir (aço vermelho), no computador e no celular #### */
+html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__):not(#___):not(#____):not(#_____){
+  color:#fff!important;text-shadow:0 -1px 0 rgba(0,0,0,.6);border:1px solid rgba(0,0,0,.6)!important;
+  background:var(--grao,none),linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo))!important}
+html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::before{background:#fff!important}
+html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::after{color:#fff!important}
