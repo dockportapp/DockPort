@@ -720,8 +720,8 @@ var SIS = (function(){
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
-      (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
-      (ent === "cais" ? '<p class="cd-note">O cais é o pai e o berço é o filho: um cais tem vários berços, e cada berço pertence a um cais só (o nome do berço é único no porto). A embarcação atraca no berço. Um cais pode ter vários trechos (cada trecho agrupa alguns dos seus berços e, no Mapa do porto, é desenhado como uma linha). Os cabeços de amarração e as defensas ficam no cais. O Editor do mapa não cadastra nada: ele só usa o que está aqui (cais, trechos, berços e seus comprimentos). Estes dados alimentam a janela ampliada do Line-up e o Mapa do porto.</p>' : ent === "embalagens" ? '' : "");
+      (ent === "produtos" ? '' : "")+
+      (ent === "cais" ? '' : ent === "embalagens" ? '' : "");
     var q = $("cd-q");
     if(ent === "duimps" && j.podeEditar){
       q.parentNode.insertAdjacentHTML("beforeend", '<button class="btn pri" type="button" id="cd-xml">Importar arquivo ANTAQ (XML)</button>');
@@ -810,7 +810,7 @@ var SIS = (function(){
   function paisesDesenha(){
     var j = st.cache.paises, base = PAISES_BASE.slice(), extras = j.itens || [];
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar país, sigla ou nacionalidade…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo país</button>' : "")+'</div>'+
-      '<p class="cd-note">Esta é a lista de países usada nas bandeiras e na navegação: Brasil é cabotagem; Argentina, Uruguai, Paraguai e Bolívia são Mercosul; os demais são longo curso. A lista padrão do sistema é fixa. Se faltar algum país, use “+ Novo país”: informe a sigla de 2 letras (ISO) para aparecer a bandeira. Os países cadastrados por você ficam com a marca “Cadastrado” e podem ser editados.</p><div id="cd-lista"></div>';
+      '<div id="cd-lista"></div>';
     var q = $("cd-q");
     function desenha(){
       st.busca = q.value; var t = norm2(q.value);
@@ -1580,7 +1580,7 @@ var IMPDOC = (function(){
         '<div class="fg" data-sim><label><span>Embarcação (Line-up) *</span><select id="idoc-emb"><option value="">— escolha —</option>' + nav.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
         '<label><span>Viagem *</span><input id="idoc-vg" maxlength="20" placeholder="ex.: 281/26" autocomplete="off" value="' + E((A.viagem || A.numero || "").slice(0, 20)) + '"></label></div>' +
         '<p class="cd-note">Viagem: vem preenchida com o nº da viagem do arquivo ou, se não houver, com o nº da atracação da ANTAQ (já existe antes de atracar). Pode trocar. Depois que o lote tiver entrada de veículo, a viagem não muda mais.</p>' +
-        '<p class="cd-note">A escala de atracação (berço e horários) não é gravada por aqui: ela segue no Line-up. Os dados acima servem para conferir.</p>';
+        '';
       abrirConferencia(TIPOS["imp-sdp"], s, html);
     });
   }
@@ -1593,7 +1593,7 @@ var IMPDOC = (function(){
       var hdr = acharCabecalho(rows), cab = rows[hdr].map(function(c){ return String(c).trim(); }), m = sugereColunas(cab), dados = {rows:rows, hdr:hdr, m:m, itens:[]};
       var sels = CAMPOS_CCT.map(function(c){ return '<label><span>' + E(c[1]) + '</span><select data-col="' + c[0] + '" data-sim><option value="-1">— não tem —</option>' + cab.map(function(h, i){ return '<option value="' + i + '"' + (m[c[0]] === i ? " selected" : "") + '>' + E(h || "(coluna " + (i + 1) + ")") + '</option>'; }).join("") + '</select></label>'; }).join("");
       var html = '<p class="idoc-lead"><b>' + (rows.length - hdr - 1) + '</b> linhas em <b>' + E(arq.name) + '</b>. Confira se o sistema entendeu as colunas:</p><div class="fg">' + sels + '</div>' +
-        '<p class="cd-note">Regra da situação: <b>Bloqueado</b> se a coluna de bloqueio ou a situação indicar bloqueio/retenção; <b>Liberado</b> se a situação disser desembaraçada/liberada/entregue e não houver bloqueio; caso contrário a situação não muda. Só lotes de longo curso (que exigem desembaraço) são alterados.</p><div id="idoc-av"></div><h3 class="idoc-h">Confira e corrija as linhas</h3><div id="idoc-edw"></div>';
+        '<div id="idoc-av"></div><h3 class="idoc-h">Confira e corrija as linhas</h3><div id="idoc-edw"></div>';
       var refaz = function(d){
         Array.prototype.forEach.call(d.querySelectorAll("[data-col]"), function(s){ dados.m[s.getAttribute("data-col")] = +s.value; });
         dados.itens = itensCct(dados.rows, dados.hdr, dados.m);

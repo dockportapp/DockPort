@@ -2004,10 +2004,10 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
       campo("telefones", "Telefone", PORTO.telefones || "", 'maxlength="120" inputmode="tel"') +
       campo("emails", "E-mail", PORTO.emails || "", 'maxlength="160" inputmode="email" autocapitalize="none" spellcheck="false"') +
       campo("setor", "Setor", PORTO.setor || "", 'maxlength="120"', true) + '</div>' +
-    '</div><div class="cf-card"><h3 class="cf-sec">Coordenador responsável</h3><p class="cf-nota">Aparece no cabeçalho enquanto ainda não há atualização registrada. Depois, a página mostra quem atualizou por último.</p>' +
+    '</div><div class="cf-card"><h3 class="cf-sec">Coordenador responsável</h3>' +
     '<div class="fg">' + campo("resp_nome", "Nome", R.nome || "", 'maxlength="80"') + campo("resp_cargo", "Cargo", R.cargo || "", 'maxlength="80"') +
       campo("resp_email", "E-mail", R.email || "", 'maxlength="120" inputmode="email" autocapitalize="none" spellcheck="false"') + campo("resp_telefone", "Telefone", R.telefone || "", 'maxlength="40" inputmode="tel"') + '</div>' + '</div>') +
-    pn("aparencia", '<div class="cf-card"><h3 class="cf-sec">Cores do sistema</h3>' + '<p class="cf-nota">Escolha as duas cores do porto. A <b>principal</b> pinta o cabeçalho, os botões e os títulos; a de <b>destaque</b> dá os frisos e os detalhes claros. Para manter o visual premium do sistema, só valem tons suaves e sóbrios: se escolher uma cor muito forte, ela é ajustada sozinha para um tom discreto. Vale para o line-up público e para a área logada. As cores de situação (atracada, fundeada…) não mudam.</p>' +
+    pn("aparencia", '<div class="cf-card"><h3 class="cf-sec">Cores do sistema</h3>' + '' +
     '<div class="cf-pal" id="cf-pal" role="group" aria-label="Paletas prontas">' + CORES.PRESETS.map(function(q, i){ return '<button type="button" class="cf-pre" data-pre="' + i + '" aria-pressed="false"><i style="background:' + q.p + '"></i><i style="background:' + q.d + '"></i><span>' + cfgEsc(q.nome) + '</span></button>'; }).join("") + '</div>' +
     '<div class="cf-cores">' +
       '<label class="cf-cor"><span>Cor principal</span><span class="cf-cor-in"><input type="color" id="cf-cp" aria-label="Escolher a cor principal"><input type="text" id="cf-hp" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor principal"></span></label>' +
@@ -2171,7 +2171,7 @@ function mpeAbrir(hist, host, cb, cad){
           '<div class="r"><button class="btn ghost sm" id="mpe-dell" type="button">Limpar traçado</button></div></div></details>' +
         '<details class="mpe-sec" open><summary>Berços</summary><div class="mp">' +
           '<div id="mpe-bl"></div><div class="mpe-tot" id="mpe-tot"></div>' +
-          '<p class="mpe-nota">Vêm do cadastro (Cadastros &gt; Cais e Berços). Para incluir, tirar ou mudar o comprimento de um berço, altere lá.</p>' +
+          '' +
           '<div class="r"><button class="btn sm" id="mpe-prop" type="button" title="Distribuir proporcional ao comprimento">Proporcional</button><button class="btn sm" id="mpe-dpx" type="button" title="Distribuir pela escala">Pela escala</button></div></div></details>' +
         '<details class="mpe-sec"><summary>Escala</summary><div class="mp"><div id="mpe-esc"></div></div></details>' +
         '<details class="mpe-sec"><summary>Teste de embarcação</summary><div class="mp"><div class="r"><input type="number" id="mpe-sim" min="10" max="500" value="180" aria-label="Comprimento da embarcação em metros"><span>m</span><label class="chk"><input type="checkbox" id="mpe-simon" checked> Mostrar</label></div></div></details>' +
