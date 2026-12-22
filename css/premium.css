@@ -1410,3 +1410,7 @@ html body .sis.lu.lu-busca #folder:not([data-t="desatracados"]) .tools .tools-ro
   html body .sis.lu #folder .lu-cmds #lu-imp span:not(#_){display:none}
   html body .sis.lu #folder .lu-cmds .btn[hidden]:not(#_):not(#__):not(#___):not(#____){display:none}
 }
+
+/* #### Botões dos cartões: letras e ícones escuros, como nas abas não marcadas (o principal segue branco no azul; Excluir, vermelho) #### */
+html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___):not(#____),
+html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___):not(#____) :is(svg,.bl){color:#0b1520!important;text-shadow:0 1px 0 rgba(255,255,255,.8)}
