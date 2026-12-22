@@ -2108,6 +2108,7 @@ function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> [
 function renderBerths(){ if(typeof renderMapa === "function") renderMapa(); }   /* a antiga grade "Ocupação dos berços" saiu; o mapa é a ocupação */
 var LOTE = 20;
 function renderPanel(){
+  if(state.tab !== "desatracados" && state.q){ state.q = ""; $("q").value = ""; }   /* sem pesquisa nesta aba: nada fica filtrando escondido */
   var id = state.tab, el = $("panel");
   if(el.classList.contains("leaving")) return;   /* a lista anterior ainda está saindo; a troca termina em trocarAba() */
   el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
