@@ -273,6 +273,7 @@ Passo a passo no computador da balança:
 ### 12.1 Cartões de entrada no padrão do Line-up (Balança, Entradas, Ticket)
 - A área “Trânsito de Veículos no Porto” (rodapé do sistema) foi removida. Ficam só as listas de veículos com autorização de entrada: “Trânsito no terminal” (Balança) e as listas da Portaria.
 - Cada entrada é um cartão `.row.ed` igual ao do Line-up (nº, veículo, carga, tipo de entrada, datas, pesagem, chip de situação) com botões ícone + nome: azul = próximo passo; Editar, Registro, Ticket, **Duplicar** e Excluir (só com permissão). O código está em `js/portaria.js` (`linha`, `botoesLinha`, `duplicar`) e é reaproveitado por `js/balanca.js`.
+- Lista do **Pré-Gate**: só classificação (clique no título da coluna), sem campos de filtro; mostra 30 entradas por vez (**Carregar mais**).
 - Duplicar no **Pré-Gate**: abre a janela de cadastro já preenchida como uma entrada nova; nada é gravado até tocar em **Salvar** (dá para trocar produto, veículo etc.). Trocando a placa, as carretas da entrada copiada não vão junto.
 - Duplicar fora do Pré-Gate: entrada já pesada segue a regra da Balança (Vira reaproveita a tara); as demais criam nova entrada com os dados do veículo e pesos em branco.
 - A tela Ticket virou lista de cartões dos veículos já pesados; o ticket e o registro impressos usam o cabeçalho com logo e faixa azul do Line-up.
