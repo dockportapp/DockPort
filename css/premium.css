@@ -1340,3 +1340,15 @@ body,.gate,html body .sis:not(.mp) .sis-body{background-image:var(--chapa),var(-
     background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 18px)/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 16px)/100% 1px no-repeat,var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
   html body .sis .sis-bar .mn:not(#_):not(#__){flex:none;width:46px;height:46px;border-radius:50%}
 }
+
+/* #### Line-up interno: faixa das abas e título (Rascunhos, Previstas, Fundeadas, Atracadas) com o mesmo fundo do cabeçalho #### */
+html body .sis.lu .sis-faixa:not(#_):not(#__):not([hidden]){padding-top:10px;padding-bottom:12px;
+  background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
+html body .sis.lu .sis-faixa .sis-abas:not(#_):not(#__){background:none;border:0;box-shadow:none;padding:0 0 3px}
+html body .sis.lu #folder .ftitle:not(#_):not(#__){color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);
+  background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
+html body .sis.lu #folder .ftitle:not(#_) :is(h2,h3,b,span,small,p):not(#__){color:#fff}
+@media (min-width:861px){html body .sis.lu #folder .ftitle:not(#_):not(#__){border-radius:12px;padding:14px 18px;margin-bottom:10px}
+  html body .sis.lu #folder .ftitle:not(#_)::before{margin-left:0}}
+html body .sis.lu #folder .ftitle:not(#_):not(#__)::before,html body .sis.lu #folder .ftitle :is(h2,h3,.ft-t):not(#_):not(#__)::before{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+html body .sis.lu #folder #ft-dot:not(#_):not(#__){background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
