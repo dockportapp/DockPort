@@ -2443,3 +2443,35 @@ function linksEditor(foco){
   });
 })();
 ;
+
+/* ################################ mapa-pinca.js ################################ */
+/* Zoom no mapa com dois dedos. Só muda a largura do desenho (.mapa): imagem, embarcações e números crescem juntos e a
+   proporção é sempre a mesma. Limites: do mapa inteiro na tela até MAX vezes o tamanho normal (acima disso a imagem borra). */
+(function(){
+  var mp = document.getElementById("mapa"); if(!mp) return;
+  var cx = mp.parentNode, MAX = 2.5, z = 1, base = 0, g = null, alt = "";
+  function dist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function meio(t){ return {x:(t[0].clientX + t[1].clientX)/2, y:(t[0].clientY + t[1].clientY)/2}; }
+  function limpa(){ z = 1; base = 0; g = null; mp.style.width = mp.style.minWidth = ""; cx.style.height = cx.style.overflowY = ""; }
+  cx.style.touchAction = "pan-x pan-y";   /* um dedo continua deslizando; a pinça fica por nossa conta */
+  cx.addEventListener("touchstart", function(e){
+    if(e.touches.length !== 2) return;
+    if(!base){ base = mp.offsetWidth; alt = cx.style.height = cx.offsetHeight + "px"; cx.style.overflowY = "auto"; }
+    var m = meio(e.touches), r = mp.getBoundingClientRect();
+    g = {d:dist(e.touches) || 1, z:z, fx:(m.x - r.left)/r.width, fy:(m.y - r.top)/r.height};   /* ponto do mapa que está entre os dedos */
+  }, {passive:true});
+  cx.addEventListener("touchmove", function(e){
+    if(!g || e.touches.length !== 2) return;
+    e.preventDefault();
+    var min = Math.min(1, cx.clientWidth/base), m = meio(e.touches);
+    z = Math.max(min, Math.min(MAX, g.z*dist(e.touches)/g.d));
+    mp.style.width = mp.style.minWidth = (base*z) + "px";
+    cx.style.height = z < 1 ? "" : alt;   /* reduzido: o quadro acompanha o mapa, sem sobrar espaço vazio */
+    var r = mp.getBoundingClientRect();
+    cx.scrollLeft += r.left + g.fx*r.width - m.x; cx.scrollTop += r.top + g.fy*r.height - m.y;
+  }, {passive:false});
+  function fim(e){ if(e.touches.length < 2){ g = null; if(Math.abs(z - 1) < .04) limpa(); } }
+  cx.addEventListener("touchend", fim); cx.addEventListener("touchcancel", fim);
+  var larg = window.innerWidth;
+  window.addEventListener("resize", function(){ if(window.innerWidth !== larg){ larg = window.innerWidth; limpa(); } });   /* girou o celular: volta ao normal */
+})();
