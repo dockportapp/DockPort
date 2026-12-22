@@ -464,7 +464,7 @@ var SIS = (function(){
     if(!nova){ if(!el.sub.hidden){ el.sub.hidden = true; el.sub.innerHTML = ""; el.sub.removeAttribute("data-t"); } return; }
     var ant = el.sub.firstElementChild;
     if(ant && assinaturaBarra(ant) === assinaturaBarra(nova)){
-      Array.prototype.forEach.call(nova.querySelectorAll("button"), function(b, n){ ant.querySelectorAll("button")[n].setAttribute("aria-selected", b.getAttribute("aria-selected")); });
+      Array.prototype.forEach.call(nova.querySelectorAll("button"), function(b, n){ if(b.hasAttribute("aria-selected")) ant.querySelectorAll("button")[n].setAttribute("aria-selected", b.getAttribute("aria-selected")); });
       ant.setAttribute("data-t", nova.getAttribute("data-t") || "");
       nova.parentNode.removeChild(nova);
     } else { el.sub.innerHTML = ""; el.sub.appendChild(nova); }
@@ -541,7 +541,8 @@ var SIS = (function(){
     var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") + '</div>';
+    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
+      '<button type="button" class="sis-nova" aria-label="Nova embarcação" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova<i> embarcação</i></span></button></div>';
   }
   function ligaAbasLU(){
     Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
@@ -551,6 +552,8 @@ var SIS = (function(){
         ir("acostagem", k);
       };
     });
+    var nova = el.in.querySelector(".sis-nova");   /* fica na barra de abas, ao lado de Atracadas */
+    if(nova) nova.onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
     contagens();
   }
   function pregateTela(i){
@@ -569,7 +572,7 @@ var SIS = (function(){
     openMapaEditor(null, function(m){ if(m === "salvo") ir("mapa", "editor"); else if(m === "cancelar") ir("", ""); }, function(){ return st.sec === "mapa" && st.item === "editor"; });
   }
   /* Comandos no topo do Line-up (só dentro do sistema; a página pública não os mostra):
-     "Comunicado" (todas as etapas, para quem pode) e "+ Nova embarcação" (Rascunhos e Previstas, onde a escala nasce). */
+     "Comunicado" (todas as etapas, para quem pode) e "Pesquisar" e "Imprimir". "Nova embarcação" fica na barra de abas, ao lado de Atracadas. */
   function buscaLU(abre){   /* campo de busca: aparece só quando se toca em "Pesquisar" */
     el.root.classList.toggle("lu-busca", !!abre);
     var b = $("lu-busca"); if(b) b.setAttribute("aria-expanded", String(!!abre));
@@ -580,12 +583,10 @@ var SIS = (function(){
     if(!box){
       box = document.createElement("div"); box.id = "lu-cmds"; box.className = "lu-cmds";
       var svg = function(d){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-      box.innerHTML = '<button type="button" class="btn pri lu-nova" id="lu-nova">' + svg('<path d="M12 5v14M5 12h14"/>') + '<span>Nova embarcação</span></button>' +
-        '<button type="button" class="btn lu-aco" id="lu-busca" aria-expanded="false" aria-controls="q">' + svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
+      box.innerHTML = '<button type="button" class="btn lu-aco" id="lu-busca" aria-expanded="false" aria-controls="q">' + svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
         '<button type="button" class="btn lu-aco" id="lu-imp" title="Imprimir" aria-label="Imprimir">' + svg('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>') + '<span>Imprimir</span></button>';
       ft.appendChild(box);
       
-      $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
       $("lu-imp").onclick = function(){ if(typeof imprimirRelacao === "function") imprimirRelacao(); };
       $("lu-busca").onclick = function(){ if(el.root.classList.contains("lu-busca")) $("q-x").click(); else { buscaLU(true); $("q").focus(); } };
       $("q-x").addEventListener("click", function(){ buscaLU(false); });
@@ -597,7 +598,8 @@ var SIS = (function(){
     /* no celular só o Histórico (Desatracadas) tem busca: nas outras abas, um texto digitado antes não pode ficar filtrando a lista escondido */
     if(!hist && window.matchMedia("(max-width:860px)").matches && typeof state !== "undefined" && state.q){ state.q = ""; $("q").value = ""; if(typeof renderPanel === "function") renderPanel(); }
     buscaLU(!hist && !!(typeof state !== "undefined" && state.q));
-    $("lu-nova").hidden = !(ABAS.indexOf(st.item) >= 0 && st.item !== "desatracados" && opcoesNovo().length > 0);
+    var semNova = !(ABAS.indexOf(st.item) >= 0 && st.item !== "desatracados" && opcoesNovo().length > 0);
+    Array.prototype.forEach.call(el.root.querySelectorAll(".sis-nova"), function(b){ b.hidden = semNova; });
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
