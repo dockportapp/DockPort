@@ -1203,26 +1203,42 @@ function mapaPos(lista){
     if(h && h.li === i.li) i.host = h;
   });
   var soltos = itens.filter(function(i){ return !i.host; });
-  soltos.forEach(mapaAjusta);
-  for(var it = 0; it < 40; it++){                                               /* se dois desenhos se tocarem, afasta um do outro sempre ao longo da linha */
-    var moved = false;
-    for(var i = 0; i < soltos.length; i++) for(var j = i+1; j < soltos.length; j++){
-      var A = soltos[i], B = soltos[j]; if(A.li !== B.li || A.faixa !== B.faixa) continue;
-      var dist = B.c - A.c, falta = (A.wa + B.wa)/2 + 2/MAPA.K - Math.abs(dist);
-      if(falta <= 0.5) continue;
-      var sg = dist < 0 ? -1 : 1, q = falta/2 + 0.1, fim = LINHAS[A.li].tot;
-      A.c = Math.max(0, Math.min(fim, A.c - sg*q)); B.c = Math.max(0, Math.min(fim, B.c + sg*q));
-      mapaAjusta(A); mapaAjusta(B); moved = true;
+  /* posiciona e confere o desenho na tela; se ainda houver toque (quina do cais, trecho curto, tamanho mínimo), reduz só as embarcações que se tocam */
+  for(var volta = 0; volta < 30; volta++){
+    soltos.forEach(mapaAjusta);
+    for(var it = 0; it < 40; it++){                                             /* afasta ao longo da linha */
+      var moved = false;
+      for(var i = 0; i < soltos.length; i++) for(var j = i+1; j < soltos.length; j++){
+        var A = soltos[i], B = soltos[j]; if(A.li !== B.li || A.faixa !== B.faixa) continue;
+        var dist = B.c - A.c, falta = (A.wa + B.wa)/2 + 3/MAPA.K - Math.abs(dist);
+        if(falta <= 0.5) continue;
+        var sg = dist < 0 ? -1 : 1, q = falta/2 + 0.1, fim = LINHAS[A.li].tot;
+        A.c = Math.max(0, Math.min(fim, A.c - sg*q)); B.c = Math.max(0, Math.min(fim, B.c + sg*q));
+        mapaAjusta(A); mapaAjusta(B); moved = true;
+      }
+      if(!moved) break;
     }
-    if(!moved) break;
+    soltos.forEach(mapaEncosta);
+    var fora = {};
+    itens.forEach(function(i){
+      var h = i.host; if(!h) return;
+      var p = fora[h.s.navio] || h, d = p.h/2 + 2 + i.h/2;   /* várias a contra bordo da mesma: uma por fora da outra */
+      i.x = p.x + h.nx*d; i.y = p.y + h.ny*d; i.rot = h.rot; i.ux = h.ux; i.uy = h.uy; i.nx = h.nx; i.ny = h.ny; fora[h.s.navio] = i;
+    });
+    var tocam = [];
+    for(var a = 0; a < itens.length; a++) for(var b = a+1; b < itens.length; b++)
+      if(mapaToca(itens[a], itens[b])) [itens[a], itens[b]].forEach(function(x){ if(tocam.indexOf(x) < 0) tocam.push(x); });
+    if(!tocam.length) break;
+    tocam.forEach(function(x){ x.w *= 0.94; x.h *= 0.94; x.wa = x.w/MAPA.K; });
   }
-  soltos.forEach(mapaEncosta);
-  itens.forEach(function(i){
-    var h = i.host; if(!h) return;
-    var p = fora[h.s.navio] || h, d = p.h/2 + 2 + i.h/2;   /* várias a contra bordo da mesma: uma por fora da outra */
-    i.x = p.x + h.nx*d; i.y = p.y + h.ny*d; i.rot = h.rot; i.ux = h.ux; i.uy = h.uy; i.nx = h.nx; i.ny = h.ny; fora[h.s.navio] = i;
-  });
   return itens;
+}
+function mapaToca(A, B){   /* os dois retângulos girados se encostam? (folga de 1 px; teste do eixo separador) */
+  var dx = B.x - A.x, dy = B.y - A.y;
+  return [[A.ux, A.uy], [A.nx, A.ny], [B.ux, B.uy], [B.nx, B.ny]].every(function(e){
+    var raio = function(o){ return Math.abs(o.ux*e[0] + o.uy*e[1])*o.w/2 + Math.abs(o.nx*e[0] + o.ny*e[1])*o.h/2; };
+    return Math.abs(dx*e[0] + dy*e[1]) < raio(A) + raio(B) + 1;
+  });
 }
 function mapaSvg(kind){
   if(kind === "boat") return '<svg viewBox="0 0 100 38" aria-hidden="true"><path class="h" d="M1 19C12 4 30 2 48 2H92Q99 2 99 9V29Q99 36 92 36H48C30 36 12 34 1 19Z"/><rect class="c" x="58" y="9" width="26" height="20" rx="4"/><rect class="c" x="38" y="14" width="12" height="10" rx="3"/></svg>';
