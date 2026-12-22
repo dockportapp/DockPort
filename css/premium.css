@@ -1556,3 +1556,15 @@ html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___):not(#____){border-b
 @media screen and (max-width:860px){
   html body .sis .sis-in .cd-tbl tr{background:var(--fundo-login)!important}
 }
+
+/* #### login: marca vertical em destaque e "Esqueci minha senha" #### */
+.gt-card{width:min(calc(100vw - 24px),540px,max(320px,calc(100vh - 290px)));width:min(calc(100vw - 24px),540px,max(320px,calc(100dvh - 290px)));margin:156px auto 90px}
+.gt-card .gt-corpo .gt-dock img{height:128px;max-height:128px;width:auto;max-width:80vw}
+@media (min-width:560px) and (min-height:760px){
+  .gt-card{width:min(calc(100vw - 24px),540px,calc(100dvh - 330px));margin:200px auto 90px}
+  .gt-card .gt-corpo .gt-dock img{height:172px;max-height:172px}
+}
+.gt-card .gt-f[hidden]{display:none}
+.gt-card .gt-f:has(#gt-c){position:relative}
+.gt-esq{align-self:center;background:none;border:0;padding:2px 8px;cursor:pointer;font:600 12.5px var(--f-body);color:var(--head,#12446D);text-decoration:underline;text-underline-offset:3px}
+.gt-esq:disabled{opacity:.6}
