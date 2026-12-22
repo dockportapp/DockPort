@@ -1320,3 +1320,23 @@ body,.gate,html body .sis:not(.mp) .sis-body{background-image:var(--chapa),var(-
   html body .sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__){color:#a31c1c}
   html body .sis .sis-nav .sis-user .sis-bt button::after{color:inherit}
 }
+
+/* #### MENU NO CELULAR, miolo e submenu: iguais aos do computador (aço escuro com nomes brancos; painel com descrições) #### */
+@media (max-width:860px){
+  html body .sis .sis-nav:not(#_):not(#__){background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
+  html body .sis .sis-menu .sis-sec:not(#_):not(#__){color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.7);background:none;border:0;box-shadow:none}
+  html body .sis .sis-menu .sis-sec.atual:not(#_):not(#__),html body .sis .sis-menu .sis-sec[aria-expanded="true"]:not(#_):not(#__){color:#fff}
+  html body .sis .sis-menu .sis-sec .cv{color:#fff;opacity:.75}
+  /* submenu: cartões com nome e descrição, como no computador */
+  html body .sis .sis-menu .sis-sub.on:not(#_):not(#__){grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  html body .sis .sis-menu .sis-sub .sis-it:not(#_):not(#__){flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:62px;padding:10px 11px;text-align:left;font-size:13px;font-weight:700;border-radius:12px}
+  html body .sis .sis-menu .sis-sub .sis-it small:not(#_){display:block;margin:0;font:500 11px/1.3 var(--f-body);color:#4d5b68}
+}
+@media (max-width:350px){html body .sis .sis-menu .sis-sub.on:not(#_):not(#__){grid-template-columns:minmax(0,1fr)}}
+
+/* #### cabeçalho do celular: aço com fileira de rebites abaixo do botão, e botão redondo como o de fechar #### */
+@media (max-width:860px){
+  html body .sis .sis-bar:not(#_):not(#__){animation:none;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 24px;border:0;
+    background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 18px)/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 16px)/100% 1px no-repeat,var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
+  html body .sis .sis-bar .mn:not(#_):not(#__){flex:none;width:46px;height:46px;border-radius:50%}
+}
