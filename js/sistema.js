@@ -570,17 +570,31 @@ var SIS = (function(){
   }
   /* Comandos no topo do Line-up (só dentro do sistema; a página pública não os mostra):
      "Comunicado" (todas as etapas, para quem pode) e "+ Nova embarcação" (Rascunhos e Previstas, onde a escala nasce). */
+  function buscaLU(abre){   /* campo de busca: aparece só quando se toca em "Pesquisar" */
+    el.root.classList.toggle("lu-busca", !!abre);
+    var b = $("lu-busca"); if(b) b.setAttribute("aria-expanded", String(!!abre));
+  }
   function cmdNova(){
     var ft = document.querySelector(".ftitle"); if(!ft) return;
     var box = $("lu-cmds");
     if(!box){
       box = document.createElement("div"); box.id = "lu-cmds"; box.className = "lu-cmds";
-      box.innerHTML = '<button type="button" class="btn pri lu-nova" id="lu-nova">+ Nova embarcação</button>';
+      var svg = function(d){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+      box.innerHTML = '<button type="button" class="btn pri lu-nova" id="lu-nova">' + svg('<path d="M12 5v14M5 12h14"/>') + '<span>Nova embarcação</span></button>' +
+        '<button type="button" class="btn lu-aco" id="lu-busca" aria-expanded="false" aria-controls="q">' + svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
+        '<button type="button" class="btn lu-aco" id="lu-imp">' + svg('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>') + '<span>Imprimir</span></button>';
       ft.appendChild(box);
       
       $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
+      $("lu-imp").onclick = function(){ if(typeof imprimirRelacao === "function") imprimirRelacao(); };
+      $("lu-busca").onclick = function(){ if(el.root.classList.contains("lu-busca")) $("q-x").click(); else { buscaLU(true); $("q").focus(); } };
+      $("q-x").addEventListener("click", function(){ buscaLU(false); });
+      $("q").addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.preventDefault(); $("q-x").click(); } });
     }
     
+    var hist = window.LU_MODO === "hist";   /* no Histórico continuam a busca e o filtro de sempre */
+    $("lu-busca").hidden = hist; $("lu-imp").hidden = hist;
+    buscaLU(!hist && !!(typeof state !== "undefined" && state.q));
     $("lu-nova").hidden = !(ABAS.indexOf(st.item) >= 0 && st.item !== "desatracados" && opcoesNovo().length > 0);
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
