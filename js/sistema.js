@@ -582,7 +582,7 @@ var SIS = (function(){
       var svg = function(d){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
       box.innerHTML = '<button type="button" class="btn pri lu-nova" id="lu-nova">' + svg('<path d="M12 5v14M5 12h14"/>') + '<span>Nova embarcação</span></button>' +
         '<button type="button" class="btn lu-aco" id="lu-busca" aria-expanded="false" aria-controls="q">' + svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
-        '<button type="button" class="btn lu-aco" id="lu-imp">' + svg('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>') + '<span>Imprimir</span></button>';
+        '<button type="button" class="btn lu-aco" id="lu-imp" title="Imprimir" aria-label="Imprimir">' + svg('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>') + '<span>Imprimir</span></button>';
       ft.appendChild(box);
       
       $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
@@ -594,6 +594,8 @@ var SIS = (function(){
     
     var hist = window.LU_MODO === "hist";   /* no Histórico continuam a busca e o filtro de sempre */
     $("lu-busca").hidden = hist; $("lu-imp").hidden = hist;
+    /* no celular só o Histórico (Desatracadas) tem busca: nas outras abas, um texto digitado antes não pode ficar filtrando a lista escondido */
+    if(!hist && window.matchMedia("(max-width:860px)").matches && typeof state !== "undefined" && state.q){ state.q = ""; $("q").value = ""; if(typeof renderPanel === "function") renderPanel(); }
     buscaLU(!hist && !!(typeof state !== "undefined" && state.q));
     $("lu-nova").hidden = !(ABAS.indexOf(st.item) >= 0 && st.item !== "desatracados" && opcoesNovo().length > 0);
   }
