@@ -1408,13 +1408,6 @@ html body .sis.lu.lu-busca #folder:not([data-t="desatracados"]) .tools .tools-ro
 html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___):not(#____),
 html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___):not(#____) :is(svg,.bl){color:#0b1520!important;text-shadow:0 1px 0 rgba(255,255,255,.8)}
 
-/* #### Celular: Nova embarcação e Imprimir também quadrados #### */
-@media (max-width:860px){
-  html body .sis.lu #folder .lu-cmds :is(#lu-nova,#lu-imp):not(#_):not(#__):not(#___):not(#____){flex:0 0 80px;flex-direction:column;gap:6px;width:80px;height:80px;min-height:80px;padding:4px 2px;border-radius:12px;font-size:10px;letter-spacing:0;line-height:1.15;white-space:normal;text-align:center}
-  html body .sis.lu #folder .lu-cmds :is(#lu-nova,#lu-imp):not(#_) svg{width:22px;height:22px}
-  html body .sis.lu #folder .lu-cmds .btn[hidden]:not(#_):not(#__):not(#___):not(#____):not(#_____){display:none}
-}
-
 /* #### Line-up interno: a camada dos cartões tem a mesma textura do título; só os cartões ficam claros #### */
 html body .sis.lu #folder .folder-body:not(#_):not(#__):not(#___){background:var(--grao),var(--aco-escuro)}
 html body .sis.lu #folder[data-v] .folder-body .list:not(#_):not(#__):not(#___),
@@ -1425,3 +1418,11 @@ html body .sis.lu #folder #panel.list>.row:not(.head):not(#_):not(#__):not(#___)
 html body .sis.lu #folder #panel.list>:not(.row):not(table):not(.tbl-wrap):not(#_):not(#__),html body .sis.lu #folder #panel.list>:not(.row):not(table):not(.tbl-wrap):not(#_) :is(h3,h4,p,b,span,small):not(#__),
 html body .sis.lu #folder #fsum:not(#_):not(#__),html body .sis.lu #folder #fsum:not(#_) :is(b,span,small):not(#__){color:#fff}
 html body .sis.lu #folder #panel.list .tbl-wrap:not(#_):not(#__){background:#fff;border-radius:14px}
+
+/* #### Ocupação dos berços: mesma textura e mesmo estilo de título das Atracadas #### */
+html body .sis.lu #mapa-sec:not(#_):not(#__):not(#___){background:var(--grao),var(--aco-escuro);padding:0 10px 10px;overflow:hidden;border-radius:20px}
+html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___){display:flex;align-items:center;gap:13px;margin:0 -10px 14px;padding:20px 19px 16px;border:0;
+  font:700 clamp(19px,2.3vw,23px)/1.15 var(--f-display);letter-spacing:-.015em;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);
+  background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
+html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___)::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+@media (max-width:860px){html body .sis.lu #mapa-sec .sec-t:not(#_):not(#__):not(#___){padding:14px 16px;border-bottom:4px solid rgb(141,180,211);box-shadow:0 14px 26px -16px rgba(9,36,66,.7)}}
