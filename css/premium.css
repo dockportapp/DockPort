@@ -1464,3 +1464,27 @@ html body:not(.sis-on) #mapa-sec:not(#_):not(#__):not(#___){border:1px solid var
 /* #### pesquisa só na aba Desatracadas (celular, computador e line-up público) #### */
 html body #folder:not([data-t="desatracados"]) .tools .searchbox:not(#_):not(#__):not(#___):not(#____):not(#_____),
 html body #folder #lu-busca:not(#_):not(#__):not(#___):not(#____):not(#_____){display:none}
+
+/* #### MENU DO PC LIMPO: uma linha só, nomes sem vigias, sem rebites; o destaque fica apenas na tela atual #### */
+@media (min-width:861px){
+html body .sis .sis-nav:not(#_):not(#__){min-height:62px;align-items:center;gap:16px;padding:env(safe-area-inset-top,0px) 16px 0;
+  background:var(--aco-escuro);border:0;box-shadow:inset 0 -3px 0 var(--sun),0 6px 16px -10px rgba(0,0,0,.6)}
+html body .sis .sis-nav:not(#_):not(#__)::after{display:none}
+html body .sis .sis-menu:not(#_):not(#__){flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:2px;padding:8px 0}
+html body .sis .sis-menu .sis-sec:not(#_):not(#__){flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:6px;
+  min-width:0;max-width:none;min-height:38px;padding:0 12px;border:0;border-radius:8px;background:none;box-shadow:none;transform:none;
+  font:600 13px/1 var(--f-body);white-space:nowrap;color:#fff;text-shadow:none;text-decoration:none}
+html body .sis .sis-menu .sis-sec:not(#_):not(#__)::before,
+html body .sis .sis-menu .sis-sec:not(#_):not(#__)>svg:first-child{display:none}
+html body .sis .sis-menu .sis-sec:not(#_):not(#__) .cv{display:block;position:static;width:11px;height:11px;margin:0;opacity:.55;transform:rotate(90deg)}
+html body .sis .sis-menu .sis-sec:not(#_):not(#__):is(:hover,[aria-expanded="true"]){background:rgba(255,255,255,.14)}
+html body .sis .sis-menu .sis-sec.atual:not(#_):not(#__){background:#fff;color:var(--head,#12446D)}
+}
+@media (min-width:861px) and (max-width:1180px){
+html body .sis .sis-menu .sis-sec:not(#_):not(#__){padding:0 8px;font-size:12px;min-height:34px}
+html body .sis .sis-menu .sis-sec:not(#_):not(#__) .cv{display:none}
+}
+/* celular: botão do menu e título no meio da barra */
+@media (max-width:860px){
+html body .sis .sis-bar:not(#_):not(#__){align-items:center;padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+}
