@@ -1309,9 +1309,60 @@ var PORT = (function(){
       (o.liquido !== "" ? '<tr class="big"><td>Peso líquido</td><td>'+esc(nf(o.liquido))+' kg</td></tr>' : "")+'</tbody></table>');
   }
 
+  /* Autorização de Entrada / Saída impressa (modelo do porto), com QR code no lugar do código de barras. */
   function registroEntrada(o){
-    var linhas = [["Entrada nº", o.nome], ["Entrada em", o.ent_em], ["Tipo de entrada", txtDest(o)], ["Gate", o.gate_ent], ["Transportadora", o.transp], ["Motorista", o.motorista], ["Placa", o.placa], ["Tipo de veículo", o.tipo_veic], ["Placa da carreta", o.carreta], ["Bi-trem", o.bitrem], ["OOG (entrada pelo gate)", o.oog_gate === "Sim" ? "Sim" : ""], ["OOG (pesagem)", o.oog_bal === "Sim" ? "Sim" : ""], ["Documentos", (o.doc_tipo ? o.doc_tipo + ": " : "") + (o.docs || "")], ["Lacre da carga", o.lacre], ["Operação", o.oper || o.tipo], ["Cliente", o.cliente], ["Produto", o.produto]];
-    imprimir("Autorização de entrada nº " + o.nome, '<table class="t"><tbody>'+linhas.filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>'; }).join("")+'</tbody></table>');
+    post({acao:"autorizacao_dados", id:o.id}).then(function(r){ imprimeAutorizacao(o, r.dados || {}); }, function(){
+      toast("Impresso sem CNH e berço: não consegui buscar no servidor (confira se o Code.gs novo está publicado).", true);
+      imprimeAutorizacao(o, {});
+    });
+  }
+  function qrImg(texto){
+    if(!window.qrcode) return "";
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    var q = qrcode(0, "M"); q.addData(texto); q.make();
+    return '<img class="ae-qr" alt="QR code da autorização" src="'+q.createDataURL(6, 0)+'">';
+  }
+  function titulosAut(o, d){
+    var emb = o.destino === "Embarcação", f = o.finalidade || "";
+    var sentido = (emb && /Descarga/.test(f)) || f === "Retirada de carga" ? "Saída de carga" : (emb && /Embarque/.test(f)) || /Entrega/.test(f) ? "Entrada de carga" : f;
+    var proc = d.modal || f;
+    return [sentido.toUpperCase(), proc ? ("Movimentação ref. processo " + proc).toUpperCase() : ""];
+  }
+  function imprimeAutorizacao(o, d){
+    var t = titulosAut(o, d), data = function(v){ return /^\d{4}-\d\d-\d\d/.test(v || "") ? brd(v.slice(0, 10)) : (v || ""); };
+    var L = function(r, v, sempre){ return v || sempre ? '<div class="ae-l"><span>'+r+' :</span><b>'+esc(v || "")+'</b></div>' : ""; };
+    var placas = [o.placa, o.carreta, o.bitrem].filter(Boolean).join(" / ");
+    var atr = o.embarcacao ? o.embarcacao + (o.viagem ? " / " + o.viagem : "") : "";
+    var conts = [1, 2, 3, 4].map(function(n){ return '<div class="ae-ct"><span>Container '+n+' :</span><i></i><i class="m"></i>-<i class="p"></i><span class="lc">Lacre : <b>'+esc(n === 1 ? o.lacre || "" : "")+'</b></span></div>'; }).join("");
+    var docTipo = o.doc_tipo || (o.di ? "Documento da carga" : ""), docNum = [o.di, o.docs].filter(function(v, i, a){ return v && a.indexOf(v) === i; }).join("; ");
+    var logo = PORTO.logo || CFG_LOGO_PADRAO;
+    var html = '<style>'+
+      '.ae{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:13px;line-height:1.45}.ae b{font-weight:700}'+
+      '.ae-top{display:flex;gap:16px;align-items:flex-start}.ae-marca{width:190px;text-align:center}.ae-marca img{display:block;margin:0 auto 6px;max-width:170px;max-height:80px}.ae-marca b{font-size:14px}'+
+      '.ae-tit{flex:1;text-align:center;font-weight:700}.ae-tit .a{font-size:21px}.ae-tit .b{font-size:18px;margin-top:4px}.ae-tit .c{font-size:13px;margin-top:2px}'+
+      '.ae-meio{display:flex;gap:16px;margin-top:16px}.ae-campos{flex:1;min-width:0}.ae-reg{width:170px;text-align:center}.ae-qr{width:130px;height:130px;image-rendering:pixelated}.ae-num{font-size:36px;font-weight:800;line-height:1.1}'+
+      '.ae-l{display:flex;gap:8px;margin:2px 0}.ae-l>span{flex:none;width:128px}.ae-l>b{min-width:0;overflow-wrap:anywhere}'+
+      '.ae-conts{margin:12px 0 8px;font-family:"Courier New",monospace}.ae-ct{display:flex;align-items:flex-end;gap:6px;height:21px}.ae-ct>span{width:105px}.ae-ct i{width:50px;border-bottom:1px solid #000}.ae-ct i.m{width:80px}.ae-ct i.p{width:14px}.ae-ct .lc{width:auto;margin-left:80px}'+
+      '.ae-doc{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #000}.ae-doc+.ae-doc{border-bottom:1px solid #000;padding:3px 0}.ae-doc>div:last-child{text-align:right;min-width:180px}'+
+      '.ae-aviso{margin:14px 0 8px}.ae-obs{border-top:1px solid #000;padding-top:6px;min-height:62px;overflow-wrap:anywhere}'+
+      '.ae-ass{margin-top:12px}.ae-linhas{display:flex;justify-content:space-between;gap:60px;margin-top:52px}.ae-linhas div{flex:1;border-top:1px solid #000;text-align:center;padding-top:3px}'+
+      '</style><div class="ae">'+
+      '<div class="ae-top"><div class="ae-marca"><img src="'+esc(logo)+'" alt=""><b>'+esc(PORTO.nome)+'</b></div>'+
+        '<div class="ae-tit"><div class="a">AUTORIZAÇÃO DE ENTRADA / SAÍDA</div><div class="b">'+esc(t[0])+'</div><div class="c">'+esc(t[1])+'</div></div></div>'+
+      '<div class="ae-meio"><div class="ae-campos">'+
+        L("Data Registro", o.ent_em, 1)+L("Transportadora", o.transp, 1)+L("Placas", placas, 1)+L("Tipo de veículo", o.tipo_veic)+
+        L("Motorista", o.motorista + (d.rg ? " - R.G. : " + d.rg : ""), 1)+L("CPF", o.mot_cpf, 1)+L("Habilitação", d.cnh, 1)+
+        '<div class="ae-l"><span>Validade Até :</span><b>'+esc(data(d.cnh_val))+'</b><span style="width:auto;margin-left:24px">Categoria :</span><b>'+esc(d.cat || "")+'</b></div>'+
+        L("Atracação", atr)+L("Berço Atracação", d.berco, atr)+
+        L("Tipo de entrada", txtDest(o))+L("Armazém / local", o.instalacao)+L("Cliente", o.cliente)+L("Produto", o.produto)+
+      '</div><div class="ae-reg">'+qrImg("DOCKPORT AUTORIZAÇÃO " + o.nome + "\nPlaca: " + o.placa + "\nEntrada: " + (o.ent_em || ""))+'<div>Registro nº :</div><div class="ae-num">'+esc(o.nome)+'</div></div></div>'+
+      '<div class="ae-conts">'+conts+'</div>'+
+      '<div class="ae-doc"><div>Tipo de Documento :</div><div>Nº do Documento</div></div>'+
+      '<div class="ae-doc"><div>'+esc(docTipo)+'</div><div>'+esc(docNum)+'</div></div>'+
+      '<div class="ae-aviso">Atenção, os campos abaixo são de preenchimento obrigatório pelo conferente ou representante do operador portuário.<br>Esse documento deve ser entregue na portaria quando da saída do veículo.</div>'+
+      '<div class="ae-obs">Observações : '+esc(o.obs || "")+'</div>'+
+      '<div class="ae-ass">ASSINATURAS:<div class="ae-linhas"><div>MOTORISTA</div><div>CONFERENTE / OGMO</div></div></div></div>';
+    DockPrint.abrir({titulo:"Autorização de entrada nº " + o.nome, html:html, orientacao:"retrato", arquivo:"autorizacao-" + o.nome, cabecalho:false});
   }
 
   /* ---------- reimpressão de ticket (antigo OP0003): lista de entradas pesadas, em cartões, com busca ---------- */
