@@ -2034,10 +2034,6 @@ var TAB_ICO = {
 };
 var TAB_SUB = {
   todas:"Atracadas, fundeadas e previstas, com a situação de cada uma",
-  rascunhos:"Em preparação, ainda não publicadas",
-  previstos:"Chegadas programadas",
-  fundeados:"Aguardando atracação",
-  atracados:"Embarcações nos berços",
   desatracados:"Já deixaram o cais"
 };
 function replay(el, cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
