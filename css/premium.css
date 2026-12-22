@@ -1336,7 +1336,7 @@ body,.gate,html body .sis:not(.mp) .sis-body{background-image:var(--chapa),var(-
 
 /* #### cabeçalho do celular: aço com fileira de rebites abaixo do botão, e botão redondo como o de fechar #### */
 @media (max-width:860px){
-  html body .sis .sis-bar:not(#_):not(#__){animation:none;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 24px;border:0;
+  html body .sis .sis-bar:not(#_):not(#__){animation:none;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 30px;border:0;
     background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 18px)/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 16px)/100% 1px no-repeat,var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)}
   html body .sis .sis-bar .mn:not(#_):not(#__){flex:none;width:46px;height:46px;border-radius:50%}
 }
@@ -1486,5 +1486,35 @@ html body .sis .sis-menu .sis-sec:not(#_):not(#__) .cv{display:none}
 }
 /* celular: botão do menu e título no meio da barra */
 @media (max-width:860px){
-html body .sis .sis-bar:not(#_):not(#__){align-items:center;padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+html body .sis .sis-bar:not(#_):not(#__){align-items:center;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:30px}
 }
+
+/* #### janela da embarcação no tema portuário: aço com rebites, plaquetas e vigia (todas as telas) #### */
+html body dialog.wide:has(.scroller) .dh:not(#_):not(#__):not(#___):not(#____){background:var(--fila) 0 calc(100% - 4px)/24px 10px repeat-x,var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);border:0;border-bottom:1px solid rgba(0,0,0,.6);padding-bottom:26px;color:#fff}
+html body dialog.wide:has(.scroller) .dh:not(#_):not(#__):not(#___):not(#____)::before,html body dialog.wide:has(.scroller) .dh:not(#_):not(#__):not(#___):not(#____)::after{display:none}
+html body dialog.wide:has(.scroller) .dh h2:not(#_):not(#__):not(#___):not(#____){color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+html body dialog.wide:has(.scroller) .dh h2:not(#_):not(#__):not(#___):not(#____)::before{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+/* fechar: vigia aparafusada */
+html body dialog.wide:has(.scroller) .dx:not(#_):not(#__):not(#___):not(#____){border-radius:50%;width:40px;height:40px;color:var(--head,#12446D);border:1px solid rgba(0,0,0,.65);text-shadow:none;
+  background:var(--grao),radial-gradient(circle at 50% 30%,#fff,#f8fafb 62%,#e3e8ec);box-shadow:inset 0 3px 5px rgba(0,0,0,.4),0 0 0 3px color-mix(in srgb,var(--aco-claro) 78%,#fff),0 0 0 4px rgba(0,0,0,.6),0 5px 8px 1px rgba(0,0,0,.5)}
+/* abas: faixa de aço com plaquetas; a marcada em azul-naval */
+html body dialog.wide:has(.scroller) .tabs2:not(#_):not(#__):not(#___):not(#____){background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);border:0;border-radius:0;box-shadow:none;margin:0;padding:10px 12px 14px;gap:8px}
+html body dialog.wide:has(.scroller) .t2:not(#_):not(#__):not(#___):not(#____){border:1px solid rgba(0,0,0,.65);border-radius:10px;margin:0;color:#0f2438;text-shadow:0 1px 0 rgba(255,255,255,.8);background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,.1) 46%,rgba(0,0,0,.015) 54%,rgba(0,0,0,.07) 100%),linear-gradient(180deg,#fff,#eef1f3);box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(0,0,0,.5)}
+html body dialog.wide:has(.scroller) .t2[aria-selected="true"]:not(#_):not(#__):not(#___):not(#____){color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.3) 0,rgba(255,255,255,.05) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),linear-gradient(var(--head,#12446D),var(--head,#12446D));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.55)}
+/* convés e chapas dos assuntos */
+html body dialog.wide:has(.scroller) .scroller:not(#_):not(#__):not(#___):not(#____){background:var(--grao),var(--aco-escuro);border:0}
+html body dialog.wide:has(.scroller) .scroller>.nota:not(#_):not(#__):not(#___):not(#____){background:#fff;color:#0f2438}
+html body dialog.wide:has(.scroller) .fcard:not(#_):not(#__):not(#___):not(#____){background:var(--grao),linear-gradient(#fff,#f8f9fa);border:1px solid rgba(0,0,0,.6);border-left:1px solid rgba(0,0,0,.6);border-radius:14px;overflow:hidden;box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(0,0,0,.45),0 14px 20px -12px rgba(0,0,0,.7)}
+html body dialog.wide:has(.scroller) .fcard>summary:not(#_):not(#__):not(#___):not(#____),html body dialog.wide:has(.scroller) .fcard[open]>summary:not(#_):not(#__):not(#___):not(#____){background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,.1) 46%,rgba(0,0,0,.015) 54%,rgba(0,0,0,.07) 100%),linear-gradient(180deg,#fff,#eef1f3);border-bottom:1px solid rgba(0,0,0,.22)}
+/* rodapé: chapa de aço com rebites no topo */
+html body dialog.wide:has(.scroller) .btns:not(#_):not(#__):not(#___):not(#____){background:var(--fila) 0 4px/24px 10px repeat-x,var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);border:0;border-top:1px solid rgba(0,0,0,.6);padding-top:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+html body dialog.wide:has(.scroller) .btns .btn:not(.pri):not(#_):not(#__):not(#___):not(#____){color:#0f2438;text-decoration:none;text-shadow:0 1px 0 rgba(255,255,255,.8);background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,.1) 46%,rgba(0,0,0,.015) 54%,rgba(0,0,0,.07) 100%),linear-gradient(180deg,#fff,#eef1f3);border:1px solid rgba(0,0,0,.65)}
+html body dialog.wide:has(.scroller) .btns .btn.pri:not(#_):not(#__):not(#___):not(#____){box-shadow:0 0 0 2px rgba(255,255,255,.55),0 3px 0 rgba(0,0,0,.55)}
+/* PC: a coluna das etapas vira chapa de aço, sem as ondas */
+@media (min-width:861px){
+html body dialog.wide:has(.scroller) .dh:not(#_):not(#__):not(#___):not(#____){background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);border-right:1px solid rgba(0,0,0,.65);box-shadow:inset -1px 0 0 rgba(255,255,255,.15)}
+}
+@media (max-width:860px){html body dialog.wide:has(.scroller) .dh:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){background:var(--fila) 0 calc(100% - 4px)/24px 10px repeat-x,var(--grao),linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)!important;border:0!important}}
+html body dialog.wide:has(.scroller) .tabs2:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){width:auto!important;max-width:none!important;justify-self:stretch!important;align-self:stretch!important;margin:0!important;border-radius:0!important}
+@media (min-width:861px){html body dialog.wide:has(.scroller) .tabs2:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){padding:18px 80px 18px 32px!important}}
+html body dialog.wide:has(.scroller) .fcard>summary .ci:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){background:var(--aco-escuro)}
