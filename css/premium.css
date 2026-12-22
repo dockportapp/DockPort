@@ -1460,3 +1460,7 @@ html body:not(.sis-on) #mapa-sec:not(#_):not(#__):not(#___){border:1px solid var
     background:var(--grao),linear-gradient(180deg,rgba(255,255,255,.3) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo))!important}
   html body .sis.sis .abtns .btn.dng:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(svg,.bl){color:#fff!important}
 }
+
+/* #### pesquisa só na aba Desatracadas (celular, computador e line-up público) #### */
+html body #folder:not([data-t="desatracados"]) .tools .searchbox:not(#_):not(#__):not(#___):not(#____):not(#_____),
+html body #folder #lu-busca:not(#_):not(#__):not(#___):not(#____):not(#_____){display:none}
