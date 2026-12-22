@@ -904,7 +904,7 @@ var PORT = (function(){
 
   /* ---------- entrada da tela ---------- */
   function tela(root, item){
-    S.item = item; S.root = root; S.fopen = false; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:"", num:"", placa:"", mot:""};
+    S.item = item; S.root = root; S.fopen = false; PG.max = PG_LOTE; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:"", num:"", placa:"", mot:""};
     if(item === "mv-relent" || (ETAPAS[item] && ETAPAS[item].hoje)) S.f.de = S.f.ate = iso(new Date());   /* "de hoje": começo e fim no mesmo dia (o chip e o atalho Hoje refletem isso) */
     root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     if(/^mv-/.test(item) && window.DEST && DEST.preparar) DEST.preparar();   /* já baixa motoristas e veículos para a "Nova entrada" sugerir na hora */
@@ -1119,8 +1119,8 @@ var PORT = (function(){
   }
   /* ---------- Pré-Gate: tabela compacta (centenas de entradas por dia), com ordenação e filtro nas próprias colunas ---------- */
   function rotSit(o){ var s = sit(o); return s === "No terminal" ? "Acesso autorizado" : s; }
-  var PG = {ord:"ent", dir:-1, max:100, aberta:""};
-  /* [chave, título, valor para ordenar, filtro: "texto" | "lista" | "datas", campo do filtro] */
+  var PG_LOTE = 30, PG = {ord:"ent", dir:-1, max:PG_LOTE, aberta:""};   /* PG_LOTE: quantas entradas a lista mostra de cada vez */
+  /* [chave, título, valor para ordenar] · a tabela só tem classificação (clique no título da coluna) */
   var COLS = [
     ["placa", "Placa", function(o){ return o.placa || ""; }, "texto", "placa"],
     ["num", "Nº", function(o){ return +o.nome || 0; }, "texto", "num"],
@@ -1135,13 +1135,6 @@ var PORT = (function(){
   function icoPG(d){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   function telaPG(){
     var cfg = ETAPAS[S.item], f = S.f, foco = document.activeElement, fid = foco && foco.id && S.root.contains(foco) ? foco.id : "", sc = $("pg-rolo"), px = sc ? sc.scrollLeft : 0, py = sc ? sc.scrollTop : 0;
-    var filtro = function(c){
-      if(c[3] === "texto") return '<input id="mv-c-' + c[4] + '" data-f="' + c[4] + '" type="search" autocomplete="off" aria-label="Filtrar por ' + esc(c[1]) + '" placeholder="Filtrar" value="' + esc(f[c[4]] || "") + '">';
-      if(c[3] === "datas") return ["de", "ate"].map(function(k){ return '<input id="mv-c-' + k + '" data-f="' + k + '" type="date" aria-label="' + (k === "de" ? "Entrada a partir de" : "Entrada até") + '" value="' + esc(f[k]) + '">'; }).join("");
-      if(c[3] !== "lista") return "";
-      var l = c[4] === "transp" ? distintos("transp") : c[4] === "prod" ? distintos("produto") : c[4] === "dest" ? listaDest() : ["Acesso autorizado", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada", "Viagem encerrada", "Saiu"];
-      return '<select id="mv-c-' + c[4] + '" data-f="' + c[4] + '" aria-label="Filtrar por ' + esc(c[1]) + '">' + opts(l, f[c[4]] || "", "Todos") + '</select>';
-    };
     S.root.innerHTML = '<div class="pg">' +
       '<header class="pg-topo"><h2>' + esc(cfg.tit) + '</h2><div class="pg-cmds">' +
         '<button class="pg-b" id="pg-bbusca" type="button" aria-expanded="' + !!f.q + '" aria-controls="mv-q">' + icoPG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
@@ -1149,15 +1142,10 @@ var PORT = (function(){
       '</div></header>' +
       '<div class="mv-cont pg-kpi" id="mv-cont"></div>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
-      '<div class="pg-barra"><span id="mv-n"></span><button type="button" class="fclear" id="pg-limpa">Limpar filtros</button></div>' +
+      '<div class="pg-barra"><span id="mv-n"></span></div>' +
       '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab"><thead><tr>' +
         COLS.map(function(c){ return '<th class="c-' + c[0] + '" aria-sort="' + (PG.ord === c[0] ? (PG.dir > 0 ? "ascending" : "descending") : "none") + '"><button type="button" data-ord="' + c[0] + '">' + esc(c[1]) + '<i aria-hidden="true">' + (PG.ord === c[0] ? (PG.dir > 0 ? "▲" : "▼") : "↕") + '</i></button></th>'; }).join("") +
-        '<th class="c-acts">Ações</th></tr><tr class="pg-filtros">' +
-        COLS.map(function(c){ return '<th class="c-' + c[0] + '">' + filtro(c) + '</th>'; }).join("") +
-        '<th class="c-acts"></th></tr></thead><tbody id="mv-lista"></tbody></table></div><div id="pg-mais"></div></div>';
-    Array.prototype.forEach.call(S.root.querySelectorAll("[data-f]"), function(e){
-      e[e.tagName === "INPUT" && e.type === "search" ? "oninput" : "onchange"] = function(){ f[e.getAttribute("data-f")] = e.value; PG.max = 100; lista(); };
-    });
+        '<th class="c-acts">Ações</th></tr></thead><tbody id="mv-lista"></tbody></table></div><div id="pg-mais"></div></div>';
     Array.prototype.forEach.call(S.root.querySelectorAll("[data-ord]"), function(b){
       b.onclick = function(){
         var k = b.getAttribute("data-ord");
@@ -1166,13 +1154,10 @@ var PORT = (function(){
         var n = S.root.querySelector('[data-ord="' + k + '"]'); if(n) n.focus({preventScroll:true});
       };
     });
-    $("mv-q").oninput = function(){ f.q = this.value; PG.max = 100; lista(); };
+    $("mv-q").oninput = function(){ f.q = this.value; PG.max = PG_LOTE; lista(); };
     $("pg-bbusca").onclick = function(){
       var box = $("pg-busca"), abre = box.hidden; box.hidden = !abre; this.setAttribute("aria-expanded", String(abre));
       if(abre) $("mv-q").focus(); else if(f.q){ f.q = ""; $("mv-q").value = ""; lista(); }
-    };
-    $("pg-limpa").onclick = function(){   /* volta ao normal: as entradas de hoje, sem filtro de coluna */
-      ["q", "num", "placa", "mot", "transp", "prod", "dest", "sit"].forEach(function(k){ f[k] = ""; }); f.de = f.ate = iso(new Date()); PG.max = 100; telaPG();
     };
     if($("mv-new")) $("mv-new").onclick = function(){ formEntrada(""); };
     $("mv-lista").onclick = function(e){
@@ -1182,7 +1167,7 @@ var PORT = (function(){
     };
     lista();
     $("pg-rolo").scrollLeft = px; $("pg-rolo").scrollTop = py;
-    if(fid && $(fid)) $(fid).focus({preventScroll:true});   /* um salvamento que termina em segundo plano não tira o cursor de quem está filtrando */
+    if(fid && $(fid)) $(fid).focus({preventScroll:true});   /* um salvamento que termina em segundo plano não tira o cursor de quem está pesquisando */
   }
   function linhasPG(its){
     var c = COLS.filter(function(x){ return x[0] === PG.ord; })[0];
@@ -1191,7 +1176,7 @@ var PORT = (function(){
       return r * PG.dir || (+b.nome) - (+a.nome);
     });
     var hoje = brd(iso(new Date()));
-    $("mv-lista").innerHTML = !its.length ? '<tr class="pg-nada"><td colspan="10">' + (S.j.itens.length ? "Nada encontrado com esses filtros" : "Nenhum veículo registrado ainda") + '</td></tr>' :
+    $("mv-lista").innerHTML = !its.length ? '<tr class="pg-nada"><td colspan="10">' + (S.j.itens.length ? "Nada encontrado" : "Nenhum veículo registrado ainda") + '</td></tr>' :
       its.slice(0, PG.max).map(function(o){
         var s = rotSit(o), cls = s === "Saída autorizada" || s === "Acesso autorizado" ? "ok" : s === "Saiu" || s === "Viagem encerrada" ? "" : "warn";
         var ent = String(o.ent_em || "—"), btns = botoesLinha(o, "Entrada"), ab = PG.aberta === o.id;
@@ -1205,7 +1190,7 @@ var PORT = (function(){
           (ab ? '<tr class="pg-acoes"><td colspan="10"><div>' + btns + '</div></td></tr>' : "");
       }).join("");
     $("pg-mais").innerHTML = its.length > PG.max ? '<div class="pg-mais"><span>Mostrando ' + PG.max + ' de ' + its.length + '</span><button type="button" class="pg-b" id="pg-maisb">Carregar mais</button></div>' : "";
-    if($("pg-maisb")) $("pg-maisb").onclick = function(){ PG.max += 100; lista(); };
+    if($("pg-maisb")) $("pg-maisb").onclick = function(){ PG.max += PG_LOTE; lista(); };
   }
   /* Relatórios > Entradas autorizadas: escolhe o período e os filtros e imprime */
   function telaRelEnt(){
