@@ -1637,3 +1637,10 @@ html body .gt-pw button:not(#_){display:flex;align-items:center;justify-content:
 .gt-pw button .olho-fecha,.gt-pw button[aria-pressed="true"] .olho-abre{display:none}
 .gt-pw button[aria-pressed="true"] .olho-fecha{display:block}
 html body .gt-pw button[aria-pressed="true"]:not(#_):not(#__){color:#fff;text-shadow:none;background:var(--grao,none),var(--aco-escuro);box-shadow:inset 0 2px 4px rgba(0,0,0,.5),0 1px 0 rgba(0,0,0,.4)}
+
+/* #### janelas abertas pelo menu (submenus, telas e caixas): o mesmo fundo claro do login #### */
+@media screen{
+  html body .sis .sis-menu .sis-sub:not(#_):not(#__):not(#___),
+  html body .sis:not(.lu):not(.mp):not(.vazio) .sis-in:not(:has(>dialog.pagina)):not(#_):not(#__),
+  html body dialog:not(.pagina):not(#_):not(#__){background:var(--fundo-login)!important}
+}
