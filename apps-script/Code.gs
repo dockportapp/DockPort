@@ -259,6 +259,24 @@ function portosBusca_(q) {   /* até 30 portos ativos: primeiro os que começam 
 }
 /* Busca de motoristas para o Pré-Gate (digitar o nome ou o CPF). Até 20 do cadastro Motoristas: nome que começa com o texto primeiro, depois os que o contêm
    (todas as palavras digitadas precisam aparecer, em qualquer ordem). Só com números (3 ou mais), procura no CPF. Homônimos se distinguem pelo CPF e pela empresa. */
+/* Autorização de Entrada impressa: o que não está na própria entrada (documentos do motorista, berço no Line-up e tipo de descarga do lote). */
+function autorizacaoDados_(id) {
+  var m = cadItensBase_('movimentos').filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!m) throw erro('Entrada não encontrada.');
+  var r = {rg: '', cnh: '', cnh_val: '', cat: '', berco: '', modal: ''};
+  var dig = function (t) { return String(t || '').replace(/\D/g, ''); }, cpf = dig(m.mot_cpf);
+  var mots = cadItens_('motoristas').filter(function (x) { return cpf ? dig(x.cpf) === cpf : norm(x.nome) === norm(m.motorista); });
+  if (mots.length === 1) ['rg', 'cnh', 'cnh_val', 'cat'].forEach(function (k) { r[k] = String(mots[0][k] || ''); });   /* homônimos sem CPF: não arrisca */
+  if (m.embarcacao) {
+    var navio = ler_().itens.filter(function (o) { return norm(o.navio) === norm(m.embarcacao) && o.sit !== 'desatracados'; })[0];
+    if (navio) r.berco = String(navio.cais || '');
+  }
+  if (m.ce) {
+    var lote = cadItensBase_('duimps').filter(function (x) { return x.nome === m.ce; })[0];
+    if (lote) r.modal = String(lote.modal || '');
+  }
+  return r;
+}
 function motoristasBusca_(q) {
   var t = norm(q), dig = String(q == null ? '' : q).replace(/\D/g, ''), soNum = /^[\d.\-\s]+$/.test(String(q || '')) && dig.length >= 3;
   if (!soNum && t.length < 2) return [];
@@ -1861,7 +1879,10 @@ var CAD_ = {
     {k: 'cat', h: 'Categoria CNH', r: 'Categoria da CNH', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE']},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
     {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* colunas novas, sempre no fim (a aba é lida por posição); "apos" só muda o lugar na tela. Saem na Autorização de Entrada impressa. */
+    {k: 'rg', h: 'RG', r: 'RG', max: 20, apos: 'cpf'},
+    {k: 'cnh_val', h: 'Validade da CNH', r: 'Validade da CNH', t: 'data', apos: 'cat'}])},
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
@@ -2962,6 +2983,7 @@ function doPost(e) {
       case 'mapa_padrao': return json(mapaPadrao_(u));
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
+      case 'autorizacao_dados': return json({ok: true, dados: autorizacaoDados_(b.id)});
       case 'motorista_viagens': return json({ok: true, viagens: motoristaViagens_(b.nome, b.cpf)});
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
       case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
