@@ -1836,3 +1836,11 @@ html body .sis .pg .cd-pgtab .c-placa b:not(#_){font-size:13.5px;letter-spacing:
 .cd-pg .cd-filtros .cd-tp{flex:1 1 180px;min-width:0;min-height:44px;padding:0 12px;font-size:16px}
 .cd-pg .cd-chips{margin:0 0 10px}
 .cd-pg .cd-pag .cd-pn{color:#fff}
+
+/* #### Topo das listas: a mesma barra do cabeçalho do sistema (vinco, rebites e beirada embaixo) #### */
+html body .sis .pg .pg-topo:not(#_):not(#__){padding-bottom:28px;margin-bottom:16px;
+  background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,
+    linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 17px)/100% 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 15px)/100% 1px no-repeat,
+    var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 0 rgba(0,0,0,.28),0 12px 20px -4px rgba(0,0,0,.55)}
