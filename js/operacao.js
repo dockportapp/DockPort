@@ -701,7 +701,8 @@ var DEST = (function(){
         '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
           '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
         '<label><span>Tipo de veículo</span><select data-k="tipo_veic"' + dis + '>' + opcoes(tiposV, r0.tipo_veic || "", "Selecione…") + '</select></label>' +
-        '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(transps, r0.transp || "", "Selecione…") + '</select></label>' +
+        '<label class="w"><span>Transportadora</span><select data-k="transp"' + dis + '>' + opcoes(["AVULSO"].concat(transps.filter(function(t){ return t.toUpperCase() !== "AVULSO"; })), r0.transp || "", "Selecione…") + '</select></label>' +
+        '<label class="w cd-chk"><input type="checkbox" id="pg-avulso"' + (r0.transp === "AVULSO" ? " checked" : "") + dis + '><span>Sem transportadora (AVULSO)</span></label>' +
         '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, S.d, S.f) + '</select></label>' +
         '<label class="w" id="pg-inst-w" hidden><span>Local (Porto ou terceiros) *</span><select id="pg-inst"' + dis + '></select></label>' +
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
@@ -713,6 +714,12 @@ var DEST = (function(){
       '</div></div>' +
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
 
+    dg.classList.add("pg-form");   /* título com a chapa de aço (css/premium.css) */
+    var selTr = dg.querySelector('[data-k="transp"]'), chkAv = dg.querySelector("#pg-avulso");
+    function pintaAvulso(){ chkAv.checked = selTr.value === "AVULSO"; selTr.disabled = ro || chkAv.checked; }
+    chkAv.onchange = function(){ selTr.value = chkAv.checked ? "AVULSO" : ""; selTr.disabled = chkAv.checked; };
+    selTr.addEventListener("change", pintaAvulso);
+    pintaAvulso();
     var selEmb = dg.querySelector("#pg-emb"), selCe = dg.querySelector("#pg-ce");
     function semLotes(){ var e = selEmb.value; return !!e && !((j.def && j.def.lotes) || []).some(function(l){ return norm(l.e) === norm(e); }); }   /* embarcação sem lotes: lança sem documento */
     function precisaDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos" && !semLotes(); }   /* só a descarga de produtos busca documento */
@@ -837,12 +844,13 @@ var DEST = (function(){
     function preenche(k, v){   /* completa o campo só se estiver em branco (e, nas listas, só se o valor existir nas opções) */
       var f = dg.querySelector('[data-k="' + k + '"]'); if(!f || !v || f.value) return;
       if(f.tagName === "SELECT"){ if(Array.prototype.some.call(f.options, function(o){ return o.value === v; })) f.value = v; } else f.value = v;
+      if(k === "transp") pintaAvulso();
     }
     /* Últimas viagens do motorista escolhido: tocar em uma preenche o formulário (placa, tipo de entrada, embarcação, cliente, produto…) provisoriamente, para o operador só conferir e ajustar. */
     var boxV = dg.querySelector("#pg-viag");
     function ponta(sl, v){ if(!v) return false; var ok = Array.prototype.some.call(sl.options, function(o){ return o.value === v; }); if(ok) sl.value = v; return ok; }
     function aplicaViagem(v){
-      var inP = dg.querySelector("#pg-placa"); inP.value = v.placa; ponta(dg.querySelector('[data-k="tipo_veic"]'), v.tipo_veic); ponta(dg.querySelector('[data-k="transp"]'), v.transp);
+      var inP = dg.querySelector("#pg-placa"); inP.value = v.placa; ponta(dg.querySelector('[data-k="tipo_veic"]'), v.tipo_veic); ponta(dg.querySelector('[data-k="transp"]'), v.transp); pintaAvulso();
       var inst = cat.some(function(g){ return g.d === v.destino && g.inst; }), chave = (inst ? "*" : v.destino) + "|" + v.finalidade;
       selTipo.value = chave;
       if(selTipo.value !== chave){ say("pg-msg", "O tipo de entrada dessa viagem não existe mais. Escolha o tipo de entrada.", true); return; }
@@ -886,7 +894,7 @@ var DEST = (function(){
       if(dup){ ULT = pk(r0.placa); if(r0.tipo_veic) AUTO.tipo_veic = r0.tipo_veic; }   /* se trocar a placa, o tipo de veículo copiado dá lugar ao do novo veículo */
       function limpaAuto(){   /* trocou de placa: o que foi preenchido sozinho para a placa anterior sai (o que a pessoa mexeu fica) */
         Object.keys(AUTO).forEach(function(k){ var f = dg.querySelector('[data-k="' + k + '"]'); if(f && f.value === AUTO[k]) f.value = ""; });
-        AUTO = {};
+        AUTO = {}; pintaAvulso();
       }
       function poe(k, v){ var f = dg.querySelector('[data-k="' + k + '"]'); if(!v || !f || f.value) return; preenche(k, v); if(f.value === v) AUTO[k] = v; }
       function completaPlaca(placa, tipoCad){
