@@ -1178,6 +1178,8 @@ var SIS = (function(){
     var berco = ent === "cais" ? caisWidgets(dg, rec0, ro, j.itens, d.cols) : null;
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
+    var pb = dg.querySelector('[data-k="proibida"]'), pm = dg.querySelector('[data-k="proib_motivo"]');   /* o motivo só se preenche com a proibição marcada */
+    if(pb && pm && !ro){ var travaMotivo = function(){ pm.disabled = !pb.checked; pm.placeholder = pb.checked ? "Escreva o motivo" : "Marque Entrada Proibida para informar o motivo"; }; pb.addEventListener("change", travaMotivo); travaMotivo(); }
     if(dg.querySelector("[data-se]")){   /* campos condicionais: aparecem conforme o valor de outro campo (ex.: contrato só se "Possui contrato" = Sim) */
       var vse = function(){ Array.prototype.forEach.call(dg.querySelectorAll("[data-se]"), function(w){ var p = w.getAttribute("data-se").split("="), ct = dg.querySelector('[data-k="'+p[0]+'"]'); w.hidden = !ct || ct.value !== p[1]; }); };
       dg.addEventListener("change", vse); vse();

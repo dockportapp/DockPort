@@ -871,7 +871,7 @@ var DEST = (function(){
         pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
         lista: function(r){ return r.motoristas; },
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
-        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.p ? " · <b>ENTRADA PROIBIDA</b>" : "") + '</span>'; },
+        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.p ? " · <b>ENTRADA PROIBIDA: " + esc(m.p) + "</b>" : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
         escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); }
       });
