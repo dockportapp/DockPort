@@ -734,17 +734,57 @@ var SIS = (function(){
         st.cache.duimps = r; d.close(); toast(r.importados + " lotes importados" + (r.ignorados ? " (" + r.ignorados + " já existiam)" : "") + "."); if(st.item === "descarga") ir("acostagem", "descarga"); else cadTela("duimps"); }, function(x){ d.querySelector("#ix-ok").disabled = false; say("ix-m", x.message, true); });
     };
   }
+  /* ---------- Molde das listas de cadastro: o mesmo visual das Entradas autorizadas (.pg) ---------- */
+  function pgIco(p){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; }
+  function pgMolde(o){
+    var b = st.busca || "";
+    return '<div class="pg cd-pg"><header class="pg-topo"><h2>'+esc(o.titulo)+'</h2><div class="pg-cmds">'+
+        '<button class="pg-b" id="cd-bbusca" type="button" aria-expanded="'+!!b+'" aria-controls="cd-q">'+pgIco('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')+'<span>Pesquisar</span></button>'+
+        (o.novo ? '<button class="pg-b novo" id="cd-new" type="button">'+pgIco('<path d="M12 5v14M5 12h14"/>')+'<span>'+esc(o.novo)+'</span></button>' : "")+
+      '</div></header>'+
+      '<div class="pg-busca" id="cd-busca"'+(b ? "" : " hidden")+'><input class="q" id="cd-q" type="search" placeholder="'+esc(o.dica)+'" aria-label="Buscar" autocomplete="off" value="'+esc(b)+'"></div>'+
+      (o.filtros || "")+'<div class="pg-barra"><span id="cd-n"></span></div><div id="cd-lista"></div>'+(o.rodape || "")+'</div>';
+  }
+  function pgBusca(){   /* botão Pesquisar: abre e fecha o campo; fechar limpa a busca */
+    $("cd-bbusca").onclick = function(){
+      var box = $("cd-busca"), q = $("cd-q"), abre = box.hidden; box.hidden = !abre; this.setAttribute("aria-expanded", String(abre));
+      if(abre) q.focus(); else if(q.value){ q.value = ""; q.dispatchEvent(new Event("input")); }
+    };
+  }
+  /* cols: [{t: título, semOrdem}] · linhas: [{id, cls, cel: [html], val: [valor para ordenar]}] · ord: {i, dir} ou null (sem classificação) */
+  function pgTabela(cols, linhas, ord, vazio, editavel){
+    if(ord && ord.i >= 0 && cols[ord.i]) linhas = linhas.slice().sort(function(a, b){ return String(a.val[ord.i]).localeCompare(String(b.val[ord.i]), "pt-BR", {numeric:true}) * ord.dir; });
+    var lapis = pgIco('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>');
+    return '<div class="pg-rolo"><table class="pg-tab cd-pgtab"><thead><tr>'+cols.map(function(c, i){
+        var at = ord && ord.i === i, cl = i ? "" : ' class="c-placa"';
+        if(!ord || c.semOrdem) return '<th'+cl+'><button type="button" tabindex="-1">'+esc(c.t)+'</button></th>';
+        return '<th'+cl+' aria-sort="'+(at ? (ord.dir > 0 ? "ascending" : "descending") : "none")+'"><button type="button" data-ord="'+i+'">'+esc(c.t)+'<i aria-hidden="true">'+(at ? (ord.dir > 0 ? "▲" : "▼") : "↕")+'</i></button></th>';
+      }).join("")+'<th class="c-acts">Ações</th></tr></thead><tbody>'+(!linhas.length ? '<tr class="pg-nada"><td colspan="'+(cols.length + 1)+'">'+vazio+'</td></tr>' :
+      linhas.map(function(l){
+        return '<tr'+(l.id ? ' tabindex="0" data-id="'+esc(l.id)+'"' : "")+' class="'+(l.cls || "")+(l.id ? "" : " ro")+'">'+l.cel.map(function(h, i){ return i ? '<td>'+h+'</td>' : '<td class="c-placa"><b>'+h+'</b></td>'; }).join("")+
+          '<td class="c-acts"><div>'+(l.id ? '<button type="button" class="btn ico" title="'+(editavel ? "Editar" : "Ver")+'" aria-label="'+(editavel ? "Editar" : "Ver")+'">'+lapis+'</button>' : "")+'</div></td></tr>';
+      }).join(""))+'</tbody></table></div>';
+  }
+  function pgOrdenar(e, ent, redesenha){   /* clique no título da coluna: ordena e inverte */
+    var b = e.target.closest("button[data-ord]"); if(!b) return false;
+    var i = +b.getAttribute("data-ord"), o = st.ords[ent]; st.ords[ent] = {i:i, dir: o.i === i ? -o.dir : 1};
+    redesenha(); var n = $("cd-lista").querySelector('[data-ord="'+i+'"]'); if(n) n.focus({preventScroll:true});
+    return true;
+  }
+  function pgOrdem(ent){ st.ords = st.ords || {}; return st.ords[ent] = st.ords[ent] || {i:-1, dir:1}; }
+  function chip(txt, cls){ return '<span class="chip '+(cls || "")+'">'+esc(txt)+'</span>'; }
   function cadTela(ent){
     if(ent === "paises") return paisesDesenha();
     if(ent === "portos") return portosDesenha();
     var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     var tcol = ent === "empresas" || ent === "areas" ? d.cols.filter(function(c){ return c.k === (ent === "areas" ? "tipo" : "tipos"); })[0] : null;   /* Empresas e Áreas: filtro por tipo ao lado da busca */
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+(tcol ? '<select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' : "")+'<span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ '+gn(ent)[0]+' '+esc(d.un)+'</button>' : "")+'</div>'+(ent === "empresas" ? '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>' : "")+'<div id="cd-lista"></div>'+
-      (ent === "produtos" ? '' : "")+
-      (ent === "cais" ? '' : ent === "embalagens" ? '' : "");
+    var filtros = tcol ? '<div class="cd-filtros"><select class="cd-tp" id="cd-tp" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>'+tcol.o.map(function(o){ return '<option'+(o === st.tp ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select></div>' : "";
+    if(ent === "empresas") filtros += '<div class="cd-chips" id="cd-chips" role="group" aria-label="Categorias de empresa">'+[["", "Todas"], ["Agência de navegação", "Agências"], ["Operador portuário", "Operadores"], ["Cliente", "Clientes"]].map(function(x){ return '<button type="button" class="cd-chp" data-tp="'+esc(x[0])+'" aria-pressed="'+(x[0] === st.tp ? "true" : "false")+'">'+x[1]+'</button>'; }).join("")+'</div>';
+    el.in.innerHTML = pgMolde({titulo:d.rot, dica:"Buscar em "+d.rot.toLowerCase()+"…", novo: j.podeEditar ? gn(ent)[0]+" "+d.un : "", filtros:filtros});
+    pgBusca();
     var q = $("cd-q");
     if(ent === "duimps" && j.podeEditar){
-      q.parentNode.insertAdjacentHTML("beforeend", '<button class="btn pri" type="button" id="cd-xml">Importar arquivo ANTAQ (XML)</button>');
+      el.in.querySelector(".pg-cmds").insertAdjacentHTML("beforeend", '<button class="pg-b" type="button" id="cd-xml">'+pgIco('<path d="M12 15V4m-4 4 4-4 4 4M5 15v5h14v-5"/>')+'<span>Importar arquivo ANTAQ (XML)</span></button>');
       $("cd-xml").onclick = function(){ importaXml(j); };
     }
     function lista(){
@@ -752,15 +792,21 @@ var SIS = (function(){
       var tpf = tcol && $("cd-tp") ? $("cd-tp").value : "";
       var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o[tcol.k] || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
       $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : gn(ent)[1]+" "+esc(d.un)+" "+gn(ent)[2]+" ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ "+gn(ent)[0]+"” para começar." : ""))+'</div>' :
-        '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+''+(d.semAtivo ? "" : '<th>Situação</th>')+'</tr></thead><tbody>'+its.map(function(o){
-          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+(d.semAtivo ? "" : '<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td>')+'</tr>'; }).join("")+'</tbody></table>';
+      var colunas = cols.map(function(c){ return {t:c.r.replace(/ \(.*\)$/, "")}; });
+      if(!d.semAtivo) colunas.push({t:"Situação"});
+      var linhas = its.map(function(o){
+        var off = o.ativo === "nao", cel = cols.map(function(c){ return celula(c, o); }), val = cols.map(function(c){ var v = o[c.k] == null ? "" : o[c.k]; return c.t === "data" ? dIso(v) : v; });
+        if(!d.semAtivo){ cel.push(chip(off ? "Inativo" : "Ativo", off ? "" : "ok")); val.push(off ? 1 : 0); }
+        return {id:o.id, cls: off ? "off" : o.proibida === "Sim" ? "s-warn" : "s-ok", cel:cel, val:val};
+      });
+      var vazio = '<b>'+(j.itens.length ? "Nada encontrado" : gn(ent)[1]+" "+esc(d.un)+" "+gn(ent)[2]+" ainda")+'</b> '+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “"+gn(ent)[0]+" "+esc(d.un)+"” para começar." : ""));
+      $("cd-lista").innerHTML = pgTabela(colunas, linhas, pgOrdem(ent), vazio, j.podeEditar);
     }
     function chips(){ Array.prototype.forEach.call(document.querySelectorAll("#cd-chips .cd-chp"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-tp") === st.tp ? "true" : "false"); }); }
     q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; chips(); lista(); };
     if($("cd-chips")) $("cd-chips").onclick = function(e){ var b = e.target.closest(".cd-chp"); if(!b) return; st.tp = b.getAttribute("data-tp"); if($("cd-tp")) $("cd-tp").value = st.tp; chips(); lista(); };
     lista();
-    $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
+    $("cd-lista").onclick = function(e){ if(pgOrdenar(e, ent, lista)) return; var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
   }
@@ -770,12 +816,12 @@ var SIS = (function(){
   function portosArgs(){ var f = st.pf = st.pf || {pais:"", letra:"", fil:"", pag:1}; return {q:st.busca || "", pais:f.pais, letra:f.letra, fil:f.fil, pag:f.pag}; }
   function portosDesenha(){
     var j = st.cache.portos, f = st.pf = st.pf || {pais:"", letra:"", fil:"", pag:1};
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar porto, país ou UN/LOCODE…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'">'+
-      '<select class="cd-tp" id="cd-pais" aria-label="Filtrar por país"></select>'+
-      '<select class="cd-tp cd-fil" id="cd-fil" aria-label="Filtrar por situação"><option value="">Qualquer situação</option><option value="ativo">Só ativos</option><option value="inativo">Só inativos</option><option value="sempais">Sem país</option><option value="semloc">Sem UN/LOCODE</option></select>'+
-      (j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo porto</button>' : "")+'</div>'+
-      '<div class="cd-meta"><span class="n" id="cd-n"></span></div>'+
-      '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div><div id="cd-lista"></div><div class="cd-pag" id="cd-pag"></div>';
+    el.in.innerHTML = pgMolde({titulo:"Portos", dica:"Buscar porto, país ou UN/LOCODE…", novo: j.podeEditar ? "Novo porto" : "",
+      filtros:'<div class="cd-filtros"><select class="cd-tp" id="cd-pais" aria-label="Filtrar por país"></select>'+
+        '<select class="cd-tp cd-fil" id="cd-fil" aria-label="Filtrar por situação"><option value="">Qualquer situação</option><option value="ativo">Só ativos</option><option value="inativo">Só inativos</option><option value="sempais">Sem país</option><option value="semloc">Sem UN/LOCODE</option></select></div>'+
+        '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div>',
+      rodape:'<div class="cd-pag" id="cd-pag"></div>'});
+    pgBusca();
     var q = $("cd-q"); $("cd-fil").value = f.fil;
     function tabela(){
       var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [], ini = ((e2.pag || 1) - 1) * (e2.limite || 50);
@@ -791,11 +837,11 @@ var SIS = (function(){
       var L = e2.letras || {}, ab = ["#"].concat("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
       $("cd-az").innerHTML = '<button type="button" class="cd-l" data-l="" aria-pressed="'+(!f.letra ? "true" : "false")+'">Todas</button>'+ab.map(function(l){ return '<button type="button" class="cd-l" data-l="'+l+'" aria-pressed="'+(f.letra === l ? "true" : "false")+'"'+(!L[l] && f.letra !== l ? " disabled" : "")+'>'+l+'</button>'; }).join("");
       /* tabela */
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b>'+(e2.total ? "Tente outra parte do nome, ou limpe os filtros." : "Use “+ Novo porto” ou cole os portos na aba PORTOS da planilha.")+'</div>' :
-        '<table class="cd-tbl cd-portos"><thead><tr><th>Porto</th><th>País</th><th>UN/LOCODE</th><th>Situação</th></tr></thead><tbody>'+its.map(function(o){
-          var fl = o.pais && typeof bandeiraHtml === "function" ? bandeiraHtml(o.pais) : "";
-          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'><td class="nm">'+esc(o.nome)+'</td><td data-l="País">'+(o.pais ? '<span class="cd-pa">'+fl+esc(o.pais)+'</span>' : '<span class="cd-chip warn">Sem país</span>')+'</td><td data-l="UN/LOCODE">'+(o.locode ? '<code class="cd-loc">'+esc(o.locode)+'</code>' : '<span class="cd-nada">—</span>')+'</td><td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : " ok")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>';
-        }).join("")+'</tbody></table>';
+      var linhas = its.map(function(o){
+        var off = o.ativo === "nao", fl = o.pais && typeof bandeiraHtml === "function" ? bandeiraHtml(o.pais) : "";
+        return {id:o.id, cls: off ? "off" : "s-ok", cel:[esc(o.nome), o.pais ? '<span class="cd-pa">'+fl+esc(o.pais)+'</span>' : chip("Sem país", "warn"), o.locode ? '<code class="cd-loc">'+esc(o.locode)+'</code>' : "—", chip(off ? "Inativo" : "Ativo", off ? "" : "ok")]};
+      });
+      $("cd-lista").innerHTML = pgTabela([{t:"Porto"}, {t:"País"}, {t:"UN/LOCODE"}, {t:"Situação"}], linhas, null, '<b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b> '+(e2.total ? "Tente outra parte do nome, ou limpe os filtros." : "Use “Novo porto” ou cole os portos na aba PORTOS da planilha."), j.podeEditar);
       /* paginação */
       var pg = e2.paginas || 1, at = e2.pag || 1;
       $("cd-pag").innerHTML = its.length && pg > 1 ? '<button type="button" class="btn" data-p="'+(at - 1)+'"'+(at <= 1 ? " disabled" : "")+'>‹ Anterior</button><span class="cd-pn">'+(ini + 1).toLocaleString("pt-BR")+'–'+(ini + its.length).toLocaleString("pt-BR")+' de '+e2.achados.toLocaleString("pt-BR")+' · página '+at+' de '+pg+'</span><button type="button" class="btn" data-p="'+(at + 1)+'"'+(at >= pg ? " disabled" : "")+'>Próxima ›</button>' : "";
@@ -829,8 +875,8 @@ var SIS = (function(){
   function paisesAplicarDe(j){ if(typeof paisesAplicar === "function") paisesAplicar((j.itens || []).filter(function(o){ return o.ativo !== "nao"; }).map(function(o){ return {nome:o.nome, a2:o.a2, a3:o.a3, nac:o.nac}; })); }
   function paisesDesenha(){
     var j = st.cache.paises, base = PAISES_BASE.slice(), extras = j.itens || [];
-    el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar país, sigla ou nacionalidade…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" type="button" id="cd-new">+ Novo país</button>' : "")+'</div>'+
-      '<div id="cd-lista"></div>';
+    el.in.innerHTML = pgMolde({titulo:"Países", dica:"Buscar país, sigla ou nacionalidade…", novo: j.podeEditar ? "Novo país" : ""});
+    pgBusca();
     var q = $("cd-q");
     function desenha(){
       st.busca = q.value; var t = norm2(q.value);
@@ -839,14 +885,14 @@ var SIS = (function(){
         .sort(function(a, b){ return a.pais.localeCompare(b.pais, "pt-BR"); });
       var its = todos.filter(function(p){ return !t || norm2([p.pais, p.a2, p.a3, p.nome].join(" ")).indexOf(t) >= 0; });
       $("cd-n").textContent = its.length + (its.length === 1 ? " país" : " países");
-      $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>Nada encontrado</b>Se o país não está na lista, use “+ Novo país”.</div>' :
-        '<table class="cd-tbl"><thead><tr><th>País</th><th>Sigla (2)</th><th>Sigla (3)</th><th>Nacionalidade</th><th>Navegação</th><th>Origem</th></tr></thead><tbody>'+its.map(function(p){
-          var nv = navegacaoDe(p.pais);
-          return '<tr'+(p.id ? ' tabindex="0" data-id="'+esc(p.id)+'"' : ' class="ro"')+(p.off ? ' class="off"' : "")+'><td class="nm"><img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais)+'</td><td data-l="Sigla (2)">'+esc(String(p.a2).toUpperCase())+'</td><td data-l="Sigla (3)">'+esc(p.a3 || "")+'</td><td data-l="Nacionalidade">'+esc(p.nome)+'</td><td data-l="Navegação">'+esc(nv ? nv.nome : "")+'</td><td data-l="Origem">'+(p.id ? '<span class="cd-bd'+(p.off ? " off" : "")+'">'+(p.off ? "Cadastrado · inativo" : "Cadastrado")+'</span>' : "Padrão")+'</td></tr>';
-        }).join("")+'</tbody></table>';
+      var linhas = its.map(function(p){
+        var nv = navegacaoDe(p.pais), nav = nv ? nv.nome : "", origem = p.id ? (p.off ? "Cadastrado · inativo" : "Cadastrado") : "Padrão";
+        return {id:p.id, cls: p.off ? "off" : p.id ? "s-ok" : "", cel:['<img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais), esc(String(p.a2).toUpperCase()), esc(p.a3 || ""), esc(p.nome), esc(nav), p.id ? chip(origem, p.off ? "" : "ok") : origem], val:[p.pais, p.a2, p.a3 || "", p.nome, nav, origem]};
+      });
+      $("cd-lista").innerHTML = pgTabela([{t:"País"}, {t:"Sigla (2)"}, {t:"Sigla (3)"}, {t:"Nacionalidade"}, {t:"Navegação"}, {t:"Origem"}], linhas, pgOrdem("paises"), '<b>Nada encontrado</b> Se o país não está na lista, use “Novo país”.', j.podeEditar);
     }
     q.oninput = desenha; desenha();
-    $("cd-lista").onclick = function(e){ var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); };
+    $("cd-lista").onclick = function(e){ if(pgOrdenar(e, "paises", desenha)) return; var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form("paises", ""); };
   }
