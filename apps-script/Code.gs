@@ -290,7 +290,7 @@ function motoristasBusca_(q) {
   });
   return ini.concat(meio).slice(0, 20).map(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
-    return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')};
+    return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? 1 : 0};
   });
 }
 /* Busca de veículos para o Pré-Gate (digitar a placa). Até 20 do cadastro Veículos: placa (ou placa da carreta) que começa com o texto primeiro, depois as que o contêm.
@@ -344,13 +344,13 @@ function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculo
 function nLinhasAba_(nome) { var s = ss_().getSheetByName(nome); return s ? s.getLastRow() : 0; }
 function pregateListas_() {
   /* Chave do cache: muda ao salvar Motoristas/Veículos (genpg) e também quando entram linhas novas direto na planilha (importação). TTL de 1 h. */
-  var ch = 'pgl3_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
+  var ch = 'pgl4_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
   function ord(a, b) { var x = String(a.nome).toUpperCase(), y = String(b.nome).toUpperCase(); return x < y ? -1 : (x > y ? 1 : 0); }   /* ordenação simples: bem mais rápida que localeCompare em milhares de linhas */
   var mot = [], vei = [];
   cadLerLinhas_('motoristas', cadDef_('motoristas'), cadAba_('motoristas'), true).filter(function (m) { return m.ativo !== 'nao' && m.nome; }).sort(ord).forEach(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
-    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), e: String(m.empresa || '')});
+    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? 1 : 0});
   });
   cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).filter(function (v) { return v.ativo !== 'nao' && v.nome; }).sort(ord).forEach(function (v) {
     var r = String(v.carreta || ''), t = String(v.tipo || '');
@@ -1872,17 +1872,24 @@ var CAD_ = {
     {k: 'pais', h: 'País', r: 'País', req: 1, l: 1, max: 60},
     {k: 'locode', h: 'UN/LOCODE', r: 'UN/LOCODE (5 letras, ex.: BRRCF)', max: 5, l: 1},
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}]},
-  motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', cols: sisCols_().concat([
-    {k: 'nome', h: 'Nome', r: 'Nome completo', req: 1, l: 1, max: 80},
-    {k: 'cpf', h: 'CPF', r: 'CPF', max: 20, l: 1},
-    {k: 'cnh', h: 'CNH', r: 'CNH', max: 20},
-    {k: 'cat', h: 'Categoria CNH', r: 'Categoria da CNH', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE']},
-    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
-    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 100, l: 1, ref: 'empresas'},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
-    /* colunas novas, sempre no fim (a aba é lida por posição); "apos" só muda o lugar na tela. Saem na Autorização de Entrada impressa. */
-    {k: 'rg', h: 'RG', r: 'RG', max: 20, apos: 'cpf'},
-    {k: 'cnh_val', h: 'Validade da CNH', r: 'Validade da CNH', t: 'data', apos: 'cat'}])},
+  motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', semAtivo: 1,
+    ordem: ['nome', 'origem', 'cpf', 'proibida', 'rg', 'rg_emissao', 'rg_orgao', 'cnh', 'cnh_val', 'cat'],   /* ordem na tela */
+    cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Motorista', req: 1, l: 1, max: 80},
+    {k: 'cpf', h: 'CPF', r: 'CPF nº', max: 20, l: 1},
+    {k: 'cnh', h: 'CNH', r: 'Habilitação', max: 20, l: 1, linha: 1},
+    {k: 'cat', h: 'Categoria CNH', r: 'Categoria', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE'], l: 1},
+    /* oculto: saiu do cadastro, mas a coluna fica na planilha (a aba é lida por posição) e o que já estava nela é mantido */
+    {k: 'tel', h: 'Telefone', oculto: 1},
+    {k: 'empresa', h: 'Empresa', oculto: 1},
+    {k: 'obs', h: 'Observações', oculto: 1, max: 300}], fimCols_(), [
+    /* colunas novas, sempre no fim (a aba é lida por posição). Saem na Autorização de Entrada impressa. */
+    {k: 'rg', h: 'RG', r: 'R.G.', max: 20},
+    {k: 'cnh_val', h: 'Validade da CNH', r: 'Validade', t: 'data', l: 1},
+    {k: 'origem', h: 'Origem dos documentos', r: 'Origem dos Documentos', t: 'radio', o: ['Brasil', 'Outros Países']},
+    {k: 'proibida', h: 'Entrada proibida', r: 'Entrada Proibida', t: 'check', l: 1},
+    {k: 'rg_emissao', h: 'RG data de emissão', r: 'Data Emissão', t: 'data'},
+    {k: 'rg_orgao', h: 'RG órgão emissor', r: 'Órgão Emissor', max: 20}])},
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
@@ -1991,10 +1998,21 @@ function dataHoraBr_(v, rot) {
 function dhData_(s) { var m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(String(s || '')); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null; }
 function agoraBr_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'); }
 /* Regras do Movimento de veículos, aplicadas ao salvar (dentro do lock). velha = linha atual da planilha (null se for entrada nova). */
+/* Cadastros > Motoristas, "Entrada Proibida". Com CPF dos dois lados, o CPF decide; sem CPF, vale o nome. */
+function motoristaLiberado_(novo) {
+  var cpf = String(novo.mot_cpf || '').replace(/\D/g, ''), k = chavePorto_(novo.motorista);
+  var barrado = cadItens_('motoristas').some(function (m) {
+    if (m.proibida !== 'Sim') return false;
+    var c = String(m.cpf || '').replace(/\D/g, '');
+    return cpf && c ? c === cpf : !!k && chavePorto_(m.nome) === k;
+  });
+  if (barrado) throw erro('Entrada proibida para o motorista "' + novo.motorista + '" (Cadastros > Motoristas).' + (cpf ? '' : ' Se for um homônimo, escolha o motorista na lista, com o CPF.'));
+}
 function movAntes_(novo, velha, pos, vals) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
+  if (!velha || String(velha[pos.indexOf('motorista')]) !== String(novo.motorista) || String(velha[pos.indexOf('mot_cpf')]) !== String(novo.mot_cpf)) motoristaLiberado_(novo);
   novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta || '').toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
   /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a um documento (lote) e/ou a um cliente.
@@ -2105,6 +2123,8 @@ function cadValor_(c, v) {
   if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
   if (c.t === 'ativo') return norm(v) === 'nao' ? 'nao' : 'sim';
   if (c.t === 'data') return dataBr_(v, c.r);
+  if (c.t === 'check') return norm(v) === 'sim' ? 'Sim' : '';
+  if (c.t === 'radio') return c.o.indexOf(String(v)) >= 0 ? String(v) : c.o[0];
   if (c.t === 'multi') {
     var lista = String(v == null ? '' : v).split(/[;\n]/).map(function (x) { return txt_(x, 60); }).filter(function (x, i, a2) { return x && a2.indexOf(x) === i; });
     lista.forEach(function (x) { if (c.o.indexOf(x) < 0) throw erro('Opção inválida em "' + c.r + '": ' + x + '.'); });
@@ -2566,6 +2586,10 @@ function empresasMigrar_() {
   } finally { lock.releaseLock(); }
 }
 function migrarEmpresas() { PropertiesService.getScriptProperties().deleteProperty('emp_unif'); empresasMigrar_(); }   /* só se precisar refazer: no editor do Apps Script, escolha migrarEmpresas e clique em Executar (não duplica: junta pelo nome ou CNPJ) */
+function colsTela_(d) {   /* o que aparece na tela: sem campos de sistema nem ocultos; d.ordem, quando existe, manda na ordem */
+  var v = d.cols.filter(function (c) { return c.t !== 'sis' && !c.oculto && !(d.semAtivo && c.t === 'ativo'); });
+  return d.ordem ? v.sort(function (a, b) { return d.ordem.indexOf(a.k) - d.ordem.indexOf(b.k); }) : colsOrdem_(v);
+}
 function colsOrdem_(cols) {   /* campos com apos aparecem depois do campo indicado (só na tela); os demais seguem a ordem da planilha */
   var base = cols.filter(function (c) { return !c.apos; });
   cols.filter(function (c) { return c.apos; }).forEach(function (e) {
@@ -2626,7 +2650,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: colsOrdem_(d.cols.filter(function (c) { return c.t !== 'sis'; })).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
@@ -2870,6 +2894,7 @@ function cadSalvar_(u, b) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
       if (c.k === 'por') return u.nome;
       if (c.k === 'em') return agora_();
+      if (c.oculto) return alvo >= 0 ? vals[alvo][j] : '';
       return novo[c.k];
     });
     gravarTexto_(s, alvo >= 0 ? alvo + 2 : s.getLastRow() + 1, linha, d.cols);
@@ -2925,7 +2950,7 @@ function movCadastros_(u, novo) {
         var cm = String(m.cpf || '').replace(/\D/g, '');
         return cpf && cm ? cm === cpf : chavePorto_(m.nome) === km;   /* com CPF dos dois lados, o CPF decide (separa os homônimos) */
       });
-      if (!achou) incluir('motoristas', {nome: mot, cpf: String(novo.mot_cpf || ''), empresa: refOpcoes_({ref: 'empresas'}).indexOf(novo.transp) >= 0 ? novo.transp : '', obs: obs});
+      if (!achou) incluir('motoristas', {nome: mot, cpf: String(novo.mot_cpf || ''), origem: 'Brasil'});
     }
   } finally { lock.releaseLock(); }
 }
