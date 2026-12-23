@@ -743,7 +743,7 @@ var SIS = (function(){
         (o.novo ? '<button class="pg-b novo" id="cd-new" type="button">'+pgIco('<path d="M12 5v14M5 12h14"/>')+'<span>'+esc(o.novo)+'</span></button>' : "")+
       '</div></header>'+
       '<div class="pg-busca" id="cd-busca"'+(b ? "" : " hidden")+'><input class="q" id="cd-q" type="search" placeholder="'+esc(o.dica)+'" aria-label="Buscar" autocomplete="off" value="'+esc(b)+'"></div>'+
-      (o.filtros || "")+'<div class="pg-barra"><span id="cd-n"></span></div><div id="cd-lista"></div>'+(o.rodape || "")+'</div>';
+      (o.filtros || "")+'<div class="pg-barra"><span id="cd-n"></span></div><div id="cd-lista"></div><div class="cd-pag" id="cd-pag"></div></div>';
   }
   function pgBusca(){   /* botão Pesquisar: abre e fecha o campo; fechar limpa a busca */
     $("cd-bbusca").onclick = function(){
@@ -751,9 +751,22 @@ var SIS = (function(){
       if(abre) q.focus(); else if(q.value){ q.value = ""; q.dispatchEvent(new Event("input")); }
     };
   }
+  var POR_PAG = 50;
+  /* a mesma barra de páginas em todos os cadastros; some quando tudo cabe numa página */
+  function pgPaginas(total, pag, limite){
+    var n = Math.ceil(total / limite), ini = (pag - 1) * limite, f = function(x){ return x.toLocaleString("pt-BR"); };
+    $("cd-pag").innerHTML = n > 1 ? '<button type="button" class="btn" data-p="'+(pag - 1)+'"'+(pag <= 1 ? " disabled" : "")+'>‹ Anterior</button><span class="cd-pn">'+f(ini + 1)+'–'+f(Math.min(ini + limite, total))+' de '+f(total)+' · página '+pag+' de '+n+'</span><button type="button" class="btn" data-p="'+(pag + 1)+'"'+(pag >= n ? " disabled" : "")+'>Próxima ›</button>' : "";
+  }
+  function pgTrocar(redesenha){   /* cliques em Anterior / Próxima nas listas filtradas na própria tela */
+    $("cd-pag").onclick = function(e){ var b = e.target.closest("[data-p]"); if(!b || b.disabled) return; st.pag = +b.getAttribute("data-p"); redesenha(); $("cd-n").scrollIntoView({block:"start", behavior:"smooth"}); };
+  }
   /* cols: [{t: título, semOrdem}] · linhas: [{id, cls, cel: [html], val: [valor para ordenar]}] · ord: {i, dir} ou null (sem classificação) */
-  function pgTabela(cols, linhas, ord, vazio, editavel){
+  function pgTabela(cols, linhas, ord, vazio, editavel, pag){
     if(ord && ord.i >= 0 && cols[ord.i]) linhas = linhas.slice().sort(function(a, b){ return String(a.val[ord.i]).localeCompare(String(b.val[ord.i]), "pt-BR", {numeric:true}) * ord.dir; });
+    if(pag){   /* a ordem vale para a lista inteira; só depois se recorta a página */
+      var total = linhas.length; st.pag = Math.min(Math.max(1, st.pag || 1), Math.ceil(total / POR_PAG) || 1);
+      pgPaginas(total, st.pag, POR_PAG); linhas = linhas.slice((st.pag - 1) * POR_PAG, st.pag * POR_PAG);
+    }
     var lapis = pgIco('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>');
     return '<div class="pg-rolo"><table class="pg-tab cd-pgtab"><thead><tr>'+cols.map(function(c, i){
         var at = ord && ord.i === i, cl = i ? "" : ' class="c-placa"';
@@ -768,7 +781,7 @@ var SIS = (function(){
   function pgOrdenar(e, ent, redesenha){   /* clique no título da coluna: ordena e inverte */
     var b = e.target.closest("button[data-ord]"); if(!b) return false;
     var i = +b.getAttribute("data-ord"), o = st.ords[ent]; st.ords[ent] = {i:i, dir: o.i === i ? -o.dir : 1};
-    redesenha(); var n = $("cd-lista").querySelector('[data-ord="'+i+'"]'); if(n) n.focus({preventScroll:true});
+    st.pag = 1; redesenha(); var n = $("cd-lista").querySelector('[data-ord="'+i+'"]'); if(n) n.focus({preventScroll:true});
     return true;
   }
   function pgOrdem(ent){ st.ords = st.ords || {}; return st.ords[ent] = st.ords[ent] || {i:-1, dir:1}; }
@@ -800,12 +813,13 @@ var SIS = (function(){
         return {id:o.id, cls: off ? "off" : o.proibida === "Sim" ? "s-warn" : "s-ok", cel:cel, val:val};
       });
       var vazio = '<b>'+(j.itens.length ? "Nada encontrado" : gn(ent)[1]+" "+esc(d.un)+" "+gn(ent)[2]+" ainda")+'</b> '+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “"+gn(ent)[0]+" "+esc(d.un)+"” para começar." : ""));
-      $("cd-lista").innerHTML = pgTabela(colunas, linhas, pgOrdem(ent), vazio, j.podeEditar);
+      $("cd-lista").innerHTML = pgTabela(colunas, linhas, pgOrdem(ent), vazio, j.podeEditar, true);
     }
     function chips(){ Array.prototype.forEach.call(document.querySelectorAll("#cd-chips .cd-chp"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-tp") === st.tp ? "true" : "false"); }); }
-    q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; chips(); lista(); };
-    if($("cd-chips")) $("cd-chips").onclick = function(e){ var b = e.target.closest(".cd-chp"); if(!b) return; st.tp = b.getAttribute("data-tp"); if($("cd-tp")) $("cd-tp").value = st.tp; chips(); lista(); };
-    lista();
+    q.oninput = function(){ st.pag = 1; lista(); }; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; st.pag = 1; chips(); lista(); };
+    if($("cd-chips")) $("cd-chips").onclick = function(e){ var b = e.target.closest(".cd-chp"); if(!b) return; st.tp = b.getAttribute("data-tp"); if($("cd-tp")) $("cd-tp").value = st.tp; st.pag = 1; chips(); lista(); };
+    if(st.pagDe !== ent){ st.pagDe = ent; st.pag = 1; }   /* voltando do formulário, continua na mesma página */
+    lista(); pgTrocar(lista);
     $("cd-lista").onclick = function(e){ if(pgOrdenar(e, ent, lista)) return; var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form(ent, tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form(ent, ""); };
@@ -819,12 +833,11 @@ var SIS = (function(){
     el.in.innerHTML = pgMolde({titulo:"Portos", dica:"Buscar porto, país ou UN/LOCODE…", novo: j.podeEditar ? "Novo porto" : "",
       filtros:'<div class="cd-filtros"><select class="cd-tp" id="cd-pais" aria-label="Filtrar por país"></select>'+
         '<select class="cd-tp cd-fil" id="cd-fil" aria-label="Filtrar por situação"><option value="">Qualquer situação</option><option value="ativo">Só ativos</option><option value="inativo">Só inativos</option><option value="sempais">Sem país</option><option value="semloc">Sem UN/LOCODE</option></select></div>'+
-        '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div>',
-      rodape:'<div class="cd-pag" id="cd-pag"></div>'});
+        '<div class="cd-az" id="cd-az" role="group" aria-label="Filtrar pela letra inicial"></div>'});
     pgBusca();
     var q = $("cd-q"); $("cd-fil").value = f.fil;
     function tabela(){
-      var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [], ini = ((e2.pag || 1) - 1) * (e2.limite || 50);
+      var jj = st.cache.portos, e2 = jj.extra || {}, its = jj.itens || [];
       /* contador */
       var nTxt = e2.achados != null ? e2.achados.toLocaleString("pt-BR") + (e2.achados === 1 ? " porto" : " portos") : its.length + " portos";
       if(e2.total != null && e2.achados !== e2.total) nTxt += " de " + e2.total.toLocaleString("pt-BR");
@@ -843,8 +856,7 @@ var SIS = (function(){
       });
       $("cd-lista").innerHTML = pgTabela([{t:"Porto"}, {t:"País"}, {t:"UN/LOCODE"}, {t:"Situação"}], linhas, null, '<b>'+(e2.total ? "Nada encontrado" : "Nenhum porto cadastrado ainda")+'</b> '+(e2.total ? "Tente outra parte do nome, ou limpe os filtros." : "Use “Novo porto” ou cole os portos na aba PORTOS da planilha."), j.podeEditar);
       /* paginação */
-      var pg = e2.paginas || 1, at = e2.pag || 1;
-      $("cd-pag").innerHTML = its.length && pg > 1 ? '<button type="button" class="btn" data-p="'+(at - 1)+'"'+(at <= 1 ? " disabled" : "")+'>‹ Anterior</button><span class="cd-pn">'+(ini + 1).toLocaleString("pt-BR")+'–'+(ini + its.length).toLocaleString("pt-BR")+' de '+e2.achados.toLocaleString("pt-BR")+' · página '+at+' de '+pg+'</span><button type="button" class="btn" data-p="'+(at + 1)+'"'+(at >= pg ? " disabled" : "")+'>Próxima ›</button>' : "";
+      pgPaginas(its.length ? e2.achados || its.length : 0, e2.pag || 1, e2.limite || 50);
     }
     function buscar(espera){
       clearTimeout(PT.t); var n = ++PT.n;
@@ -889,9 +901,11 @@ var SIS = (function(){
         var nv = navegacaoDe(p.pais), nav = nv ? nv.nome : "", origem = p.id ? (p.off ? "Cadastrado · inativo" : "Cadastrado") : "Padrão";
         return {id:p.id, cls: p.off ? "off" : p.id ? "s-ok" : "", cel:['<img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais), esc(String(p.a2).toUpperCase()), esc(p.a3 || ""), esc(p.nome), esc(nav), p.id ? chip(origem, p.off ? "" : "ok") : origem], val:[p.pais, p.a2, p.a3 || "", p.nome, nav, origem]};
       });
-      $("cd-lista").innerHTML = pgTabela([{t:"País"}, {t:"Sigla (2)"}, {t:"Sigla (3)"}, {t:"Nacionalidade"}, {t:"Navegação"}, {t:"Origem"}], linhas, pgOrdem("paises"), '<b>Nada encontrado</b> Se o país não está na lista, use “Novo país”.', j.podeEditar);
+      $("cd-lista").innerHTML = pgTabela([{t:"País"}, {t:"Sigla (2)"}, {t:"Sigla (3)"}, {t:"Nacionalidade"}, {t:"Navegação"}, {t:"Origem"}], linhas, pgOrdem("paises"), '<b>Nada encontrado</b> Se o país não está na lista, use “Novo país”.', j.podeEditar, true);
     }
-    q.oninput = desenha; desenha();
+    q.oninput = function(){ st.pag = 1; desenha(); };
+    if(st.pagDe !== "paises"){ st.pagDe = "paises"; st.pag = 1; }
+    desenha(); pgTrocar(desenha);
     $("cd-lista").onclick = function(e){ if(pgOrdenar(e, "paises", desenha)) return; var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); };
     $("cd-lista").onkeydown = function(e){ if(e.key === "Enter"){ var tr = e.target.closest("tr[data-id]"); if(tr) form("paises", tr.getAttribute("data-id")); } };
     if($("cd-new")) $("cd-new").onclick = function(){ form("paises", ""); };
