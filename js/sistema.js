@@ -298,6 +298,23 @@ var SIS = (function(){
   var $ = function(id){ return document.getElementById(id); };
   function ic(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }
   var CV = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  /* ícones do painel de Cadastros (um por item) */
+  var IC_CAD = {
+    empresas:'<path d="M4 21V5l9-2v18M13 9h7v12M2.5 21h19M7.5 8h2M7.5 12h2M7.5 16h2M16.5 13h.01M16.5 17h.01"/>',
+    embalagens:'<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+    produtos:'<path d="M3 12V4h8l10 10-7 7z"/><path d="M7.5 8h.01"/>',
+    tiposcontainer:'<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6.5 9v6M10 9v6M14 9v6M17.5 9v6"/>',
+    paises:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
+    portos:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 13c0 5 3.5 8 8 8s8-3 8-8"/>',
+    cais:'<path d="M3 9h18M6 9v7M12 9v7M18 9v7M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+    berco:'<path d="M3 4v16M7 13h14l-3 5H9zM10 13V8h6l2 5"/>',
+    areas:'<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+    equipamentos:'<path d="M5 21V4h15M5 9l5-5M17 4v7M14.5 11h5v4h-5zM2.5 21h9"/>',
+    motoristas:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.5 3.5-7 7.5-7s7.5 2.5 7.5 7"/>',
+    veiculos:'<path d="M2.5 6h11v10h-11zM13.5 9h4l4 4v3h-8"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    tiposdocumento:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',
+    tiposocorrencia:'<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01"/>'
+  };
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var ABAS = ["todas","rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
@@ -313,7 +330,8 @@ var SIS = (function(){
       ["cais","Cais"],["berco","Berços"],["areas","Áreas"],["equipamentos","Equipamentos"],
       ["motoristas","Motoristas"],["veiculos","Veículos"],
       ["tiposdocumento","Tipos de documento"],["tiposocorrencia","Tipos de ocorrência"]],
-      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"}},
+      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"},
+      icones:IC_CAD, colunas:["empresas","paises","motoristas"]},   /* colunas: o item que abre cada coluna do painel (computador) */
     {id:"mapa", oculta:true, direto:"editor", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M2.5 8.5h6.6"/><path d="M3.8 8.5V20M7.8 8.5V20"/><path d="M5.8 11.6v2.4"/><rect x="11.5" y="3.5" width="10.5" height="13.5" rx="2"/><rect x="13.9" y="6.3" width="5.7" height="3.4" rx=".6"/><path d="M14.3 13.4h.01M19.2 13.4h.01"/><path d="M14 17v3M19.5 17v3"/><path d="M2.5 20h19"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]]},
@@ -418,7 +436,9 @@ var SIS = (function(){
     el.menu.innerHTML = secoes().map(function(s){
       var its = s.direto ? [] : visiveis(s), ult = "";   /* direto: abre a tela ao tocar, sem submenu */
       return '<button class="sis-sec" type="button" data-s="'+s.id+'" aria-expanded="false">'+s.ic+s.nome+(its.length ? CV : "")+'</button>'+
-        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b>'+'</div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult; return rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'"><span class="sis-tx">'+esc(i[1])+'</span></button>'; }).join("")+'</div>' : "");
+        (its.length ? '<div class="sis-sub'+(its.length > 5 ? ' duas' : '')+(s.colunas ? ' cols' : '')+'" data-sub="'+s.id+'"><div class="sis-ph"><div><b>'+esc(s.nome)+'</b>'+'</div></div>'+its.map(function(i){ var g = s.grp ? s.grp[i[0]] || "" : "", rot = g && g !== ult ? '<div class="sis-gr">'+esc(g)+'</div>' : ""; ult = g || ult;
+          var col = s.colunas && s.colunas.indexOf(i[0]) >= 0 ? (i[0] === s.colunas[0] ? '' : '</div>')+'<div class="sis-col">' : "";
+          return col+rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+(s.icones && s.icones[i[0]] ? ic(s.icones[i[0]]) : "")+'<span class="sis-tx">'+esc(i[1])+'</span></button>'; }).join("")+(s.colunas ? '</div>' : "")+'</div>' : "");
     }).join("");
     contagens();
     el.menu.onclick = function(e){
