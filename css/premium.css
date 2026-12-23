@@ -1178,11 +1178,10 @@ html body .top .stamp .resp :is(.ct,a):not(#_){color:#fff;opacity:.92}
 }
 
 /* #### line-up: Filtrar/Imprimir só em Desatracadas; nas demais, apenas Imprimir #### */
-#folder:not([data-t="desatracados"]) #btn-filtros,#folder:not([data-t="desatracados"]) ~ #fpanel,#folder:not([data-t="desatracados"]) #fpanel,#folder:not([data-t="desatracados"]) #fsum,
-#folder[data-t="desatracados"] #btn-print-aba{display:none!important}
-#btn-print-aba{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:0 16px}
-.tools-row.busca-on #btn-print-aba{display:none}
-@media (max-width:700px){html body .tools-row #btn-print-aba{flex:1 1 auto;padding:0 14px}html body .tools-row #btn-print-aba .btn-f-t{display:inline!important;font-size:14px;font-weight:700}html body .tools-row #btn-print-aba svg{display:block!important}}
+#folder:not([data-t="desatracados"]) #btn-filtros,#folder:not([data-t="desatracados"]) ~ #fpanel,#folder:not([data-t="desatracados"]) #fpanel,#folder:not([data-t="desatracados"]) #fsum{display:none!important}
+/* line-up público: só o ícone da impressora, ao lado do título da situação */
+.ftitle #btn-print-aba{display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin-left:auto}
+html body .sis.lu #folder .ftitle #btn-print-aba:not(#_):not(#__):not(#___){display:none}   /* logado: já há o botão próprio no título */
 .mais{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px;font-size:13px;color:var(--muted)}
 .mais b{color:var(--ink)}
 html body .mais .btn:not(#_){min-width:220px;min-height:44px;border-radius:12px}
