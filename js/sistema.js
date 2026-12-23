@@ -761,7 +761,7 @@ var SIS = (function(){
     $("cd-pag").onclick = function(e){ var b = e.target.closest("[data-p]"); if(!b || b.disabled) return; st.pag = +b.getAttribute("data-p"); redesenha(); $("cd-n").scrollIntoView({block:"start", behavior:"smooth"}); };
   }
   /* cols: [{t: título, semOrdem}] · linhas: [{id, cls, cel: [html], val: [valor para ordenar]}] · ord: {i, dir} ou null (sem classificação) */
-  function pgTabela(cols, linhas, ord, vazio, editavel, pag){
+  function pgTabela(cols, linhas, ord, vazio, editavel, pag, semAcoes){
     if(ord && ord.i >= 0 && cols[ord.i]) linhas = linhas.slice().sort(function(a, b){ return String(a.val[ord.i]).localeCompare(String(b.val[ord.i]), "pt-BR", {numeric:true}) * ord.dir; });
     if(pag){   /* a ordem vale para a lista inteira; só depois se recorta a página */
       var total = linhas.length; st.pag = Math.min(Math.max(1, st.pag || 1), Math.ceil(total / POR_PAG) || 1);
@@ -772,10 +772,10 @@ var SIS = (function(){
         var at = ord && ord.i === i, cl = i ? "" : ' class="c-placa"';
         if(!ord || c.semOrdem) return '<th'+cl+'><button type="button" tabindex="-1">'+esc(c.t)+'</button></th>';
         return '<th'+cl+' aria-sort="'+(at ? (ord.dir > 0 ? "ascending" : "descending") : "none")+'"><button type="button" data-ord="'+i+'">'+esc(c.t)+'<i aria-hidden="true">'+(at ? (ord.dir > 0 ? "▲" : "▼") : "↕")+'</i></button></th>';
-      }).join("")+'<th class="c-acts">Ações</th></tr></thead><tbody>'+(!linhas.length ? '<tr class="pg-nada"><td colspan="'+(cols.length + 1)+'">'+vazio+'</td></tr>' :
+      }).join("")+(semAcoes ? "" : '<th class="c-acts">Ações</th>')+'</tr></thead><tbody>'+(!linhas.length ? '<tr class="pg-nada"><td colspan="'+(cols.length + (semAcoes ? 0 : 1))+'">'+vazio+'</td></tr>' :
       linhas.map(function(l){
         return '<tr'+(l.id ? ' tabindex="0" data-id="'+esc(l.id)+'"' : "")+' class="'+(l.cls || "")+(l.id ? "" : " ro")+'">'+l.cel.map(function(h, i){ return i ? '<td>'+h+'</td>' : '<td class="c-placa"><b>'+h+'</b></td>'; }).join("")+
-          '<td class="c-acts"><div>'+(l.id ? '<button type="button" class="btn ico" title="'+(editavel ? "Editar" : "Ver")+'" aria-label="'+(editavel ? "Editar" : "Ver")+'">'+lapis+'</button>' : "")+'</div></td></tr>';
+          (semAcoes ? "" : '<td class="c-acts"><div>'+(l.id ? '<button type="button" class="btn ico" title="'+(editavel ? "Editar" : "Ver")+'" aria-label="'+(editavel ? "Editar" : "Ver")+'">'+lapis+'</button>' : "")+'</div></td>')+'</tr>';
       }).join(""))+'</tbody></table></div>';
   }
   function pgOrdenar(e, ent, redesenha){   /* clique no título da coluna: ordena e inverte */
@@ -901,7 +901,7 @@ var SIS = (function(){
         var nv = navegacaoDe(p.pais), nav = nv ? nv.nome : "", origem = p.id ? (p.off ? "Cadastrado · inativo" : "Cadastrado") : "Padrão";
         return {id:p.id, cls: p.off ? "off" : p.id ? "s-ok" : "", cel:['<img class="flag" src="'+esc(p.svg)+'" alt="" width="20" height="15" loading="lazy" onerror="this.remove()"> '+esc(p.pais), esc(String(p.a2).toUpperCase()), esc(p.a3 || ""), esc(p.nome), esc(nav), p.id ? chip(origem, p.off ? "" : "ok") : origem], val:[p.pais, p.a2, p.a3 || "", p.nome, nav, origem]};
       });
-      $("cd-lista").innerHTML = pgTabela([{t:"País"}, {t:"Sigla (2)"}, {t:"Sigla (3)"}, {t:"Nacionalidade"}, {t:"Navegação"}, {t:"Origem"}], linhas, pgOrdem("paises"), '<b>Nada encontrado</b> Se o país não está na lista, use “Novo país”.', j.podeEditar, true);
+      $("cd-lista").innerHTML = pgTabela([{t:"País"}, {t:"Sigla (2)"}, {t:"Sigla (3)"}, {t:"Nacionalidade"}, {t:"Navegação"}, {t:"Origem"}], linhas, pgOrdem("paises"), '<b>Nada encontrado</b> Se o país não está na lista, use “Novo país”.', j.podeEditar, true, true);
     }
     q.oninput = function(){ st.pag = 1; desenha(); };
     if(st.pagDe !== "paises"){ st.pagDe = "paises"; st.pag = 1; }
