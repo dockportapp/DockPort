@@ -1426,16 +1426,50 @@ var PORT = (function(){
     if(!window.DockPrint){ toast("O visualizador de impressão não carregou. Atualize a página.", true); return; }
     DockPrint.abrir({titulo:titulo, html:corpo, orientacao:orient || (/<thead/.test(corpo) ? "paisagem" : "retrato"), arquivo:titulo});
   }
+  /* Ticket de pesagem (modelo do porto): três vias iguais na mesma folha A4, com o logotipo do porto. */
+  function escalaDe(nome){   /* CBO e viagem da embarcação no Line-up: a atracada vem primeiro */
+    var n = norm(nome), achou = null;
+    if(!n || typeof listOf !== "function") return {};
+    ["atracados", "desatracados", "fundeados", "previstos"].forEach(function(t){
+      if(!achou) achou = (listOf(t) || []).filter(function(s){ return norm(s.navio) === n; })[0] || null;
+    });
+    return achou ? {cbo: achou.cbo || (achou.rec && achou.rec.cbo) || "", viagem: achou.viagem || (achou.rec && achou.rec.viagem) || ""} : {};
+  }
   function ticket(o){
-    var L = function(r, v){ return v === "" || v == null ? "" : '<tr><td>'+esc(r)+'</td><td>'+esc(v)+'</td></tr>'; };
-    var b = bruto(o), t = tara(o);
-    imprimir("Ticket de pesagem · Entrada nº " + o.nome, '<table class="t"><tbody>'+
-      L("Entrada nº", o.nome) + L("Tipo", o.tipo) + L("Operação", o.oper) + L("Embarcação", o.embarcacao) + L("Documento", o.di) + L("Saída", o.vazio ? "Vazio" : "") + L("Entrada em", o.ent_em) + L("Transportadora", o.transp) + L("Motorista", o.motorista) + L("Placa", o.placa) + L("Placa da carreta", o.carreta) +
-      L("Produto", o.produto) + L("Cliente", o.cliente) + L("Operador portuário", o.operador) + L("Solicitação", o.solicit) +
-      L("1ª pesagem", o.peso1 !== "" ? nf(o.peso1) + " kg" + (o.pes1_em ? " · " + o.pes1_em : "") + (o.bal1 ? " · " + o.bal1 : "") + (o.orig1 === "Balança" ? " · leitura automática" : o.orig1 === "Manual" ? " · manual" : "") : "") +
-      L("2ª pesagem", o.peso2 !== "" ? nf(o.peso2) + " kg" + (o.pes2_em ? " · " + o.pes2_em : "") + (o.bal2 ? " · " + o.bal2 : "") + (o.orig2 === "Balança" ? " · leitura automática" : o.orig2 === "Manual" ? " · manual" : "") : "") +
-      L("Peso bruto", b !== "" ? nf(b) + " kg" : "") + L("Tara", t !== "" ? nf(t) + " kg" : "") +
-      (o.liquido !== "" ? '<tr class="big"><td>Peso líquido</td><td>'+esc(nf(o.liquido))+' kg</td></tr>' : "")+'</tbody></table>');
+    var e = escalaDe(o.embarcacao), b = bruto(o), t = tara(o), saiu = o.peso2 !== "" || !!o.vazio;
+    var kg = function(v){ return v === "" || v == null ? "" : nf(v); };
+    var L = function(r, v){ return '<div class="tk-l"><span>' + r + ' :</span><b>' + esc(v || "") + '</b></div>'; };
+    var P = function(r, v){ return '<div class="tk-p"><span>' + r + ' :</span><b>' + esc(v) + '</b></div>'; };
+    var viagem = o.viagem || e.viagem, navio = o.embarcacao ? o.embarcacao + (viagem ? " / " + viagem : "") : "";
+    /* só com a 1ª pesagem ainda não há líquido: mostra o peso no lugar certo (recebimento entra cheio; retirada entra vazio) */
+    var pesos = b !== "" ? P("Peso Bruto", kg(b)) + P("Tara", kg(t)) + P("Peso Líquido", kg(o.liquido))
+      : P(o.tipo === "Recebimento" ? "Peso Bruto" : o.tipo === "Retirada" ? "Tara" : "1ª pesagem", kg(o.peso1)) + (o.vazio ? P("Saída", "Vazio") : "");
+    var hoje = new Date().toLocaleDateString("pt-BR"), logo = PORTO.logo || CFG_LOGO_PADRAO;
+    var via = function(n){
+      return '<section class="tk-via">' +
+        '<div class="tk-top"><img src="' + esc(logo) + '" alt="' + esc(PORTO.nome) + '"><div><div class="tk-faixa">PESAGEM DE ' + (saiu ? "SAÍDA" : "ENTRADA") + ' DE CARGA</div><div class="tk-num">ENTRADA Nº ' + esc(o.nome) + '</div></div></div>' +
+        '<div class="tk-dados"><div>' +
+          L("Motorista", o.motorista) + L("Transportadora", o.transp) + L("Veículo", [o.placa, o.carreta, o.bitrem].filter(Boolean).join(" / ")) +
+          L("Cliente", o.cliente) + L("Mercadoria", o.produto) + L("Navio / Viagem", navio) + L("Atracação CBO", e.cbo) +
+        '</div><div class="tk-datas"><div>Entrada em <b>' + esc(o.ent_em || "") + '</b></div>' + (saiu ? '<div>Saída em <b>' + esc(o.sai_em || o.pes2_em || "") + '</b></div>' : "") + '</div></div>' +
+        '<div class="tk-quadros"><div><h4>Dados de Pesagem</h4>' + pesos + '</div>' +
+          '<div><h4>Dados da Carga</h4><div class="tk-p">CARGA</div>' + P("Tamanho", "") + P("Tara", "0") + P("Lacres", o.lacre || "") + '</div></div>' +
+        '<div class="tk-pe"><span>DockPort · Impresso em ' + hoje + '</span><span>Impressão ' + n + ' de 3</span></div></section>';
+    };
+    var css = '<style>' +
+      '.tk{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:11px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.tk b{font-weight:700}.tk-via{padding:0 0 8px;margin:0 0 9px;border-bottom:2px dashed #000}.tk-via:last-child{border-bottom:0;margin:0}' +
+      '.tk-top{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}.tk-top img{display:block;max-width:125px;max-height:48px;margin:0 auto;object-fit:contain}' +
+      '.tk-faixa{background:#c0c0c0;text-align:center;font-weight:700;font-size:13px;letter-spacing:.14em;padding:2px 4px}.tk-num{text-align:center;font-weight:700;font-size:15px;letter-spacing:.06em;padding-top:2px}' +
+      '.tk-dados{display:grid;grid-template-columns:1fr 215px;gap:8px;border-top:1px solid #000;margin-top:4px;padding-top:2px;min-height:96px}' +
+      '.tk-l{display:grid;grid-template-columns:96px 1fr}.tk-l span{font-weight:700}.tk-l b{overflow-wrap:anywhere}' +
+      '.tk-datas{text-align:right}.tk-datas b{font-size:12px}' +
+      '.tk-quadros{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}.tk-quadros h4{margin:0 0 2px;padding:0;text-align:center;font:400 11px Arial,Helvetica,sans-serif;border-bottom:1px solid #000;color:#000}' +
+      '.tk-p{display:grid;grid-template-columns:90px 70px;min-height:15px}.tk-p b{text-align:right}' +
+      '.tk-pe{display:flex;justify-content:space-between;border-top:1px solid #000;margin-top:3px;font-size:9px}' +
+      '</style>';
+    if(!window.DockPrint){ toast("O visualizador de impressão não carregou. Atualize a página.", true); return; }
+    DockPrint.abrir({titulo:"Ticket de pesagem · Entrada nº " + o.nome, html:css + '<div class="tk">' + via(1) + via(2) + via(3) + '</div>', orientacao:"retrato", arquivo:"ticket-" + o.nome, cabecalho:false});
   }
 
   /* Autorização de Entrada / Saída impressa (modelo do porto), com QR code no lugar do código de barras. */
