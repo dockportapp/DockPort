@@ -233,7 +233,7 @@ var BALAUTO = (function () {
 /* BALANÇA (js/balanca.js): painel de pesagem (escolhe-se a autorização de entrada e digita-se ou lê-se o peso) com a lista de entradas autorizadas logo abaixo.
    O cadastro de veículos e motoristas fica em Cadastros; a entrada, no Pré-Gate. Regras por tipo de operação: movAntes_ (Code.gs). */
 var BAL = (function(){
-  var F = {q:"", aba:"pesar", sel:""}, J, ROOT, REC, AUTO;
+  var LOTE = 30, F = {q:"", aba:"pesar", ord:"ent", dir:-1, max:LOTE, aberta:""}, J, ROOT, REC;
   var $ = function(id){ return document.getElementById(id); };
   var ABAS = [["pesar","Aguardando 1ª pesagem"],["saida","Aguardando 2ª pesagem"],["feitos","Pesagem concluída"],["todos","Todas"]];
   function grupo(o){ return o.sai_em || o.virou ? "" : o.peso1 === "" ? "pesar" : o.peso2 === "" && !o.vazio ? "saida" : "feitos"; }
@@ -244,8 +244,8 @@ var BAL = (function(){
   var PEND = {};   /* pesagens sendo salvas em segundo plano, por id da entrada */
   function pesarFundo(o, m){
     PEND[o.id] = 1; if(typeof SALVANDO === "number") SALVANDO++;
-    F.sel = ""; campoSel(); painel(); toast("Salvando pesagem " + o.placa + "…");
-    function fim(){ delete PEND[o.id]; if(typeof SALVANDO === "number") SALVANDO--; if($("bl-pn")) painel(); }
+    cartoes(); toast("Salvando pesagem " + o.placa + "…");
+    function fim(){ delete PEND[o.id]; if(typeof SALVANDO === "number") SALVANDO--; if($("bl-l")) cartoes(); }
     gravar(copia(o, m)).then(function(j){
       fim(); toast("Pesagem salva: " + o.placa);
       PORT.ticket(j.itens.filter(function(x){ return x.id === o.id; })[0]);
@@ -256,34 +256,55 @@ var BAL = (function(){
   }
   function copia(o, m){ return Object.assign({}, o, m); }
 
+  function svg(d){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  /* mesmo visual da tela do Pré-Gate (classes .pg / .pg-tab); o peso é lançado numa janela */
   function desenha(root, j, recarrega){
     ROOT = root; J = j; REC = recarrega;
-    var antes = {sel:F.sel, v:[]};   /* a tela pode ser redesenhada quando um salvamento termina: não apagar o que está sendo digitado */
-    if($("bl-pn")) Array.prototype.forEach.call($("bl-pn").querySelectorAll("[data-k],#bl-p"), function(el){ if(el.value && !el.classList.contains("bal-auto")) antes.v.push([el.id === "bl-p" ? "#bl-p" : '[data-k="' + el.getAttribute("data-k") + '"]', el.value]); });
-    setTimeout(function(){ if(F.sel && F.sel === antes.sel && $("bl-pn")) antes.v.forEach(function(p){ var el = $("bl-pn").querySelector(p[0]); if(el && !el.readOnly) el.value = p[1]; }); }, 0);
+    var foco = document.activeElement, fid = foco && foco.id && root.contains(foco) ? foco.id : "", sc = $("pg-rolo"), px = sc ? sc.scrollLeft : 0, py = sc ? sc.scrollTop : 0;
     var n = {pesar:0, saida:0, feitos:0}; J.itens.forEach(function(o){ var g = grupo(o); if(g) n[g]++; });
     n.todos = n.pesar + n.saida + n.feitos;
     root.innerHTML = '<div id="bl-auto"></div>'+
-      '<section class="bl-pes"><h3 class="sis-gt">Pesagem</h3><label class="bl-sel"><span>Autorização de entrada</span><input id="bl-sel" list="bl-sel-l" placeholder="Digite a placa ou o nº, ou escolha na lista" autocomplete="off" aria-label="Autorização de entrada"><datalist id="bl-sel-l"></datalist></label><div id="bl-pn"></div></section>'+
-      '<h3 class="sis-gt">Entradas autorizadas</h3><div class="bl-abas" role="tablist">'+ABAS.map(function(a){ return '<button type="button" role="tab" class="bl-kpi" data-aba="'+a[0]+'" aria-selected="'+(F.aba === a[0])+'"><b>'+n[a[0]]+'</b><span>'+a[1]+'</span></button>'; }).join("")+'</div>'+
-      '<div class="cd-top"><input class="q" id="bl-q" type="search" placeholder="Placa, motorista, DI, solicitação… (a busca inclui viagens anteriores)" aria-label="Buscar" value="'+esc(F.q)+'"><button type="button" class="btn" id="bl-atu">Atualizar</button>'+(J.podeEditar && J.def.finBalanca ? '<button type="button" class="btn pri" id="bl-dsb">+ Veículo desembarcado</button>' : "")+'</div>'+
-      '<div id="bl-l"></div>';
+      '<div class="pg bl-pg"><header class="pg-topo"><h2>Balança</h2><div class="pg-cmds">'+
+        '<button type="button" class="pg-b" id="bl-atu">'+svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>')+'<span>Atualizar</span></button>'+
+        (J.podeEditar && J.def.finBalanca ? '<button type="button" class="pg-b novo" id="bl-dsb">'+svg('<path d="M12 5v14M5 12h14"/>')+'<span>Veículo desembarcado</span></button>' : "")+
+      '</div></header>'+
+      '<div class="pg-busca"><input class="q" id="bl-q" type="search" placeholder="Digite a placa ou o nº para pesar (Enter)" aria-label="Buscar" autocomplete="off" value="'+esc(F.q)+'"></div>'+
+      '<div class="bl-filtros" role="tablist">'+ABAS.map(function(a){ return '<button type="button" role="tab" class="pg-b'+(F.aba === a[0] ? " on" : "")+'" data-aba="'+a[0]+'" aria-selected="'+(F.aba === a[0])+'"><span>'+a[1]+' ('+n[a[0]]+')</span></button>'; }).join("")+'</div>'+
+      '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab bl-tab"><thead><tr>'+
+        COLS.map(function(c){ return '<th class="c-'+c[0]+'" aria-sort="'+(F.ord === c[0] ? (F.dir > 0 ? "ascending" : "descending") : "none")+'"><button type="button" data-ord="'+c[0]+'">'+c[1]+'<i aria-hidden="true">'+(F.ord === c[0] ? (F.dir > 0 ? "▲" : "▼") : "↕")+'</i></button></th>'; }).join("")+
+        '<th class="c-acts">Ações</th></tr></thead><tbody id="bl-l"></tbody></table></div><div id="bl-mais"></div></div>';
     BALAUTO.monta($("bl-auto"), {admin: !!EDIT.admin, pode: !!J.podeEditar});   /* leitura automática da balança (js/balanca-auto.js) */
-    $("bl-q").oninput = function(){ F.q = this.value; cartoes(); };
+    $("bl-q").oninput = function(){ F.q = this.value; F.max = LOTE; cartoes(); };
+    $("bl-q").onkeydown = function(e){
+      if(e.key !== "Enter" || !J.podeEditar) return;
+      var t = chave(this.value); if(!t) return;
+      var abertos = J.itens.filter(function(o){ var g = grupo(o); return (g === "pesar" || g === "saida") && !PEND[o.id]; });
+      var ach = abertos.filter(function(o){ return chave(o.placa) === t || String(o.nome) === t; });
+      if(ach.length === 1) pesar(ach[0].id);
+    };
     $("bl-atu").onclick = REC;
     if($("bl-dsb")) $("bl-dsb").onclick = desembarcado;
-    root.querySelector(".bl-abas").onclick = function(e){   /* só troca a lista: o que está no painel de pesagem não se perde */
-      var b = e.target.closest("[data-aba]"); if(!b) return; F.aba = b.getAttribute("data-aba");
-      Array.prototype.forEach.call(root.querySelectorAll("[data-aba]"), function(x){ x.setAttribute("aria-selected", x === b ? "true" : "false"); });
-      cartoes();
+    root.querySelector(".bl-filtros").onclick = function(e){
+      var b = e.target.closest("[data-aba]"); if(!b) return; F.aba = b.getAttribute("data-aba"); F.max = LOTE;
+      desenha(ROOT, J, REC);
     };
-    $("bl-l").onclick = acao;
-    campoSel();
-    painel();
+    Array.prototype.forEach.call(root.querySelectorAll("[data-ord]"), function(b){
+      b.onclick = function(){
+        var k = b.getAttribute("data-ord");
+        if(F.ord === k) F.dir = -F.dir; else { F.ord = k; F.dir = /^(ent|num|p1|p2|liq)$/.test(k) ? -1 : 1; }
+        desenha(ROOT, J, REC);
+      };
+    });
+    $("bl-l").onclick = function(e){
+      if(e.target.closest("button[data-b]")) return acao(e);
+      var tr = e.target.closest("tr[data-id]"); if(!tr) return;   /* no celular as ações aparecem ao tocar na linha */
+      var id = tr.getAttribute("data-id"); F.aberta = F.aberta === id ? "" : id; cartoes();
+    };
     cartoes();
+    $("pg-rolo").scrollLeft = px; $("pg-rolo").scrollTop = py;
+    if(fid && $(fid)) $(fid).focus({preventScroll:true});
   }
   /* ---------- painel de pesagem ---------- */
-  function rotuloSel(o){ return "Nº " + o.nome + " · " + (o.placa || "—") + (o.transp ? " · " + o.transp : ""); }
   /* Tipo de operação sugerido a partir do destino e da finalidade da autorização de entrada (o Pré-Gate não pergunta a operação) */
   var OPER_DE = {
     "Embarcação|Descarga de Produtos":"Embarcação → Fora do porto (Descarga)", "Embarcação|Embarque de Produtos":"Fora do porto → Embarcação (Embarque)",
@@ -299,56 +320,27 @@ var BAL = (function(){
     if(!v && o.destino === "Embarcação" && o.finalidade) v = "Entrada para serviços";   /* reparo, abastecimento, retirada de óleo/lixo… */
     return v && lista("oper").indexOf(v) >= 0 ? v : "";
   }
-  function campoSel(){
-    var its = J.itens.filter(function(o){ return grupo(o) === "pesar" || grupo(o) === "saida"; }).sort(function(a, b){ return +b.nome - +a.nome; });
-    $("bl-sel-l").innerHTML = its.map(function(o){ return '<option value="'+esc(rotuloSel(o))+'">'; }).join("");
-    var cur = F.sel && J.itens.filter(function(x){ return x.id === F.sel; })[0]; $("bl-sel").value = cur ? rotuloSel(cur) : "";
-    $("bl-sel").oninput = function(){
-      var v = this.value.trim().toUpperCase(), ach = null;
-      if(v){
-        var lim = v.replace(/[^A-Z0-9]/g, "");
-        ach = J.itens.filter(function(o){ return rotuloSel(o).toUpperCase() === v; })[0]
-          || J.itens.filter(function(o){ return (grupo(o) === "pesar" || grupo(o) === "saida") && (String(o.nome) === v.replace(/^N[º°O]?\s*/, "") || String(o.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === lim); })[0];
-      }
-      var novo = ach ? ach.id : ""; if(novo !== F.sel){ F.sel = novo; painel(); }
-    };
-  }
-  function selecionar(id){
-    F.sel = id; campoSel(); painel();
-    var el = ROOT && ROOT.querySelector(".bl-pes"); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"});
-  }
   function dado(r, v){ return v ? '<div><dt>'+r+'</dt><dd>'+esc(v)+'</dd></div>' : ""; }
-  function painel(){
-    if(AUTO){ AUTO.fim(); AUTO = null; }
-    var host = $("bl-pn"); if(!host) return;
-    var o = F.sel && J.itens.filter(function(x){ return x.id === F.sel; })[0];
-    if(o && PEND[o.id]){ host.innerHTML = '<p class="bl-dica">Salvando a pesagem de <b>' + esc(o.placa) + '</b>… você já pode escolher outro veículo.</p>'; return; }
-    if(!o){ F.sel = ""; host.innerHTML = '<p class="bl-dica">Escolha uma autorização de entrada para pesar. Os dados da entrada aparecem aqui e só falta o peso.</p>'; return; }
+  function pesar(id){
+    var o = J.itens.filter(function(x){ return x.id === id; })[0]; if(!o) return;
+    if(PEND[o.id]) return toast("Aguarde: esta pesagem ainda está sendo salva.");
     var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
+    if(!passo || !J.podeEditar) return;
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
       dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
       (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
-    if(!passo){
-      host.innerHTML = dados+'<p class="bl-dica">'+(o.sai_em || o.virou ? "Esta entrada já foi encerrada." : "A pesagem desta entrada já foi concluída.")+'</p><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(o.peso1 !== "" ? '<button type="button" class="btn pri" id="bl-tk">Imprimir ticket</button>' : "")+'</div>';
-      $("bl-lp").onclick = function(){ F.sel = ""; campoSel(); painel(); };
-      if($("bl-tk")) $("bl-tk").onclick = function(){ PORT.ticket(o); };
-      return;
-    }
-    var pode = J.podeEditar;
-    host.innerHTML = dados+(pode ? '<div class="fg bl-ctl">'+
+    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+'<div class="fg bl-ctl">'+
       (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1, lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
-      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" id="bl-lp">Limpar</button>'+(passo === 2 ? '<button type="button" class="btn" id="bl-vz">Saída vazia</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>'
-      : '<p class="bl-dica">Você não tem permissão para registrar pesagens.</p>');
-    if(!pode) return;
-    AUTO = BALAUTO.vinculaPeso($("bl-p"), {info: $("bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
-    $("bl-lp").onclick = function(){ F.sel = ""; campoSel(); painel(); };
-    if($("bl-vz")) $("bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); F.sel = ""; desenha(ROOT, J, REC); }, function(x){ toast(x.message, true); }); };
-    $("bl-ok").onclick = function(){
-      var p = +$("bl-p").value.replace(/\D/g, ""), m = {};
-      Array.prototype.forEach.call(host.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
+      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(passo === 2 ? '<button type="button" class="btn" id="bl-vz">Saída vazia</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
+    var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
+    d.addEventListener("close", function(){ auto.fim(); });
+    if(d.querySelector("#bl-vz")) d.querySelector("#bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")){ d.close(); vazio(o); } };
+    d.querySelector("#bl-ok").onclick = function(){
+      var p = +d.querySelector("#bl-p").value.replace(/\D/g, ""), m = {};
+      Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
       if(!p) return say("bl-m", "Informe o peso.", true);
       if(passo === 1){
         var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
@@ -356,31 +348,73 @@ var BAL = (function(){
       }
       var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
       if(((min && p < min) || (max && p > max)) && !confirm("Peso " + kg(p) + " fora da faixa esperada. Salvar assim mesmo?")) return;
-      m["peso"+passo] = p; m["orig"+passo] = AUTO.origem();   /* Balança (leitura automática) ou Manual: o servidor confere (movAntes_) */
-      if(m["orig"+passo] === "Balança") AUTO.consumiu();   /* essa leitura não preenche o próximo veículo */
-      pesarFundo(o, m);
+      m["peso"+passo] = p; m["orig"+passo] = auto.origem();   /* Balança (leitura automática) ou Manual: o servidor confere (movAntes_) */
+      if(m["orig"+passo] === "Balança") auto.consumiu();   /* essa leitura não preenche o próximo veículo */
+      var atual = J.itens.filter(function(x){ return x.id === o.id; })[0] || o;
+      F.q = ""; if($("bl-q")) $("bl-q").value = "";
+      d.close(); pesarFundo(atual, m);
     };
   }
+  function vazio(o){ gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); }, function(x){ toast(x.message, true); }); }
+  function chave(t){ return String(t == null ? "" : t).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function quando(t){ var m = /^(\d\d)\/(\d\d)\/(\d{4})(?: (\d\d):(\d\d))?/.exec(t || ""); return m ? +(m[3] + m[2] + m[1] + (m[4] || "00") + (m[5] || "00")) : 0; }
+  function situacao(o){
+    if(PEND[o.id]) return ["Salvando…", "warn"];
+    var g = grupo(o);
+    if(g === "pesar") return ["Aguardando 1ª pesagem", "warn"];
+    if(g === "saida") return ["Aguardando 2ª pesagem", "warn"];
+    if(g === "feitos") return [o.vazio ? "Saída vazia" : "Pesagem concluída", "ok"];
+    return [o.virou ? "Viagem encerrada" : "Saiu", ""];
+  }
+  /* [chave, título, valor para ordenar] */
+  var COLS = [
+    ["placa", "Placa", function(o){ return o.placa || ""; }],
+    ["num", "Nº", function(o){ return +o.nome || 0; }],
+    ["ent", "Entrada", function(o){ return quando(o.ent_em); }],
+    ["mot", "Motorista", function(o){ return o.motorista || ""; }],
+    ["transp", "Transportadora", function(o){ return o.transp || ""; }],
+    ["prod", "Carga", function(o){ return o.produto || ""; }],
+    ["p1", "1ª pesagem", function(o){ return +o.peso1 || 0; }],
+    ["p2", "2ª pesagem", function(o){ return +o.peso2 || 0; }],
+    ["liq", "Líquido (kg)", function(o){ return +o.liquido || 0; }],
+    ["sit", "Situação", function(o){ return situacao(o)[0]; }]
+  ];
   function cartoes(){
-    var t = F.q.trim().toUpperCase(), pode = J.podeEditar;
+    var t = F.q.trim().toUpperCase(), tp = chave(t), pode = J.podeEditar, c = COLS.filter(function(x){ return x[0] === F.ord; })[0];
     var its = J.itens.filter(function(o){
-      if(t) return [o.nome, o.placa, o.carreta, o.motorista, o.transp, o.di, o.solicit, o.cliente].join(" ").toUpperCase().indexOf(t) >= 0;
+      if(t) return [o.nome, o.placa, o.carreta, o.motorista, o.transp, o.di, o.solicit, o.cliente].join(" ").toUpperCase().indexOf(t) >= 0 || (tp && chave(o.placa).indexOf(tp) >= 0);
       var g = grupo(o); return g && (F.aba === "todos" || g === F.aba);
-    }).sort(function(a, b){ return +b.nome - +a.nome; }).slice(0, 100);
-    var I = function(a, o, ic, nome, cls, rot){ return PORT.bi("b", a, ic, nome, cls, rot, o.id); };   /* mesmos botões (ícone + nome) dos cartões do Line-up */
-    $("bl-l").innerHTML = its.length ? '<div class="list mvl">'+PORT.cabeca()+its.map(function(o){
-      var g = grupo(o), b = "", ic = PORT.ico;
-      if(pode){
-        if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri", "1ª pesagem");
-        if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri", "Pesar saída"); b += I("vz", o, ic.vazio, "Registrar saída vazia (sem 2ª pesagem)", "", "Vazio"); }
-        b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
-        b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
-      }
-      b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
-      if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Ticket de pesagem", "", "Ticket");
-      if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
-      return PORT.linha(o, b);
-    }).join("")+'</div>' : '<div class="cd-vazio"><b>Nenhum veículo aqui</b>Os veículos aparecem após a Autorização de Entrada no Pré-Gate.</div>';
+    }).sort(function(a, b){
+      var x = c[2](a), y = c[2](b), r = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR", {numeric:true});
+      return r * F.dir || (+b.nome) - (+a.nome);
+    });
+    var I = function(a, o, ic, nome, cls, rot){ return PORT.bi("b", a, ic, nome, cls, rot, o.id); };
+    var d2 = new Date(), hoje = ("0" + d2.getDate()).slice(-2) + "/" + ("0" + (d2.getMonth() + 1)).slice(-2) + "/" + d2.getFullYear();
+    var num = function(v){ return v === "" || v == null ? "—" : Number(v).toLocaleString("pt-BR"); };
+    $("bl-l").innerHTML = !its.length ? '<tr class="pg-nada"><td colspan="11">' + (t ? "Nada encontrado" : "Nenhum veículo aqui. Os veículos aparecem após a Autorização de Entrada no Pré-Gate.") + '</td></tr>' :
+      its.slice(0, F.max).map(function(o){
+        var g = grupo(o), b = "", ic = PORT.ico, s = situacao(o), ab = F.aberta === o.id, ent = String(o.ent_em || "—");
+        if(pode && !PEND[o.id]){
+          if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri bl-pesar", "Pesar");
+          if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri bl-pesar", "Pesar saída"); b += I("vz", o, ic.vazio, "Registrar saída vazia (sem 2ª pesagem)", "", "Vazio"); }
+        }
+        if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Imprimir o ticket de pesagem", g === "feitos" ? "pri bl-pesar" : "", "Ticket");
+        b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
+        if(pode){
+          b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
+          b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
+        }
+        if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
+        return '<tr data-id="'+esc(o.id)+'" class="'+(s[1] ? "s-" + s[1] : "")+(ab ? " aberta" : "")+'">'+
+          '<td class="c-placa"><b>'+esc(o.placa || "—")+'</b>'+(o.carreta ? '<small>'+esc(o.carreta)+'</small>' : "")+'</td>'+
+          '<td class="c-num">'+esc(o.nome)+'</td><td class="c-ent">'+esc(ent.indexOf(hoje) === 0 ? ent.slice(11) : ent)+'</td>'+
+          '<td class="c-mot">'+esc(o.motorista || "—")+'</td><td class="c-transp">'+esc(o.transp || "—")+'</td><td class="c-prod">'+esc(o.produto || "—")+'</td>'+
+          '<td class="c-liq">'+num(o.peso1)+'</td><td class="c-liq">'+num(o.peso2)+'</td><td class="c-liq"><b>'+num(o.liquido)+'</b></td>'+
+          '<td class="c-sit"><span class="chip '+s[1]+'">'+esc(s[0])+'</span></td><td class="c-acts"><div>'+b+'</div></td></tr>'+
+          (ab ? '<tr class="pg-acoes"><td colspan="11"><div>'+b+'</div></td></tr>' : "");
+      }).join("");
+    $("bl-mais").innerHTML = its.length > F.max ? '<div class="pg-mais"><span>Mostrando '+F.max+' de '+its.length+'</span><button type="button" class="pg-b" id="bl-maisb">Carregar mais</button></div>' : "";
+    if($("bl-maisb")) $("bl-maisb").onclick = function(){ F.max += LOTE; cartoes(); };
   }
   function acao(e){
     var b = e.target.closest("[data-b]"); if(!b) return;
@@ -390,9 +424,9 @@ var BAL = (function(){
     if(a === "re") return PORT.entrada(o);
     if(a === "ed") return SIS.formMov(o.id, "Pesagem");
     if(a === "ex"){ if(confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) post({acao:"cad_excluir", ent:"movimentos", id:o.id}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); }); return; }
-    if(a === "vz"){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); }, function(x){ toast(x.message, true); }); return; }
+    if(a === "vz"){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) vazio(o); return; }
     if(a === "nv") return PORT.duplicar(o);   /* já pesado: regra da Vira/duplicar abaixo; ainda sem peso: cópia simples (portaria.js) */
-    selecionar(o.id);   /* 1ª ou 2ª pesagem: carrega a entrada no painel de pesagem, no alto da tela */
+    pesar(o.id);   /* 1ª ou 2ª pesagem: abre a janela de pesagem */
   }
   function campo(k, r, v, ops){
     return '<label><span>'+r+'</span><input data-k="'+k+'" value="'+esc(v || "")+'" list="bl-'+k+'" autocomplete="off"><datalist id="bl-'+k+'">'+(ops || []).map(function(x){ return '<option value="'+esc(x)+'">'; }).join("")+'</datalist></label>';
@@ -412,7 +446,7 @@ var BAL = (function(){
       var ok = this; ok.disabled = true; say("bl-m", "Salvando…");
       gravar(m).then(function(j){
         d.close(); toast("Veículo registrado.");
-        var novo = j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]; if(novo) selecionar(novo.id);   /* já carrega a 1ª pesagem no painel */
+        var novo = j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]; if(novo) pesar(novo.id);   /* já abre a janela da 1ª pesagem */
       }, function(x){ ok.disabled = false; say("bl-m", x.message, true); });
     };
   }
