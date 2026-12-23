@@ -1728,3 +1728,13 @@ html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(
   background:var(--grao,none),linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.04) 46%,rgba(0,0,0,.14) 54%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,var(--bt-ferro-alto),var(--bt-ferro-baixo))!important}
 html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::before{background:#fff!important}
 html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::after{color:#fff!important}
+
+
+/* #### Balança no mesmo visual do Pré-Gate (.pg) #### */
+.bl-filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+@media screen{html body .sis .pg .pg-tab.bl-tab .c-acts:not(#_){position:sticky;right:0;z-index:1;background:inherit;box-shadow:-6px 0 8px -6px rgba(0,0,0,.25)}
+  html body .sis .pg .pg-tab.bl-tab thead th.c-acts:not(#_){z-index:3;background:#e8edf2}
+  html body .sis .pg .bl-tab .c-acts .btn.bl-pesar:not(#_):not(#__):not(#___){width:auto!important;padding:0 10px;gap:6px}
+  .bl-tab .c-acts .btn.bl-pesar .bl{display:inline;font-size:12px;white-space:nowrap}}
+@media screen and (max-width:860px){.bl-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .sis .pg .pg-tab.bl-tab .c-acts:not(#_){display:none}}
