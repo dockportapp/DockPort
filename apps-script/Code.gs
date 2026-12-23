@@ -1873,11 +1873,11 @@ var CAD_ = {
     {k: 'locode', h: 'UN/LOCODE', r: 'UN/LOCODE (5 letras, ex.: BRRCF)', max: 5, l: 1},
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}]},
   motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', semAtivo: 1,
-    ordem: ['nome', 'origem', 'cpf', 'proibida', 'proib_motivo', 'rg', 'rg_emissao', 'rg_orgao', 'cnh', 'cnh_val', 'cat'],   /* ordem na tela */
+    ordem: ['nome', 'cpf', 'cnh', 'cnh_val', 'cat', 'origem', 'rg', 'rg_emissao', 'rg_orgao', 'proibida', 'proib_motivo'],   /* ordem na tela */
     cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome do Motorista', req: 1, l: 1, max: 80},
     {k: 'cpf', h: 'CPF', r: 'CPF nº', req: 1, max: 20, l: 1},
-    {k: 'cnh', h: 'CNH', r: 'Habilitação', max: 20, l: 1, linha: 1},
+    {k: 'cnh', h: 'CNH', r: 'Nº da CNH', req: 1, max: 20, l: 1},
     {k: 'cat', h: 'Categoria CNH', r: 'Categoria', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE'], l: 1},
     /* oculto: saiu do cadastro, mas a coluna fica na planilha (a aba é lida por posição) e o que já estava nela é mantido */
     {k: 'tel', h: 'Telefone', oculto: 1},
@@ -1885,7 +1885,7 @@ var CAD_ = {
     {k: 'obs', h: 'Observações', oculto: 1, max: 300}], fimCols_(), [
     /* colunas novas, sempre no fim (a aba é lida por posição). Saem na Autorização de Entrada impressa. */
     {k: 'rg', h: 'RG', r: 'R.G.', max: 20},
-    {k: 'cnh_val', h: 'Validade da CNH', r: 'Validade', t: 'data', l: 1},
+    {k: 'cnh_val', h: 'Validade da CNH', r: 'Validade da CNH', req: 1, t: 'data', l: 1},
     {k: 'origem', h: 'Origem dos documentos', r: 'Origem dos Documentos', t: 'radio', o: ['Brasil', 'Outros Países']},
     {k: 'proibida', h: 'Entrada proibida', r: 'Entrada Proibida', t: 'check', l: 1},
     {k: 'rg_emissao', h: 'RG data de emissão', r: 'Data Emissão', t: 'data'},
