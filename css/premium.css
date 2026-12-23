@@ -1738,3 +1738,18 @@ html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(
   .bl-tab .c-acts .btn.bl-pesar .bl{display:inline;font-size:12px;white-space:nowrap}}
 @media screen and (max-width:860px){.bl-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}
   html body .sis .pg .pg-tab.bl-tab .c-acts:not(#_){display:none}}
+
+
+/* #### Configurações no padrão do sistema (mesma moldura de aço do Pré-Gate e da Balança) #### */
+@media screen{html body .sis .sis-in dialog.pagina .cf-pg:not(#_):not(#__){padding:0 14px 14px}
+  .cf-abas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 12px}
+  html body .sis .cf-pg .pg-topo h2:not(#_):not(#__)::before{display:none}
+  .cf-pg .cf-card{color:var(--ink);margin:0 0 12px}
+  html body .sis .cf-pg .msg:not(#_){color:#fff}
+  html body .sis .cf-pg .msg:empty:not(#_){display:none}}
+@media screen and (max-width:860px){.cf-abas{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen{html body .sis .sis-in dialog.pagina .cf-pg>.btns:not(#_):not(#__):not(#___){position:static;margin:0;padding:0;background:none!important;border:0;box-shadow:none}
+  html body .sis .sis-in dialog.pagina .cf-pg .pg-topo h2:not(#_):not(#__):not(#___){background:none!important;border:0;box-shadow:none;padding:0;border-radius:0}}
+@media screen and (max-width:600px){html body .sis .cf-pg .cf-card :has(>button+button):not(#_):not(#__):not(#___){display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%}
+  html body .sis .cf-pg .cf-card :has(>button+button)>button:not(#_):not(#__):not(#___){width:100%;max-width:none;margin:0}}
+@media screen and (max-width:600px){html body .sis .cf-pg .cf-card :has(>button+button)>button:not(#_):not(#__):not(#___):not(#____){flex:0 0 auto;height:auto;min-height:44px}}
