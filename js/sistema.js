@@ -396,7 +396,7 @@ var SIS = (function(){
     var d = document.createElement("div"); d.className = "sis"; d.id = "sis"; d.hidden = true;
     d.innerHTML =
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
-        '<div class="sis-brand"><span class="vigia"><img data-logo src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""></span><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div><button type="button" class="sis-x" id="sis-x" aria-label="Fechar menu">'+ic('<path d="M6 6l12 12M18 6L6 18"/>').replace('<svg','<svg width="20" height="20"')+'</button></div>'+
+        '<div class="sis-brand"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div><button type="button" class="sis-x" id="sis-x" aria-label="Fechar menu">'+ic('<path d="M6 6l12 12M18 6L6 18"/>').replace('<svg','<svg width="20" height="20"')+'</button></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="cfg-dados" id="sis-bd" hidden>Dados e informações do porto</button><button type="button" data-a="cfg-sis" id="sis-bs" hidden>Configurações do sistema</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
