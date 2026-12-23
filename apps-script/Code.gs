@@ -1571,7 +1571,8 @@ var OPER_ = Object.keys(REGRA_OPER_);   /* autorização de saída do veículo *
    Esta é a ÚNICA lista do sistema: a tela recebe daqui (cadDefApi_) e o servidor valida por aqui (movAntes_). Para criar um destino ou uma
    finalidade nova, basta acrescentar aqui. O que já foi gravado nas entradas é texto e não muda, mesmo que a lista mude depois (histórico). */
 /* Listas da autorização de entrada do Pré-Gate (sistema antigo: Tipo de Veículo e Tipo de documento). Para acrescentar um item, basta incluir aqui. */
-var TIPOS_VEIC_ = ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Utilitário', 'Outro'];
+var TIPOS_VEIC_ = ['CAMINHAO 3/4', 'CAMINHAO CACAMBA', 'CAMINHAO MUNCK', 'CAMINHAO TANKE', 'CAMINHAO TOCO', 'CARRETA BAU', 'CARRETA BOOGIE', 'CARRETA GRADE BAIXA',
+  'CARRETA GRANELEIRA', 'CARRETA PRANCHA', 'COMPACTADOR', 'MOTO', 'TRUCK BAU', 'V-PEQUENO PORTE', 'V-UTILITARIOS', 'VAN'];
 /* Veículo que embarca/desembarca rodando: o próprio veículo é a "carga". Na balança zera-se o equipamento, então 1ª e 2ª pesagem iguais (líquido 0) são válidas.
    O desembarque não passa pelo Pré-Gate: nasce na Balança (FIN_SO_BALANCA_) e só sai do porto depois da autorização no Portão Principal. */
 var FIN_EMB_ = 'Embarque de veículo (rodando)', FIN_DESEMB_ = 'Desembarque de veículo (rodando)';
@@ -2804,7 +2805,10 @@ function cadSalvar_(u, b) {
   if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
   if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Cadastre em Cadastros > Empresas, marcando o tipo "' + d.legado + '".');
-  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '' && !(ent === 'duimps' && (c.k === 'embarcacao' || c.k === 'viagem') && r.natureza === 'Carga nacional')) throw erro('Preencha: ' + c.r + '.'); } });   /* carga nacional (NF-e) não tem navio nem viagem */
+  /* registro já salvo com um tipo de veículo da lista antiga continua podendo ser salvo sem trocar o tipo */
+  var antV = r.id && (ent === 'movimentos' || ent === 'veiculos') ? cadItensBase_(ent).filter(function (x) { return x.id === r.id; })[0] : null;
+  var kTipo = ent === 'veiculos' ? 'tipo' : 'tipo_veic';
+  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = antV && c.k === kTipo && r[c.k] && String(r[c.k]) === String(antV[c.k]) ? String(antV[c.k]) : cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '' && !(ent === 'duimps' && (c.k === 'embarcacao' || c.k === 'viagem') && r.natureza === 'Carga nacional')) throw erro('Preencha: ' + c.r + '.'); } });   /* carga nacional (NF-e) não tem navio nem viagem */
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }
   });
