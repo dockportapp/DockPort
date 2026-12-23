@@ -1788,3 +1788,19 @@ html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(
     background:var(--rb) 14px calc(100% - 4px)/28px 12px repeat-x,var(--fundo-bordas)!important}
   html body .sis .sis-menu .sis-sub .sis-ph:not(#_):not(#__){margin-left:-20px;margin-right:-20px}
 }
+
+
+/* #### Botões do menu que abre: a mesma plaqueta de aço dos botões da Balança e do Pré-Gate (.pg-b) #### */
+@media screen{
+  html body .sis .sis-menu .sis-sub .sis-it:not(#_):not(#__):not(#___):not(#____){min-height:44px;justify-content:center;text-align:center;border:1px solid rgba(0,0,0,.55);border-radius:10px;font:700 13px/1.25 var(--f-body);color:#12283d;text-shadow:0 1px 0 #fff;
+    background:var(--grao),linear-gradient(180deg,#fff,#d9dee3 55%,#c3cad1);box-shadow:inset 0 1px 0 #fff,0 2px 0 rgba(0,0,0,.45);transform:none}
+  html body .sis .sis-menu .sis-sub .sis-it:hover:not(#_):not(#__):not(#___):not(#____){filter:brightness(1.05)}
+  html body .sis .sis-menu .sis-sub .sis-it:focus-visible:not(#_):not(#__):not(#___):not(#____){outline:3px solid var(--sun);outline-offset:2px}
+  /* tela aberta: afundado, como o botão marcado */
+  html body .sis .sis-menu .sis-sub .sis-it[aria-current="page"]:not(#_):not(#__):not(#___):not(#____){border:1px solid rgba(0,0,0,.55);box-shadow:inset 0 2px 5px rgba(0,0,0,.4),0 0 0 3px color-mix(in srgb,var(--aco-claro) 55%,#fff)}
+  html body .sis .sis-menu .sis-sub .sis-it small:not(#_):not(#__){text-align:center;color:#3d4a57}
+  html body .sis .sis-menu .sis-sub.cols .sis-it>svg:not(#_):not(#__):not(#___):not(#____){width:18px;height:18px;padding:0;border-radius:0;color:#12283d;background:none;box-shadow:none}
+}
+@media screen and (max-width:860px){
+  html body .sis .sis-menu .sis-sub .sis-it:not(#_):not(#__):not(#___):not(#____){align-items:center}
+}
