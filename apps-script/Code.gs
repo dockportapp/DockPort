@@ -1875,8 +1875,8 @@ var CAD_ = {
   motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', semAtivo: 1,
     ordem: ['nome', 'origem', 'cpf', 'proibida', 'proib_motivo', 'rg', 'rg_emissao', 'rg_orgao', 'cnh', 'cnh_val', 'cat'],   /* ordem na tela */
     cols: sisCols_().concat([
-    {k: 'nome', h: 'Nome', r: 'Motorista', req: 1, l: 1, max: 80},
-    {k: 'cpf', h: 'CPF', r: 'CPF nº', max: 20, l: 1},
+    {k: 'nome', h: 'Nome', r: 'Nome do Motorista', req: 1, l: 1, max: 80},
+    {k: 'cpf', h: 'CPF', r: 'CPF nº', req: 1, max: 20, l: 1},
     {k: 'cnh', h: 'CNH', r: 'Habilitação', max: 20, l: 1, linha: 1},
     {k: 'cat', h: 'Categoria CNH', r: 'Categoria', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE'], l: 1},
     /* oculto: saiu do cadastro, mas a coluna fica na planilha (a aba é lida por posição) e o que já estava nela é mantido */
