@@ -1849,3 +1849,17 @@ html body .sis .pg .pg-topo:not(#_):not(#__){padding-bottom:28px;margin-bottom:1
 .lista-mais{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:13px}
 .idoc-tb tr[hidden]{display:none!important}
 @media print{.lista-mais{display:none}}
+
+/* #### Nova entrada (janela larga): título na mesma chapa de aço, com grão e rebites #### */
+html body dialog.wide.pg-form:not(.pagina)>h2:not(#_):not(#__):not(#___):not(#____){
+  position:sticky;top:0;z-index:40;margin:0 -16px 14px;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 30px;border:0;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.55);
+  background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,
+    linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 17px)/100% 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 15px)/100% 1px no-repeat,
+    var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 0 rgba(0,0,0,.28),0 12px 20px -6px rgba(0,0,0,.45);flex:none}
+html body dialog.wide.pg-form>h2::before{background:#fff}
+@media (min-width:701px){
+  html body dialog.wide.pg-form:not(.pagina){padding:30px 32px 26px}
+  html body dialog.wide.pg-form:not(.pagina)>h2:not(#_):not(#__):not(#___):not(#____){top:-30px;margin:-30px -32px 18px;padding:22px 32px 30px}
+}
