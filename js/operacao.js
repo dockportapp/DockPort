@@ -1103,9 +1103,9 @@ var PORT = (function(){
       post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ d.close(); SIS.guarda(r); atualiza(r); toast("Entrada duplicada."); }, function(x){ bt.disabled = false; say("dp-m", x.message, true); });
     };
   }
-  function listaCartoes(its, LIM, foco){
-    return '<div class="list mvl">'+cabeca()+its.slice(0, LIM).map(function(o){ return linha(o, botoesLinha(o, foco)); }).join("")+'</div>'+
-      (its.length > LIM ? '<p class="cd-note">Mostrando os '+LIM+' mais recentes de '+its.length+'. Use o período ou a busca para ver os demais.</p>' : "");
+  function listaCartoes(its, foco, redesenha){
+    var r = recorte("mv-" + S.item, its, JSON.stringify(S.f), redesenha);
+    return '<div class="list mvl">'+cabeca()+r.ver.map(function(o){ return linha(o, botoesLinha(o, foco)); }).join("")+'</div>'+r.mais;
   }
 
   /* ---------- listas por etapa ---------- */
@@ -1374,7 +1374,7 @@ var PORT = (function(){
   }
   function lista(){
     resumoF();
-    var its = filtra(), todos = S.j.itens, LIM = 300, ver = its.slice(0, LIM);
+    var its = filtra(), todos = S.j.itens;
     var dentro = todos.filter(function(o){ return !o.sai_em && !o.virou; }).length;
     var L = ETAPAS[S.item].leitura;
     if(L) $("mv-cont").innerHTML = '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>';
@@ -1383,11 +1383,12 @@ var PORT = (function(){
     if($("mv-hn")) $("mv-hn").textContent = "(" + its.length + ")";
     if(L && its.length){
       $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
-      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+ver.map(function(o){ var s = sit(o);
-        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>';
+      var r = recorte("mv-" + S.item, its, JSON.stringify(S.f), lista);
+      $("mv-lista").innerHTML = '<table class="cd-tbl"><thead><tr><th>Placa</th><th>Transportadora</th><th>Produto</th><th>Cliente</th><th>Tipo de entrada</th><th>Entrada em</th><th>Permanência</th><th>Situação</th></tr></thead><tbody>'+r.ver.map(function(o){ var s = sit(o);
+        return '<tr><td class="nm">'+esc(o.placa)+(o.carreta ? ' <span class="meta">/ '+esc(o.carreta)+'</span>' : "")+'</td><td data-l="Transportadora">'+(o.transp ? esc(o.transp) : "—")+'</td><td data-l="Produto">'+(o.produto ? esc(o.produto) : "—")+'</td><td data-l="Cliente">'+(o.cliente ? esc(o.cliente) : "—")+'</td><td data-l="Tipo de entrada">'+celDest(o)+'</td><td data-l="Entrada em">'+esc(o.ent_em)+'</td><td data-l="Permanência">'+perm(o)+'</td><td data-l="Situação"><span class="cd-chip '+(CHIP[s] || "")+'">'+esc(s)+'</span></td></tr>'; }).join("")+'</tbody></table>'+r.mais;
       return;
     }
-    $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' : listaCartoes(its, LIM, ETAPAS[S.item].foco);
+    $("mv-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(todos.length ? "Nada encontrado" : "Nenhum veículo registrado ainda")+'</b>'+(todos.length ? "Tente outro filtro." : (S.j.podeEditar && !ETAPAS[S.item].so ? "Use o botão “+ Nova entrada” para começar." : ""))+'</div>' : listaCartoes(its, ETAPAS[S.item].foco, lista);
   }
 
   /* ---------- impressão (ticket e relatórios) ---------- */
@@ -1470,11 +1471,11 @@ var PORT = (function(){
       '<div class="cd-top"><input class="q" id="tk-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora…" aria-label="Buscar" autocomplete="off" value="'+esc(S.f.q)+'"><span class="n" id="tk-n"></span></div>'+
       '<section class="mv-bloco"><h3 class="mv-h">Entradas pesadas <small id="tk-hn"></small></h3><div id="mv-lista"></div></section>';
     function lista2(){
-      var t = norm(S.f.q), LIM = 100;
+      var t = norm(S.f.q);
       var its = S.j.itens.filter(function(o){ return o.peso1 !== "" && (!t || norm([o.nome, o.placa, o.carreta, o.motorista, o.transp, o.produto, o.cliente, o.solicit].join(" ")).indexOf(t) >= 0); })
         .sort(function(a, b){ return (+b.nome) - (+a.nome); });
       $("tk-n").textContent = its.length + (its.length === 1 ? " entrada" : " entradas"); $("tk-hn").textContent = "(" + its.length + ")";
-      $("mv-lista").innerHTML = its.length ? listaCartoes(its, LIM, "Ticket") : '<div class="cd-vazio"><b>'+(t ? "Nada encontrado" : "Nenhuma entrada pesada ainda")+'</b>'+(t ? "Tente outro número ou placa." : "O ticket só existe depois da 1ª pesagem.")+'</div>';
+      $("mv-lista").innerHTML = its.length ? listaCartoes(its, "Ticket", lista2) : '<div class="cd-vazio"><b>'+(t ? "Nada encontrado" : "Nenhuma entrada pesada ainda")+'</b>'+(t ? "Tente outro número ou placa." : "O ticket só existe depois da 1ª pesagem.")+'</div>';
     }
     $("tk-q").oninput = function(){ S.f.q = this.value; lista2(); };
     $("mv-lista").onclick = acaoLinha;
@@ -1513,11 +1514,14 @@ var PORT = (function(){
       var tot = {}, geral = 0; rows.forEach(function(o){ var l = o.liquido === "" ? 0 : o.liquido; geral += l; var k = o.tipo || "Sem movimento de carga"; tot[k] = (tot[k] || 0) + l; });
       var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
       var cab = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Tipo</th>'+(terc ? "" : "<th>Transportadora</th>")+'<th>Placa</th><th>Produto</th><th>Cliente</th><th class="n">Bruto (kg)</th><th class="n">Tara (kg)</th><th class="n">Líquido (kg)</th></tr></thead><tbody>';
-      var corpo = rows.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.tipo)+'</td>'+(terc ? "" : '<td>'+esc(o.transp)+'</td>')+'<td>'+esc(o.placa)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.cliente)+'</td><td class="n">'+nf(bruto(o))+'</td><td class="n">'+nf(tara(o))+'</td><td class="n">'+nf(o.liquido)+'</td></tr>'; }).join("");
+      var linhas = rows.map(function(o){ return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.tipo)+'</td>'+(terc ? "" : '<td>'+esc(o.transp)+'</td>')+'<td>'+esc(o.placa)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.cliente)+'</td><td class="n">'+nf(bruto(o))+'</td><td class="n">'+nf(tara(o))+'</td><td class="n">'+nf(o.liquido)+'</td></tr>'; });
       var span = terc ? 6 : 7;
       var rod = '</tbody><tfoot>'+Object.keys(tot).map(function(k){ return '<tr><td colspan="'+(span + 1)+'">Total · '+esc(k)+'</td><td class="n" colspan="2">'+nf(tot[k])+' kg</td></tr>'; }).join("")+'<tr><td colspan="'+(span + 1)+'">Total geral · '+rows.length+(rows.length === 1 ? " veículo" : " veículos")+'</td><td class="n" colspan="2">'+nf(geral)+' kg</td></tr></tfoot></table>';
-      var html = cab + corpo + rod, tit = (terc ? "Pesagem de terceiros · " + f.transp : "Relatório de pesagem") + " · " + periodo;
-      $("rl-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+html.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div></div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhum veículo atende a esses filtros.</div>';
+      var html = cab + linhas.join("") + rod, tit = (terc ? "Pesagem de terceiros · " + f.transp : "Relatório de pesagem") + " · " + periodo;
+      (function ver(){
+        var r = recorte("rel-pesagem", linhas, html, ver);
+        $("rl-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+(cab + r.ver.join("") + rod).replace("<table>", '<table class="cd-tbl mv-rt">')+'</div>'+r.mais+'</div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhum veículo atende a esses filtros.</div>';
+      })();
       S.r = rows.length ? {tit:tit, html:html} : null; $("rl-print").disabled = !S.r;
     };
     $("rl-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
@@ -1549,12 +1553,17 @@ var PORT = (function(){
         var fs = Object.keys(g[d]).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }), tot = fs.reduce(function(n, k){ return n + g[d][k]; }, 0);
         return fs.map(function(k){ return '<tr><td>'+esc(d)+'</td><td>'+esc(k)+'</td><td class="n">'+g[d][k]+'</td></tr>'; }).join("")+'<tr class="sub"><td colspan="2"><b>Total · '+esc(d)+'</b></td><td class="n"><b>'+tot+'</b></td></tr>';
       }).join("")+'</tbody><tfoot><tr><td colspan="2">Total geral</td><td class="n">'+rows.length+'</td></tr></tfoot></table>';
-      var lista = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Destino</th><th>Finalidade</th><th>Placa</th><th>Transportadora</th></tr></thead><tbody>'+rows.map(function(o){
+      var cabL = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Destino</th><th>Finalidade</th><th>Placa</th><th>Transportadora</th></tr></thead><tbody>';
+      var linhasL = rows.map(function(o){
         return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.destino || "Não informado")+'</td><td>'+esc(o.finalidade || "—")+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td></tr>';
-      }).join("")+'</tbody></table>';
+      });
+      var lista = cabL + linhasL.join("") + '</tbody></table>';
       var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
       var tit = "Entradas por destino e finalidade · " + periodo;
-      $("rd-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+resumo.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div><h3 style="margin-top:18px">Entradas do período</h3><div class="mv-scroll">'+lista.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div></div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhuma entrada atende a esses filtros.</div>';
+      (function ver(){
+        var r = recorte("rel-destino", linhasL, lista, ver);
+        $("rd-res").innerHTML = rows.length ? '<div class="mv-res"><h3>'+esc(tit)+'</h3><div class="mv-scroll">'+resumo.replace("<table>", '<table class="cd-tbl mv-rt">')+'</div><h3 style="margin-top:18px">Entradas do período</h3><div class="mv-scroll">'+(cabL + r.ver.join("") + '</tbody></table>').replace("<table>", '<table class="cd-tbl mv-rt">')+'</div>'+r.mais+'</div>' : '<div class="cd-vazio"><b>Nada encontrado</b>Nenhuma entrada atende a esses filtros.</div>';
+      })();
       S.r = rows.length ? {tit:tit, html:resumo + '<h2 style="margin-top:18px">Entradas do período</h2>' + lista} : null; $("rd-print").disabled = !S.r;
     };
     $("rd-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };

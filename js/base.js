@@ -1,6 +1,34 @@
 /* DockPort · js/base.js: portos, cores, países e NCM.
    Reúne, NA MESMA ORDEM de antes: portos-config.js, cores.js, paises.js, ncm.js. */
 
+/* ################################ listas em partes ################################ */
+/* Toda lista longa mostra LOTE_LISTA registros por vez, com "Carregar mais": a tela não precisa desenhar milhares de linhas de uma vez.
+   Busca, contadores, totais, ordenação e impressão continuam considerando TODOS os registros. */
+var LOTE_LISTA = 30, LOTES = {};
+function barraMais(vis, total, attr){
+  return total > vis ? '<div class="pg-mais lista-mais"><span>Mostrando <b>' + vis + '</b> de <b>' + total + '</b></span><button type="button" class="btn" ' + attr + '>Carregar mais ' + Math.min(LOTE_LISTA, total - vis) + '</button></div>' : "";
+}
+/* chave = qual lista; ass = busca/filtro atual (mudou, volta ao começo); redesenha = função que desenha a lista de novo */
+function recorte(chave, itens, ass, redesenha){
+  var s = LOTES[chave]; if(!s || s.ass !== ass) s = LOTES[chave] = {n:LOTE_LISTA, ass:ass};
+  s.r = redesenha;
+  return {ver:itens.slice(0, s.n), mais:barraMais(Math.min(s.n, itens.length), itens.length, 'data-verlote="' + chave + '"')};
+}
+/* tabelas com campos já preenchidos (importação): as linhas ficam escondidas, sem perder o que foi digitado */
+function linhaOculta(i){ return i >= LOTE_LISTA ? " hidden" : ""; }
+function maisLinhas(total){ return barraMais(Math.min(LOTE_LISTA, total), total, 'data-verlinhas'); }
+document.addEventListener("click", function(e){
+  var b = e.target && e.target.closest ? e.target.closest("[data-verlote],[data-verlinhas]") : null; if(!b) return;
+  e.preventDefault();
+  if(b.hasAttribute("data-verlote")){ var s = LOTES[b.getAttribute("data-verlote")]; if(s){ s.n += LOTE_LISTA; s.r(); } return; }
+  var barra = b.parentNode, caixa = barra.previousElementSibling, ocultas = caixa.querySelectorAll("tr[hidden],[data-ln][hidden]");
+  Array.prototype.slice.call(ocultas, 0, LOTE_LISTA).forEach(function(x){ x.hidden = false; });
+  var total = caixa.querySelectorAll("[data-ln]").length, resta = Math.max(0, ocultas.length - LOTE_LISTA);
+  if(!resta) return barra.remove();
+  barra.querySelector("b").textContent = total - resta;
+  b.textContent = "Carregar mais " + Math.min(LOTE_LISTA, resta);
+});
+
 /* ################################ portos-config.js ################################ */
 /* =====================================================================
    PORTOS DO SISTEMA — é aqui que se cadastra cada porto.

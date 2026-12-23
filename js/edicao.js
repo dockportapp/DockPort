@@ -483,7 +483,8 @@ function openUsuarios(){
   dlg('<h2>Usuários do sistema</h2><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
   var lista = [];
   function pintar(){
-    E("ul").innerHTML = lista.length ? lista.map(function(u){
+    var r = recorte("usuarios", lista, "", pintar);
+    E("ul").innerHTML = lista.length ? r.ver.map(function(u){
       var eu = u.login === EDIT.usuario;
       return '<div class="u'+(u.ativo ? "" : " off")+'"><div class="ui"><b>'+esc(u.nome)+'</b>'+(eu ? ' <span class="ub">você</span>' : '')+(u.admin ? ' <span class="ub adm">Administrador</span>' : '')+(u.ativo ? '' : ' <span class="ub inat">Desativado</span>')+
         '<div class="us">'+esc(u.cargo || "Sem cargo")+' · login: <span class="mono">'+esc(u.login)+'</span></div>'+
@@ -491,7 +492,7 @@ function openUsuarios(){
         '<div class="us">Etapas: '+esc(etapasUsuTxt(u))+'</div></div>'+
         '<div class="ua"><button class="btn" type="button" data-ua="edit" data-l="'+esc(u.login)+'">Editar</button><button class="btn" type="button" data-ua="pw" data-l="'+esc(u.login)+'">Nova senha</button>'+
         (eu ? '' : '<button class="btn'+(u.ativo ? ' dng' : '')+'" type="button" data-ua="at" data-l="'+esc(u.login)+'">'+(u.ativo ? "Desativar" : "Ativar")+'</button>')+'</div></div>';
-    }).join("") : '<p>Nenhum usuário cadastrado.</p>';
+    }).join("") + r.mais : '<p>Nenhum usuário cadastrado.</p>';
   }
   function carregar(){
     post({acao:"usuarios"}).then(function(j){ lista = j.usuarios || []; pintar(); say("umsg", ""); },
@@ -1759,7 +1760,10 @@ function voltar(s){
 function openHist(s){
   dlg('<h2>Histórico</h2><p><b>'+esc(s.navio)+'</b></p><div id="hl" class="hist">Carregando…</div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>');
   post({acao:"historico", id:s.id}).then(function(j){
-    E("hl").innerHTML = j.itens.length ? j.itens.map(function(i){ return '<div class="hi"><b>'+esc(i.em)+'</b> · '+esc(i.usuario)+' · '+esc(i.acao)+(i.resumo ? '<br><span>'+esc(i.resumo)+'</span>' : "")+'</div>'; }).join("") : "Nenhum registro ainda.";
+    (function ver(){
+      var r = recorte("historico", j.itens, s.id, ver);
+      E("hl").innerHTML = j.itens.length ? r.ver.map(function(i){ return '<div class="hi"><b>'+esc(i.em)+'</b> · '+esc(i.usuario)+' · '+esc(i.acao)+(i.resumo ? '<br><span>'+esc(i.resumo)+'</span>' : "")+'</div>'; }).join("") + r.mais : "Nenhum registro ainda.";
+    })();
   }, function(e){ E("hl").textContent = e.message; });
 }
 /* ---- Paralisações (Etapa 4): cada parada da operação, com motivo e duração; ficam na aba PARALISACOES ---- */
@@ -1769,7 +1773,8 @@ function openParal(s){
   var motivos = [], itens = [], edit = null;
   function lista(){
     var tot = 0; itens.forEach(function(i){ if(i.duracao !== "") tot += +i.duracao; });
-    E("pl").innerHTML = itens.length ? itens.map(function(i){ return '<div class="pi"><div><b>'+esc(i.motivo)+'</b> · '+esc(duraTxt(i.duracao))+'<br><span>'+esc(i.inicio)+(i.fim ? " até "+esc(i.fim) : " · sem hora de fim")+(i.obs ? " · "+esc(i.obs) : "")+'</span></div><div class="pa"><button class="btn" type="button" data-pe="'+esc(i.id)+'">Editar</button><button class="btn dng" type="button" data-pd="'+esc(i.id)+'">Excluir</button></div></div>'; }).join("") + '<div class="pt">Total parado: <b>'+esc(duraTxt(tot))+'</b></div>' : "Nenhuma paralisação registrada.";
+    var r = recorte("paralisacoes", itens, s.id, lista);
+    E("pl").innerHTML = itens.length ? r.ver.map(function(i){ return '<div class="pi"><div><b>'+esc(i.motivo)+'</b> · '+esc(duraTxt(i.duracao))+'<br><span>'+esc(i.inicio)+(i.fim ? " até "+esc(i.fim) : " · sem hora de fim")+(i.obs ? " · "+esc(i.obs) : "")+'</span></div><div class="pa"><button class="btn" type="button" data-pe="'+esc(i.id)+'">Editar</button><button class="btn dng" type="button" data-pd="'+esc(i.id)+'">Excluir</button></div></div>'; }).join("") + r.mais + '<div class="pt">Total parado: <b>'+esc(duraTxt(tot))+'</b></div>' : "Nenhuma paralisação registrada.";
   }
   function form(x){
     edit = x || null; x = x || {};

@@ -156,20 +156,21 @@ var DESC = (function(){
     var cab = [["Navio", o.navio], ["Viagem", o.viagem], ["OS Nº", os], ["CBO Atracação", o.s && o.s.cbo]].map(function(p){ return kpi(p[0], esc(p[1] || "—")); }).join("");
     var th = function(a){ return '<thead><tr>' + a.map(function(x){ return '<th>' + x + '</th>'; }).join("") + '</tr></thead>'; };
     var vazio = function(c){ return '<tr><td colspan="' + c + '">Nenhum lote de descarga nesta escala.</td></tr>'; };
-    var conh = lotes.map(function(d){
+    var rl = recorte("ds-conh", lotes, o.k, desenha), ri = recorte("ds-itens", lotes, o.k, desenha);
+    var conh = rl.ver.map(function(d){
       var v = navDoLote(d, o.s);
       return '<tr data-lt="' + esc(d.nome) + '"' + (lote === d.nome ? ' class="on"' : "") + '><td class="nm">' + esc(d.lote_num || "—") + '</td><td>' + esc(d.bl || "—") + '</td><td>' + esc(d.nome) + '</td><td>' + esc(d.cliente || "—") + '</td><td>' + num(d.fob, 2) + '</td><td>' + num((Number(d.qtd) || 0) * 1000, 2) + '</td><td>' +
         (d.vol_qtd ? num(d.vol_qtd) : "—") + (d.embalagem ? " (" + esc(String(d.embalagem).toUpperCase()) + ")" : "") + '</td><td>' + esc(((NAV[v] || "") + " " + String(d.modal || "").toUpperCase()).trim() || "—") + '</td></tr>';
     }).join("") || vazio(8);
-    var itens = lotes.map(function(d){
+    var itens = ri.ver.map(function(d){
       var mov = soma(feito(M.itens, d.nome)) * 1000, atual = d.emb_verif || "", ops = opEmb();
       if(atual && ops.indexOf(atual) < 0) ops = [atual].concat(ops);
       var sel = LJ.podeEditar ? '<select data-ev="' + esc(d.id) + '" aria-label="Embalagem verificada do lote ' + esc(d.lote_num || d.nome) + '"><option value="">—</option>' + ops.map(function(e){ return '<option value="' + esc(e) + '"' + (e === atual ? " selected" : "") + '>' + esc(e) + '</option>'; }).join("") + '</select>' : esc(atual || "—");
       return '<tr><td class="nm">' + esc(d.os || "—") + '</td><td>' + esc(d.lote_num || "—") + '</td><td>' + esc(d.bl || "—") + '</td><td>1</td><td>' + esc(d.produto || "—") + '</td><td>' + num(mov) + '</td><td>' + sel + '</td><td>' + esc(d.di || "—") + '</td></tr>';
     }).join("") || vazio(8);
     return '<div class="ds-kpi ds-escala">' + cab + '</div>' +
-      '<h3>Conhecimentos</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-conh">' + th(["Lote nº / ID", "BL / CTAC", "CE", "Consignatário", "Valor FOB (US$)", "Peso Bruto (kg)", "Itens do Conhecimento", "Operação"]) + '<tbody>' + conh + '</tbody></table></div>' +
-      '<h3>Itens da descarga</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-itens">' + th(["OS nº", "Lote nº", "Conhecimento (BL)", "Item", "Tipo de Mercadoria", "Quantidade Movimentada (kg)", "Embalagem Verificada", "Documento de Saída Antecipado"]) + '<tbody>' + itens + '</tbody></table></div>';
+      '<h3>Conhecimentos</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-conh">' + th(["Lote nº / ID", "BL / CTAC", "CE", "Consignatário", "Valor FOB (US$)", "Peso Bruto (kg)", "Itens do Conhecimento", "Operação"]) + '<tbody>' + conh + '</tbody></table></div>' + rl.mais + '' +
+      '<h3>Itens da descarga</h3><div class="mv-scroll ds-sc"><table class="cd-tbl ds-itens">' + th(["OS nº", "Lote nº", "Conhecimento (BL)", "Item", "Tipo de Mercadoria", "Quantidade Movimentada (kg)", "Embalagem Verificada", "Documento de Saída Antecipado"]) + '<tbody>' + itens + '</tbody></table></div>' + ri.mais + '';
   }
 
   /* ---------- a tela da aba ---------- */
@@ -213,8 +214,10 @@ var DESC = (function(){
         '<div class="ds-num"><span>' + t(x) + ' de ' + t(q) + ' · saldo <b>' + t(arred(q - x)) + '</b> · ' + v.length + ' viagens</span>' +
         (pEd ? '<button type="button" class="btn" data-ed="' + esc(d.id) + '">Editar</button>' : "") + (pode ? '<button type="button" class="btn pri" data-ent="' + esc(d.nome) + '">Registrar entrada</button>' : "") + '</div>' +
         (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") + '</div>';
-    }).join("");
+    });
+    var rc = recorte("ds-lotes", cards, o ? o.k : "", desenha);
     var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
+    var rv = recorte("ds-movs", movs, (o ? o.k : "") + "|" + lote, desenha);
     var prevD = o && o.s && typeof somaSent === "function" ? somaSent(o.s, "D") : 0, somaL = ls.reduce(function(s, d){ return s + (Number(d.qtd) || 0); }, 0);
     var avisoL = prevD > 0 && Math.abs(prevD - somaL) > 0.5 ? '<p class="cd-note">Os lotes somam <b>' + t(somaL) + '</b>, e a descarga prevista no Line-up é de <b>' + t(prevD) + '</b>. Confira se faltam lotes ou se a previsão precisa de ajuste.</p>' : "";
 
@@ -233,11 +236,11 @@ var DESC = (function(){
         '<h3><span class="ds-n">3</span>Importado <small>lotes ANTAQ / DUIMP</small></h3>' +
         (pEd ? '<div class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button></div><p class="meta">Para importar os lotes do arquivo da ANTAQ, use o menu <b>EDI › Importar Escala/Cargas</b>.</p>' : "") +
         (ls.length ? avisoL + '<div class="ds-kpi">' + kpi("Declarado", t(decl)) + kpi("Descarregado", t(desc) + (decl ? " (" + (desc / decl * 100).toFixed(1).replace(".", ",") + "%)" : "")) +
-          kpi("Saldo", t(arred(decl - desc))) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(arred(noArm))) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + cards
+          kpi("Saldo", t(arred(decl - desc))) + kpi("Viagens", viagens) + kpi("Direto para fora", t(fora)) + kpi("Em armazém", t(arred(noArm))) + (retir ? kpi("Retirado do armazém", t(retir)) : "") + '</div>' + rc.ver.join("") + rc.mais
           : '<p class="cd-note">Esta embarcação não tem lotes' + (pEd ? ': use “+ Novo lote” ou importe o arquivo da ANTAQ pelo menu EDI.' : ".") + '</p>') +
         '<h3>Movimentações da Balança' + (lote ? " do lote " + esc(lote) : "") + '</h3><div class="mv-scroll"><table class="cd-tbl"><thead><tr><th>Entrada nº</th><th>Placa</th><th>Lote</th><th>Rumo</th><th>Peso líquido</th><th>Pesado em</th></tr></thead><tbody>' +
-        (movs.map(function(m){ return '<tr><td>' + esc(m.nome) + '</td><td>' + esc(m.placa) + '</td><td>' + esc(m.ce || "—") + '</td><td>' + rumo(m) + '</td><td>' + (Number(m.liquido) > 0 ? Number(m.liquido).toLocaleString("pt-BR") + " kg" : "Aguardando pesagem") + '</td><td>' + esc(m.pes2_em || "—") + '</td></tr>'; }).join("") ||
-          '<tr><td colspan="6">Nenhuma movimentação.</td></tr>') + '</tbody></table></div>';
+        (rv.ver.map(function(m){ return '<tr><td>' + esc(m.nome) + '</td><td>' + esc(m.placa) + '</td><td>' + esc(m.ce || "—") + '</td><td>' + rumo(m) + '</td><td>' + (Number(m.liquido) > 0 ? Number(m.liquido).toLocaleString("pt-BR") + " kg" : "Aguardando pesagem") + '</td><td>' + esc(m.pes2_em || "—") + '</td></tr>'; }).join("") ||
+          '<tr><td colspan="6">Nenhuma movimentação.</td></tr>') + '</tbody></table></div>' + rv.mais;
     }
     root.innerHTML = '<div class="ds">' + (ops.length > 1 ? fila(ops, sel) : "") + corpo + '</div>';
     pre = "";
@@ -751,7 +754,7 @@ var SIS = (function(){
       if(abre) q.focus(); else if(q.value){ q.value = ""; q.dispatchEvent(new Event("input")); }
     };
   }
-  var POR_PAG = 50;
+  var POR_PAG = 30;
   /* a mesma barra de páginas em todos os cadastros; some quando tudo cabe numa página */
   function pgPaginas(total, pag, limite){
     var n = Math.ceil(total / limite), ini = (pag - 1) * limite, f = function(x){ return x.toLocaleString("pt-BR"); };
@@ -1559,13 +1562,13 @@ var IMPDOC = (function(){
   var S = null;   /* importação em andamento: {cfg, dados, d (janela), sim, req} */
   function chip(acao){ var m = {novo:["ok", "Novo"], atualiza:["", "Atualiza"], sem_mudanca:["off", "Igual"], ignorado:["warn", "Ignorado"]}[acao] || ["", acao]; return '<span class="cd-chip ' + m[0] + '">' + m[1] + '</span>'; }
   function tabela(sim){
-    var L = sim.linhas || [], max = 300;
+    var L = sim.linhas || [], max = 1000;
     if(!L.length) return '<div class="cd-vazio"><b>Nada para mostrar</b></div>';
-    return '<table class="cd-tbl idoc-tb"><thead><tr><th>Item</th><th>O que vai acontecer</th><th>Detalhe</th></tr></thead><tbody>' + L.slice(0, max).map(function(l){
-      return '<tr><td class="nm">' + E(l.ref) + '</td><td data-l="Ação">' + chip(l.acao) + '</td><td data-l="Detalhe">' + E(l.detalhe) +
+    return '<table class="cd-tbl idoc-tb"><thead><tr><th>Item</th><th>O que vai acontecer</th><th>Detalhe</th></tr></thead><tbody>' + L.slice(0, max).map(function(l, i){
+      return '<tr data-ln' + linhaOculta(i) + '><td class="nm">' + E(l.ref) + '</td><td data-l="Ação">' + chip(l.acao) + '</td><td data-l="Detalhe">' + E(l.detalhe) +
         (l.mudancas || []).map(function(m){ return '<small class="idoc-mu">' + E(m) + '</small>'; }).join("") +
         (l.avisos || []).map(function(a){ return '<small class="idoc-av">⚠ ' + E(a) + '</small>'; }).join("") + '</td></tr>';
-    }).join("") + '</tbody></table>' + (L.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + L.length + ' linhas.</p>' : "");
+    }).join("") + '</tbody></table>' + maisLinhas(Math.min(L.length, max)) + (L.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + L.length + ' linhas.</p>' : "");
   }
   function resumoHtml(r){ return '<p class="idoc-res"><b>' + r.novos + '</b> novos · <b>' + r.atualizados + '</b> atualizados · ' + r.semMudanca + ' sem mudança · ' + r.ignorados + ' ignorados</p>'; }
 
@@ -1578,12 +1581,12 @@ var IMPDOC = (function(){
   function edHtml(itens, cols, rotulo, max){
     max = max || 500;
     return '<div class="idoc-ed"><table class="cd-tbl idoc-tb"><thead><tr><th>Importar</th>' + cols.map(function(c){ return '<th>' + E(c.r) + '</th>'; }).join("") + '</tr></thead><tbody>' + itens.slice(0, max).map(function(it, i){
-      return '<tr><td class="nm"><label class="idoc-inc"><input type="checkbox" data-ed data-i="' + i + '" data-k="_inc"' + (it._inc === false ? "" : " checked") + '> ' + E(rotulo ? rotulo(it, i) : "") + '</label></td>' + cols.map(function(c){
+      return '<tr data-ln' + linhaOculta(i) + '><td class="nm"><label class="idoc-inc"><input type="checkbox" data-ed data-i="' + i + '" data-k="_inc"' + (it._inc === false ? "" : " checked") + '> ' + E(rotulo ? rotulo(it, i) : "") + '</label></td>' + cols.map(function(c){
         var v = it[c.k] == null ? "" : it[c.k];
         if(c.o) return '<td data-l="' + E(c.r) + '"><select data-ed data-i="' + i + '" data-k="' + c.k + '">' + c.o.map(function(o){ return '<option value="' + E(o) + '"' + (o === v ? " selected" : "") + '>' + E(o || (c.auto ? "(automático)" : "—")) + '</option>'; }).join("") + '</select></td>';
         return '<td data-l="' + E(c.r) + '"><input data-ed data-i="' + i + '" data-k="' + c.k + '"' + (c.n ? ' data-num inputmode="decimal"' : "") + ' value="' + E(c.n ? (v === "" ? "" : String(v).replace(".", ",")) : v) + '" autocomplete="off"></td>';
       }).join("") + '</tr>';
-    }).join("") + '</tbody></table>' + (itens.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + itens.length + ' linhas para editar (as demais entram como lidas).</p>' : "") + '</div>';
+    }).join("") + '</tbody></table>' + maisLinhas(Math.min(itens.length, max)) + (itens.length > max ? '<p class="cd-note">Mostrando ' + max + ' de ' + itens.length + ' linhas para editar (as demais entram como lidas).</p>' : "") + '</div>';
   }
   function edLiga(e){
     var t = e.target; if(!S || !t.hasAttribute || !t.hasAttribute("data-ed")) return;
