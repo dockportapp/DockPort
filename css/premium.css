@@ -1823,3 +1823,16 @@ html body dialog:not(.wide):not(.pagina)>h2::before{background:#fff}
 @media (min-width:701px){   /* no computador a janela tem margem interna (30px 32px): o título vai até as bordas */
   html body dialog:not(.wide):not(.pagina)>h2:not(#_):not(#__):not(#___):not(#____){top:-30px;margin:-30px -32px 18px;padding-inline:32px}
 }
+
+/* #### Listas de cadastro no visual das Entradas autorizadas (.pg + .cd-pg) #### */
+.pg-tab.cd-pgtab{min-width:100%}
+.pg-tab.cd-pgtab :is(th,td){white-space:nowrap}
+.pg-tab.cd-pgtab td:has(.cd-tag){white-space:normal;min-width:190px}
+html body .sis .pg .cd-pgtab .c-placa b:not(#_){font-size:13.5px;letter-spacing:0}
+.pg-tab.cd-pgtab .c-acts{width:1%}
+.pg-tab.cd-pgtab tbody tr:not(.ro){cursor:pointer;height:42px}
+.pg-tab.cd-pgtab tr.off td{color:#7b8794}
+.cd-pg .cd-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.cd-pg .cd-filtros .cd-tp{flex:1 1 180px;min-width:0;min-height:44px;padding:0 12px;font-size:16px}
+.cd-pg .cd-chips{margin:0 0 10px}
+.cd-pg .cd-pag .cd-pn{color:#fff}
