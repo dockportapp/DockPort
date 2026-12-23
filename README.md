@@ -356,3 +356,7 @@ Os nomes antigos citados neste README são agora seções dentro destes arquivos
 - Segue o modelo de Autorização de Entrada / Saída do porto; o QR code leva nº da autorização, placa e data (sem CPF).
 - Cadastro de Motoristas ganhou **RG** e **Validade da CNH** (colunas novas no fim da aba). **Publique o `Code.gs` novo** (nova versão da implantação).
 - QR gerado no próprio navegador por `js/vendor/qrcode.js` (qrcode-generator, licença MIT).
+
+## Balança
+
+- Mesmo visual do Pré-Gate: lista em tabela (30 por vez), filtros por etapa e busca. **Pesar** abre a janela de pesagem (leitura automática ou digitada) e imprime o ticket; digitar a placa e Enter abre direto.
