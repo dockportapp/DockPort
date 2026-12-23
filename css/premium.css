@@ -1810,3 +1810,16 @@ html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(
 html body dialog fieldset.cd-multi.cd-radio:not(#_){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html body dialog .fg .cd-ini{grid-column-start:1}
 html body dialog .fg label.cd-fim{align-self:end}
+
+/* #### Título das janelas (Novo cadastro, Nova entrada, Editar...): a mesma chapa de aço do cabeçalho, com textura e rebites embaixo #### */
+html body dialog:not(.wide):not(.pagina)>h2:not(#_):not(#__):not(#___):not(#____){
+  margin:-5px 0 5px;padding:22px 18px 30px;border:0;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.55);
+  background:var(--fila) 0 calc(100% - 5px)/24px 10px repeat-x,
+    linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)) 0 calc(100% - 17px)/100% 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 15px)/100% 1px no-repeat,
+    var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 0 rgba(0,0,0,.28),0 12px 20px -6px rgba(0,0,0,.45)}
+html body dialog:not(.wide):not(.pagina)>h2::before{background:#fff}
+@media (min-width:701px){   /* no computador a janela tem margem interna (30px 32px): o título vai até as bordas */
+  html body dialog:not(.wide):not(.pagina)>h2:not(#_):not(#__):not(#___):not(#____){top:-30px;margin:-30px -32px 18px;padding-inline:32px}
+}
