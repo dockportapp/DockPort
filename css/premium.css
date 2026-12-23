@@ -1844,3 +1844,8 @@ html body .sis .pg .pg-topo:not(#_):not(#__){padding-bottom:28px;margin-bottom:1
     linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) 0 calc(100% - 15px)/100% 1px no-repeat,
     var(--grao),linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.34)),var(--aco-escuro);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 0 rgba(0,0,0,.28),0 12px 20px -4px rgba(0,0,0,.55)}
+
+/* "Carregar mais" das listas longas (em qualquer tela ou janela) */
+.lista-mais{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:13px}
+.idoc-tb tr[hidden]{display:none!important}
+@media print{.lista-mais{display:none}}
