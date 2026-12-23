@@ -871,9 +871,9 @@ var DEST = (function(){
         pedido: function(q){ return {acao: "motorista_buscar", q: q}; },
         lista: function(r){ return r.motoristas; },
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
-        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.e ? " · " + esc(m.e) : "") + '</span>'; },
+        linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.p ? " · <b>ENTRADA PROIBIDA</b>" : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
-        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); preenche("transp", m.e); viagens(m); }   /* a empresa do motorista preenche a transportadora, se estiver em branco */
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); }
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
       var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};

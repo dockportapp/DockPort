@@ -673,6 +673,7 @@ var SIS = (function(){
   function celula(c, o){
     var v = o[c.k];
     if(c.t === "num") return fmtNum(v);
+    if(c.t === "check") return v === "Sim" ? '<span class="cd-chip bad">Sim</span>' : "Não";
     if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
     if(c.t === "cabecos"){ var cs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return cs0.length ? '<span class="cd-tags">'+cs0.slice(0, 4).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(cs0.length > 4 ? '<span class="cd-tag">+'+(cs0.length - 4)+'</span>' : "")+'</span>' : "—"; }
     if(c.t === "bercos"){ var bs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return bs0.length ? '<span class="cd-tags">'+bs0.slice(0, 6).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(bs0.length > 6 ? '<span class="cd-tag">+'+(bs0.length - 6)+'</span>' : "")+'</span>' : "—"; }
@@ -752,8 +753,8 @@ var SIS = (function(){
       var its = j.itens.filter(function(o){ return (!t || norm2(d.cols.map(function(c){ return o[c.k]; }).join(" ")).indexOf(t) >= 0) && (!tpf || String(o[tcol.k] || "").split(";").map(function(x){ return x.trim(); }).indexOf(tpf) >= 0); });
       $("cd-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
       $("cd-lista").innerHTML = !its.length ? '<div class="cd-vazio"><b>'+(j.itens.length ? "Nada encontrado" : gn(ent)[1]+" "+esc(d.un)+" "+gn(ent)[2]+" ainda")+'</b>'+(j.itens.length ? "Tente outra busca." : (j.podeEditar ? "Use o botão “+ "+gn(ent)[0]+"” para começar." : ""))+'</div>' :
-        '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+'<th>Situação</th></tr></thead><tbody>'+its.map(function(o){
-          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+'<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td></tr>'; }).join("")+'</tbody></table>';
+        '<table class="cd-tbl"><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c.r.replace(/ \(.*\)$/, ""))+'</th>'; }).join("")+''+(d.semAtivo ? "" : '<th>Situação</th>')+'</tr></thead><tbody>'+its.map(function(o){
+          return '<tr tabindex="0" data-id="'+esc(o.id)+'"'+(o.ativo === "nao" ? ' class="off"' : "")+'>'+cols.map(function(c, i){ return '<td'+(i === 0 ? ' class="nm"' : ' data-l="'+esc(c.r.replace(/ \(.*\)$/, ""))+'"')+'>'+celula(c, o)+'</td>'; }).join("")+(d.semAtivo ? "" : '<td data-l="Situação"><span class="cd-chip'+(o.ativo === "nao" ? " off" : "")+'">'+(o.ativo === "nao" ? "Inativo" : "Ativo")+'</span></td>')+'</tr>'; }).join("")+'</tbody></table>';
     }
     function chips(){ Array.prototype.forEach.call(document.querySelectorAll("#cd-chips .cd-chp"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-tp") === st.tp ? "true" : "false"); }); }
     q.oninput = lista; if($("cd-tp")) $("cd-tp").onchange = function(){ st.tp = this.value; chips(); lista(); };
@@ -1136,6 +1137,8 @@ var SIS = (function(){
       if(c.t === "datahora") return '<label><span>'+esc(c.r)+'</span><input type="datetime-local" data-k="'+c.k+'" value="'+esc(dhIso(v))+'"'+(ro ? " disabled" : "")+'></label>';
       if(c.t === "cabmod") return "";   /* aparece dentro do bloco de cabeços */
       if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos" || c.t === "prods" || c.t === "trechos") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
+      if(c.t === "check") return '<label class="cd-chk cd-fim"><input type="checkbox" data-k="'+c.k+'"'+(v === "Sim" ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+'</span></label>';
+      if(c.t === "radio") return '<fieldset class="w cd-multi cd-radio"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="radio" name="r-'+c.k+'" data-k="'+c.k+'" value="'+esc(op)+'"'+(op === (v || c.o[0]) ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
       if(c.t === "multi"){
         var sel = String(v).split(";").map(function(t){ return t.trim(); });
         return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
@@ -1144,7 +1147,7 @@ var SIS = (function(){
       var inp = c.op ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+(fora ? '<option value="'+esc(v)+'" selected>'+esc(v)+' (fora do cadastro)</option>' : "")+c.op.map(function(o){ return '<option value="'+esc(o)+'"'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>'+(c.op.length || ro ? "" : '<small>Nada disponível. Cadastre antes em Cadastros &gt; '+esc(c.de)+'.</small>') : c.t === "data" ? '<input type="date" data-k="'+c.k+'" value="'+esc(dIso(v))+'"'+(ro ? " disabled" : "")+'>' : c.t === "sel" ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+c.o.map(function(o){ return '<option'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' :
         c.t === "area" ? '<textarea class="cd-ta" data-k="'+c.k+'" maxlength="'+c.max+'"'+(ro ? " disabled" : "")+'>'+esc(v)+'</textarea>' :
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"'+(c.ph ? ' placeholder="'+esc(c.ph)+'"' : ""))+(ro ? " disabled" : "")+' autocomplete="off">';
-      return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
+      return '<label class="'+(w+(c.linha ? " cd-ini" : "")).trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
     var ORD = ["Entrada", "Documentos", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
@@ -1183,7 +1186,7 @@ var SIS = (function(){
       var gt = dg.querySelector('[data-km="tipos"]'), mostra = function(){ var t = tiposMarcados(); Array.prototype.forEach.call(dg.querySelectorAll("[data-tp]"), function(w){ w.hidden = !w.getAttribute("data-tp").split("|").some(function(x){ return t.indexOf(x) >= 0; }); }); };
       if(gt) gt.addEventListener("change", mostra); mostra();
     }
-    function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
+    function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ if(f.type === "radio" && !f.checked) return; o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
