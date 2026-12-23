@@ -616,6 +616,7 @@ var SIS = (function(){
     st.sec = "conta"; st.item = ""; st.aberta = ""; marcarMenu(); el.in.innerHTML = ""; titulo("", false); memo(""); el.body.scrollTop = 0;
     if(document.activeElement) document.activeElement.blur();
     naPagina = true; abre();
+    hoist();   /* tira do cabeçalho a barra de abas da tela anterior (Rascunhos, Previstas...): só o ir() fazia isso */
   }
   function alvo(){ var a = naPagina ? el.in : null; naPagina = false; return a; }
   function fechouPagina(){ if(st.sec === "conta" && !el.in.querySelector("dialog.pagina")) ir("", ""); }

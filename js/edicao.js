@@ -2019,8 +2019,8 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   var abaIni = aba || (bal ? "balanca" : "aparencia");
   var ABAS = [["aparencia", "Aparência"], ["acesso", "Acesso"], ["balanca", "Balança"], ["permissoes", "Permissões"]];
   function pn(id, conteudo){ var vis = sis ? id === abaIni : id === "dados"; return '<section class="cf-pn" data-pn="' + id + '"' + (vis ? "" : " hidden") + '>' + conteudo + '</section>'; }
-  var abas = sis ? '<div class="cf-tabs" role="tablist" aria-label="Assuntos">' + ABAS.map(function(a){ return '<button type="button" role="tab" class="cf-tab" data-aba="' + a[0] + '" aria-selected="' + (a[0] === abaIni ? "true" : "false") + '">' + a[1] + '</button>'; }).join("") + '</div>' : "";
-  var d = dlg('<div class="cf"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2>' + abas +
+  var abas = sis ? '<div class="cf-abas" role="tablist" aria-label="Assuntos">' + ABAS.map(function(a){ return '<button type="button" role="tab" class="pg-b cf-aba' + (a[0] === abaIni ? " on" : "") + '" data-aba="' + a[0] + '" aria-selected="' + (a[0] === abaIni ? "true" : "false") + '">' + a[1] + '</button>'; }).join("") + '</div>' : "";
+  var d = dlg('<div class="cf pg cf-pg"><header class="pg-topo"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2></header>' + abas +
     pn("dados", '<div class="cf-card"><h3 class="cf-sec">Logotipo</h3>' + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
     '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' + '</div>' +
@@ -2038,9 +2038,6 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
       '<label class="cf-cor"><span>Cor principal</span><span class="cf-cor-in"><input type="color" id="cf-cp" aria-label="Escolher a cor principal"><input type="text" id="cf-hp" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor principal"></span></label>' +
       '<label class="cf-cor"><span>Cor de destaque</span><span class="cf-cor-in"><input type="color" id="cf-cd" aria-label="Escolher a cor de destaque"><input type="text" id="cf-hd" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Código da cor de destaque"></span></label>' +
     '</div>' +
-    '<div class="cf-prev" id="cf-prev" aria-hidden="true"><div class="pv-top"><span class="pv-dot"></span><b>Line-up do porto</b><em>Prévia</em></div><div class="pv-faixa"></div>' +
-      '<div class="pv-corpo"><div class="pv-tabs"><span class="on">Atracadas</span><span>Fundeadas</span><span>Previstas</span></div>' +
-      '<div class="pv-lin"><b>MV EXEMPLO</b><i>Berço 3</i><u>Ver detalhes →</u><span class="pv-btn">Entrar</span></div></div></div>' +
     '<div class="cf-av" id="cf-av" role="status"></div>' +
     '<div class="btns cf-rest"><button class="btn ghost" id="cf-padrao" type="button">Restaurar as cores padrão</button></div>' + '</div>') +
     pn("acesso", '<div class="cf-card"><h3 class="cf-sec">Acesso público</h3>' +
@@ -2054,10 +2051,10 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   function balLiga(){ if(balFecha || !window.BALAUTO) return; var h = d.querySelector("#cf-bal"); if(h) balFecha = BALAUTO.configurar(h); }
   function vaiAba(k){
     Array.prototype.forEach.call(d.querySelectorAll(".cf-pn"), function(x){ x.hidden = x.getAttribute("data-pn") !== k; });
-    Array.prototype.forEach.call(d.querySelectorAll(".cf-tab"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-aba") === k ? "true" : "false"); });
+    Array.prototype.forEach.call(d.querySelectorAll(".cf-aba"), function(b){ var at = b.getAttribute("data-aba") === k; b.setAttribute("aria-selected", at ? "true" : "false"); b.classList.toggle("on", at); });
     if(k === "balanca") balLiga();
   }
-  var tb = d.querySelector(".cf-tabs"); if(tb) tb.onclick = function(e){ var b = e.target.closest("[data-aba]"); if(b) vaiAba(b.getAttribute("data-aba")); };
+  var tb = d.querySelector(".cf-abas"); if(tb) tb.onclick = function(e){ var b = e.target.closest("[data-aba]"); if(b) vaiAba(b.getAttribute("data-aba")); };
   d.addEventListener("close", function(){ if(balFecha) balFecha(); });
   if(sis && abaIni === "balanca") balLiga();
   var img = d.querySelector("#cf-img"), file = d.querySelector("#cf-file");
@@ -2070,12 +2067,11 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   d.querySelector("#cf-rem").onclick = function(){ novoLogo = null; tirarLogo = true; img.src = CFG_LOGO_PADRAO; say("cfmsg", "O logotipo padrão volta a valer depois de salvar."); };
   /* cores: prévia ao vivo, paletas prontas e conferência de contraste */
   var padraoPorto = PORTO.cores || CORES.PADRAO, ini = CFG_ATUAL.cores || padraoPorto, corP = ini.principal.toUpperCase(), corD = ini.destaque.toUpperCase();
-  var pv = d.querySelector("#cf-prev"), cP = d.querySelector("#cf-cp"), hP = d.querySelector("#cf-hp"), cD = d.querySelector("#cf-cd"), hD = d.querySelector("#cf-hd"), btOk = d.querySelector("#cf-ok"), av = d.querySelector("#cf-av");
+  var cP = d.querySelector("#cf-cp"), hP = d.querySelector("#cf-hp"), cD = d.querySelector("#cf-cd"), hD = d.querySelector("#cf-hd"), btOk = d.querySelector("#cf-ok"), av = d.querySelector("#cf-av");
   function hexDe(t){ t = String(t || "").trim(); if(t && t.charAt(0) !== "#") t = "#" + t; return CORES.ok(t) ? t.toUpperCase() : null; }
   var ajustou = false;   /* a cor escolhida foi suavizada para caber no visual sóbrio */
   function pintaCores(digitando){
     var bom = CORES.legivel(corP);
-    pv.setAttribute("style", CORES.texto(corP, corD));
     cP.value = corP.toLowerCase(); cD.value = corD.toLowerCase();
     if(digitando !== "p") hP.value = corP; if(digitando !== "d") hD.value = corD;
     Array.prototype.forEach.call(d.querySelectorAll("[data-pre]"), function(b){ var q = CORES.PRESETS[+b.getAttribute("data-pre")]; b.setAttribute("aria-pressed", q.p.toUpperCase() === corP && q.d.toUpperCase() === corD ? "true" : "false"); });
