@@ -290,7 +290,7 @@ function motoristasBusca_(q) {
   });
   return ini.concat(meio).slice(0, 20).map(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
-    return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? 1 : 0};
+    return {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? String(m.proib_motivo || '') || 'sem motivo informado' : ''};
   });
 }
 /* Busca de veículos para o Pré-Gate (digitar a placa). Até 20 do cadastro Veículos: placa (ou placa da carreta) que começa com o texto primeiro, depois as que o contêm.
@@ -344,13 +344,13 @@ function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculo
 function nLinhasAba_(nome) { var s = ss_().getSheetByName(nome); return s ? s.getLastRow() : 0; }
 function pregateListas_() {
   /* Chave do cache: muda ao salvar Motoristas/Veículos (genpg) e também quando entram linhas novas direto na planilha (importação). TTL de 1 h. */
-  var ch = 'pgl4_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
+  var ch = 'pgl5_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
   function ord(a, b) { var x = String(a.nome).toUpperCase(), y = String(b.nome).toUpperCase(); return x < y ? -1 : (x > y ? 1 : 0); }   /* ordenação simples: bem mais rápida que localeCompare em milhares de linhas */
   var mot = [], vei = [];
   cadLerLinhas_('motoristas', cadDef_('motoristas'), cadAba_('motoristas'), true).filter(function (m) { return m.ativo !== 'nao' && m.nome; }).sort(ord).forEach(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
-    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? 1 : 0});
+    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? String(m.proib_motivo || '') || 'sem motivo informado' : ''});
   });
   cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).filter(function (v) { return v.ativo !== 'nao' && v.nome; }).sort(ord).forEach(function (v) {
     var r = String(v.carreta || ''), t = String(v.tipo || '');
@@ -1873,7 +1873,7 @@ var CAD_ = {
     {k: 'locode', h: 'UN/LOCODE', r: 'UN/LOCODE (5 letras, ex.: BRRCF)', max: 5, l: 1},
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}]},
   motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', semAtivo: 1,
-    ordem: ['nome', 'origem', 'cpf', 'proibida', 'rg', 'rg_emissao', 'rg_orgao', 'cnh', 'cnh_val', 'cat'],   /* ordem na tela */
+    ordem: ['nome', 'origem', 'cpf', 'proibida', 'proib_motivo', 'rg', 'rg_emissao', 'rg_orgao', 'cnh', 'cnh_val', 'cat'],   /* ordem na tela */
     cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Motorista', req: 1, l: 1, max: 80},
     {k: 'cpf', h: 'CPF', r: 'CPF nº', max: 20, l: 1},
@@ -1889,7 +1889,8 @@ var CAD_ = {
     {k: 'origem', h: 'Origem dos documentos', r: 'Origem dos Documentos', t: 'radio', o: ['Brasil', 'Outros Países']},
     {k: 'proibida', h: 'Entrada proibida', r: 'Entrada Proibida', t: 'check', l: 1},
     {k: 'rg_emissao', h: 'RG data de emissão', r: 'Data Emissão', t: 'data'},
-    {k: 'rg_orgao', h: 'RG órgão emissor', r: 'Órgão Emissor', max: 20}])},
+    {k: 'rg_orgao', h: 'RG órgão emissor', r: 'Órgão Emissor', max: 20},
+    {k: 'proib_motivo', h: 'Motivo da proibição', r: 'Motivo da proibição', t: 'area', l: 1, max: 200}])},
   veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
     {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
     {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
@@ -2001,12 +2002,12 @@ function agoraBr_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo
 /* Cadastros > Motoristas, "Entrada Proibida". Com CPF dos dois lados, o CPF decide; sem CPF, vale o nome. */
 function motoristaLiberado_(novo) {
   var cpf = String(novo.mot_cpf || '').replace(/\D/g, ''), k = chavePorto_(novo.motorista);
-  var barrado = cadItens_('motoristas').some(function (m) {
+  var barrado = cadItens_('motoristas').filter(function (m) {
     if (m.proibida !== 'Sim') return false;
     var c = String(m.cpf || '').replace(/\D/g, '');
     return cpf && c ? c === cpf : !!k && chavePorto_(m.nome) === k;
-  });
-  if (barrado) throw erro('Entrada proibida para o motorista "' + novo.motorista + '" (Cadastros > Motoristas).' + (cpf ? '' : ' Se for um homônimo, escolha o motorista na lista, com o CPF.'));
+  })[0];
+  if (barrado) throw erro('Entrada proibida para o motorista "' + novo.motorista + '" (Cadastros > Motoristas).' + (barrado.proib_motivo ? ' Motivo: ' + barrado.proib_motivo + '.' : '') + (cpf ? '' : ' Se for um homônimo, escolha o motorista na lista, com o CPF.'));
 }
 function movAntes_(novo, velha, pos, vals) {
   var iNome = pos.indexOf('nome');
@@ -2809,6 +2810,10 @@ function cadSalvar_(u, b) {
     novo.lote_num = ant ? ant.lote_num : '';
     novo.os = String(novo.os || '').toUpperCase().trim();
     if (ant && novo.os === String(ant.os || '') && chaveEscala_(novo) !== chaveEscala_(ant)) novo.os = '';
+  }
+  if (ent === 'motoristas') {   /* proibição de entrada sempre com o motivo; sem proibição, não guarda motivo */
+    if (novo.proibida !== 'Sim') novo.proib_motivo = '';
+    else if (!novo.proib_motivo) throw erro('Informe o motivo da proibição de entrada.');
   }
   if (ent === 'produtos') {
     novo.nome = novo.nome.toUpperCase();
