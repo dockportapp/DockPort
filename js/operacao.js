@@ -4,143 +4,148 @@
 /* ################################ balanca-auto.js ################################ */
 /* LEITURA AUTOMÁTICA DA BALANÇA — parte da tela (js/balanca-auto.js). Vem do SISPLAN OFF (js/balanca.js do app Electron).
 
-   - Barra no topo de Balança › Operação de pesagem: liga/desliga, lado (Terra/Mar), peso ao vivo e estado da conexão.
-   - Na janela de pesagem o campo "Peso (kg)" é preenchido sozinho quando a balança estabiliza e fica TRAVADO (campo verde).
-     Sem sinal da balança, o campo é liberado para digitar. Com a leitura DESLIGADA nada muda (tudo manual, como antes).
+   - Cadastro em Configurações do sistema › Balança (só administrador): quantas balanças forem precisas, cada uma com a sua conexão
+     e a sua chave de leitura automática. A tela de pesagem não liga nem desliga nada.
+   - Na janela de pesagem, a balança escolhida define de onde vem o peso: o campo é preenchido quando estabiliza e fica TRAVADO (campo verde).
+     Sem sinal, o campo é liberado para digitar. Com a leitura desativada, o peso é digitado.
    - Depois de uma pesagem automática, o próximo preenchimento só acontece depois que a balança esvaziar (evita pegar o veículo anterior).
    - O peso gravado leva a origem (Balança ou Manual) nas colunas "Origem da 1ª/2ª pesagem" de MOVIMENTOS.
-   - Quem liga: qualquer usuário que pesa. Quem DESLIGA e quem abre as configurações (menu Sistema › Balança): só o administrador
-     (no SISPLAN OFF isso era uma senha fixa; aqui vale o perfil de administrador do DockPort).
-   - A configuração é DESTE computador (guardada no navegador): cada balança tem o seu computador, o seu cabo e o seu IP.
+   - A configuração é DESTE computador (guardada no navegador): cada balança tem o seu cabo e o seu IP.
    Leitura dos quadros: js/balanca-leitor.js. */
 var BALAUTO = (function () {
   var $ = function (id) { return document.getElementById(id); };
   var CHAVE = "dockport_balanca_" + PORTO.id;
-  var PADRAO = function () {
-    return {
-      ativa: false, lado: "terra", ponteUrl: "ws://127.0.0.1:9100",
-      lados: {
-        terra: {nome: "Lado Terra", transporte: "ponte", ip: "10.81.2.40", porta: 9000, serial: {baud: "auto", formato: "auto", ultimo: null}},
-        mar:   {nome: "Lado Mar",   transporte: "ponte", ip: "10.81.2.41", porta: 9000, serial: {baud: "auto", formato: "auto", ultimo: null}}
-      },
-      opcoes: {quadrosIguais: 8, usarBitMovimento: true, campoPeso: "primeiro", pesoMin: 500}   /* pesoMin: abaixo disso a balança é considerada vazia */
-    };
-  };
-  var B = {cfg: null, leitor: null, estado: "parado", msg: "", amostra: null, armado: true, subs: [], diag: false, raw: null, portas: {terra: null, mar: null}, redet: 0};
+  var B = {cfg: null, leitor: null, estado: "parado", msg: "", amostra: null, subs: [], raw: null, sel: null, teste: null, portas: {}, gasto: {}, voltou: false, redet: 0};
 
-  /* ---------- configuração (por computador) ---------- */
-  function mescla(base, x) {
-    var r = JSON.parse(JSON.stringify(base)); if (!x || typeof x !== "object") return r;
-    if (typeof x.ativa === "boolean") r.ativa = x.ativa;
-    if (x.lado === "mar" || x.lado === "terra") r.lado = x.lado;
-    if (typeof x.ponteUrl === "string" && /^wss?:\/\/[\w.\-]+(:\d{1,5})?(\/\S*)?$/.test(x.ponteUrl.trim())) r.ponteUrl = x.ponteUrl.trim();
-    ["terra", "mar"].forEach(function (l) {
-      var b = x.lados && x.lados[l]; if (!b) return; var d = r.lados[l];
-      if (b.transporte === "serial" || b.transporte === "ponte") d.transporte = b.transporte;
-      if (typeof b.ip === "string" && /^(\d{1,3}\.){3}\d{1,3}$/.test(b.ip.trim()) && b.ip.trim().split(".").every(function (n) { return +n <= 255; })) d.ip = b.ip.trim();
-      var p = Number(b.porta); if (p >= 1 && p <= 65535 && p % 1 === 0) d.porta = p;
-      var s = b.serial; if (s && typeof s === "object") {
-        if (s.baud === "auto" || BALLEIT.VELOCIDADES.indexOf(Number(s.baud)) >= 0) d.serial.baud = s.baud === "auto" ? "auto" : Number(s.baud);
-        if (s.formato === "auto" || BALLEIT.FORMATOS[s.formato]) d.serial.formato = s.formato;
-        if ("ultimo" in s) d.serial.ultimo = s.ultimo && s.ultimo.baud ? s.ultimo : null;
-      }
-    });
+  /* ---------- configuração (por computador): uma lista de balanças, cada uma com a sua ---------- */
+  function novoId() { return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function urlOk(u) { return /^wss?:\/\/[\w.\-]+(:\d{1,5})?(\/\S*)?$/.test(u); }
+  function ipOk(ip) { return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) && ip.split(".").every(function (n) { return +n <= 255; }); }
+  function balPadrao() {
+    return {id: novoId(), nome: "", ativa: false, transporte: "ponte", ip: "", porta: 9000, ponteUrl: "ws://127.0.0.1:9100", serial: {baud: "auto", formato: "auto", ultimo: null},
+      opcoes: {quadrosIguais: 8, usarBitMovimento: true, campoPeso: "primeiro", pesoMin: 500}};   /* pesoMin: abaixo disso a balança é considerada vazia */
+  }
+  function balanca(x) {
+    var d = balPadrao(); if (!x || typeof x !== "object") return d;
+    if (typeof x.id === "string" && x.id) d.id = x.id;
+    if (typeof x.nome === "string") d.nome = x.nome.trim().slice(0, 60);
+    d.ativa = x.ativa === true;
+    if (x.transporte === "serial" || x.transporte === "ponte") d.transporte = x.transporte;
+    if (typeof x.ip === "string" && ipOk(x.ip.trim())) d.ip = x.ip.trim();
+    var p = Number(x.porta); if (p >= 1 && p <= 65535 && p % 1 === 0) d.porta = p;
+    if (typeof x.ponteUrl === "string" && urlOk(x.ponteUrl.trim())) d.ponteUrl = x.ponteUrl.trim();
+    var s = x.serial; if (s && typeof s === "object") {
+      if (BALLEIT.VELOCIDADES.indexOf(Number(s.baud)) >= 0) d.serial.baud = Number(s.baud);
+      if (BALLEIT.FORMATOS[s.formato]) d.serial.formato = s.formato;
+      if (s.ultimo && s.ultimo.baud) d.serial.ultimo = s.ultimo;
+    }
     var o = x.opcoes; if (o) {
-      var q = Number(o.quadrosIguais); if (q >= 2 && q <= 50 && q % 1 === 0) r.opcoes.quadrosIguais = q;
-      if (typeof o.usarBitMovimento === "boolean") r.opcoes.usarBitMovimento = o.usarBitMovimento;
-      if (o.campoPeso === "primeiro" || o.campoPeso === "segundo") r.opcoes.campoPeso = o.campoPeso;
-      var m = Number(o.pesoMin); if (m >= 0 && m <= 50000) r.opcoes.pesoMin = Math.round(m);
+      var q = Number(o.quadrosIguais); if (q >= 2 && q <= 50 && q % 1 === 0) d.opcoes.quadrosIguais = q;
+      if (typeof o.usarBitMovimento === "boolean") d.opcoes.usarBitMovimento = o.usarBitMovimento;
+      if (o.campoPeso === "segundo") d.opcoes.campoPeso = "segundo";
+      var m = Number(o.pesoMin); if (m >= 0 && m <= 50000) d.opcoes.pesoMin = Math.round(m);
+    }
+    return d;
+  }
+  function mescla(x) {
+    var r = {balancas: [], atual: ""}; if (!x || typeof x !== "object") return r;
+    if (Array.isArray(x.balancas)) { r.balancas = x.balancas.map(balanca); r.atual = String(x.atual || ""); return r; }
+    if (x.lados) {   /* configuração antiga (Lado Terra / Lado Mar): vira duas balanças */
+      ["terra", "mar"].forEach(function (l) {
+        var b = x.lados[l]; if (!b) return;
+        r.balancas.push(balanca(Object.assign({}, b, {id: l, ativa: x.ativa === true, ponteUrl: x.ponteUrl, opcoes: x.opcoes})));
+      });
+      r.atual = x.lado === "mar" ? "mar" : "terra";
     }
     return r;
   }
-  function carrega() { var x = null; try { x = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) {} B.cfg = mescla(PADRAO(), x); }
-  function guarda() { try { localStorage.setItem(CHAVE, JSON.stringify(B.cfg)); } catch (e) {} }
-  function altera(parcial) { B.cfg = mescla(B.cfg, parcial); guarda(); ajusta(); avisa(); }
+  function carrega() { var x = null; try { x = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) {} B.cfg = mescla(x); }
+  function guarda() { try { localStorage.setItem(CHAVE, JSON.stringify(B.cfg)); return true; } catch (e) { return false; } }
   carrega();
+  function porId(id) { return B.cfg.balancas.filter(function (b) { return b.id === id; })[0] || null; }
+  function atual() { return B.teste || porId(B.sel); }
+  function lendo() { var b = atual(); return b && (B.teste || b.ativa) ? b : null; }
+  function norm(t) { return String(t || "").trim().toUpperCase(); }
 
   /* ---------- o leitor (um só por aba) ---------- */
   function ajusta() {
-    var deve = B.cfg.ativa || B.diag, lado = B.cfg.lado, l = B.cfg.lados[lado];
-    var ass = JSON.stringify([lado, l.transporte, l.ip, l.porta, l.serial.baud, l.serial.formato, B.cfg.ponteUrl, B.cfg.opcoes, B.redet]);
-    if (B.leitor && (!deve || B.leitor._ass !== ass)) { B.leitor.descartar(); B.leitor = null; B.estado = "parado"; B.msg = ""; B.amostra = null; }
-    if (deve && !B.leitor) {
+    var b = lendo();
+    var ass = b ? JSON.stringify([b.id, b.transporte, b.ip, b.porta, b.serial.baud, b.serial.formato, b.ponteUrl, b.opcoes, B.redet]) : "";
+    if (B.leitor && B.leitor._ass !== ass) { B.leitor.descartar(); B.leitor = null; B.estado = "parado"; B.msg = ""; B.amostra = null; }
+    if (b && !B.leitor) {
+      B.voltou = true;
       B.leitor = new BALLEIT.Leitor({
-        lado: lado, transporte: l.transporte, serial: {baud: l.serial.baud, formato: l.serial.formato, ultimo: l.serial.ultimo}, ponte: {url: B.cfg.ponteUrl, ip: l.ip, porta: l.porta}, opcoes: B.cfg.opcoes,
+        lado: b.id, transporte: b.transporte, serial: {baud: b.serial.baud, formato: b.serial.formato, ultimo: b.serial.ultimo}, ponte: {url: b.ponteUrl, ip: b.ip, porta: b.porta}, opcoes: b.opcoes,
         onStatus: function (s) { B.estado = s.estado; B.msg = s.msg || ""; if (s.estado !== "ok") B.amostra = null; avisa(); },
-        onDados: function (a) { B.amostra = a; B.estado = "ok"; if (a.valido && a.estavel && a.peso < B.cfg.opcoes.pesoMin) B.armado = true; avisa(); },   /* balança vazia: libera o próximo preenchimento, mesmo sem janela aberta */
+        onDados: function (a) {
+          B.amostra = a; B.estado = "ok";
+          if (a.valido && a.estavel) {   /* balança vazia (ou, ao voltar a ela, com outro peso): libera o próximo preenchimento */
+            if (a.peso < b.opcoes.pesoMin || (B.voltou && Math.abs(a.peso - B.gasto[b.id]) > 100)) delete B.gasto[b.id];
+            B.voltou = false;
+          }
+          avisa();
+        },
         onRaw: function (r) { if (B.raw) B.raw(r); },
-        onSerialDetectada: function (i) { B.cfg.lados[lado].serial.ultimo = i; guarda(); }
+        onSerialDetectada: function (i) { b.serial.ultimo = i; guarda(); }
       });
-      B.leitor._ass = ass; B.leitor.iniciar(B.portas[lado]);
+      B.leitor._ass = ass; B.leitor.iniciar(B.portas[b.id]);
     }
   }
   function avisa() { B.subs = B.subs.filter(function (f) { try { return f() !== false; } catch (e) { return false; } }); }
   function assina(f) { B.subs.push(f); f(); }
-  function parar() { B.diag = false; B.raw = null; B.armado = true; if (B.leitor) { B.leitor.descartar(); B.leitor = null; } B.estado = "parado"; B.amostra = null; B.subs = []; }
+  function parar() { B.teste = null; B.raw = null; B.gasto = {}; if (B.leitor) { B.leitor.descartar(); B.leitor = null; } B.estado = "parado"; B.amostra = null; B.subs = []; }
+
+  /* ao abrir a tela da Balança: já conecta na última balança usada que tenha a leitura ativada */
+  function liga() {
+    carrega();
+    var u = porId(B.cfg.atual), a = u && u.ativa ? u : B.cfg.balancas.filter(function (b) { return b.ativa; })[0];
+    B.sel = a ? a.id : null; ajusta();
+  }
+  /* balança escolhida na janela de pesagem: vale a configuração com o mesmo nome do cadastro.
+     Com uma só balança configurada e no máximo uma no cadastro, o nome não precisa coincidir. */
+  function usa(nome, noCadastro) {
+    var l = B.cfg.balancas, m = l.filter(function (b) { return norm(b.nome) === norm(nome); })[0];
+    if (!m && l.length === 1 && noCadastro <= 1) m = l[0];
+    B.sel = m ? m.id : null;
+    if (m) { B.cfg.atual = m.id; guarda(); }
+    ajusta(); avisa();
+  }
+  function nomeAtual() { var b = porId(B.sel); return b ? b.nome : ""; }
 
   function fmt(n) { return Number(n).toLocaleString("pt-BR"); }
-  function resumo() {   /* texto do estado para a barra e para a janela de pesagem */
-    var c = B.cfg, a = B.amostra, nome = c.lados[c.lado].nome;
-    if (!c.ativa) return {t: "Leitura automática desligada: os pesos são digitados.", cor: "off", peso: "", est: ""};
+  function resumo() {   /* texto do estado para a janela de pesagem */
+    var c = lendo(), a = B.amostra;
+    if (!c) return {t: "Leitura automática desligada: os pesos são digitados.", cor: "off", peso: "", est: ""};
+    var nome = c.nome || "sem nome";
     if (B.estado === "ok" && a) {
       var est = !a.valido ? (a.sobrecarga ? "sobrecarga" : "leitura inválida") : a.movimento ? "em movimento" : a.estavel ? (a.peso < c.opcoes.pesoMin ? "balança vazia" : "estável") : "pesando…";
-      return {t: "Leitura automática ligada · " + nome, cor: a.valido && a.estavel ? "ok" : "esp", peso: fmt(a.peso) + " kg", est: est};
+      return {t: nome, cor: a.valido && a.estavel ? "ok" : "esp", peso: fmt(a.peso) + " kg", est: est};
     }
     if (B.estado === "erro" || B.estado === "sem_dados") return {t: "Sem sinal da balança (" + nome + "): digite o peso.", cor: "erro", peso: "", est: B.msg};
     return {t: "Conectando à balança (" + nome + ")…", cor: "esp", peso: "", est: B.msg};
-  }
-
-  /* ---------- barra da tela de pesagem ---------- */
-  function monta(el, op) {
-    op = op || {};
-    var serial = function () { return B.cfg.lados[B.cfg.lado].transporte === "serial"; };
-    el.className = "ba-bar";
-    el.innerHTML = '<button type="button" class="ba-chk" id="ba-chk" role="switch" aria-checked="false"><i class="ba-dot"></i><span id="ba-t"></span></button>' +
-      '<select id="ba-lado" class="ba-lado" aria-label="Lado da balança" title="Lado da balança"><option value="terra">' + esc(B.cfg.lados.terra.nome) + '</option><option value="mar">' + esc(B.cfg.lados.mar.nome) + '</option></select>' +
-      '<output class="ba-peso" id="ba-p" aria-live="polite"></output><span class="ba-est" id="ba-e"></span>' +
-      '<button type="button" class="btn" id="ba-sel" hidden>Selecionar porta</button>' +
-      "";
-    $("ba-chk").onclick = function () {
-      if (!op.pode) return toast("Só quem faz pesagem liga a leitura automática.", true);
-      if (B.cfg.ativa && !op.admin) return toast("Só o administrador desliga a leitura automática.", true);
-      B.armado = true; altera({ativa: !B.cfg.ativa});
-    };
-    $("ba-lado").onchange = function () { if (!op.pode) { this.value = B.cfg.lado; return; } B.amostra = null; B.armado = true; altera({lado: this.value}); };
-    $("ba-sel").onclick = function () { escolhePorta(); };
-    assina(function () {
-      if (!document.body.contains(el)) return false;
-      var r = resumo(), ch = $("ba-chk"); if (!ch) return false;
-      ch.setAttribute("aria-checked", String(!!B.cfg.ativa)); ch.className = "ba-chk " + r.cor;
-      $("ba-t").textContent = (B.cfg.ativa ? "☑ " : "☐ ") + (B.cfg.ativa ? r.t : "LEITURA AUTOMÁTICA desligada");
-      ch.title = r.t + (B.cfg.ativa ? (op.admin ? " Clique para desligar." : "") : " Clique para ligar.");
-      $("ba-lado").value = B.cfg.lado; $("ba-lado").hidden = !B.cfg.ativa;
-      $("ba-p").textContent = r.peso; $("ba-e").textContent = r.est; $("ba-p").className = "ba-peso " + r.cor;
-      $("ba-sel").hidden = !(B.cfg.ativa && serial() && BALLEIT.suportaSerial() && (B.estado === "erro" || B.estado === "parado"));
-    });
-    ajusta();
-  }
-  function escolhePorta() {
-    if (!BALLEIT.suportaSerial()) return toast("Este navegador não lê porta serial. Use o Chrome ou o Edge.", true);
-    navigator.serial.requestPort().then(function (p) { B.portas[B.cfg.lado] = p; B.redet++; B.cfg.lados[B.cfg.lado].serial.ultimo = null; guarda(); ajusta(); avisa(); }, function (e) { if (e && e.name !== "NotFoundError") toast("Não foi possível abrir a porta: " + e.message, true); });
   }
 
   /* ---------- campo de peso da janela de pesagem ---------- */
   /* el = <input> do peso; op.info = elemento de texto do estado; op.ignoraArmado = pode repetir o veículo que ainda está na balança (veículo rodando, 2ª pesagem).
      Devolve {origem(): "Balança"|"Manual", consumiu(), fim()}. */
   function vinculaPeso(el, op) {
-    op = op || {}; var c = {auto: false, travado: false, manual: false, valor: 0}, ph0 = el.placeholder;
+    op = op || {}; var c = {auto: false, travado: false, manual: false, valor: 0, bal: null}, ph0 = el.placeholder;
     el.addEventListener("input", function (e) { if (e.isTrusted) { c.manual = true; c.auto = false; c.travado = false; el.classList.remove("bal-auto"); } });
     function libera() { if (el.dataset.balBloq === "1") { el.disabled = false; el.placeholder = ph0; el.classList.remove("bal-bloqueado"); delete el.dataset.balBloq; } }
     function trava(ph) { el.dataset.balBloq = "1"; el.disabled = true; el.placeholder = ph; el.classList.add("bal-bloqueado"); }
     var fim = false;
     assina(function () {
       if (fim || !document.body.contains(el)) return false;
-      var r = resumo(), a = B.amostra, min = B.cfg.opcoes.pesoMin;
-      if (op.info) { op.info.textContent = B.cfg.ativa ? r.t.replace("Leitura automática ligada · ", "Balança ") + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "") : ""; op.info.className = "ba-mini " + r.cor; op.info.hidden = !B.cfg.ativa; }
-      if (!B.cfg.ativa || B.estado !== "ok") { libera(); return; }   /* desligada ou sem sinal: digitação liberada */
-      var estavel = a && a.valido && a.estavel, vazio = el.value.trim() === "";
+      var b = lendo(), r = resumo(), a = B.amostra;
+      if (c.bal !== (b ? b.id : null)) {   /* trocou de balança: o peso da anterior não vale */
+        if (c.auto || c.travado) el.value = "";
+        c.bal = b ? b.id : null; c.auto = c.travado = false; el.classList.remove("bal-auto");
+      }
+      if (op.info) { op.info.textContent = b ? r.t + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "") : ""; op.info.className = "ba-mini " + r.cor; op.info.hidden = !b; }
+      if (!b || B.estado !== "ok") { libera(); return; }   /* desligada ou sem sinal: digitação liberada */
+      var min = b.opcoes.pesoMin, estavel = a && a.valido && a.estavel, vazio = el.value.trim() === "";
       if (estavel && a.peso < min && c.auto) c.travado = true;   /* o veículo saiu da balança: congela o valor */
-      var pode = B.armado || op.ignoraArmado;
+      var pode = op.ignoraArmado || !(b.id in B.gasto);
       if (estavel && a.peso >= min && pode && !c.manual && !c.travado && (vazio || c.auto)) { el.value = fmt(a.peso); c.auto = true; c.valor = a.peso; }
       el.classList.toggle("bal-auto", c.auto || c.travado);
       var proprio = el.value.trim() !== "" && !c.auto && !c.travado;   /* o que o operador digitou (sem sinal) continua editável */
@@ -148,84 +153,141 @@ var BALAUTO = (function () {
       else trava(a && a.valido && !a.estavel ? "AUTO · pesando…" : !pode && a && a.peso >= min ? "AUTO · retire o veículo anterior da balança" : "AUTO · aguardando a balança");
     });
     return {
-      origem: function () { return c.auto && String(el.value).replace(/\D/g, "") === String(c.valor) ? "Balança" : "Manual"; },
-      consumiu: function () { B.armado = false; },   /* o próximo preenchimento só depois que a balança esvaziar */
+      origem: function () { return (c.auto || c.travado) && String(el.value).replace(/\D/g, "") === String(c.valor) ? "Balança" : "Manual"; },
+      consumiu: function () { if (c.bal) B.gasto[c.bal] = c.valor; },   /* o próximo preenchimento só depois que a balança esvaziar */
       fim: function () { fim = true; }
     };
   }
 
-  /* ---------- configuração e diagnóstico (administrador) ---------- */
+  /* ---------- cadastro das balanças (Configurações do sistema › Balança) ---------- */
   function visivel(t) { return t.replace(/[\x00-\x1f\x7f]/g, function (ch) { return "⟨" + ch.charCodeAt(0).toString(16).padStart(2, "0") + "⟩"; }); }
-  function configurar(host) {   /* sem host: janela própria; com host: embutida (Configurações do sistema › Balança). Devolve a função que encerra o diagnóstico */
-    if ($("ba-dg")) return null;
-    B.diag = true; ajusta();
-    var c = B.cfg, bauds = ["auto"].concat(BALLEIT.VELOCIDADES.slice().sort(function (a, b) { return a - b; })), forms = ["auto"].concat(Object.keys(BALLEIT.FORMATOS));
-    function bloco(l) {
-      var d = c.lados[l];
-      return '<fieldset class="ba-lado-cfg"><legend>' + esc(d.nome) + '</legend><div class="fg">' +
-        '<label><span>Conexão com o indicador</span><select data-l="' + l + '" data-c="transporte"><option value="ponte"' + (d.transporte === "ponte" ? " selected" : "") + '>Indicador por rede (IP, via ponte)</option><option value="serial"' + (d.transporte === "serial" ? " selected" : "") + '>Cabo serial (adaptador USB)</option></select></label>' +
-        '<label data-m="ponte"><span>IP do indicador</span><input data-l="' + l + '" data-c="ip" value="' + esc(d.ip) + '" inputmode="decimal" autocomplete="off"></label>' +
-        '<label data-m="ponte"><span>Porta TCP</span><input data-l="' + l + '" data-c="porta" value="' + esc(d.porta) + '" inputmode="numeric" autocomplete="off"></label>' +
-        '<label data-m="serial"><span>Velocidade</span><select data-l="' + l + '" data-c="baud">' + bauds.map(function (b) { return '<option value="' + b + '"' + (String(d.serial.baud) === String(b) ? " selected" : "") + '>' + (b === "auto" ? "automática" : b) + '</option>'; }).join("") + '</select></label>' +
-        '<label data-m="serial"><span>Formato</span><select data-l="' + l + '" data-c="formato">' + forms.map(function (f) { return '<option value="' + f + '"' + (d.serial.formato === f ? " selected" : "") + '>' + (f === "auto" ? "automático" : f) + '</option>'; }).join("") + '</select></label>' +
-        '</div></fieldset>';
+  /* host = onde o cadastro é montado. Devolve {salva(): true se ficou gravado, encerra()} */
+  function configurar(host) {
+    carrega();
+    var lista = JSON.parse(JSON.stringify(B.cfg.balancas)), nomes = [], mudou = false, raw = {t: [], h: []};
+    var bauds = ["auto"].concat(BALLEIT.VELOCIDADES.slice().sort(function (a, b) { return a - b; })), forms = ["auto"].concat(Object.keys(BALLEIT.FORMATOS));
+    function opc(v, atual, rot) { return '<option value="' + v + '"' + (String(atual) === String(v) ? " selected" : "") + '>' + rot + '</option>'; }
+    function inp(k, rot, v, extra, m, larg) { return '<label' + (larg ? ' class="w"' : "") + (m ? ' data-m="' + m + '"' : "") + '><span>' + rot + '</span><input data-c="' + k + '" value="' + esc(v) + '" autocomplete="off" ' + (extra || "") + '></label>'; }
+    function cartao(d, i) {
+      return '<fieldset class="ba-lado-cfg" data-i="' + i + '"><legend>' + esc(d.nome || "Balança " + (i + 1)) + '</legend><div class="fg">' +
+        '<label class="ba-ck w"><input type="checkbox" data-c="ativa"' + (d.ativa ? " checked" : "") + '><span><b>Leitura automática ativada</b></span></label>' +
+        inp("nome", "Nome da balança *", d.nome, 'maxlength="60" list="ba-nomes"', "", true) +
+        '<label class="w"><span>Conexão com o indicador</span><select data-c="transporte">' + opc("ponte", d.transporte, "Rede (IP, via ponte)") + opc("serial", d.transporte, "Cabo serial (adaptador USB)") + '</select></label>' +
+        inp("ip", "IP do indicador", d.ip, 'inputmode="decimal" placeholder="ex.: 10.81.2.40"', "ponte") + inp("porta", "Porta TCP", d.porta, 'inputmode="numeric"', "ponte") +
+        '<label data-m="serial"><span>Velocidade</span><select data-c="baud">' + bauds.map(function (b) { return opc(b, d.serial.baud, b === "auto" ? "automática" : b); }).join("") + '</select></label>' +
+        '<label data-m="serial"><span>Formato</span><select data-c="formato">' + forms.map(function (f) { return opc(f, d.serial.formato, f === "auto" ? "automático" : f); }).join("") + '</select></label>' +
+        inp("ponteUrl", "Endereço da ponte (tools/ponte-balanca.js)", d.ponteUrl, "", "ponte", true) +
+        '<label><span>Bloco que traz o peso</span><select data-c="campoPeso">' + opc("primeiro", d.opcoes.campoPeso, "1º bloco (padrão)") + opc("segundo", d.opcoes.campoPeso, "2º bloco") + '</select></label>' +
+        inp("quadrosIguais", "Quadros iguais para estável", d.opcoes.quadrosIguais, 'inputmode="numeric"') +
+        inp("pesoMin", "Balança vazia abaixo de (kg)", d.opcoes.pesoMin, 'inputmode="numeric"') +
+        '<label class="ba-ck w"><input type="checkbox" data-c="usarBitMovimento"' + (d.opcoes.usarBitMovimento ? " checked" : "") + '><span>Exigir também "sem movimento" informado pelo indicador</span></label>' +
+        '</div><div class="btns"><button type="button" class="btn" data-ac="testar">Testar leitura</button><button type="button" class="btn" data-ac="porta" data-m="serial">Selecionar porta</button><button type="button" class="btn dng" data-ac="excluir">Excluir balança</button></div></fieldset>';
     }
-    var html = ('<div id="ba-dg"' + (host ? ' class="ba-emb"' : '') + '><h2>Balança: configuração e diagnóstico</h2><p class="dp-lead">Vale só para <b>este computador</b>. Feche outros programas que usem o indicador (Hercules, SISPLAN OFF…): ele aceita um programa por vez.</p>' +
-      '<div class="ba-live"><div><label class="ba-lb">Leitura atual · <span id="ba-dl"></span></label><pre id="ba-dv"></pre></div><div><label class="ba-lb">Peso que está no mostrador do indicador (kg), para conferir</label><input id="ba-real" inputmode="numeric" placeholder="ex.: 14390" autocomplete="off"></div></div>' +
-      bloco("terra") + bloco("mar") +
-      '<div class="fg"><label class="w"><span>Endereço da ponte (programa tools/ponte-balanca.js neste computador)</span><input id="ba-ponte" value="' + esc(c.ponteUrl) + '" autocomplete="off"></label>' +
-      '<label><span>Qual bloco de 6 dígitos é o peso?</span><select id="ba-campo"><option value="primeiro"' + (c.opcoes.campoPeso === "primeiro" ? " selected" : "") + '>1º bloco (padrão)</option><option value="segundo"' + (c.opcoes.campoPeso === "segundo" ? " selected" : "") + '>2º bloco</option></select></label>' +
-      '<label><span>Quadros iguais seguidos para estável</span><input id="ba-q" inputmode="numeric" value="' + c.opcoes.quadrosIguais + '"></label>' +
-      '<label><span>Balança vazia abaixo de (kg)</span><input id="ba-min" inputmode="numeric" value="' + c.opcoes.pesoMin + '"></label>' +
-      '<label class="ba-ck"><input type="checkbox" id="ba-bit"' + (c.opcoes.usarBitMovimento ? " checked" : "") + '><span>Exigir também "sem movimento" informado pelo indicador</span></label></div>' +
+    host.innerHTML = '<div id="ba-dg" class="ba-emb"><p class="meta">Vale para <b>este computador</b>. Use o mesmo nome da balança em Cadastros › Equipamentos.</p>' +
+      '<datalist id="ba-nomes"></datalist><div id="ba-lista"></div>' +
+      '<div class="btns"><button type="button" class="btn" id="ba-add">+ Adicionar balança</button></div>' +
+      '<div id="ba-diag" hidden><div class="ba-live"><div><label class="ba-lb">Teste · <span id="ba-dl"></span></label><pre id="ba-dv"></pre></div><div><label class="ba-lb">Peso no mostrador do indicador (kg), para conferir</label><input id="ba-real" inputmode="numeric" placeholder="ex.: 14390" autocomplete="off"></div></div>' +
       '<div class="ba-raw"><div><label class="ba-lb">Dados brutos (⟨hh⟩ = caractere de controle)</label><pre id="ba-rt"></pre></div><div><label class="ba-lb">Em hexadecimal</label><pre id="ba-rh"></pre></div></div>' +
-      '<div class="msg" id="ba-m"></div><div class="btns"><button type="button" class="btn" id="ba-det" title="Esquece a velocidade e a porta já encontradas e procura tudo de novo">Detectar de novo</button><button type="button" class="btn" id="ba-cp">Copiar captura</button><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ba-ok">Salvar</button></div></div>');
-    var dg;
-    if (host) { host.innerHTML = html; dg = host.querySelector("#ba-dg"); } else dg = dlg(html, true);
-    var raw = {t: [], h: []};
-    B.raw = function (r) { raw.t.push(visivel(r.texto)); raw.h.push(r.hex); if (raw.t.length > 160) { raw.t = raw.t.slice(-80); raw.h = raw.h.slice(-80); } if ($("ba-rt")) { $("ba-rt").textContent = raw.t.slice(-40).join("\n"); $("ba-rh").textContent = raw.h.slice(-40).join("\n"); $("ba-rt").scrollTop = $("ba-rt").scrollHeight; $("ba-rh").scrollTop = $("ba-rh").scrollHeight; } };
-    function modos() {
-      Array.prototype.forEach.call(dg.querySelectorAll(".ba-lado-cfg"), function (fs) {
-        var m = fs.querySelector('[data-c="transporte"]').value;
-        Array.prototype.forEach.call(fs.querySelectorAll("[data-m]"), function (x) { x.hidden = x.getAttribute("data-m") !== m; });
-      });
+      '<div class="btns"><button type="button" class="btn" id="ba-det">Detectar de novo</button><button type="button" class="btn" id="ba-cp">Copiar captura</button><button type="button" class="btn" id="ba-fim">Encerrar teste</button></div></div>' +
+      '<div class="msg" id="ba-m"></div></div>';
+    var dg = host.querySelector("#ba-dg"), box = host.querySelector("#ba-lista");
+    function campo(fs, k) { return fs.querySelector('[data-c="' + k + '"]'); }
+    function lerCartao(i) {   /* o que está na tela, ainda sem validar */
+      var fs = box.querySelector('[data-i="' + i + '"]'), v = function (k) { return campo(fs, k).value.trim(); }, o = lista[i];
+      return {id: o.id, nome: v("nome"), ativa: campo(fs, "ativa").checked, transporte: v("transporte"), ip: v("ip"), porta: v("porta"), ponteUrl: v("ponteUrl"),
+        serial: {baud: v("baud"), formato: v("formato"), ultimo: o.serial.ultimo},
+        opcoes: {campoPeso: v("campoPeso"), quadrosIguais: v("quadrosIguais"), pesoMin: v("pesoMin"), usarBitMovimento: campo(fs, "usarBitMovimento").checked}};
     }
-    dg.addEventListener("change", function (e) { if (e.target.getAttribute("data-c") === "transporte") modos(); });
-    modos();
-    assina(function () {
-      if (!$("ba-dv")) return false;
-      var a = B.amostra, l = B.cfg.lados[B.cfg.lado];
-      $("ba-dl").textContent = l.nome + " · " + (l.transporte === "serial" ? "cabo serial" : l.ip + ":" + l.porta + " via ponte");
-      $("ba-dv").textContent = "Conexão: " + B.estado + (B.msg ? " (" + B.msg + ")" : "") + "\n" + (a ? "Peso (decodificado): " + a.peso + " kg\nTara (2º bloco): " + a.tara + "\nEstável: " + (a.estavel ? "sim" : "não") + "   Movimento: " + (a.movimento ? "sim" : "não") + "\nStatus: " + a.status : "Sem leitura decodificada ainda.");
+    function lerTudo() { lista = lista.map(function (x, i) { return lerCartao(i); }); }
+    function confere(o) {   /* texto do erro, ou "" */
+      var n = o.nome || "balança sem nome", q = +o.opcoes.quadrosIguais, m = +o.opcoes.pesoMin, p = +o.porta;
+      if (!o.nome) return "Escreva o nome de cada balança.";
+      if (o.transporte === "ponte") {
+        if ((o.ip || o.ativa) && !ipOk(o.ip)) return "Confira o IP da " + n + ".";
+        if (!(p >= 1 && p <= 65535 && p % 1 === 0)) return "Confira a porta TCP da " + n + ".";
+        if (!urlOk(o.ponteUrl)) return "Endereço da ponte inválido na " + n + " (ex.: ws://127.0.0.1:9100).";
+      }
+      if (!(q >= 2 && q <= 50)) return n + ": quadros iguais de 2 a 50.";
+      if (!(m >= 0 && m <= 50000)) return n + ": balança vazia de 0 a 50.000 kg.";
+      return "";
+    }
+    function modos(fs) { var m = campo(fs, "transporte").value; Array.prototype.forEach.call(fs.querySelectorAll("[data-m]"), function (x) { x.hidden = x.getAttribute("data-m") !== m; }); }
+    function desenha() {
+      box.innerHTML = lista.length ? lista.map(function (x, i) { return cartao(x, i); }).join("") : '<p class="meta">Nenhuma balança cadastrada neste computador.</p>';
+      Array.prototype.forEach.call(box.querySelectorAll(".ba-lado-cfg"), modos);
+    }
+    function fimTeste() { if (!B.teste) return; B.teste = null; B.raw = null; ajusta(); avisa(); if ($("ba-diag")) $("ba-diag").hidden = true; }
+    function testar(i) {
+      var o = lerCartao(i), erro = confere(Object.assign({}, o, {nome: o.nome || "balança", ativa: true}));
+      if (erro) return say("ba-m", erro, true);
+      say("ba-m", "");
+      raw = {t: [], h: []}; $("ba-rt").textContent = $("ba-rh").textContent = "";
+      B.teste = balanca(Object.assign({}, o, {ativa: true}));
+      B.raw = function (r) { raw.t.push(visivel(r.texto)); raw.h.push(r.hex); if (raw.t.length > 160) { raw.t = raw.t.slice(-80); raw.h = raw.h.slice(-80); } if ($("ba-rt")) { $("ba-rt").textContent = raw.t.slice(-40).join("\n"); $("ba-rh").textContent = raw.h.slice(-40).join("\n"); $("ba-rt").scrollTop = $("ba-rt").scrollHeight; $("ba-rh").scrollTop = $("ba-rh").scrollHeight; } };
+      $("ba-diag").hidden = false; ajusta();
+      assina(function () {
+        if (!$("ba-dv") || !B.teste) return false;
+        var a = B.amostra, t = B.teste;
+        $("ba-dl").textContent = (t.nome || "balança") + " · " + (t.transporte === "serial" ? "cabo serial" : t.ip + ":" + t.porta + " via ponte");
+        $("ba-dv").textContent = "Conexão: " + B.estado + (B.msg ? " (" + B.msg + ")" : "") + "\n" + (a ? "Peso (decodificado): " + a.peso + " kg\nTara (2º bloco): " + a.tara + "\nEstável: " + (a.estavel ? "sim" : "não") + "   Movimento: " + (a.movimento ? "sim" : "não") + "\nStatus: " + a.status : "Sem leitura decodificada ainda.");
+      });
+      $("ba-diag").scrollIntoView({block: "nearest"});
+    }
+    desenha();
+    post({acao: "cad_lista", ent: "equipamentos"}).then(function (j) {
+      nomes = (j.itens || []).filter(function (x) { return x.tipo === "Balança"; }).map(function (x) { return x.nome; });
+      if ($("ba-nomes")) $("ba-nomes").innerHTML = nomes.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("");
+    }, function () {});
+    dg.addEventListener("input", function () { mudou = true; });
+    dg.addEventListener("change", function (e) {
+      mudou = true;
+      var fs = e.target.closest(".ba-lado-cfg"); if (!fs) return;
+      var k = e.target.getAttribute("data-c");
+      if (k === "transporte") modos(fs);
+      if (k === "nome") fs.querySelector("legend").textContent = e.target.value.trim() || "Balança " + (+fs.getAttribute("data-i") + 1);
     });
-    function encerra() { if (B.diag) { B.diag = false; B.raw = null; ajusta(); avisa(); } }
-    if (!host) dg.addEventListener("close", encerra);
-    $("ba-det").onclick = function () { B.cfg.lados[B.cfg.lado].serial.ultimo = null; guarda(); B.redet++; B.portas[B.cfg.lado] = null; ajusta(); say("ba-m", "Procurando a balança de novo…"); };
+    box.addEventListener("click", function (e) {
+      var bt = e.target.closest("[data-ac]"); if (!bt) return;
+      var i = +bt.closest(".ba-lado-cfg").getAttribute("data-i"), ac = bt.getAttribute("data-ac");
+      if (ac === "testar") return testar(i);
+      if (ac === "excluir") {
+        if (!confirm("Excluir esta balança deste computador?")) return;
+        fimTeste(); lerTudo(); lista.splice(i, 1); mudou = true; desenha(); return say("ba-m", "Balança excluída. Vale depois de salvar.");
+      }
+      if (!BALLEIT.suportaSerial()) return say("ba-m", "Este navegador não lê porta serial. Use o Chrome ou o Edge.", true);
+      var id = lista[i].id;
+      navigator.serial.requestPort().then(function (p) { B.portas[id] = p; B.redet++; lista[i].serial.ultimo = null; mudou = true; say("ba-m", "Porta selecionada."); testar(i); },
+        function (x) { if (x && x.name !== "NotFoundError") say("ba-m", "Não foi possível abrir a porta: " + x.message, true); });
+    });
+    $("ba-add").onclick = function () {
+      lerTudo(); lista.push(balPadrao()); mudou = true; desenha();
+      var fs = box.querySelector('[data-i="' + (lista.length - 1) + '"]'); campo(fs, "nome").focus();
+    };
+    $("ba-fim").onclick = fimTeste;
+    $("ba-det").onclick = function () { if (!B.teste) return; B.teste.serial.ultimo = null; delete B.portas[B.teste.id]; B.redet++; ajusta(); say("ba-m", "Procurando a balança de novo…"); };
     $("ba-cp").onclick = function () {
-      var a = B.amostra, txt = ["DockPort · captura da balança · " + new Date().toLocaleString("pt-BR"), "Lado: " + B.cfg.lados[B.cfg.lado].nome + " (" + B.estado + (B.msg ? ": " + B.msg : "") + ")", "Peso no indicador: " + ($("ba-real").value || "(não informado)"), "Decodificado: " + (a ? JSON.stringify(a) : "(nada)"), "", "--- TEXTO ---"].concat(raw.t.slice(-40), ["", "--- HEX ---"], raw.h.slice(-40)).join("\n");
+      var a = B.amostra, t = B.teste || {}, txt = ["DockPort · captura da balança · " + new Date().toLocaleString("pt-BR"), "Balança: " + (t.nome || "") + " (" + B.estado + (B.msg ? ": " + B.msg : "") + ")", "Peso no indicador: " + ($("ba-real").value || "(não informado)"), "Decodificado: " + (a ? JSON.stringify(a) : "(nada)"), "", "--- TEXTO ---"].concat(raw.t.slice(-40), ["", "--- HEX ---"], raw.h.slice(-40)).join("\n");
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { say("ba-m", "Captura copiada."); }, function () { say("ba-m", "Não foi possível copiar automaticamente.", true); });
     };
-    $("ba-ok").onclick = function () {
-      var lados = {}, ok = true;
-      ["terra", "mar"].forEach(function (l) {
-        var o = {serial: {}}; Array.prototype.forEach.call(dg.querySelectorAll('[data-l="' + l + '"]'), function (x) { var k = x.getAttribute("data-c"); if (k === "baud" || k === "formato") o.serial[k] = x.value; else o[k] = x.value; });
-        var mm = mescla(PADRAO(), {lados: (function () { var r = {}; r[l] = o; return r; })()}).lados[l];
-        if (o.transporte === "ponte" && (mm.ip !== String(o.ip).trim() || mm.porta !== Number(o.porta))) { say("ba-m", "Confira o IP e a porta do " + B.cfg.lados[l].nome + ".", true); ok = false; }
-        lados[l] = o;
-      });
-      if (!ok) return;
-      var q = +$("ba-q").value, min = +$("ba-min").value, url = $("ba-ponte").value.trim();
-      if (!(q >= 2 && q <= 50)) return say("ba-m", "Quadros iguais: de 2 a 50.", true);
-      if (!(min >= 0 && min <= 50000)) return say("ba-m", "Balança vazia: de 0 a 50.000 kg.", true);
-      if (mescla(PADRAO(), {ponteUrl: url}).ponteUrl !== url) return say("ba-m", "Endereço da ponte inválido (exemplo: ws://127.0.0.1:9100).", true);
-      altera({ponteUrl: url, lados: lados, opcoes: {campoPeso: $("ba-campo").value, quadrosIguais: q, usarBitMovimento: $("ba-bit").checked, pesoMin: min}});
-      say("ba-m", "Configurações salvas.");
+    return {
+      salva: function () {
+        if (!mudou) return true;
+        lerTudo();
+        var vistos = {};
+        for (var i = 0; i < lista.length; i++) {
+          var erro = confere(lista[i]) || (vistos[norm(lista[i].nome)] ? "Há duas balanças com o nome " + lista[i].nome + "." : "");
+          if (erro) { say("ba-m", erro, true); return false; }
+          vistos[norm(lista[i].nome)] = 1;
+        }
+        B.cfg.balancas = lista.map(balanca);
+        if (!guarda()) { say("ba-m", "Este navegador não deixou gravar a configuração.", true); return false; }
+        mudou = false; return true;
+      },
+      encerra: fimTeste
     };
-    if (host) { $("ba-ok").textContent = "Salvar leitura da balança"; return encerra; }
-    return null;
   }
 
-  return {monta: monta, vinculaPeso: vinculaPeso, parar: parar, configurar: configurar, estado: function () { return {cfg: B.cfg, estado: B.estado, amostra: B.amostra, armado: B.armado}; }, _mescla: mescla};
+  return {liga: liga, usa: usa, nomeAtual: nomeAtual, vinculaPeso: vinculaPeso, parar: parar, configurar: configurar, estado: function () { return {cfg: B.cfg, estado: B.estado, amostra: B.amostra, sel: B.sel}; }, _mescla: mescla};
 })();
 ;
 
@@ -263,8 +325,7 @@ var BAL = (function(){
     var foco = document.activeElement, fid = foco && foco.id && root.contains(foco) ? foco.id : "", sc = $("pg-rolo"), px = sc ? sc.scrollLeft : 0, py = sc ? sc.scrollTop : 0;
     var n = {pesar:0, saida:0, feitos:0}; J.itens.forEach(function(o){ var g = grupo(o); if(g) n[g]++; });
     n.todos = n.pesar + n.saida + n.feitos;
-    root.innerHTML = '<div id="bl-auto"></div>'+
-      '<div class="pg bl-pg"><header class="pg-topo"><h2>Balança</h2><div class="pg-cmds">'+
+    root.innerHTML = '<div class="pg bl-pg"><header class="pg-topo"><h2>Balança</h2><div class="pg-cmds">'+
         '<button type="button" class="pg-b" id="bl-atu">'+svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>')+'<span>Atualizar</span></button>'+
         (J.podeEditar && J.def.finBalanca ? '<button type="button" class="pg-b novo" id="bl-dsb">'+svg('<path d="M12 5v14M5 12h14"/>')+'<span>Veículo desembarcado</span></button>' : "")+
       '</div></header>'+
@@ -273,7 +334,7 @@ var BAL = (function(){
       '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab bl-tab"><thead><tr>'+
         COLS.map(function(c){ return '<th class="c-'+c[0]+'" aria-sort="'+(F.ord === c[0] ? (F.dir > 0 ? "ascending" : "descending") : "none")+'"><button type="button" data-ord="'+c[0]+'">'+c[1]+'<i aria-hidden="true">'+(F.ord === c[0] ? (F.dir > 0 ? "▲" : "▼") : "↕")+'</i></button></th>'; }).join("")+
         '<th class="c-acts">Ações</th></tr></thead><tbody id="bl-l"></tbody></table></div><div id="bl-mais"></div></div>';
-    BALAUTO.monta($("bl-auto"), {admin: !!EDIT.admin, pode: !!J.podeEditar});   /* leitura automática da balança (js/balanca-auto.js) */
+    BALAUTO.liga();   /* leitura automática: cadastrada em Configurações do sistema › Balança */
     $("bl-q").oninput = function(){ F.q = this.value; F.max = LOTE; cartoes(); };
     $("bl-q").onkeydown = function(e){
       if(e.key !== "Enter" || !J.podeEditar) return;
@@ -331,10 +392,14 @@ var BAL = (function(){
       (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
     var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+'<div class="fg bl-ctl">'+
       (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+
-      sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1, lista("bal1"))+
+      sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(passo === 2 ? '<button type="button" class="btn" id="bl-vz">Saída vazia</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
+    var sb = d.querySelector('[data-k="bal'+passo+'"]');
+    var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
+    if(sb) sb.addEventListener("change", escolhe);
+    escolhe();
     var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
     d.addEventListener("close", function(){ auto.fim(); });
     if(d.querySelector("#bl-vz")) d.querySelector("#bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")){ d.close(); vazio(o); } };

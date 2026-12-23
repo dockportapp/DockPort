@@ -214,7 +214,7 @@
     var lista;
     try { lista = this.portaFixa ? [this.portaFixa] : await this._ser.getPorts(); } catch (e) { return this._falha("não foi possível listar as portas seriais: " + e.message); }
     if (!vivo()) return;
-    if (!lista.length) return this._falha('nenhuma porta liberada para este site — clique em "Selecionar porta" e escolha o adaptador USB da balança', 10000);
+    if (!lista.length) return this._falha('nenhuma porta liberada para este site — em Configurações do sistema › Balança, use "Selecionar porta"', 10000);
     var ult = this.serial.ultimo;   /* a porta usada da última vez (mesmo adaptador, mesmo que o número da COM tenha mudado) vem primeiro */
     var portas = lista.slice().sort(function (a, b) {
       var ia = infoPorta(a), ib = infoPorta(b), qa = ult && ia.vid === ult.vid && ia.pid === ult.pid ? 0 : 1, qb = ult && ib.vid === ult.vid && ib.pid === ult.pid ? 0 : 1; return qa - qb;

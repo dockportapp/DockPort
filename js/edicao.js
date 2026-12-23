@@ -2043,19 +2043,19 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
     pn("acesso", '<div class="cf-card"><h3 class="cf-sec">Acesso público</h3>' +
       '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label></div>') +
     pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
-      '<div class="cf-card"><h3 class="cf-sec">Leitura automática do indicador</h3><div id="cf-bal"></div></div>') +
+      '<div class="cf-card"><h3 class="cf-sec">Balanças e leitura automática</h3><div id="cf-bal"></div></div>') +
     pn("permissoes", '<div class="cf-card cf-breve"><h3 class="cf-sec">Permissões dos usuários</h3><p class="cf-breve-tag">Em breve</p></div>') +
     '<div class="msg" id="cfmsg"></div>' +
     '<div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="cf-ok" type="button">Salvar configurações</button></div></div>', true);
-  var balFecha = null;
-  function balLiga(){ if(balFecha || !window.BALAUTO) return; var h = d.querySelector("#cf-bal"); if(h) balFecha = BALAUTO.configurar(h); }
+  var balCfg = null;
+  function balLiga(){ if(balCfg || !window.BALAUTO) return; var h = d.querySelector("#cf-bal"); if(h) balCfg = BALAUTO.configurar(h); }
   function vaiAba(k){
     Array.prototype.forEach.call(d.querySelectorAll(".cf-pn"), function(x){ x.hidden = x.getAttribute("data-pn") !== k; });
     Array.prototype.forEach.call(d.querySelectorAll(".cf-aba"), function(b){ var at = b.getAttribute("data-aba") === k; b.setAttribute("aria-selected", at ? "true" : "false"); b.classList.toggle("on", at); });
     if(k === "balanca") balLiga();
   }
   var tb = d.querySelector(".cf-abas"); if(tb) tb.onclick = function(e){ var b = e.target.closest("[data-aba]"); if(b) vaiAba(b.getAttribute("data-aba")); };
-  d.addEventListener("close", function(){ if(balFecha) balFecha(); });
+  d.addEventListener("close", function(){ if(balCfg) balCfg.encerra(); });
   if(sis && abaIni === "balanca") balLiga();
   var img = d.querySelector("#cf-img"), file = d.querySelector("#cf-file");
   d.querySelector("#cf-esc").onclick = function(){ file.click(); };
@@ -2100,6 +2100,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
     Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ c[el.getAttribute("data-k")] = el.value.trim(); });
     if(!c.nome){ say("cfmsg", "Escreva o nome do porto.", true); return; }
     if(novoLogo) c.logo = novoLogo; else if(tirarLogo) c.logo_remover = true;
+    if(balCfg && !balCfg.salva()){ vaiAba("balanca"); say("cfmsg", "Confira os dados das balanças.", true); return; }
     var bt = d.querySelector("#cf-ok"); bt.disabled = true; say("cfmsg", "Salvando…");
     post(c).then(function(j){
       if(novoLogo && j.cfg && j.cfg.logo_v){ try{ localStorage.setItem("dp_logo_" + PORTO.id, JSON.stringify({v: j.cfg.logo_v, data: novoLogo})); }catch(e){} }   /* já usa a imagem enviada, sem baixar de novo */
