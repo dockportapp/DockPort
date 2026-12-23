@@ -298,7 +298,12 @@ var BAL = (function(){
   var LOTE = 30, F = {q:"", aba:"pesar", ord:"ent", dir:-1, max:LOTE, aberta:""}, J, ROOT, REC;
   var $ = function(id){ return document.getElementById(id); };
   var ABAS = [["pesar","Aguardando 1ª pesagem"],["saida","Aguardando 2ª pesagem"],["feitos","Pesagem concluída"],["todos","Todas"]];
-  function grupo(o){ return o.sai_em || o.virou ? "" : o.peso1 === "" ? "pesar" : o.peso2 === "" && !o.vazio ? "saida" : "feitos"; }
+  function saiuHoje(o){ var n = new Date(), p = function(x){ return ("0" + x).slice(-2); }; return String(o.sai_em || "").indexOf(p(n.getDate()) + "/" + p(n.getMonth() + 1) + "/" + n.getFullYear()) === 0; }
+  function grupo(o){
+    if(o.virou) return "";
+    if(o.sai_em) return saiuHoje(o) && o.peso1 !== "" && (o.peso2 !== "" || o.vazio) ? "feitos" : "";   /* quem saiu hoje continua em "Pesagem concluída" (ticket à mão) */
+    return o.peso1 === "" ? "pesar" : o.peso2 === "" && !o.vazio ? "saida" : "feitos";
+  }
   function lista(k){ var c = J.def.cols.filter(function(x){ return x.k === k; })[0] || {}; return c.op || c.o || []; }
   function kg(v){ return v === "" || v == null ? "—" : Number(v).toLocaleString("pt-BR") + " kg"; }
   function ehVira(o){ return /\(Vira\)/.test(o.oper || ""); }
@@ -390,7 +395,7 @@ var BAL = (function(){
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
       dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
       (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
-    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+'<div class="fg bl-ctl">'+
+    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+(passo === 1 && PORTO.bal_ent_auto === false && !o.ent_reg_em && !/Desembarque de veículo/.test(o.finalidade || "") ? '<p class="bl-dica"><b>Entrada ainda não registrada no Portão Principal.</b> A pesagem só será salva depois desse registro.</p>' : "")+'<div class="fg bl-ctl">'+
       (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
@@ -428,7 +433,7 @@ var BAL = (function(){
     var g = grupo(o);
     if(g === "pesar") return ["Aguardando 1ª pesagem", "warn"];
     if(g === "saida") return ["Aguardando 2ª pesagem", "warn"];
-    if(g === "feitos") return [o.vazio ? "Saída vazia" : "Pesagem concluída", "ok"];
+    if(g === "feitos") return [o.sai_em ? "Saída registrada" : o.vazio ? "Saída vazia" : "Pesagem concluída", "ok"];
     return [o.virou ? "Viagem encerrada" : "Saiu", ""];
   }
   /* [chave, título, valor para ordenar] */
