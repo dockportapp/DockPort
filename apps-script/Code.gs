@@ -1844,7 +1844,9 @@ var CAD_ = {
     {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (vem do lote)', max: 20, ro: 1, sec: 'Entrada'},
     {k: 'mot_cpf', h: 'CPF do motorista', r: 'CPF do motorista (quando escolhido do cadastro)', max: 20, sec: 'Entrada'},
     /* instalação escolhida quando o destino é "Instalação portuária" ou "Instalação de terceiros" (nome da área em Cadastros > Áreas); quem valida é movAntes_ */
-    {k: 'instalacao', h: 'Instalação', r: 'Instalação de destino (escolhida no Pré-Gate, a partir de Cadastros > Áreas)', max: 100, ro: 1, sec: 'Entrada'}])},
+    {k: 'instalacao', h: 'Instalação', r: 'Instalação de destino (escolhida no Pré-Gate, a partir de Cadastros > Áreas)', max: 100, ro: 1, sec: 'Entrada'},
+    /* quando o Portão Principal registrou a passagem do veículo (só o servidor grava, ver movAntes_) */
+    {k: 'ent_reg_em', h: 'Entrada registrada em', r: 'Data e hora do registro de entrada', t: 'datahora', ro: 1, sec: 'Entrada'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -2009,7 +2011,7 @@ function motoristaLiberado_(novo) {
   })[0];
   if (barrado) throw erro('Entrada proibida para o motorista "' + novo.motorista + '" (Cadastros > Motoristas).' + (barrado.proib_motivo ? ' Motivo: ' + barrado.proib_motivo + '.' : '') + (cpf ? '' : ' Se for um homônimo, escolha o motorista na lista, com o CPF.'));
 }
-function movAntes_(novo, velha, pos, vals) {
+function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
@@ -2051,6 +2053,10 @@ function movAntes_(novo, velha, pos, vals) {
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
   if (!velha && !novo.ent_em) novo.ent_em = agora;
+  /* registro de entrada: vale o que já está gravado (nenhum formulário apaga); o Portão Principal marca uma vez só */
+  var iReg = pos.indexOf('ent_reg_em');
+  novo.ent_reg_em = velha ? dataHoraBr_(velha[iReg], 'Data e hora do registro de entrada') : '';
+  if (registrarEntrada && velha && !novo.ent_reg_em) novo.ent_reg_em = agora;
   [['peso1', '1ª pesagem'], ['peso2', '2ª pesagem']].forEach(function (p) {
     var v = novo[p[0]]; if (v === '') return;
     if (v < 0 || v > 200000) throw erro('Peso inválido na ' + p[1] + '. Informe em quilos (0 a 200.000).');
@@ -2859,7 +2865,7 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
-    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals); chaveNova = chavePorto_(novo.nome); }
+    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); chaveNova = chavePorto_(novo.nome); }
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
     if (ent === 'cais' && novo.bercos) {   /* o berço é filho de UM cais só: o nome não pode estar na lista de outro cais */
       var iBer = pos.indexOf('bercos'), meusB = novo.bercos.split(', ');
