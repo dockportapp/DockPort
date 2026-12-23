@@ -2697,6 +2697,7 @@ function refOpcoes_(c) {
 /* Devolve o nome oficial. O valor que o registro já tinha (texto livre antigo ou item depois desativado) continua aceito. */
 function refValor_(c, v, antigo) {
   if (!v) return '';
+  if (c.k === 'transp' && String(v).trim().toUpperCase() === 'AVULSO') return 'AVULSO';   /* veículo sem transportadora */
   var ch = chavePorto_(v), achou = refOpcoes_(c).filter(function (n) { return chavePorto_(n) === ch; })[0];
   if (achou) return achou;
   if (chavePorto_(antigo) === ch) return v;
