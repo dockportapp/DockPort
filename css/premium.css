@@ -1804,3 +1804,9 @@ html body .sis.sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:not(#_):not(
 @media screen and (max-width:860px){
   html body .sis .sis-menu .sis-sub .sis-it:not(#_):not(#__):not(#___):not(#____){align-items:center}
 }
+
+
+/* #### Cadastro de Motoristas: origem lado a lado, "Entrada Proibida" junto do CPF #### */
+html body dialog fieldset.cd-multi.cd-radio:not(#_){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body dialog .fg .cd-ini{grid-column-start:1}
+html body dialog .fg label.cd-fim{align-self:end}
