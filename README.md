@@ -234,7 +234,7 @@ Ainda "Em construção" na área Contêineres (precisam de um cadastro de contê
 
 ## 12. Leitura automática da balança (vinda do SISPLAN OFF)
 
-O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo Prix** direto na porta serial/TCP. Esse leitor foi trazido para o DockPort: em **Balança › Operação de pesagem** há uma barra com **LEITURA AUTOMÁTICA**, e o campo *Peso (kg)* da janela de pesagem é preenchido sozinho quando a balança estabiliza.
+O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo Prix** direto na porta serial/TCP. Esse leitor foi trazido para o DockPort: cadastradas as balanças em **Configurações do sistema › Balança**, o campo *Peso (kg)* da janela de pesagem é preenchido sozinho quando a balança escolhida estabiliza.
 
 **Como funciona (igual ao SISPLAN OFF)**
 - Quadro do indicador: `[STX] 3 bytes de status · 6 dígitos (peso) · 6 dígitos (tara) · [CR] [checksum]`. Estável = N quadros seguidos iguais (padrão 8) **e** sem o bit de movimento. Peso acima de 130.000 kg, negativo ou sobrecarga é descartado.
@@ -243,23 +243,25 @@ O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo 
 - A faixa esperada (Configuração da balança: peso mínimo/máximo) continua valendo e pede confirmação.
 - **Origem do peso**: cada pesagem grava **Balança** ou **Manual** (colunas novas `Origem da 1ª pesagem` e `Origem da 2ª pesagem` no fim de `MOVIMENTOS`, criadas sozinhas). Aparece como etiqueta nos cartões da Balança e no ticket. O servidor (`movAntes_`) só aceita "Balança" quando o peso foi lançado naquela gravação; peso editado à mão vira "Manual".
 
-**Quem faz o quê** (no SISPLAN OFF era uma senha fixa; aqui vale o perfil): quem pesa **liga** a leitura e troca o lado (Terra/Mar); só o **administrador** **desliga** e abre o **Sistema › Balança** (conexão, velocidade, quadros iguais, diagnóstico com dados brutos e hexadecimal, "Copiar captura").
+**Cadastro e ativação** (só o **administrador**, em **Configurações do sistema › Balança**): cadastre quantas balanças forem precisas; cada uma tem nome, chave **Leitura automática ativada**, conexão, IP/porta ou serial, endereço da ponte, bloco do peso, quadros iguais e limite de balança vazia. A tela de pesagem não liga nem desliga nada.
 
-**A configuração é do computador** (guardada no navegador dele): cada balança tem o seu computador, o seu cabo e o seu IP. Os padrões são os do SISPLAN OFF: Lado Terra `10.81.2.40:9000`, Lado Mar `10.81.2.41:9000`.
+**Ligação com a pesagem:** a balança escolhida na janela de pesagem usa a configuração de **mesmo nome** (o nome em *Cadastros › Equipamentos*, tipo Balança). Com uma só balança configurada e no máximo uma no cadastro, o nome não precisa coincidir.
+
+**A configuração é do computador** (guardada no navegador dele). Uma configuração antiga (Lado Terra/Lado Mar) vira duas balanças; renomeie para os nomes do cadastro.
 
 ### Dois jeitos de ligar o indicador
 O navegador não abre conexão TCP, então o que o Electron fazia com `net` ficou assim:
 
 | Indicador | O que usar | Observação |
 |---|---|---|
-| **Cabo serial (adaptador USB-serial)** | Direto no navegador (Web Serial). Na config, conexão *Cabo serial* → botão **Selecionar porta** (1ª vez) | **Chrome ou Edge**, site em https (o GitHub Pages já é). Achada a velocidade/formato sozinho (9600 8N1, 19200, 7E1…). Depois da 1ª autorização o navegador lembra a porta |
+| **Cabo serial (adaptador USB-serial)** | Direto no navegador (Web Serial). No cadastro da balança, conexão *Cabo serial* → botão **Selecionar porta** (1ª vez) | **Chrome ou Edge**, site em https (o GitHub Pages já é). Achada a velocidade/formato sozinho (9600 8N1, 19200, 7E1…). Depois da 1ª autorização o navegador lembra a porta |
 | **Rede (IP:porta)** | **Ponte** no computador da balança: `node tools/ponte-balanca.js` (Node 18+) | A ponte só escuta em `127.0.0.1`, só aceita este site e só liga em IP de rede interna. Deixe a janela aberta. Para outro endereço de site: `--origem https://...` |
 
 Passo a passo no computador da balança:
-1. Abra o DockPort no Chrome/Edge, entre como **administrador**, vá em **Sistema › Balança (aba Balança de Configurações do sistema)**.
-2. Escolha a conexão do lado desse computador e confira IP/porta (rede) ou clique em **Selecionar porta** (serial).
-3. Ponha um veículo conhecido na balança e confira em *Leitura atual* o peso decodificado contra o mostrador do indicador. Se não bater, troque *Qual bloco de 6 dígitos é o peso?* (1º/2º).
-4. Salve, volte à tela e clique em **LEITURA AUTOMÁTICA** para ligar.
+1. Abra o DockPort no Chrome/Edge, entre como **administrador** e vá em **Configurações do sistema › Balança**.
+2. **+ Adicionar balança**, dê o nome e confira a conexão: IP/porta (rede) ou **Selecionar porta** (serial).
+3. Ponha um veículo conhecido na balança, clique em **Testar leitura** e compare o peso decodificado com o mostrador. Se não bater, troque *Bloco que traz o peso*.
+4. Marque **Leitura automática ativada** e clique em **Salvar configurações**.
 
 **Testar sem balança**: `node tools/simulador-balanca.js` (indicador falso em `127.0.0.1:9000`; digite o peso no terminal, `0` esvazia, `m 18000` simula movimento) + `node tools/ponte-balanca.js`, e na config use IP `127.0.0.1`. Testes do leitor: `node tools/testes-balanca.js`.
 
