@@ -1063,6 +1063,8 @@ function cfgLer_() {
   if ('resp_nome' in b) o.resp = {nome: txt_(b.resp_nome, 80), cargo: txt_(b.resp_cargo, 80), email: txt_(b.resp_email, 120), telefone: txt_(b.resp_telefone, 40)};
   ['peso_min', 'peso_max'].forEach(function (k) { if (k in b) o[k] = String(toNum(b[k])); });
   o.publico = String(b.publico == null || b.publico === '' ? 'sim' : b.publico).trim().toLowerCase().charAt(0) !== 'n';
+  /* Balança × Portão Principal (Configurações > Balança): ligadas, a menos que estejam "não" */
+  ['bal_ent_auto', 'bal_sai_auto'].forEach(function (k) { o[k] = String(b[k] == null || b[k] === '' ? 'sim' : b[k]).trim().toLowerCase().charAt(0) !== 'n'; });
   o.agua = String(b.agua == null || b.agua === '' ? 'sim' : b.agua).trim().toLowerCase().charAt(0) !== 'n';   /* fundo animado do site: ligado, a menos que esteja "não" */
   o.logo_v = b.logo_0 ? txt_(b.logo_v, 30) : '';
   var cp = String(b.cor_principal == null ? '' : b.cor_principal).trim(), cd = String(b.cor_destaque == null ? '' : b.cor_destaque).trim();
@@ -1102,6 +1104,7 @@ function cfgSalvar_(u, b) {
   if (v.resp_email && !emailOk_(v.resp_email)) throw erro('O e-mail do responsável não parece válido.');
   if (v.resp_telefone && !/^[0-9()+\-.\s]+$/.test(v.resp_telefone)) throw erro('O telefone do responsável deve ter só números, espaços, parênteses, + e -.');
   v.publico = b.publico ? 'sim' : 'não';
+  ['bal_ent_auto', 'bal_sai_auto'].forEach(function (k) { if (k in b) v[k] = b[k] ? 'sim' : 'não'; });
   if ('agua' in b) v.agua = b.agua ? 'sim' : 'não';   /* só mexe se a tela mandou (páginas antigas não desligam o fundo sem querer) */
   if ('cor_principal' in b || 'cor_destaque' in b) {   /* só mexe nas cores se a tela mandou (páginas antigas, sem o campo, não apagam as cores) */
     var cp = String(b.cor_principal || '').trim().toUpperCase(), cd = String(b.cor_destaque || '').trim().toUpperCase();
@@ -2115,6 +2118,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
   if (novo.peso1 !== '' && novo.peso2 !== '' && novo.peso1 === novo.peso2 && FIN_RODANDO_.indexOf(novo.finalidade) < 0) throw erro('A 1ª e a 2ª pesagem estão iguais. Confira os pesos.');   /* veículo rodando zera a balança: igual é válido */
   novo.liquido = novo.peso1 !== '' && novo.peso2 !== '' ? Math.round(Math.abs(novo.peso1 - novo.peso2) * 1000) / 1000 : '';
+  balPortao_(novo, velha, pos, vals, agora);
   if (novo.aut === 'Autorizada') { if (!novo.aut_em) novo.aut_em = agora; } else novo.aut_em = '';
   /* Motivo da não autorização: exigido quando a decisão passa a "Não autorizada" (registro antigo já negado não trava outras edições); some se a saída for autorizada */
   var iAu = pos.indexOf('aut'), auAnt = velha ? txt_(velha[iAu], 20) : '';
@@ -2125,6 +2129,26 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   [['pes1_em', 'a 1ª pesagem'], ['pes2_em', 'a 2ª pesagem'], ['aut_em', 'a autorização'], ['sai_em', 'a saída']].forEach(function (p) {
     var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data de ' + p[1] + ' não pode ser antes da entrada.');
   });
+}
+/* Pesagem sem passar pelos registros do Portão Principal. Só age na gravação em que o peso é lançado.
+   1ª pesagem sem registro de entrada: bal_ent_auto ligado = registra a entrada sozinho; desligado = não deixa pesar.
+   Pesagem de saída (2ª ou saída vazia): bal_sai_auto ligado = autoriza e registra a saída; desligado = fica para o Portão Principal. */
+function balPortao_(novo, velha, pos, vals, agora) {
+  var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
+  var primeira = novo.peso1 !== '' && antes('peso1') === '';
+  var saida = (novo.peso2 !== '' || !!novo.vazio) && antes('peso2') === '' && antes('vazio') === '';
+  if (!primeira && !saida) return;
+  var cfg = cfgLer_(), vira = /\(Vira\)/.test(novo.oper || '');
+  if (primeira && !novo.ent_reg_em && FIN_SO_BALANCA_.indexOf(novo.finalidade) < 0) {   /* quem desce do navio não passa pelo portão na entrada */
+    if (!velha && vira) {   /* nova viagem do Vira: o veículo já está no porto */
+      var iP = pos.indexOf('placa'), iR = pos.indexOf('ent_reg_em');
+      vals.forEach(function (row) { if (chavePorto_(row[iP]) === chavePorto_(novo.placa) && row[iR]) novo.ent_reg_em = dataHoraBr_(row[iR], 'Data e hora do registro de entrada'); });
+      if (!novo.ent_reg_em) novo.ent_reg_em = agora;
+    } else if (cfg.bal_ent_auto) novo.ent_reg_em = agora;
+    else throw erro('A entrada da placa ' + novo.placa + ' ainda não foi registrada no Portão Principal. A pesagem só é permitida depois desse registro.');
+  }
+  /* no Vira o veículo continua no porto, a não ser que encerre saindo vazio. Saída negada pelo Portão nunca é liberada sozinha. */
+  if (saida && cfg.bal_sai_auto && !novo.sai_em && novo.aut !== 'Não autorizada' && !(vira && !novo.vazio)) { novo.aut = 'Autorizada'; novo.sai_em = agora; }
 }
 function cadValor_(c, v) {
   if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
