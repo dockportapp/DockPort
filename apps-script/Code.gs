@@ -1759,7 +1759,7 @@ var CAD_ = {
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
     {k: 'viagem', h: 'Viagem', r: 'Viagem da embarcação (ex.: 281/26)', req: 1, l: 1, max: 20},
     {k: 'bl', h: 'BL', r: 'Número do BL (conhecimento de embarque)', max: 30, l: 1},
-    {k: 'modal', h: 'Tipo de descarga', r: 'Tipo de descarga', t: 'sel', o: ['Descarga direta', 'Descarga carga granel'], l: 1},
+    {k: 'modal', h: 'Tipo de descarga', r: 'Tipo de descarga', t: 'sel', o: ['Descarga direta', 'Descarga carga granel', 'Transbordo'], l: 1},
     /* IMPORTAÇÃO DE DOCUMENTOS (ver importarDocumentos_): vazio = lote antigo/manual, que continua funcionando como sempre (sem trava aduaneira nova) */
     {k: 'fluxo', h: 'Fluxo', r: 'Fluxo da carga', t: 'sel', o: ['Descarga', 'Embarque']},
     {k: 'natureza', h: 'Natureza', r: 'Natureza da carga', t: 'sel', o: ['Importação', 'Exportação', 'Cabotagem', 'Carga nacional'], l: 1},
@@ -2074,7 +2074,6 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (novo.ce) {
     var ceMudou = !velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce), primeira = novo.peso1 !== '' && (!velha || String(velha[pos.indexOf('peso1')]) === '');
     var operMudou = !!velha && String(velha[pos.indexOf('oper')]) !== String(novo.oper);
-      if (novo.peso1 !== '' && (ceMudou || primeira || operMudou)) { var msgAdu = travaAduaneira_(cadItensBase_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0], novo.oper); if (msgAdu) throw erro(msgAdu); }
   }
   if (novo.embarcacao) novo.embarcacao = embLineupValor_(novo.embarcacao, velha ? txt_(velha[pos.indexOf('embarcacao')], 80) : '');   /* a embarcação da entrada é a do Line-up (o que a entrada já tinha continua aceito) */
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
@@ -2149,6 +2148,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (novo.aut === 'Não autorizada') { if (!novo.aut_motivo && novo.aut !== auAnt) throw erro('Informe o motivo de não autorizar a saída.'); } else novo.aut_motivo = '';
   if (novo.gate_sai && !novo.sai_em) novo.sai_em = agora;   /* escolher a portaria de saída é registrar a saída */
   if (novo.sai_em && novo.aut !== 'Autorizada') throw erro('A saída só pode ser registrada depois da autorização de saída.');
+    travaCarga_(novo, velha, pos, vals);
   var ent = dhData_(novo.ent_em);
   [['pes1_em', 'a 1ª pesagem'], ['pes2_em', 'a 2ª pesagem'], ['aut_em', 'a autorização'], ['sai_em', 'a saída']].forEach(function (p) {
     var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data de ' + p[1] + ' não pode ser antes da entrada.');
@@ -2311,10 +2311,42 @@ function natDe_(sentido, nav) {
 function statusDaSit_(x) { return x === 'DESEMBARACADA' ? 'Liberado' : x === 'BLOQUEADA' ? 'Bloqueado' : 'Pendente'; }
 function sitDoStatus_(st, atual) { return st === 'Liberado' ? 'DESEMBARACADA' : st === 'Bloqueado' ? 'BLOQUEADA' : statusDaSit_(atual) === 'Pendente' ? atual : 'REGISTRADA'; }
 function travaAduaneira_(d, oper) {
-  if (/→ Armazém do porto/.test(String(oper || ''))) return '';   /* Vira e transferência interna: a carga não sai do porto */
-  if (!d || d.requer_desemb !== 'Sim' || d.status_adu === 'Liberado') return '';
-  if (d.fluxo === 'Embarque') return '';   /* exportação: o caminhão ENTREGA a carga no porto antes da DUE ser liberada; a trava de embarque não passa por aqui (o CE não acompanha a saída para o navio) */
-  return 'O lote ' + d.nome + ' exige desembaraço aduaneiro e está "' + (d.status_adu || 'Pendente') + '"' + (d.status_adu === 'Bloqueado' ? ' (bloqueado no Siscomex)' : '') + '. Importe a liberação (Importar documentos > CCT Siscomex) ou peça ao coordenador.';
+  oper = String(oper || '');
+  if (!d || /→ Armazém do porto/.test(oper)) return '';   /* Vira e transferência interna: a carga não sai do porto */
+  if (d.modal === 'Transbordo') return /→ Embarcação/.test(oper) ? '' : 'O lote ' + d.nome + ' é de transbordo: não pode sair pelo gate rodoviário.';
+  if (d.requer_desemb !== 'Sim' || d.fluxo === 'Embarque') return '';
+  var sit = String(d.situacao_adu || ''), exped = /^Armazém do porto → Fora do porto/.test(oper), dta = d.tipo_doc === 'DTA', lib = d.status_adu === 'Liberado';
+  var lote = 'O lote ' + d.nome + ' ';
+  if (d.status_adu === 'Bloqueado' || sit === 'BLOQUEADA') return lote + 'está bloqueado no Siscomex.';
+  var ok = sit === 'DESEMBARACADA' || (lib && (!sit || dta)) || (!exped && sit === 'ENTREGA_ANTECIPADA_AUTORIZADA');
+  if (!ok) return lote + 'exige desembaraço aduaneiro e está "' + (sit || d.status_adu || 'Pendente') + '".';
+  if (!sit && d.afrmm_icms !== 'Não') return '';   /* lote sem "Situação da DI/DUIMP": continua pela regra antiga, só o status */
+  if (!d.di) return lote + 'está sem o número da DI/DUIMP.';
+  if (!dta && d.afrmm_icms !== 'Sim') return lote + 'está sem AFRMM/ICMS liberado.';
+  return '';
+}
+/* Expedição não pode passar do peso da declaração. Uma DI/DUIMP pode cobrir vários CEs. Retorna a mensagem ou ''. */
+function saldoDecl_(d, novo, velha, pos, vals, lotes) {
+  if (!d || !d.di || d.requer_desemb !== 'Sim' || !/^Armazém do porto → Fora do porto/.test(String(novo.oper || ''))) return '';
+  var irm = lotes.filter(function (x) { return x.di === d.di && x.ativo !== 'nao'; }), ces = irm.map(function (x) { return String(x.nome); });
+  var decl = Math.max.apply(null, irm.map(function (x) { return Number(x.peso_bru_decl) || 0; })) || irm.reduce(function (t, x) { return t + (Number(x.qtd) || 0) * 1000; }, 0);
+  var usado = 0;
+  vals.forEach(function (row) {
+    if (row !== velha && ces.indexOf(String(row[pos.indexOf('ce')])) >= 0 && /→ Fora do porto \((Descarga|Expedição)\)/.test(String(row[pos.indexOf('oper')]))) usado += Number(row[pos.indexOf('liquido')]) || 0;
+  });
+  var este = novo.peso1 !== '' && novo.peso2 !== '' ? Math.abs(Number(novo.peso1) - Number(novo.peso2)) : 0;
+  return decl > 0 && (este ? usado + este > decl : usado >= decl) ? 'A saída passa do saldo da DI/DUIMP ' + d.di + ': declarado ' + decl + ' kg, já saíram ' + usado + ' kg.' : '';
+}
+/* Confere na pesagem, na autorização e no registro de saída (inclusive a saída automática da balança). Veículo vazio não leva carga. */
+function travaCarga_(novo, velha, pos, vals) {
+  if (!novo.ce || novo.vazio) return;
+  var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
+  var pesou = (novo.peso1 !== '' && (antes('peso1') === '' || antes('ce') !== String(novo.ce) || antes('oper') !== String(novo.oper))) || (novo.peso2 !== '' && antes('peso2') === '');
+  var saiu = (novo.aut === 'Autorizada' && antes('aut') !== 'Autorizada') || (!!novo.sai_em && antes('sai_em') === '');
+  if (!pesou && !saiu) return;
+  var lotes = cadItensBase_('duimps'), d = lotes.filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
+  var m = travaAduaneira_(d, novo.oper) || saldoDecl_(d, novo, velha, pos, vals, lotes);
+  if (m) throw erro(m);
 }
 /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre (o formato muda de caso para caso). Devolve {tipo, valor} ou null se o número não bate com o tipo. */
 function docFmt_(tipo, num) {
