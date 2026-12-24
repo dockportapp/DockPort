@@ -1,7 +1,8 @@
 /* Logos "escavados no metal": relevo e sombra suave, gerados no aparelho a partir da própria imagem.
    O desenho e as cores não mudam. Vale para o logo de qualquer porto; se algo falhar, fica o logo original. */
 (function(){
-  var SEL = ".gt-dock img, .logo img, .ms-logo img",
+  var SEL = ".gt-dock img",   /* o logo do porto fica na janela quadrada (css/premium.css), sem relevo */
+     
       S = Math.min(4, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));   /* desenha na resolução real da tela */
 
   function reduz(img, w, h){   /* reduz pela metade em etapas: imagem grande não fica serrilhada */
