@@ -1894,3 +1894,18 @@ html body .top .logo::after{content:"";position:absolute;inset:16px;border-radiu
   html body .top .logo img{padding:3px;border-radius:10px}
   html body .top .logo::after{inset:10px;border-radius:10px}
 }
+
+/* ---- sistema logado: o logo do menu também fica numa vigia quadrada rebitada no casco ---- */
+html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___){
+  --reb:radial-gradient(circle at 38% 32%,#f4f8fb 0 .5px,#93a6b6 1.3px,#3a4d5f 2.2px,rgba(0,0,0,.55) 2.8px,transparent 3.4px);
+  box-sizing:border-box;flex:none;width:96px;height:96px;max-width:none;padding:13px;border:0;border-radius:24px;object-fit:contain;
+  background:linear-gradient(#fff,#fff) content-box,
+    var(--reb) 5px 5px/8px 8px no-repeat,var(--reb) 50% 2px/8px 8px no-repeat,var(--reb) calc(100% - 5px) 5px/8px 8px no-repeat,
+    var(--reb) 2px 50%/8px 8px no-repeat,var(--reb) calc(100% - 2px) 50%/8px 8px no-repeat,
+    var(--reb) 5px calc(100% - 5px)/8px 8px no-repeat,var(--reb) 50% calc(100% - 2px)/8px 8px no-repeat,var(--reb) calc(100% - 5px) calc(100% - 5px)/8px 8px no-repeat,
+    var(--grao),linear-gradient(160deg,rgba(255,255,255,.26),transparent 45%,rgba(0,0,0,.4)),var(--aco-escuro);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.4),0 0 0 2px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.16),0 6px 10px -3px rgba(0,0,0,.6)}
+@media (max-width:1100px){
+  html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___){width:72px;height:72px;padding:10px;border-radius:18px}
+}
+@media (min-width:861px){html body .sis .sis-nav .sis-brand:not(#_):not(#__):not(#___){padding-top:8px}}
