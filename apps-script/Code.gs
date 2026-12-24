@@ -959,6 +959,7 @@ function salvar_(u, reg) {
     marcarAtualizacao_(u, agora);
     cacheLimpa_();
     log_(u, o ? 'alterou' : 'cadastrou', id, f('navio'), SIT[sitNova], trocas.join(' | '));
+    if (mudouSit && sitNova === 'desatracados') { try { marcarRetificacao_(id); cacheLimpa_(); } catch (e) { log_(u, 'falha ao marcar retificação', id, f('navio'), SIT[sitNova], String(e.message || e)); } }
     return {ok: true, id: id, navio: navioSalvo_(d, o ? o.r : nr, sitNova)};
   } finally { lock.releaseLock(); }
 }
@@ -2590,8 +2591,46 @@ function cadItens_(ent) {
       var f = fluxoDi_(d, movs);   /* derivados das pesagens, nunca gravados: manifestado, recepcionado, saídas e saldo do armazém (toneladas) */
       d.peso_manifestado = d.qtd; d.peso_recepcionado = f.rec; d.peso_saidas = f.sai; d.saldo_armazem = f.arm;
     });
+    alertasLote_(itens, movs);
   }
   return itens;
+}
+/* Alertas do lote de importação, calculados na leitura (nada é gravado). */
+function alertasLote_(itens, movs) {
+  var navios = null;
+  itens.forEach(function (d) {
+    d.alertas = [];
+    if (d.fluxo === 'Embarque' || d.requer_desemb !== 'Sim') return;
+    var man = Number(d.qtd) || 0, rec = Number(d.peso_recepcionado) || 0;
+    if (d.modal === 'Descarga direta' && man > 0 && rec * 1000 > man * 1050) d.alertas.push({nivel: 'critico', txt: 'Descarregado ' + Math.round(rec * 1000) + ' kg, mais de 5% acima do manifestado (' + Math.round(man * 1000) + ' kg). Peça a retificação do CE e da DI/DUIMP.'});
+    if (!(Number(d.saldo_armazem) > 0)) return;
+    var primeira = 0;
+    movs.forEach(function (m) { var x = m.ce === d.nome && +dhData_(m.pes1_em); if (x && (!primeira || x < primeira)) primeira = x; });
+    if (!primeira) return;
+    if (!navios) { try { navios = ler_().itens; } catch (e) { navios = []; } }
+    var ini = 0;   /* início da operação da escala a que a 1ª pesagem pertence; sem ele, a própria 1ª pesagem */
+    navios.forEach(function (o) { var x = chavePorto_(o.navio) === chavePorto_(d.embarcacao) && ms_(o.inicio_operacao); if (x && x <= primeira && primeira - x < 30 * 86400000 && x > ini) ini = x; });
+    var dias = Math.floor((ms_(agoraBr_()) - (ini || primeira)) / 86400000);
+    if (dias >= 60) d.alertas.push({nivel: dias >= 75 ? 'vermelho' : 'amarelo', txt: dias + ' de 90 dias em armazém.'});
+  });
+}
+/* Na desatracação: os lotes com descarga direta pesada dentro desta escala ficam aguardando retificação. Lote sem "Situação da DI/DUIMP" não muda. */
+function marcarRetificacao_(id) {
+  var o = ler_().itens.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+  var de = ms_(o.chegada), ate = ms_(o.saida); if (!de || !ate) return;
+  var ces = {};
+  cadItensBase_('movimentos').forEach(function (m) {
+    var x = +dhData_(m.pes1_em);
+    if (m.ce && x >= de && x <= ate && /^Embarcação → Fora do porto \(Descarga\)/.test(String(m.oper))) ces[m.ce] = 1;
+  });
+  var d = cadDef_('duimps'), s = cadAba_('duimps');
+  var col = function (k) { for (var i = 0; i < d.cols.length; i++) if (d.cols[i].k === k) return i; return -1; };
+  s.getDataRange().getValues().forEach(function (row, i) {
+    var sit = String(row[col('situacao_adu')] || '');
+    if (!i || !ces[String(row[col('nome')])] || !sit || sit === 'BLOQUEADA' || chavePorto_(row[col('embarcacao')]) !== chavePorto_(o.navio)) return;
+    s.getRange(i + 1, col('situacao_adu') + 1).setValue('AGUARDANDO_RETIFICACAO');
+    s.getRange(i + 1, col('status_adu') + 1).setValue('Pendente');
+  });
 }
 function cadItensBase_(ent) {
   ent = entNorm_(ent);
