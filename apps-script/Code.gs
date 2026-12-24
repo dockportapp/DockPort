@@ -2632,6 +2632,40 @@ function marcarRetificacao_(id) {
     s.getRange(i + 1, col('status_adu') + 1).setValue('Pendente');
   });
 }
+/* Registros para a futura exportação ao SDP, de uma escala (id da embarcação). NÃO é o leiaute oficial: são os nomes do dicionário do projeto.
+   Nada é gravado. CPF de motorista e placas ficam de fora. "pendencias" lista o que falta em cada lote. */
+function montarExportacaoSdp_(id) {
+  var navios = ler_().itens, o = navios.filter(function (x) { return x.id === id; })[0];
+  if (!o) throw erro('Escala não encontrada.');
+  var T = function (v) { return String(v == null ? '' : v).trim(); }, k = chavePorto_(o.navio);
+  var doNavio = navios.filter(function (x) { return chavePorto_(x.navio) === k; });
+  var emps = cadItensBase_('empresas'), areas = cadItensBase_('areas'), prods = cadItensBase_('produtos'), portos = portosCatalogo_(false), movs = cadItensBase_('movimentos');
+  var achar = function (L, nome) { return L.filter(function (x) { return nome && chavePorto_(x.nome) === chavePorto_(nome); })[0] || {}; };
+  var locode = function (v) { return /^[A-Z]{5}$/.test(T(v)) ? T(v) : T(achar(portos, v).locode); };
+  var de = ms_(o.chegada), ate = ms_(o.saida) || Infinity;
+  var lotes = cadItensBase_('duimps').filter(function (d) {
+    if (d.ativo === 'nao' || chavePorto_(d.embarcacao) !== k) return false;
+    var datas = movs.filter(function (m) { return m.ce === d.nome && m.pes1_em; }).map(function (m) { return +dhData_(m.pes1_em); });
+    if (datas.length) return !!de && datas.some(function (x) { return x >= de && x <= ate; });
+    return doNavio.length === 1;   /* sem pesagem e com mais de uma escala do navio, não dá para saber de qual é */
+  });
+  var NATUREZA = {GS: 'GRANEL_SOLIDO', GL: 'GRANEL_LIQUIDO', CG: 'CARGA_GERAL', SC: 'CARGA_GERAL', BB: 'CARGA_GERAL', CT: 'CONTEINER'};
+  var NAVEG = {'longo curso': 'LONGO_CURSO', 'cabotagem': 'CABOTAGEM', 'apoio maritimo': 'APOIO_MARITIMO'};
+  var MODAL = {'Descarga direta': 'DESCARGA_DIRETA', 'Descarga carga granel': 'ARMAZENAMENTO_PADRAO', 'Transbordo': 'TRANSBORDO'};
+  return lotes.map(function (d) {
+    var cli = achar(emps, d.cliente);
+    var r = {imo_navio: T(o.imo), nome_navio: T(o.navio), numero_viagem: T(d.viagem), tipo_navegacao: NAVEG[norm(d.navegacao)] || '',
+      berco_atracacao: T(o.cais), data_hora_atracacao: de ? T(o.chegada) : '', data_hora_desatracacao: o.sit === 'desatracados' ? T(o.saida) : '',
+      data_hora_inicio_operacao: T(o.inicio_operacao), data_hora_termino_operacao: T(o.fim_operacao), operador_portuario_cnpj: T(achar(emps, d.operador).doc),
+      numero_ce_mercante: /^\d+$/.test(T(d.nome)) ? ('000000000000000' + T(d.nome)).slice(-15) : T(d.nome), numero_bl: T(d.bl), numero_manifesto: T(d.manifesto), ncm: T(d.ncm),
+      natureza_carga: NATUREZA[T(achar(prods, d.produto).tipo)] || '', acondicionamento: T(d.emb_verif || d.embalagem),
+      porto_origem: locode(d.porto_orig), porto_destino: locode(d.porto_dest), importador_nome: T(d.cliente), importador_cnpj: T(cli.doc),
+      peso_bruto_manifestado_kg: Math.round((Number(d.qtd) || 0) * 1000), recinto_alfandegado_codigo: T(achar(areas, d.area).siscomex), modalidade_descarga: MODAL[d.modal] || '',
+      tipo_declaracao: T(d.tipo_doc), numero_declaracao: T(d.di), situacao_aduaneira: T(d.situacao_adu)};
+    r.pendencias = ['imo_navio', 'berco_atracacao', 'data_hora_atracacao', 'ncm', 'porto_origem', 'porto_destino', 'peso_bruto_manifestado_kg'].filter(function (c) { return !r[c]; });
+    return r;
+  });
+}
 function cadItensBase_(ent) {
   ent = entNorm_(ent);
   if (ent === 'operadores') return operadoresDeEmpresas_();   /* Operadores não tem mais aba: são as Empresas do tipo "Operador portuário" */
