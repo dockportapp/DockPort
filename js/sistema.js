@@ -205,15 +205,16 @@ var DESC = (function(){
       var v = feito(M.itens, d.nome), q = Number(d.qtd) || 0, x = soma(v), p = q ? Math.min(100, x / q * 100) : 0;
       var a = arm(M.itens, d.nome), f = soma(v.filter(direto));
       decl += q; desc += x; viagens += v.length; fora += f; noArm += a.saldo; retir += a.ret;
-      var pode = o.atracada && M.podeEditar && d.sit === "Liberada" && q - x > 0;
+      var pode = o.atracada && M.podeEditar && d.sit === "Liberada" && (q - x > 0 || d.modal === "Descarga direta");
       var linha = [f ? "Direto para fora: " + t(f) : "", a.tem ? "Para o armazém: " + t(a.ent) : "", a.ret ? "Retirado: " + t(a.ret) : "", a.tem ? "Em armazém: <b>" + t(a.saldo) + "</b>" : ""].filter(Boolean).join(" · ");
       return '<div class="ds-lote' + (lote === d.nome ? " on" : "") + '" data-ce="' + esc(d.nome) + '">' +
-        '<div class="ds-top"><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b>' + (d.di ? '<span>DI ' + esc(d.di) + '</span>' : "") + '<span>' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "Sem cliente/mercadoria") + '</span>' +
+        '<div class="ds-top"><b>' + esc(d.bl ? "BL " + d.bl : "CE " + d.nome) + '</b>' + (d.di ? '<span>DI/DUIMP ' + esc(d.di) + '</span>' : "") + '<span>' + esc([d.cliente, d.produto].filter(Boolean).join(" · ") || "Sem cliente/mercadoria") + '</span>' +
         '<em>' + esc([d.modal, d.sit].filter(Boolean).join(" · ")) + '</em></div>' +
         '<div class="ds-bar"><i style="width:' + p.toFixed(1) + '%"></i></div>' +
         '<div class="ds-num"><span>' + t(x) + ' de ' + t(q) + ' · saldo <b>' + t(arred(q - x)) + '</b> · ' + v.length + ' viagens</span>' +
         (pEd ? '<button type="button" class="btn" data-ed="' + esc(d.id) + '">Editar</button>' : "") + (pode ? '<button type="button" class="btn pri" data-ent="' + esc(d.nome) + '">Registrar entrada</button>' : "") + '</div>' +
-        (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") + '</div>';
+        (linha ? '<div class="ds-arm">' + linha + (a.saldo < 0 ? ' · <strong>retirada maior que a entrada, confira</strong>' : "") + '</div>' : "") +
+        (d.alertas || []).map(function(al){ return '<p role="alert" style="margin:6px 0 0;padding:6px 8px;border-left:4px solid ' + (al.nivel === "amarelo" ? "#C99400" : "#B3261E") + '"><strong>' + esc(al.txt) + '</strong></p>'; }).join("") + '</div>';
     });
     var rc = recorte("ds-lotes", cards, o ? o.k : "", desenha);
     var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
