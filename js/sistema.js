@@ -1215,7 +1215,7 @@ var SIS = (function(){
     }
     var ORD = ["Entrada", "Documentos", "Pesagem", "Autorização de saída", "Saída", "Observações"];
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : 0; }).map(function(c){
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : (a.gr || 0) - (b.gr || 0); }).map(function(c){
       var h = campoForm(c), sh = "";
       if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
       /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
