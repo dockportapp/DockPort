@@ -1513,7 +1513,7 @@ var TABS = [
 /* Line-up (dentro do sistema): uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas).
    "todas" NÃO é etapa da planilha: é montada em montaTodas() a partir das outras e já não tem aba. window.LU_MODO diz o que a barra de abas mostra:
    "lineup" (as etapas em andamento), "hist" (só Desatracadas, aba Histórico) ou vazio (página pública: as 5 etapas de sempre). */
-var TABS_LU = [{id:"rascunhos",label:"Rascunhos"},{id:"previstos",label:"Previstas"},{id:"fundeados",label:"Fundeadas"},{id:"atracados",label:"Atracadas"}];   /* cada situação na sua própria aba (a lista única "Todas" saiu da tela) */
+var TABS_LU = [{id:"rascunhos",label:"Rascunhos"},{id:"previstos",label:"Previstas"},{id:"fundeados",label:"Fundeadas"},{id:"atracados",label:"Atracadas"},{id:"desatracados",label:"Desatracadas"}];   /* cada situação na sua própria aba (a lista única "Todas" saiu da tela) */
 var ORD_ETAPA = ["atracados","fundeados","previstos","rascunhos"];
 var ROT_SIT = {atracados:"Atracada",fundeados:"Fundeada",previstos:"Prevista",rascunhos:"Rascunho",desatracados:"Desatracada"};
 var TELA_INICIAL = "atracados";   /* aba que abre por padrão, independente da ordem dos botões */

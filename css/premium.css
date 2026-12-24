@@ -461,6 +461,7 @@ html body dialog.wide .t2[aria-selected="true"] .dot{box-shadow:0 0 0 2px #fff}
 .sis-faixa[data-t="previstos"]{--sc:var(--c-52769b,#52769B);--sc-rgb:82,118,155}
 .sis-faixa[data-t="fundeados"]{--sc:var(--c-385b82,#385B82);--sc-rgb:56,91,130}
 .sis-faixa[data-t="atracados"]{--sc:var(--c-1e3f66,#1E3F66);--sc-rgb:30,64,104}
+.sis-faixa[data-t="desatracados"]{--sc:var(--c-122a48,#122A48);--sc-rgb:18,42,72}
 .sis-faixa[data-t="rascunhos"]{--sc:#6F7A88;--sc-rgb:111,122,136}
 .sis-faixa[data-t="pregate"]{--sc:var(--c-12446d,#12446D);--sc-rgb:18,68,109}
 /* o cabeçalho perde a linha clara de baixo: ele e o submenu viram uma peça só */

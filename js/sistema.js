@@ -516,7 +516,7 @@ var SIS = (function(){
     if(s === "cadastros" && i === "mapa") return ir("mapa", "editor");   /* rota antiga (memória da sessão) */
     if(s === "mapa" && i === "editor" && !EDIT.admin) return;
     if(s === "relatorios" && i === "filtros"){ ir("relatorios", "desatracados"); setTimeout(function(){ var b = $("btn-filtros"); if(b) b.click(); }, 60); return; }
-    if(s === "acostagem" && i === "desatracados") s = "relatorios";   /* o Histórico (desatracadas) agora é um relatório */
+    /* acostagem|desatracados = aba do Line-up (com edição); relatorios|desatracados = relatório Histórico */
     if(s === "acostagem" && (!i || i === "todas")) i = "atracados";   /* o Line-up abre na aba Atracadas (a lista única "Todas" saiu da tela) */
     if(s === "acostagem" && i === "rascunhos" && !(typeof verRascunhos === "function" && verRascunhos())) i = "atracados";   /* Rascunhos só para quem é da previsão */
     var so = setores();
@@ -561,7 +561,7 @@ var SIS = (function(){
      A Descarga também saiu das abas: agora é aberta de dentro de cada embarcação (botão "Descarga" do cartão e janela de edição). */
   var volta = {s:"acostagem", i:"atracados"};   /* para onde o botão "Voltar" da Operação de descarga leva */
   function abasLU(atual){
-    var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"]];
+    var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
     return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
@@ -613,7 +613,8 @@ var SIS = (function(){
     }
     
     var hist = window.LU_MODO === "hist";   /* no Histórico continuam a busca e o filtro de sempre */
-    $("lu-busca").hidden = hist; $("lu-imp").hidden = hist;
+    var temBusca = hist || st.item === "desatracados";   /* a aba Desatracadas usa a busca e a impressão da própria lista */
+    $("lu-busca").hidden = temBusca; $("lu-imp").hidden = temBusca;
     /* no celular só o Histórico (Desatracadas) tem busca: nas outras abas, um texto digitado antes não pode ficar filtrando a lista escondido */
     if(!hist && window.matchMedia("(max-width:860px)").matches && typeof state !== "undefined" && state.q){ state.q = ""; $("q").value = ""; if(typeof renderPanel === "function") renderPanel(); }
     buscaLU(!hist && !!(typeof state !== "undefined" && state.q));
@@ -622,7 +623,7 @@ var SIS = (function(){
   }
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
-    var hist = tab === "desatracados";
+    var hist = tab === "desatracados" && st.sec === "relatorios";
     titulo(hist ? "Histórico de Embarcações" : "Line-up de embarcações", hist);
     window.LU_MODO = hist ? "hist" : "lineup";   /* o que a barra de abas do Line-up mostra (js/app.js) */
     el.in.innerHTML = hist ? "" : abasLU(tab); if(!hist) ligaAbasLU(); el.root.classList.add("lu");
