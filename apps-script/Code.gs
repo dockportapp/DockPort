@@ -1551,6 +1551,7 @@ function instalarGatilho_() {
    Campos: k = chave, h = cabeçalho na planilha, r = rótulo na tela, t = 'num' | 'sel' | 'multi' (várias opções, guardadas separadas por ;) | 'data' (dd/MM/aaaa) | 'area' | 'ativo' | 'sis' (coluna interna, não aparece no formulário), o = opções, l = aparece na lista, req = obrigatório. */
 var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
 var SEL_SN_ = ['Sim', 'Não'];
+var SIT_ADU_ = ['REGISTRADA', 'EM_CONFERENCIA', 'ENTREGA_ANTECIPADA_AUTORIZADA', 'DESEMBARACADA', 'BLOQUEADA', 'AGUARDANDO_RETIFICACAO'];
 var STATUS_ADU_ = ['Pendente', 'Liberado', 'Bloqueado', 'Não se aplica'];   /* liberação aduaneira do lote (ver travaAduaneira_) */
 function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
@@ -1752,7 +1753,7 @@ var CAD_ = {
     {k: 'libpor', h: 'Liberado por', r: 'Liberado por', max: 80, l: 1},
     {k: 'libem', h: 'Liberado em', r: 'Liberado em', max: 30}]).concat(fimCols_(), [
     /* colunas novas, sempre no fim: a aba é lida por posição */
-    {k: 'di', h: 'Documento', r: 'Documento (obrigatório para liberar)', max: 30, l: 1},
+    {k: 'di', h: 'Documento', r: 'Número da DI/DUIMP (ou DSI, DTA, DUE)', max: 30, l: 1},
     {k: 'operador', h: 'Operador', r: 'Operador portuário (CNPJ do arquivo)', max: 120, ref: 'empresas', soTipo: 'Operador portuário'},
     {k: 'cod', h: 'Código da carga', r: 'Código da carga (arquivo ANTAQ)', max: 12},
     {k: 'atrac', h: 'Atracação', r: 'Nº da atracação (arquivo ANTAQ)', max: 40},
@@ -1765,7 +1766,7 @@ var CAD_ = {
     {k: 'navegacao', h: 'Navegação', r: 'Tipo de navegação (arquivo ANTAQ)', max: 20},
     {k: 'requer_desemb', h: 'Exige desembaraço', r: 'Exige desembaraço aduaneiro (longo curso)', t: 'sel', o: SEL_SN_},
     {k: 'status_adu', h: 'Status aduaneiro', r: 'Status aduaneiro (CCT Siscomex)', t: 'sel', o: STATUS_ADU_, l: 1},
-    {k: 'tipo_doc', h: 'Tipo do documento', r: 'Tipo do documento de saída', t: 'sel', o: ['DUIMP', 'DI', 'DTA', 'DUE']},
+    {k: 'tipo_doc', h: 'Tipo do documento', r: 'Tipo do documento de saída', t: 'sel', o: ['DUIMP', 'DI', 'DSI', 'DTA', 'DUE']},
     {k: 'porto_orig', h: 'Porto de origem', r: 'Porto de origem (UN/LOCODE)', max: 40},
     {k: 'porto_dest', h: 'Porto de destino', r: 'Porto de destino (UN/LOCODE)', max: 40},
     {k: 'adu_em', h: 'Aduaneiro em', r: 'Status aduaneiro atualizado em', max: 30},
@@ -1775,7 +1776,18 @@ var CAD_ = {
     {k: 'fob', h: 'Valor FOB (US$)', r: 'Valor FOB (US$)', t: 'num'},
     {k: 'vol_qtd', h: 'Volumes', r: 'Itens do conhecimento: quantidade de volumes', t: 'num'},
     {k: 'embalagem', h: 'Embalagem', r: 'Itens do conhecimento: embalagem', ref: 'embalagens', max: 40},
-    {k: 'emb_verif', h: 'Embalagem verificada', r: 'Embalagem verificada na descarga', ref: 'embalagens', max: 40}])},
+    {k: 'emb_verif', h: 'Embalagem verificada', r: 'Embalagem verificada na descarga', ref: 'embalagens', max: 40},
+    /* etapa 2: despacho de longo curso / Mercosul (colunas novas, sempre no fim) */
+    {k: 'manifesto', h: 'Manifesto', r: 'Número do manifesto', max: 30},
+    {k: 'ncm', h: 'NCM', r: 'NCM (8 dígitos)', max: 10},
+    {k: 'area', h: 'Recinto', r: 'Área alfandegada (recinto)', ref: 'areas', max: 120},
+    {k: 'situacao_adu', h: 'Situação aduaneira', r: 'Situação da DI/DUIMP', t: 'sel', o: SIT_ADU_},
+    {k: 'decl_em', h: 'Registro da declaração', r: 'Data de registro da DI/DUIMP', t: 'data'},
+    {k: 'canal', h: 'Canal', r: 'Canal de parametrização', t: 'sel', o: ['Verde', 'Amarelo', 'Vermelho', 'Cinza']},
+    {k: 'peso_liq_decl', h: 'Peso líquido declarado (kg)', r: 'Peso líquido declarado (kg)', t: 'num'},
+    {k: 'peso_bru_decl', h: 'Peso bruto declarado (kg)', r: 'Peso bruto declarado (kg)', t: 'num'},
+    {k: 'afrmm_icms', h: 'AFRMM/ICMS', r: 'AFRMM/ICMS liberado', t: 'sel', o: SEL_SN_}
+  ])},
   /* Documentos fiscais importados (NF-e / CT-e). A chave de acesso é o nome (única). Não aparece em Cadastros: só o importador grava aqui. */
   docfiscais: {aba: 'CAD_DOCFISCAL', rot: 'Documento fiscal', un: 'documento fiscal', cols: sisCols_().concat([
     {k: 'nome', h: 'Chave de acesso', r: 'Chave de acesso (44 dígitos)', req: 1, l: 1, max: 44},
@@ -1931,7 +1943,17 @@ var CAD_ = {
     {k: 'curto', h: 'Nome curto', r: 'Nome curto (é o que aparece nos cards e na tela pública)', max: 30, l: 1}])}
 };
 function entNorm_(ent) { return ent === 'bercos' ? 'cais' : ent; }   /* nome antigo do cadastro (telas ainda não atualizadas) */
-function cadDef_(ent) { ent = entNorm_(ent); var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
+/* grupos da tela do lote: só a ordem no formulário; a ordem das colunas na aba não muda */
+function agruparLote_() {
+  var despacho = 'requer_desemb status_adu tipo_doc di situacao_adu decl_em canal peso_liq_decl peso_bru_decl afrmm_icms adu_em area'.split(' ');
+  var acomp = 'sit libpor libem saldo os lote_num modal operador'.split(' ');
+  CAD_.duimps.cols.forEach(function (c) {
+    if (c.t === 'sis' || c.t === 'ativo') return;
+    c.gr = despacho.indexOf(c.k) >= 0 ? 2 : acomp.indexOf(c.k) >= 0 ? 3 : 1;
+    c.sec = ['Carga', 'Despacho', 'Acompanhamento'][c.gr - 1];
+  });
+}
+function cadDef_(ent) { ent = entNorm_(ent); if (ent === 'duimps') agruparLote_(); var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
 function cadAba_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba), migrou = false;
@@ -2285,6 +2307,9 @@ function natDe_(sentido, nav) {
   return r;
 }
 /* TRAVA ADUANEIRA: lote de longo curso (exige desembaraço) só movimenta com status "Liberado". Lote antigo/manual (campo vazio), cabotagem e carga nacional passam direto. */
+/* Uma relação única: a situação detalhada manda no status; se só o status mudar (importação CCT), a situação acompanha. */
+function statusDaSit_(x) { return x === 'DESEMBARACADA' ? 'Liberado' : x === 'BLOQUEADA' ? 'Bloqueado' : 'Pendente'; }
+function sitDoStatus_(st, atual) { return st === 'Liberado' ? 'DESEMBARACADA' : st === 'Bloqueado' ? 'BLOQUEADA' : statusDaSit_(atual) === 'Pendente' ? atual : 'REGISTRADA'; }
 function travaAduaneira_(d, oper) {
   if (/→ Armazém do porto/.test(String(oper || ''))) return '';   /* Vira e transferência interna: a carga não sai do porto */
   if (!d || d.requer_desemb !== 'Sim' || d.status_adu === 'Liberado') return '';
@@ -2373,7 +2398,7 @@ function planCct_(itens, lotes) {
     if (o.requer_desemb === 'Não') { L.push(linha_(ref, 'ignorado', 'lote de ' + (o.natureza || 'carga nacional') + ': não exige desembaraço', [], [])); return; }
     if (!o.requer_desemb) { up.requer_desemb = 'Sim'; mud.push('requer_desemb: — → Sim'); }
     var novoSt = st === 'LIBERADO' ? 'Liberado' : st === 'BLOQUEADO' ? 'Bloqueado' : '';
-    if (novoSt && mudou_(o.status_adu, novoSt)) { up.status_adu = novoSt; mud.push('status_adu: ' + (o.status_adu || '—') + ' → ' + novoSt); }
+    if (novoSt && mudou_(o.status_adu, novoSt)) { up.status_adu = novoSt; if (o.situacao_adu) up.situacao_adu = sitDoStatus_(novoSt, o.situacao_adu); mud.push('status_adu: ' + (o.status_adu || '—') + ' → ' + novoSt); }
     if (it.numero) {
       var f = docFmt_(it.tipo_doc, it.numero);
       if (!f) av.push('Documento "' + it.numero + '" não confere com o tipo ' + (it.tipo_doc || '(não informado)') + ': documento não alterado.');
@@ -2695,7 +2720,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, naviosSdp: ent === 'duimps' ? naviosParaSdp_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, naviosSdp: ent === 'duimps' ? naviosParaSdp_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, gr: c.gr || 0, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
@@ -2836,10 +2861,15 @@ function cadSalvar_(u, b) {
     if (novo.sit === 'Liberada' && !novo.di && !semDoc) novo.requer_desemb = 'Sim';   /* liberado para operar sem DI/DUIMP: a saída continua travada até o desembaraço */
     if (novo.di) {   /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre */
       var fd = docFmt_(novo.tipo_doc, novo.di);
-      if (!fd) throw erro(novo.tipo_doc === 'DTA' || novo.tipo_doc === 'DUE' ? 'Número inválido.' : 'Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
+      if (!fd) throw erro(['DTA', 'DUE', 'DSI'].indexOf(novo.tipo_doc) >= 0 ? 'Número inválido.' : 'Número inválido. DUIMP: 26BR0002482316-4. DI: 26/0789403-3.');
       novo.di = fd.valor; if (!novo.tipo_doc) novo.tipo_doc = fd.tipo;
     }
     if (novo.requer_desemb === 'Não') novo.status_adu = 'Não se aplica'; else if (novo.requer_desemb === 'Sim' && (!novo.status_adu || novo.status_adu === 'Não se aplica')) novo.status_adu = 'Pendente';
+    if (novo.requer_desemb === 'Não') novo.situacao_adu = '';
+    else if (novo.situacao_adu && novo.situacao_adu !== String(ant && ant.situacao_adu || '')) novo.status_adu = statusDaSit_(novo.situacao_adu);
+    else if (novo.situacao_adu && ant && novo.status_adu !== ant.status_adu) novo.situacao_adu = sitDoStatus_(novo.status_adu, novo.situacao_adu);
+    else if (novo.situacao_adu) novo.status_adu = statusDaSit_(novo.situacao_adu);
+    if (novo.ncm) { novo.ncm = String(novo.ncm).replace(/\D/g, ''); if (novo.ncm.length !== 8) throw erro('A NCM deve ter 8 dígitos.'); }
     if (novo.status_adu !== (ant ? ant.status_adu : '')) novo.adu_em = agoraBr_();
     novo.embarcacao = semDoc && !novo.embarcacao ? '' : embLoteValor_(novo.embarcacao, ant ? ant.embarcacao : '');   /* a embarcação é a do Line-up (prevista, fundeada ou atracada) */
     /* lote: quantidade válida e vínculo com as entradas já pesadas */
