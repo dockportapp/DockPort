@@ -11,10 +11,11 @@ COMO INSTALAR
    Não feche a janela preta enquanto estiver usando.
 
 ONDE FICAM OS DADOS
-  Escolha a pasta em http://127.0.0.1:8080/configuracao (só administrador).
-  Sem configurar, fica em dados\banco.json. Os backups ficam em backups\ dentro da pasta do banco.
-  Ao mudar de pasta, o banco antigo NÃO é apagado.
-  Só um computador pode usar o mesmo banco por vez.
+  dados\banco.json        o banco inteiro
+  dados\backups\          uma cópia por dia (últimos 30)
+  Para copiar os backups também para a rede, crie um arquivo config.json nesta pasta:
+      {"pastaBackup": "\\\\servidor\\pasta\\dockport"}
+  (no config.json cada barra invertida é escrita duas vezes)
 
 TRAZER DADOS NOVOS DA PLANILHA GOOGLE (substitui TUDO que foi feito no local)
   Feche o DockPort e rode, dentro desta pasta:

@@ -2474,7 +2474,7 @@ function importarDocumentos_(u, b) {
   try {
     var A = impLotes_(), emps = cadItens_('empresas'), prods = cadItens_('produtos');
     if (tipo === 'sdp') {
-      var emb = embLoteValor_(b.embarcacao, ''), viagem = txt_(b.viagem, 20);
+      var emb = embSdpValor_(b.embarcacao), viagem = txt_(b.viagem, 20);
       if (grava && !emb) throw erro('Informe a embarcação.'); if (grava && !viagem) throw erro('Informe a viagem da embarcação (ex.: 281/26).');
       if (!Array.isArray(b.cargas) || !b.cargas.length) throw erro('O arquivo não tem cargas para importar.');
       out = planSdp_(b.cargas.slice(0, 1000), A.lotes, {emb: emb, viagem: viagem, atrac: b.atrac, emps: emps, prods: prods});
@@ -2646,6 +2646,17 @@ function naviosParaLote_() {
   try { ler_().itens.forEach(function (o) { var n = String(o.navio).trim(); if (ok[o.sit] && n && !vistos[norm(n)]) { vistos[norm(n)] = 1; out.push(n); } }); } catch (x) { }
   return out.sort();
 }
+/* Só a importação do XML da ANTAQ aceita também embarcação desatracada (arquivo de escala já encerrada). O cadastro manual de lote continua com a regra acima. */
+function naviosParaSdp_() {
+  var out = naviosParaLote_(), vistos = {};
+  out.forEach(function (n) { vistos[norm(n)] = 1; });
+  try { ler_().itens.forEach(function (o) { var n = String(o.navio).trim(); if (o.sit === 'desatracados' && n && !vistos[norm(n)]) { vistos[norm(n)] = 1; out.push(n); } }); } catch (x) { }
+  return out.sort();
+}
+function embSdpValor_(v) {
+  var n = embLineupValor_(v, '');
+  return n && sitNavio_(n) === 'desatracados' ? n : embLoteValor_(v, '');
+}
 function embLoteValor_(v, antigo) {
   var n = embLineupValor_(v, antigo);
   if (!n || (antigo && norm(antigo) === norm(n))) return n;   /* o que o lote já tinha continua aceito */
@@ -2682,7 +2693,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, naviosSdp: ent === 'duimps' ? naviosParaSdp_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {

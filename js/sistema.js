@@ -1657,7 +1657,7 @@ var IMPDOC = (function(){
       s.cargas.forEach(function(c){ c.ncm_txt = ncmTexto(c.cod); });
       if(s.semCe) avisos.push(s.semCe + " carga(s) sem CE Mercante foram ignoradas.");
       var semNcm = s.cargas.filter(function(c){ return c.cod && typeof NCM !== "undefined" && NCM.pronto && NCM.pronto() && !c.ncm_txt; }).length; if(semNcm) avisos.push(semNcm + " carga(s) com código que não está em data/ncm.json.");
-      var nav = (((r[3].def || {}).cols || []).filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [];
+      var nav = (r[3].def || {}).naviosSdp || (((r[3].def || {}).cols || []).filter(function(c){ return c.k === "embarcacao"; })[0] || {}).op || [];
       var tot = s.cargas.reduce(function(x, c){ return x + c.peso; }, 0), desc = {}; s.cargas.forEach(function(c){ if(c.ncm_txt) desc[c.cod] = c.ncm_txt; });
       var html = '<p class="idoc-lead">Atracação <b>' + E(A.numero) + '</b> · IMO <b>' + E(A.imo || "—") + '</b> · berço <b>' + E(A.berco || "—") + '</b><br>' +
         'Chegada ' + E(dhBr(A.chegada) || "—") + ' · Atracação ' + E(dhBr(A.atracacao) || "—") + ' · Operação ' + E(dhBr(A.inicioOp) || "—") + ' a ' + E(dhBr(A.terminoOp) || "—") + ' · Desatracação ' + E(dhBr(A.desatracacao) || "—") + '<br>' +
@@ -1713,17 +1713,55 @@ var IMPDOC = (function(){
     });
   }
 
+  /* --- pasta de rede (Edge/Chrome): o navegador só lê a pasta que a pessoa escolher; nada é gravado nela --- */
+  var PASTAS = {};   /* pasta escolhida em cada importação; vale até fechar ou recarregar a página */
+  function varrer(dir, exts, pre, nivel, achados){
+    var it = dir.values();
+    function prox(){
+      return it.next().then(function(x){
+        if(x.done || achados.length >= 2000) return achados;
+        var h = x.value;
+        if(h.kind === "directory") return (nivel < 2 ? varrer(h, exts, pre + h.name + "/", nivel + 1, achados) : Promise.resolve()).then(prox);
+        if(exts.indexOf("." + h.name.split(".").pop().toLowerCase()) < 0) return prox();
+        return h.getFile().then(function(f){ achados.push({nome:pre + f.name, f:f}); }, function(){}).then(prox);
+      });
+    }
+    return prox();
+  }
+  function listarPasta(cfg, host, abrir){
+    var alvo = host.querySelector("#idoc-lista"), exts = cfg.accept.split(",").filter(function(e){ return e.charAt(0) === "."; });
+    say("idoc-t", "Lendo a pasta…");
+    varrer(PASTAS[cfg.tipo], exts, "", 0, []).then(function(L){
+      say("idoc-t", L.length ? "" : "Nenhum arquivo " + exts.join(", ") + " nesta pasta.", !L.length);
+      L.sort(function(a, b){ return b.f.lastModified - a.f.lastModified; });
+      var max = 30;
+      alvo.innerHTML = !L.length ? "" : '<p class="cd-note">Pasta <b>' + E(PASTAS[cfg.tipo].name) + '</b>: ' + Math.min(L.length, max) + ' de ' + L.length + ' arquivo(s), mais recentes primeiro.</p><table class="cd-tbl idoc-tb"><tbody>' +
+        L.slice(0, max).map(function(x, i){ return '<tr><td class="nm">' + E(x.nome) + '</td><td>' + E(new Date(x.f.lastModified).toLocaleString("pt-BR")) + '</td><td><button type="button" class="btn" data-arq="' + i + '">Abrir</button></td></tr>'; }).join("") + '</tbody></table>';
+      alvo.onclick = function(e){ var b = e.target.closest("[data-arq]"); if(b) abrir([L[+b.getAttribute("data-arq")].f]); };
+    }).catch(function(e){ say("idoc-t", "Não consegui ler a pasta: " + e.message, true); });
+  }
+
   /* --- ponto de entrada (item do menu EDI) --- */
   function tela(id, host, setTitulo){
     var cfg = TIPOS[id]; if(!cfg) return;
     setTitulo(cfg.nome);
-    host.innerHTML = '<div class="idoc"><label class="idoc-f"><span>Arquivo' + (cfg.multi ? "s" : "") + '</span><input type="file" id="idoc-f" accept="' + cfg.accept + '"' + (cfg.multi ? " multiple" : "") + '></label><div class="msg" id="idoc-t"></div></div>';
-    $("idoc-f").onchange = function(){
-      var fs = Array.prototype.slice.call(this.files || []), inp = this; if(!fs.length) return;
+    var comPasta = !cfg.multi && !!window.showDirectoryPicker;
+    host.innerHTML = '<div class="idoc"><label class="idoc-f"><span>Arquivo' + (cfg.multi ? "s" : "") + '</span><input type="file" id="idoc-f" accept="' + cfg.accept + '"' + (cfg.multi ? " multiple" : "") + '></label>' +
+      (comPasta ? '<p><button type="button" class="btn" id="idoc-pasta">Escolher pasta</button> <button type="button" class="btn" id="idoc-atu">Atualizar lista</button></p><div id="idoc-lista"></div>' : "") + '<div class="msg" id="idoc-t"></div></div>';
+    function abrir(fs, inp){
       say("idoc-t", "Lendo o arquivo…");
       var p = cfg.tipo === "sdp" ? abrirSdp(fs[0]) : cfg.tipo === "cct" ? abrirCct(fs[0]) : abrirFiscal(fs);
-      p.then(function(){ say("idoc-t", ""); inp.value = ""; }, function(e){ say("idoc-t", e.message, true); inp.value = ""; });
-    };
+      p.then(function(){ say("idoc-t", ""); if(inp) inp.value = ""; }, function(e){ say("idoc-t", e.message, true); if(inp) inp.value = ""; });
+    }
+    $("idoc-f").onchange = function(){ var fs = Array.prototype.slice.call(this.files || []); if(fs.length) abrir(fs, this); };
+    if(!comPasta) return;
+    function escolher(){
+      window.showDirectoryPicker({id:"dockport-" + cfg.tipo}).then(function(h){ PASTAS[cfg.tipo] = h; listarPasta(cfg, host, abrir); },
+        function(e){ if(e.name !== "AbortError") say("idoc-t", "Não consegui abrir a pasta: " + e.message, true); });
+    }
+    $("idoc-pasta").onclick = escolher;
+    $("idoc-atu").onclick = function(){ if(PASTAS[cfg.tipo]) listarPasta(cfg, host, abrir); else escolher(); };
+    if(PASTAS[cfg.tipo]) listarPasta(cfg, host, abrir);
   }
   var api = {tela:tela, pode:function(){ return !!(typeof EDIT !== "undefined" && (EDIT.admin || (EDIT.etapas || []).indexOf("coordenador") >= 0)); },
     _t:{ceNorm:ceNorm, num:num, parseSdp:parseSdp, parseFiscal:parseFiscal, parseCsv:parseCsv, lerXlsx:lerXlsx, sugereColunas:sugereColunas, acharCabecalho:acharCabecalho, itensCct:itensCct, statusDe:statusDe, docDeTexto:docDeTexto, tipoDoc:tipoDoc, candidatos:candidatos, decodifica:decodifica, xmlDe:xmlDe}};

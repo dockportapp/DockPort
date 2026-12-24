@@ -2000,10 +2000,10 @@ function cfgImagem(file){
     fr.onload = function(){
       var im = new Image(); im.onerror = function(){ ruim(new Error("Esta imagem não pôde ser aberta.")); };
       im.onload = function(){
-        var lado = 320, res = null;
-        for(var t = 0; t < 5 && !res; t++){
+        var lado = 640, res = null;
+        for(var t = 0; t < 7 && !res; t++){
           var k = Math.min(1, lado / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
-          var cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(im, 0, 0, w, h);
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(im, 0, 0, w, h);
           var d = cv.toDataURL("image/png");
           if(d.length > 140000){ var wp = cv.toDataURL("image/webp", 0.9); if(/^data:image\/webp/.test(wp) && wp.length < d.length) d = wp; }
           if(d.length <= 140000) res = d; else lado = Math.round(lado * 0.75);

@@ -1,7 +1,17 @@
-/* Logos "escavados no metal": relevo, sombra suave e pontilhado, gerados no aparelho a partir da própria imagem.
+/* Logos "escavados no metal": relevo e sombra suave, gerados no aparelho a partir da própria imagem.
    O desenho e as cores não mudam. Vale para o logo de qualquer porto; se algo falhar, fica o logo original. */
 (function(){
-  var SEL = ".gt-dock img, .logo img, .ms-logo img", S = 2;
+  var SEL = ".gt-dock img, .logo img, .ms-logo img",
+      S = Math.min(4, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));   /* desenha na resolução real da tela */
+
+  function reduz(img, w, h){   /* reduz pela metade em etapas: imagem grande não fica serrilhada */
+    var f = img, fw = img.naturalWidth, fh = img.naturalHeight;
+    while(fw > w*2 && fh > h*2){
+      var c = document.createElement("canvas"); c.width = fw = Math.round(fw/2); c.height = fh = Math.round(fh/2);
+      var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(f, 0, 0, fw, fh); f = c;
+    }
+    return f;
+  }
 
   function desfoca(a, w, h, r){   /* média em caixa, 3 passadas, nas duas direções */
     var s = a.slice(), t = new Float32Array(a.length), p, x, y, k, q;
@@ -22,13 +32,14 @@
     var w = Math.round(cw*S), h = Math.round(ch*S), c = document.createElement("canvas"); c.width = w; c.height = h;
     var g = c.getContext("2d"), m = 3*S, k = Math.min((w-2*m)/img.naturalWidth, (h-2*m)/img.naturalHeight),
         dw = img.naturalWidth*k, dh = img.naturalHeight*k;
-    g.drawImage(img, (w-dw)/2, (h-dh)/2, dw, dh);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(reduz(img, dw, dh), (w-dw)/2, (h-dh)/2, dw, dh);
     var px = g.getImageData(0, 0, w, h), d = px.data, n = w*h, A = new Float32Array(n), B = new Float32Array(n), i, j, x, y;
     for(i = 0; i < n; i++){
       A[i] = d[i*4+3]/255;
       B[i] = A[i]*Math.max(0, Math.min(1, ((d[i*4]*.3 + d[i*4+1]*.59 + d[i*4+2]*.11)/255 - .72)*5));   /* partes claras ficam em relevo */
     }
-    var cava = desfoca(A, w, h, S), relevo = desfoca(B, w, h, S), sombra = desfoca(A, w, h, 3*S), semente = 7;
+    var cava = desfoca(A, w, h, S), relevo = desfoca(B, w, h, S), sombra = desfoca(A, w, h, 3*S);
     function alt(xx, yy){ var q = yy*w + xx; return (relevo[q]*3.2 - cava[q]*5)*S; }
     for(y = 0; y < h; y++) for(x = 0; x < w; x++){
       i = y*w + x;
@@ -39,12 +50,10 @@
           luz = 1 + (dot - .55)*(dot < .55 ? .5 : .95),
           brilho = Math.pow(Math.max(0, nx*-.26 + ny*-.41 + nz*.87), 28) - .02,
           a = A[i], dentro = a*(1 - sombra[Math.max(0, y-2*S)*w + Math.max(0, x-S)]);
-      semente = (semente*16807) % 2147483647;
-      var grao = (semente/2147483647 - .5)*44;
       var borda = Math.max(0, Math.min(1, cava[i]*6))*(1 - a), dl = luz - 1,
           ab = borda*Math.min(.85, Math.abs(dl)*(dl > 0 ? 1.5 : .9)), t = a + ab*(1 - a);
       for(j = 0; j < 3; j++){
-        var v = d[i*4+j]*luz*(1 - dentro*.2) + brilho*90 + grao;
+        var v = d[i*4+j]*(1 + (luz - 1)*.7)*(1 - dentro*.14) + brilho*70;
         v = Math.max(0, Math.min(255, v));
         d[i*4+j] = t ? (v*a + (dl > 0 ? 255 : 0)*ab*(1 - a))/t : 0;
       }

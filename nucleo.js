@@ -12,17 +12,16 @@ function abrir() {
   const marcar = () => { sujo = true; };
   /* como no Google, cada pedido começa com as variáveis globais do Code.gs zeradas */
   const executar = fn => {
-    if (!db) db = banco.ler();
     const servicos = google(db, marcar);
     try {
       const r = fn(fabrica(...nomes.map(n => servicos[n])));
       if (sujo) { banco.gravar(db); sujo = false; banco.backup(); }
       return r;
     } catch (e) {
-      if (sujo) { db = null; sujo = false; }   /* não gravou: descarta da memória o que ficou pela metade */
+      if (sujo) { db = banco.ler(); sujo = false; }   /* não gravou: descarta da memória o que ficou pela metade */
       throw e;
     }
   };
-  return { executar, db: () => db, marcar, recarregar: () => { db = banco.ler(); sujo = false; } };
+  return { executar, db: () => db, marcar };
 }
 module.exports = { abrir };
