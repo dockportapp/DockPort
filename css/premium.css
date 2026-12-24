@@ -1909,3 +1909,12 @@ html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___){
   html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___){width:72px;height:72px;padding:10px;border-radius:18px}
 }
 @media (min-width:861px){html body .sis .sis-nav .sis-brand:not(#_):not(#__):not(#___){padding-top:8px}}
+/* nome do porto no menu sempre em uma linha só */
+html body .sis .sis-nav .sis-brand b:not(#_):not(#__):not(#___){white-space:nowrap}
+html body .sis .sis-nav .sis-brand>div:not(#_):not(#__):not(#___){max-width:none}
+/* logo do menu maior */
+html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___):not(#____){width:132px;height:132px;padding:15px;border-radius:30px}
+@media (max-width:1100px){
+  html body .sis .sis-nav .sis-brand img:not(#_):not(#__):not(#___):not(#____){width:100px;height:100px;padding:12px;border-radius:23px}
+}
+html body .sis .sis-nav .sis-brand b:not(#_):not(#__):not(#___):not(#____){font-size:13px}
