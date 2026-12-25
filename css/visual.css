@@ -4901,3 +4901,12 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec:not(:has(.btn.pri)) .btn.ger:not(#_){grid-column:1/-1 !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec:not(.aberto) .btn:not(.pri):not(.ger):not(#_){display:none !important}
 }
+@media screen and (max-width:700px){
+  /* etapas do Line-up em duas fileiras; "Nova" vira botão flutuante */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-abas:not(#_){display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:6px !important;width:100% !important;min-width:0 !important;overflow:visible !important;flex:1 1 100% !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-abas [data-lab]:not(#_){grid-column:span 2 !important;width:auto !important;min-width:0 !important;height:auto !important;min-height:58px !important;padding:6px 4px !important;gap:2px !important;border-radius:12px !important;font-size:12px !important;line-height:1.2 !important;white-space:nowrap !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-abas [data-lab]:first-of-type:nth-last-of-type(5):not(#_) ~ [data-lab]:nth-of-type(n+4){grid-column:span 3 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis :is(.sis-faixa,.sis-abas):not(#_){backdrop-filter:none !important;-webkit-backdrop-filter:none !important;transform:none !important;filter:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nova:not([hidden]):not(#_){position:fixed !important;right:16px !important;bottom:calc(env(safe-area-inset-bottom,0px) + 18px) !important;z-index:50 !important;display:flex !important;flex-direction:row !important;align-items:center !important;gap:8px !important;width:auto !important;height:52px !important;min-height:52px !important;padding:0 20px !important;border-radius:26px !important;background:var(--rf-ativo) !important;color:#fff !important;box-shadow:0 12px 24px -8px rgba(0,0,0,.55) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-in{padding-bottom:84px !important}
+}
