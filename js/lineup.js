@@ -810,7 +810,7 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
     '<div><b>Filtros aplicados:</b> ' + filtros + '</div>' +
     (id === "rascunhos" ? '<div class="pw">Documento interno: rascunhos ainda não publicados no MEP.</div>' : '') + '</div>' +
     tabelaImpressao(id, items) +
-    (legendaEmb(items).length ? '<div class="pleg"><b>Legenda:</b> ' + legendaEmb(items).join(' · ') + '</div>' : '') +
+    (legendaEmb(items).length ? '<div class="pleg"><b>Legendas</b>' + legendaLista(legendaEmb(items)) + '</div>' : '') +
     '<div class="pfoot">' + esc(CONFIG.endereco || "") + ' · Telefone: ' + esc(CONFIG.telefones || "") + ' · ' + esc(CONFIG.setor || "") + '</div>';
   /* visualizador do sistema (js/impressao.js): folhas em paisagem, quebra de página, imprimir / PDF / compartilhar */
   if(window.DockPrint){
@@ -1432,7 +1432,7 @@ function caisNomeDe(k){ var c = caisDoBerco(k); return c ? String(c.n) : ""; }
       des = desenho(s, B, bd);
       var fx = B.d.filter(function(d){ return d.c !== "M"; }).length, mv = B.d.length - fx;
       html = cab + '<div class="mz-sc" id="mz-sc">' + des.svg + '</div>' +
-        '<ul class="mz-leg"><li><i class="lc"></i>Cabeço</li><li><i class="lf"></i>Defensa fixa</li><li><i class="lm"></i>Defensa móvel</li>' + (des.espias ? '<li><i class="le"></i>Espia (amarração)</li>' : "") + '</ul>' +
+        '<p class="legenda-t mz-leg-t">Legendas</p><ul class="mz-leg"><li><i class="lc"></i>Cabeço</li><li><i class="lf"></i>Defensa fixa</li><li><i class="lm"></i>Defensa móvel</li>' + (des.espias ? '<li><i class="le"></i>Espia (amarração)</li>' : "") + '</ul>' +
         (B.d.length ? '<div class="mz-t2">Defensas <small>' + (fx ? fx + (fx === 1 ? " fixa" : " fixas") : "") + (fx && mv ? " · " : "") + (mv ? mv + (mv === 1 ? " móvel" : " móveis") : "") + '</small></div><ul class="mz-def">' + B.d.map(function(d, k){
           var mvl = d.c === "M"; return '<li class="' + (mvl ? "m" : "") + '"><span class="mz-n">' + (k + 1) + '</span><div><b>' + esc(d.t) + '</b> <em>' + (mvl ? "Móvel" : "Fixa") + '</em><small>' + esc([posTxt(d.p), d.o].filter(Boolean).join(" · ")) + '</small></div></li>'; }).join("") + '</ul>' : '<p class="mz-v">Nenhuma defensa cadastrada neste cais.</p>') +
         (des.espias ? "" : '<p class="mz-v">A posição da embarcação no cais é aproximada.</p>');
@@ -1691,9 +1691,12 @@ function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as sig
   if((itens || []).some(function(s){ return s.cbo; })) out.push('<b>CBO</b> = Carimbo: número de registro que a embarcação recebe no porto a cada atracação');
   return out;
 }
+function legendaLista(l){   /* uma sigla por linha: sigla numa coluna, significado na outra */
+  return '<ul class="legenda-l">' + l.map(function(t){ var p = t.split(' = '); return '<li>' + p[0] + '<span>' + p.slice(1).join(' = ') + '</span></li>'; }).join('') + '</ul>';
+}
 function legendaHtml(itens){
   var l = legendaEmb(itens); if(!l.length) return "";
-  return '<p class="leg-emb"><span>Legenda:</span> ' + l.join(' · ') + '</p>';
+  return '<div class="legenda legenda-emb"><p class="legenda-t">Legendas</p>' + legendaLista(l) + '</div>';
 }
 
 var DATE_RE = /^\d\d\/\d\d\/\d{4}/;
