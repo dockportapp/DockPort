@@ -5064,3 +5064,9 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .folder .tabs:has(.tab:nth-of-type(5)[
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .folder .tabs:has(.tab:nth-of-type(6)[aria-selected="true"]) .tab-ind::after{animation:abaBrilho6 .8s ease .3s both}
 @keyframes abaBrilho1{to{transform:translateX(110%)}}@keyframes abaBrilho2{to{transform:translateX(110%)}}@keyframes abaBrilho3{to{transform:translateX(110%)}}@keyframes abaBrilho4{to{transform:translateX(110%)}}@keyframes abaBrilho5{to{transform:translateX(110%)}}@keyframes abaBrilho6{to{transform:translateX(110%)}}
 @keyframes abaBrilho1{to{transform:translateX(110%)}}
+
+/* ===== Legenda e contador: texto sempre escuro, em qualquer cor do sistema; coluna da sigla sem quebra ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .legenda.legenda-emb{background:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .legenda.legenda-emb .legenda-t,html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .legenda.legenda-emb li,html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .legenda.legenda-emb li span{color:#1b2533 !important;-webkit-text-fill-color:#1b2533 !important;text-shadow:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .legenda.legenda-emb .legenda-l b{color:#1b2533 !important;-webkit-text-fill-color:#1b2533 !important;text-shadow:none !important;background:#e6e9ee !important;flex:0 0 68px !important;white-space:nowrap !important;overflow-wrap:normal !important;word-break:keep-all !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .mais>span,html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .mais>span b{color:#3d4652 !important;-webkit-text-fill-color:#3d4652 !important;text-shadow:none !important}
