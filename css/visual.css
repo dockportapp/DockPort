@@ -5088,3 +5088,9 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest{display:grid !i
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest>div{border:0 !important;border-top:1px solid var(--c-c3d3e4,#C3D3E4) !important;padding:5px 0 !important}
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest>div:first-child{border-top:0 !important}
 }
+
+/* ===== Nova embarcação: ao lado da impressora, com ícone e texto ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova{display:inline-flex !important;align-items:center;justify-content:center;gap:6px;width:auto !important;min-height:40px;padding:0 12px !important;white-space:nowrap;background:var(--head,#263e59) !important;color:#fff !important;border:1px solid rgba(255,255,255,.35) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova span{display:inline !important;position:static !important;width:auto !important;height:auto !important;clip:auto !important;font-size:13px !important;color:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova[hidden]{display:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle{flex-wrap:wrap}
