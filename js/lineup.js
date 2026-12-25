@@ -2081,6 +2081,7 @@ function renderTabs(){
   var antes = state._tabId, mudou = !!antes && antes !== state.tab;
   if(mudou){ var pi = ids.indexOf(antes); if(pi >= 0 && pi !== idx) state.dir = idx > pi ? 1 : -1; }
   state._tabId = state.tab;
+  box.setAttribute("data-dir", state.dir < 0 ? "e" : "d");   /* sentido em que o azul das abas corre */
   var fo = $("folder"); if(fo) fo.setAttribute("data-t", state.tab);   /* o tom da etapa (bloco ativo, pontinho e barras de progresso) vem daqui */
   var cur = todasAbas().filter(function(t){ return t.id === state.tab; })[0], tt = $("ft-t");
   if(cur && tt){
