@@ -453,6 +453,15 @@ function openLogin(){
   E("pw").onkeydown = E("lu").onkeydown = function(e){ if(e.key === "Enter") go(); };
   E("lu").focus();
 }
+function openSenha(){
+  var d = dlg('<h2>Minha senha</h2><div class="fg one"><label class="w"><span>Senha atual</span><input type="password" id="s0" autocomplete="current-password"></label><label class="w"><span>Nova senha (mínimo 6 caracteres)</span><input type="password" id="s1" autocomplete="new-password"></label><label class="w"><span>Repita a nova senha</span><input type="password" id="s2" autocomplete="new-password"></label></div><div class="msg" id="smsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="sgo" type="button">Trocar senha</button></div>');
+  E("sgo").onclick = function(){
+    if(E("s1").value !== E("s2").value){ say("smsg", "As duas senhas novas não são iguais.", true); return; }
+    E("sgo").disabled = true; say("smsg", "Salvando…");
+    post({acao:"senha", atual:E("s0").value, nova:E("s1").value}).then(function(){ d.close(); toast("Senha alterada."); },
+      function(e){ E("sgo").disabled = false; say("smsg", e.message, true); });
+  };
+}
 
 /* =====================================================================================
    USUÁRIOS (só o administrador): cadastrar, editar, trocar a senha e ativar/desativar, direto no site.
@@ -538,7 +547,7 @@ function formUsuario(u, depois){
   E("u-nome").focus();
 }
 function senhaUsuario(u){
-  var d = dlg('<h2>Nova senha</h2><p>Para <b>'+esc(u.nome)+'</b> (login: '+esc(u.login)+'). Anote e entregue a senha provisória.</p><div class="fg one"><label class="w"><span>Senha provisória (mínimo 6 caracteres)</span><div class="inl"><input id="np" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="np-g" type="button">Gerar</button></div></label></div><div class="msg" id="npmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="np-ok" type="button">Salvar senha</button></div>');
+  var d = dlg('<h2>Nova senha</h2><p>Para <b>'+esc(u.nome)+'</b> (login: '+esc(u.login)+'). Anote e entregue a senha provisória; a pessoa pode trocar depois em <b>Minha senha</b>.</p><div class="fg one"><label class="w"><span>Senha provisória (mínimo 6 caracteres)</span><div class="inl"><input id="np" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="np-g" type="button">Gerar</button></div></label></div><div class="msg" id="npmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="np-ok" type="button">Salvar senha</button></div>');
   E("np-g").onclick = function(){ E("np").value = senhaAleatoria(); };
   E("np-ok").onclick = function(){
     var v = E("np").value; if(v.length < 6){ say("npmsg", "A senha precisa ter pelo menos 6 caracteres.", true); return; }

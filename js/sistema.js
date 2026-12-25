@@ -294,9 +294,9 @@ var DESC = (function(){
    MENU DO SISTEMA (js/sistema.js)
    Depois do login (cadeado) abre esta tela: Cadastros, Pré-Gate, Portão Principal, Balança, Contêineres, Line-up, Armazéns, Aduaneiro, Relatórios, EDI e Sobre.
    · Tudo do modo edição vive aqui dentro. Line-up (antes Acostagem) mostra a própria página do Line-up (movida para dentro desta tela);
-     "+ Nova embarcação" e "Comunicado" são botões no topo do próprio Line-up (Acostagem); Usuários e Sair ficam no pé do menu lateral.
+     "+ Nova embarcação" e "Comunicado" são botões no topo do próprio Line-up (Acostagem); Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
-   Depende de edit.js (EDIT, post, dlg, toast, say, sair, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
+   Depende de edit.js (EDIT, post, dlg, toast, say, sair, openSenha, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
    ===================================================================================== */
 var SIS = (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -399,7 +399,7 @@ var SIS = (function(){
       '<aside class="sis-nav" id="sis-nav" aria-label="Menu do sistema">'+
         '<div class="sis-brand"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""><div><b data-pt-t="{nome}">'+esc(PORTO.nome)+'</b></div><button type="button" class="sis-x" id="sis-x" aria-label="Fechar menu">'+ic('<path d="M6 6l12 12M18 6L6 18"/>').replace('<svg','<svg width="20" height="20"')+'</button></div>'+
         '<nav class="sis-menu" id="sis-menu"></nav>'+
-        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="cfg-dados" id="sis-bd" hidden>Dados e informações do porto</button><button type="button" data-a="cfg-sis" id="sis-bs" hidden>Configurações do sistema</button><button type="button" data-a="sair">Sair</button></div></div>'+
+        '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="cfg-dados" id="sis-bd" hidden>Dados e informações do porto</button><button type="button" data-a="cfg-sis" id="sis-bs" hidden>Configurações do sistema</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
       '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-faixa" id="sis-faixa" hidden></div><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
@@ -411,7 +411,7 @@ var SIS = (function(){
     d.addEventListener("click", function(e){
       var b = e.target.closest("[data-a]"); if(!b) return;
       var a = b.getAttribute("data-a");
-      if(a === "usuarios") pagina(openUsuarios); else if(a === "cfg-dados") pagina(function(){ openConfig("dados"); }); else if(a === "cfg-sis") pagina(function(){ openConfig("sistema"); }); else if(a === "sair") sair();
+      if(a === "senha") pagina(openSenha); else if(a === "usuarios") pagina(openUsuarios); else if(a === "cfg-dados") pagina(function(){ openConfig("dados"); }); else if(a === "cfg-sis") pagina(function(){ openConfig("sistema"); }); else if(a === "sair") sair();
     });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape") d.classList.remove("open"); });
     ligaTopo();
@@ -669,7 +669,7 @@ var SIS = (function(){
     var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
     el.in.innerHTML = '<div class="sis-box"><h2>Gestão de Operações Portuárias</h2><p>Sistema de gestão geral das operações do '+PORTO.nome+'</p>'+
       '<dl><dt>Versão</dt><dd>'+esc(VERSAO)+'</dd><dt>Desenvolvedor</dt><dd>DockPort</dd><dt>Usuário</dt><dd>'+esc(EDIT.nome)+(EDIT.cargo ? " · "+esc(EDIT.cargo) : "")+'</dd><dt>Permissões</dt><dd>'+esc(et || "somente consulta")+'</dd></dl>'+
-      '<div class="sis-bt">'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
+      '<div class="sis-bt"><button class="btn" type="button" data-a="senha">Minha senha</button>'+(EDIT.admin ? '<button class="btn" type="button" data-a="usuarios">Usuários</button>' : "")+'<button class="btn dng" type="button" data-a="sair">Sair</button></div></div>';
   }
 
   /* ---------- cadastros ---------- */
