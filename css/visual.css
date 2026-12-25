@@ -1,0 +1,714 @@
+/* DockPort · css/visual.css: visual do sistema (antes win11.css + refino.css). Só tela; carregado por último. */
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z){--w-accent-h:color-mix(in srgb,var(--w-accent) 90%,#fff);--w-accent-p:color-mix(in srgb,var(--w-accent) 80%,#fff);--w-soft:color-mix(in srgb,var(--w-accent) 9%,transparent);--w-text:#1b1b1b;--w-mut:#5d5d5d;--w-card:#fff;--w-layer:rgba(255,255,255,.72);--w-stroke:rgba(0,0,0,.075);--w-stroke-b:rgba(0,0,0,.17);--w-subtle:rgba(0,0,0,.045);--w-subtle-p:rgba(0,0,0,.03);--w-sh-fly:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);--f-mono:"Cascadia Mono",Consolas,"IBM Plex Mono",ui-monospace,monospace;--grao:none !important;--grao-leve:none;--grao-claro:none;--chapa:none;--fila:none;--rebite:none;--parafuso:none;--rb:none;--vig-anel:none;--fundo-campo:none;--fundo-login:var(--w-mica);--fundo-bordas:var(--w-mica);--pm-r:4px;--pm-r-card:8px;--pm-r-win:8px}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body{font-family:var(--f-body) !important;color:var(--w-text) !important;letter-spacing:0 !important;-webkit-font-smoothing:antialiased !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gate,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.mp .sis-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv{background:var(--w-mica) !important;background-attachment:fixed !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis{background:transparent !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) *{text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) ::selection{background:color-mix(in srgb,var(--w-accent) 30%,transparent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) *{scrollbar-color:rgba(0,0,0,.28) transparent !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) :focus-visible{outline:2px solid #1b1b1b !important;outline-offset:1px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-f,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-print,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-bar .go,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-nova,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .seg button,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-pw button{border-radius:4px !important;border:1px solid var(--w-stroke) !important;border-bottom-color:var(--w-stroke-b) !important;background:rgba(255,255,255,.86) !important;color:var(--w-text) !important;box-shadow:none !important;font-family:var(--f-body) !important;font-weight:500 !important;letter-spacing:0 !important;text-transform:none !important;transform:none !important;filter:none !important;transition:background .1s,border-color .1s !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-f:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-print:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .seg button:hover{background:#f6f6f6 !important;color:var(--w-text) !important;filter:none !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn:active,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-f:active,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b:active{background:#f0f0f0 !important;border-bottom-color:var(--w-stroke) !important;color:var(--w-mut) !important;transform:none !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.pri,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-print,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b.novo,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-nova,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn[type=submit].pri{background:var(--w-accent) !important;border-color:rgba(255,255,255,.08) !important;border-bottom-color:rgba(0,0,0,.4) !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.pri:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-print:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b.novo:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-nova:hover{background:var(--w-accent-h) !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.pri:active,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b.novo:active,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go:active{background:var(--w-accent-p) !important;color:rgba(255,255,255,.8) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.dng,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn[data-a=sair]{background:rgba(255,255,255,.86) !important;border-color:var(--w-stroke) !important;border-bottom-color:var(--w-stroke-b) !important;color:#c42b1c !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.dng:hover{background:#c42b1c !important;border-color:#c42b1c !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn:disabled,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b:disabled{background:rgba(249,249,249,.6) !important;color:rgba(0,0,0,.36) !important;border-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.pri:disabled{background:rgba(0,0,0,.22) !important;color:#fff !important;border-color:transparent !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b.on,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b[aria-expanded="true"]:not(.novo),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .seg button[aria-pressed="true"],
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .seg button[aria-selected="true"]{background:var(--w-soft) !important;border-color:color-mix(in srgb,var(--w-accent) 45%,transparent) !important;color:var(--w-accent) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b::after{text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=button]),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) textarea,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select{border-radius:4px !important;border:1px solid var(--w-stroke) !important;border-bottom-color:rgba(0,0,0,.45) !important;background-color:#fff !important;box-shadow:none !important;color:var(--w-text) !important;font-family:var(--f-body) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):hover:not(:disabled),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) textarea:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select:hover{background-color:#fafafa !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):focus,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) textarea:focus,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select:focus{outline:0 !important;background-color:#fff !important;border-bottom-color:var(--w-accent) !important;box-shadow:inset 0 -1px 0 var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5d5d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 9px center !important;background-size:14px !important;-webkit-appearance:none !important;appearance:none !important;padding-right:30px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input:disabled,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select:disabled,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) textarea:disabled,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input[readonly]{background-color:#f4f4f4 !important;color:#8a8a8a !important;border-bottom-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fg label.err input,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fg label.err select,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fg label.err textarea,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fg label.err .seg2{border-color:#c42b1c !important;box-shadow:inset 0 -1px 0 #c42b1c !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input[type=checkbox],
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input[type=radio],
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input[type=range]{accent-color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .bl-peso input.bal-auto{background-color:#dff6dd !important;border-color:#0f7b0f !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card{width:min(400px,calc(100vw - 32px)) !important;height:auto !important;aspect-ratio:auto !important;margin:auto !important;padding:0 !important;overflow:visible !important;border:1px solid var(--w-stroke) !important;-webkit-backdrop-filter:blur(30px) !important;backdrop-filter:blur(30px) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-faixa{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-corpo{position:static !important;width:auto !important;height:auto !important;padding:32px 32px 26px !important;border-radius:8px !important;background:none !important;box-shadow:none !important;display:flex !important;flex-direction:column !important;gap:12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-dock{position:static !important;transform:none !important;width:auto !important;margin:0 0 6px !important;display:flex !important;justify-content:center !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-dock img,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-corpo .gt-dock img{height:104px !important;max-height:104px !important;width:auto !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-tit{margin:0 0 6px !important;justify-content:center !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-tit::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-tit::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-tit h1{font:600 20px/1.3 var(--f-display) !important;letter-spacing:0 !important;text-transform:lowercase !important;color:var(--w-text) !important;text-align:center !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-tit h1::first-letter{text-transform:uppercase !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card .gt-f input,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card .gt-f select,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go{width:100% !important;height:40px !important;min-height:40px !important;border-radius:4px !important;font-size:14px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card .gt-f input{padding-left:40px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-f:has(#gt-u)::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-f:has(#gt-p)::after{left:13px !important;top:12px !important;width:16px !important;height:16px !important;background:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-pw button{top:5px !important;bottom:auto !important;transform:none !important;margin:0 !important;right:4px !important;min-height:30px !important;height:30px !important;width:34px !important;border-color:transparent !important;background:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-pw button:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-pw button[aria-pressed="true"]{background:var(--w-subtle) !important;color:var(--w-text) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-esq{background:none !important;border:0 !important;box-shadow:none !important;color:var(--w-accent) !important;text-decoration:none !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup{position:static !important;transform:none !important;width:auto !important;max-width:none !important;display:block !important;text-align:center !important;padding:9px 16px !important;margin:4px 0 0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup:active{transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-lineup:empty{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar{color:var(--w-text) !important;border:0 !important;-webkit-backdrop-filter:blur(30px) saturate(1.4) !important;backdrop-filter:blur(30px) saturate(1.4) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand{background:none !important;border-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand b{color:var(--w-text) !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand img{border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-x{background:transparent !important;color:var(--w-text) !important;border:0 !important;box-shadow:none !important;border-radius:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec{border:0 !important;border-radius:6px !important;background:none !important;color:var(--w-text) !important;box-shadow:none !important;font-family:var(--f-body) !important;font-weight:400 !important;text-decoration:none !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec::before{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec>svg:first-child{background:none !important;box-shadow:none !important;border-radius:0 !important;color:var(--w-mut) !important;padding:0 !important;transform:none !important;opacity:1 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec[aria-expanded="true"]{background:var(--w-subtle) !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec.atual{background:rgba(255,255,255,.9) !important;box-shadow:var(--w-sh-card),inset 0 0 0 1px var(--w-stroke) !important;color:var(--w-text) !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec.atual>svg:first-child{color:var(--w-accent) !important;background:none !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub{background:rgba(249,249,249,.94) !important;border-radius:8px !important;-webkit-backdrop-filter:blur(30px) !important;backdrop-filter:blur(30px) !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph{border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph b{font:600 14px var(--f-display) !important;letter-spacing:0 !important;text-transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-gr{color:var(--w-mut) !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important;font-size:12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-gr::after{background:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-it{position:relative !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:12px !important;text-align:left !important;min-height:36px !important;padding:7px 12px !important;border:0 !important;border-radius:4px !important;background:none !important;box-shadow:none !important;color:var(--w-text) !important;font:400 13.5px/1.3 var(--f-body) !important;transform:none !important;filter:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-it>svg{flex:none !important;width:16px !important;height:16px !important;color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-it:hover{background:var(--w-subtle) !important;color:var(--w-text) !important;transform:none !important;filter:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-it[aria-current="page"]{background:var(--w-subtle) !important;color:var(--w-text) !important;font-weight:600 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-it[aria-current="page"]::before{content:"" !important;position:absolute !important;left:0 !important;top:9px !important;bottom:9px !important;width:3px !important;border-radius:3px !important;background:var(--w-accent) !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav{min-height:72px !important;padding:env(safe-area-inset-top,0px) 16px 0 !important;gap:14px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand b{font-weight:600 !important;text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-brand img{width:36px !important;height:36px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu{gap:2px !important;padding:6px 0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec{flex:0 1 92px !important;min-width:0 !important;min-height:58px !important;padding:8px 4px 9px !important;gap:5px !important;font-size:11.5px !important;line-height:1.15 !important;white-space:normal !important;text-align:center !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec>svg:first-child{width:20px !important;height:20px !important;padding:0 !important;background:none !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual{border:0 !important;box-shadow:var(--w-sh-card),inset 0 0 0 1px var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual>svg:first-child{background:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual::after{content:"" !important;display:block !important;position:absolute !important;left:50% !important;bottom:2px !important;width:16px !important;height:3px !important;margin-left:-8px !important;border-radius:3px !important;background:var(--w-accent) !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{background:transparent !important;border:1px solid transparent !important;box-shadow:none !important;border-radius:6px !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user:hover{background:var(--w-subtle) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user b{color:var(--w-text) !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user small{color:var(--w-mut) !important;font-weight:400 !important;opacity:1 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user::before{background:radial-gradient(circle at 50% 39%,#fff 0 5px,transparent 5.8px),radial-gradient(ellipse 10px 8px at 50% 84%,#fff 0 96%,transparent),var(--w-accent) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button{border:0 !important;border-radius:4px !important;background:none !important;box-shadow:none !important;color:var(--w-text) !important;font-weight:400 !important;min-height:38px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button::before{background:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button:focus-visible{background:var(--w-subtle) !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button[data-a="sair"]{background:none !important;color:#c42b1c !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button[data-a="sair"]::before{background:#c42b1c !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button[data-a="sair"]:hover{background:#fde7e9 !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt{width:264px !important;gap:2px !important;padding:5px !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;background:rgba(249,249,249,.97) !important;box-shadow:var(--w-sh-fly) !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar h1{font:600 17px var(--f-display) !important;letter-spacing:0 !important;text-transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar .mn{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:4px !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar{padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;padding-bottom:8px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav{background:rgba(243,243,243,.97) !important;border-right:1px solid var(--w-stroke) !important;box-shadow:var(--w-sh-dlg) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.open) .sis-nav{box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu{gap:8px !important;padding:12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec{background:#fff !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;color:var(--w-text) !important;font-weight:500 !important;gap:8px !important;padding:14px 4px 10px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec>svg:first-child{width:26px !important;height:26px !important;margin:0 !important;padding:0 !important;color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec.atual{background:var(--w-soft) !important;border-color:color-mix(in srgb,var(--w-accent) 45%,transparent) !important;color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec .cv{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub{background:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{background:#fff !important;border-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user .sis-bt button{border:1px solid var(--w-stroke) !important;background:#fff !important;justify-content:center !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa[data-t]{border:0 !important;padding:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas{gap:8px !important;padding:12px 16px 4px !important;background:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected]{position:relative !important;min-height:58px !important;padding:8px 10px !important;border-radius:8px !important;border:1px solid var(--w-stroke) !important;background:var(--w-card) !important;box-shadow:var(--w-sh-card) !important;color:var(--w-mut) !important;font:400 12.5px var(--f-body) !important;letter-spacing:0 !important;text-transform:none !important;transform:none !important;filter:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected]:hover{background:#fafafa !important;filter:none !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected="true"]{background:var(--w-card) !important;color:var(--w-accent) !important;font-weight:600 !important;border-color:color-mix(in srgb,var(--w-accent) 50%,transparent) !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected="true"]::after{content:"" !important;display:block !important;position:absolute !important;left:50% !important;bottom:0 !important;width:28px !important;height:3px !important;margin-left:-14px !important;border-radius:3px 3px 0 0 !important;background:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected] .sis-n{border:0 !important;border-radius:99px !important;background:none !important;box-shadow:none !important;color:var(--w-text) !important;font:600 18px var(--f-display) !important;min-width:0 !important;height:auto !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected="true"] .sis-n{color:var(--w-accent) !important;background:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-nova{min-height:58px !important;border-radius:8px !important;background:var(--w-accent) !important;color:#fff !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-nova:hover{background:var(--w-accent-h) !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas{gap:6px !important;padding:8px 10px 4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected]{min-height:52px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected] .sis-n{font-size:15px !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .folder-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) #mapa-sec .sec-t{background:none !important;border:0 !important;box-shadow:none !important;color:var(--w-text) !important;padding:8px 2px !important;border-radius:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ft-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ft-s,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t{color:var(--w-text) !important;font-family:var(--f-display) !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ft-s{color:var(--w-mut) !important;font-weight:400 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .tools,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .list,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder #fsum{background:transparent !important;box-shadow:none !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .tools{padding-left:0 !important;padding-right:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fsum,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mais,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .list>.empty,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .empty{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list{border:0 !important;background:transparent !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row:not(.head),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row:not(.head){background:var(--w-card) !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row:not(.head):hover{border-color:var(--w-stroke-b) !important;box-shadow:0 4px 12px rgba(0,0,0,.08) !important;transform:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row.head{border:0 !important;box-shadow:none !important;text-transform:none !important;letter-spacing:0 !important;font-size:12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fpanel{background:var(--w-card) !important;border-radius:8px !important;border-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-wrap{border-radius:8px !important;border:1px solid var(--w-stroke) !important;box-shadow:var(--w-sh-card) !important;background:#fff !important;overflow-x:auto !important;padding:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa{border-radius:6px !important;overflow:hidden !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-leg li{background:var(--w-card) !important;border:1px solid var(--w-stroke) !important;border-radius:99px !important;box-shadow:none !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .viewsw{background:none !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-in:has(.pg){padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-in:has(.pg)::before{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg{padding:0 !important;background:transparent !important;color:var(--w-text) !important;box-shadow:none !important;border-radius:0 !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-topo{margin:0 0 12px !important;padding:4px 0 !important;background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-topo h2{font:600 24px var(--f-display) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-topo h2::before{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-b.on{background:var(--w-soft) !important;color:var(--w-accent) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-barra,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-barra *{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-rolo{background:var(--w-card) !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th{text-transform:none !important;letter-spacing:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab tbody tr:hover td{background:#f6f6f6 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab td{border-bottom-color:var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card{background:var(--w-card) !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-sec{color:var(--w-text) !important;text-transform:none !important;letter-spacing:0 !important;font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina){color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog::backdrop{-webkit-backdrop-filter:blur(3px) !important;backdrop-filter:blur(3px) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog h2{background:none !important;border:0 !important;box-shadow:none !important;color:var(--w-text) !important;font:600 20px/1.3 var(--f-display) !important;letter-spacing:0 !important;text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog h2::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog h2::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .dh,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh{background:#fff !important;color:var(--w-text) !important;border:0 !important;border-bottom:1px solid var(--w-stroke) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .dh::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .dh::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh h2{color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .dx,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx{width:36px !important;height:36px !important;border-radius:4px !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .dx:hover,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx:hover{background:#c42b1c !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.esc{background:#fff !important;border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.esc b{color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-n{font-variant-numeric:tabular-nums !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .toast,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) #toast{border-radius:8px !important;box-shadow:var(--w-sh-fly) !important;background:rgba(32,32,32,.94) !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top{border:0 !important;padding-bottom:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles h1{font:600 clamp(18px,2.4vw,24px)/1.2 var(--f-display) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles p,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .live-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .stamp,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .stamp .resp{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .stamp b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .stamp strong,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .live-t b{color:var(--w-text) !important;font-family:var(--f-body) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top :is(.btn-info,.btn-lock){border:1px solid var(--w-stroke) !important;border-radius:6px !important;box-shadow:var(--w-sh-card) !important;transform:none !important;filter:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body .top .logo{background:none !important;border:0 !important;box-shadow:none !important;border-radius:8px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body .top .logo::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body .top .logo::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs{background:var(--w-card) !important;border-radius:8px !important;padding:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tab-ind{background:var(--w-soft) !important;border:0 !important;box-shadow:none !important;border-radius:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tab,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tab:not([aria-selected="true"]){color:var(--w-mut) !important;text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tab[aria-selected="true"]{color:var(--w-accent) !important;text-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tab *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .list,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .mapa-card{border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) footer{background:rgba(255,255,255,.6) !important;border:0 !important;border-top:1px solid var(--w-stroke) !important;box-shadow:none !important;color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) footer .f-zona-lk{padding-top:26px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) footer h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) footer .f-ptit,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) footer b{color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .f-zona-porto{background:transparent !important;border-top:1px solid var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .f-zona-porto *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .f-dev{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .lk-card{background:var(--w-card) !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .lk-card b{color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .lk-card span,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .lk-card em{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .msheet-p{background:#f3f3f3 !important;border-radius:12px 12px 0 0 !important;box-shadow:var(--w-sh-dlg) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ms-card{background:#fff !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+}
+@media screen{
+@media (max-width:700px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn-f,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b{border-radius:6px !important;min-height:42px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) select,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) textarea{border-radius:6px !important;font-size:16px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina){border-radius:12px 12px 0 0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-corpo{padding:26px 22px 22px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-dock img,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-corpo .gt-dock img{height:88px !important;max-height:88px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-card .gt-f input,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-go{height:46px !important;min-height:46px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-f:has(#gt-u)::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .gt-f:has(#gt-p)::after{top:15px !important}
+}
+}
+@media screen{
+@media (prefers-reduced-motion:reduce){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) *{transition:none !important;animation:none !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand::after{background:none !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand img,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body .top .logo img,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ms-logo img{padding:0 !important;border:0 !important;background:none !important;outline:0 !important;border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand>span,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ms-logo{background:none !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ms-logo::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ms-logo::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub{background:#f9f9f9 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.dng *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.pri *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .pg-b.novo *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis-nova *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .btn.dng:active{background:#b3271c !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .fsum,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .fsum *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fcount,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .fcount *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) #fsum,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) #fsum *{color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .cf-card h3{background:none !important;border:0 !important;box-shadow:none !important;padding-left:0 !important;padding-right:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-leg,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .mapa-leg,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .mapa-leg{background:none !important;border:0 !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar::after,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-main::before{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar{background-image:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab{background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:4px !important;text-transform:none !important;letter-spacing:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab::after{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab:hover{background:var(--w-subtle) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab[aria-selected="true"]{background:var(--w-soft) !important;box-shadow:inset 0 -3px 0 var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs .tab-ind{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) table th{text-transform:none !important;letter-spacing:0 !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas button[aria-selected]{font-size:10px !important;letter-spacing:-.02em !important;padding:6px 1px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub{padding:6px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-ph{margin:0 0 4px !important;padding:10px 12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-gr{margin:10px 12px 2px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-it{justify-content:flex-start !important;text-align:left !important;min-height:44px !important;font-size:14px !important;border:0 !important;box-shadow:none !important;background:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-it[aria-current="page"]{background:var(--w-soft) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-it>svg{display:block !important;width:18px !important;height:18px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-it .sis-tx{text-align:left !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sub .sis-it{flex-direction:row !important;align-items:center !important;gap:12px !important;padding:8px 12px !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh{border:0 !important;border-right:1px solid var(--w-stroke) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(p,p b,.dsub,li,.steps li,h2){color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .steps li.cur{font-weight:600 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .steps li.cur::before{background:var(--w-accent) !important;border-color:var(--w-accent) !important;color:#fff !important;box-shadow:0 0 0 4px var(--w-soft) !important;animation:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .steps li:not(.cur):not(.ok)::before{background:#fff !important;border:1px solid var(--w-stroke-b) !important;color:var(--w-mut) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx{background:transparent !important;border:0 !important;box-shadow:none !important;color:var(--w-text) !important;border-radius:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx:hover{background:#c42b1c !important;color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .tabs2{background:#f9f9f9 !important;border:0 !important;border-bottom:1px solid var(--w-stroke) !important;border-radius:0 !important;box-shadow:none !important;gap:4px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .t2{position:relative !important;background:transparent !important;border:0 !important;border-radius:4px !important;box-shadow:none !important;color:var(--w-mut) !important;font-weight:500 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .t2:hover{background:var(--w-subtle) !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .t2[aria-selected="true"]{background:#fff !important;color:var(--w-accent) !important;font-weight:600 !important;box-shadow:inset 0 -3px 0 var(--w-accent),0 0 0 1px var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .scroller{background:#f9f9f9 !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .fcard{background:#fff !important;border:1px solid var(--w-stroke) !important;border-radius:8px !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .fcard>summary,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .fcard[open]>summary{background:#fff !important;box-shadow:none !important;border-radius:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .fcard>summary .ci{background:var(--w-soft) !important;color:var(--w-accent) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .btns{background:#f3f3f3 !important;border:0 !important;border-top:1px solid var(--w-stroke) !important;box-shadow:none !important;padding-top:14px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .btns .btn:not(.pri){background:#fff !important;color:var(--w-text) !important;border:1px solid var(--w-stroke) !important;border-bottom-color:var(--w-stroke-b) !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .btns .btn.pri{background:var(--w-accent) !important;color:#fff !important;box-shadow:none !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh{border-right:0 !important;border-bottom:1px solid var(--w-stroke) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .btns .btn{min-width:0 !important;white-space:normal !important;line-height:1.2 !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv{background:var(--w-mica) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-bar{border:0 !important;border-bottom:1px solid var(--w-stroke) !important;box-shadow:none !important;padding-bottom:10px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv :is(.dpv-acts,.dpv-opt){background:#f3f3f3 !important;border-color:var(--w-stroke) !important;box-shadow:none !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv :is(.dpv-opt) :is(b,span,small,label){color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv :is(.dpv-b,.dpv-x,.dpv-zm button,.dpv-seg button,.dpv-acts button){background:#fff !important;border:1px solid var(--w-stroke) !important;border-bottom-color:var(--w-stroke-b) !important;border-radius:4px !important;box-shadow:none !important;color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv :is(.dpv-b,.dpv-x,.dpv-zm button,.dpv-seg button,.dpv-acts button) *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-seg button:is([aria-pressed="true"],.on){background:var(--w-soft) !important;color:var(--w-accent) !important;border-color:color-mix(in srgb,var(--w-accent) 45%,transparent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-acts button:last-child,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-b.pri{background:var(--w-accent) !important;color:#fff !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li::before,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li::after{box-shadow:none !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .searchbox>svg{z-index:2 !important;pointer-events:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z){--w-mica:linear-gradient(165deg,color-mix(in srgb,var(--w-accent) 13%,#e9ebee),#e7e9ed 40%,#e3e6eb);--w-fundo-win:#f6f7f9;--w-titulo:#fff;--w-rodape:#eef0f3;--w-linha:rgba(0,0,0,.10);--w-sh-card:0 1px 2px rgba(16,24,40,.08),0 2px 6px rgba(16,24,40,.06);--w-sh-win:0 0 0 1px rgba(16,24,40,.10),0 4px 8px rgba(16,24,40,.06),0 18px 36px -14px rgba(16,24,40,.28);--w-sh-dlg:0 0 0 1px rgba(16,24,40,.22),0 40px 80px -12px rgba(0,0,0,.45),0 12px 28px rgba(0,0,0,.22)}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav{background:rgba(255,255,255,.92) !important;border-bottom:1px solid var(--w-linha) !important;box-shadow:0 2px 10px rgba(16,24,40,.10) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top{border-bottom:1px solid var(--w-linha) !important;box-shadow:0 2px 10px rgba(16,24,40,.10) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa[data-t]{background:var(--w-fundo-win) !important;border-bottom:1px solid var(--w-linha) !important;box-shadow:0 2px 6px rgba(16,24,40,.06) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-faixa .sis-abas{padding-bottom:12px !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{padding-right:14px !important;border-right:1px solid var(--w-linha) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{border-left:1px solid var(--w-linha) !important;border-radius:0 !important;padding-left:16px !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .folder-body,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-in .pg{background:var(--w-fundo-win) !important;border:0 !important;border-radius:10px !important;box-shadow:var(--w-sh-win) !important;padding:0 0 14px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>.ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec>.sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo{margin:0 0 14px !important;padding:12px 16px !important;min-height:62px !important;border:0 !important;border-bottom:1px solid var(--w-linha) !important;border-radius:10px 10px 0 0 !important;box-shadow:0 1px 3px rgba(16,24,40,.05) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec>.sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) #mapa-sec .sec-t{display:flex !important;align-items:center !important;gap:12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>:not(.ftitle),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .folder-body>:not(.ftitle),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec>.mapa-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>:not(.pg-topo){margin-left:14px !important;margin-right:14px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .tools,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .tools{margin-top:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec{margin-top:24px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .folder .tabs{box-shadow:var(--w-sh-win) !important;border:0 !important;margin-bottom:16px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row:not(.head),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row:not(.head){border-color:var(--w-linha) !important;box-shadow:var(--w-sh-card) !important;margin-bottom:10px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row.head{border-radius:6px !important;margin-bottom:10px !important;padding-top:9px !important;padding-bottom:9px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-rolo{border-color:var(--w-linha) !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th{border-bottom:1px solid var(--w-linha) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab td{border-bottom:1px solid var(--w-linha) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card{border-color:var(--w-linha) !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .cf-card h3{padding:0 0 10px !important;margin:0 0 12px !important;border-bottom:1px solid var(--w-linha) !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.lu):not(.mp):not(.vazio) .sis-in:not(:has(>dialog.pagina)):not(:has(.pg)){background:var(--w-fundo-win) !important;border:0 !important;border-radius:10px !important;box-shadow:var(--w-sh-win) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.lu):not(.mp):not(.vazio) .sis-in[data-t]:not([data-t=""]):not(:has(>dialog.pagina)):not(:has(.pg))::before{margin:-22px -24px 20px !important;padding:18px 24px !important;background:var(--w-titulo) !important;border-bottom:1px solid var(--w-linha) !important;border-radius:10px 10px 0 0 !important;font:600 20px var(--f-display) !important;color:var(--w-text) !important}
+}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.lu):not(.mp):not(.vazio) .sis-in:not(:has(>dialog.pagina)):not(:has(.pg)){background:var(--w-fundo-win) !important;border:0 !important;box-shadow:var(--w-sh-win) !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-in:has(>dialog.pagina){background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-in:has(>dialog.pagina)::before{display:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg)){background:var(--w-fundo-win) !important;border:0 !important;border-radius:10px !important;box-shadow:var(--w-sh-win) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>h2{padding:18px 20px !important;border-bottom:1px solid var(--w-linha) !important;border-radius:10px 10px 0 0 !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg)){padding:0 20px 20px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>h2{margin:0 -20px 18px !important}
+}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>h2{margin:0 0 12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina>.ulist{margin-left:12px !important;margin-right:12px !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina){background:var(--w-fundo-win) !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog::backdrop{background:rgba(10,16,28,.48) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)>h2{border-bottom:1px solid var(--w-linha) !important;box-shadow:0 1px 4px rgba(16,24,40,.07) !important;position:sticky !important;top:0 !important;z-index:5 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)>.btns:last-child{background:var(--w-rodape) !important;border-top:1px solid var(--w-linha) !important}
+}
+@media screen{
+@media (min-width:701px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina):not(.wide)>h2{margin:-30px -32px 20px !important;padding:16px 32px !important;top:-30px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina):not(.wide)>.btns:last-child{margin:22px -32px -26px !important;padding:14px 32px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:not(.pagina):not(:has(.scroller))>h2{margin:-22px -22px 16px !important;padding:16px 22px !important;top:-22px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:not(.pagina):not(:has(.scroller))>.btns:last-child{margin:20px -22px -22px !important;padding:14px 22px !important}
+}
+}
+@media screen{
+@media (max-width:700px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina):not(.wide)>h2{margin:0 0 6px !important;padding:18px 18px !important;top:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:not(.pagina):not(:has(.scroller))>h2{margin:0 -16px 14px !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub{box-shadow:var(--w-sh-dlg) !important;border:0 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph{border-bottom:1px solid var(--w-linha) !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sec{border-color:var(--w-linha) !important;box-shadow:var(--w-sh-card) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub{box-shadow:var(--w-sh-win) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{border-bottom:1px solid var(--w-linha) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{border-top:1px solid var(--w-linha) !important;box-shadow:0 -4px 12px rgba(16,24,40,.08) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg)){overflow:hidden !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>.fg{margin:0 12px 12px !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>.btns:last-child{margin:14px 0 0 !important;padding:12px 16px !important;width:100% !important;box-sizing:border-box !important;background:var(--w-rodape) !important;border-top:1px solid var(--w-linha) !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z){--w-accent:var(--c-1f5a94,#0067C0);--blue:var(--c-1f5a94,#0067C0);--w-barra:var(--w-accent);--w-barra-borda:color-mix(in srgb,var(--w-accent) 75%,#000)}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>.ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec>.sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) #mapa-sec .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)>h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:not(.pagina):not(:has(.scroller))>h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh{background:var(--w-barra) !important;color:#fff !important;border-color:var(--w-barra-borda) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ftitle :is(.ft-t,.ft-s),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-topo h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar h1,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar .mn,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar h2,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles :is(h1,p),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top :is(.live-t,.live-t b,.stamp,.stamp b,.stamp strong,.stamp .resp),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-bar :is(b,span,small,div,label,p,h1,h2,h3){color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ft-dot,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t::before{background:#fff !important;box-shadow:none !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles{border-left-color:rgba(255,255,255,.4) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.lu):not(.mp):not(.vazio) .sis-in[data-t]:not([data-t=""]):not(:has(>dialog.pagina)):not(:has(.pg))::before{background:var(--w-barra) !important;color:#fff !important;border-color:var(--w-barra-borda) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>.ftitle .btn-f,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle :is(.btn,.btn-f),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top :is(.btn-info,.btn-lock){background:#fff !important;color:var(--w-accent) !important;border-color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo){background:rgba(255,255,255,.16) !important;color:#fff !important;border-color:rgba(255,255,255,.45) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo):hover{background:rgba(255,255,255,.28) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo) *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b.novo *{color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar .btn.pri{background:#fff !important;color:var(--w-accent) !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{border-right-color:rgba(255,255,255,.28) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec>svg:first-child,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user small{color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec:is(:hover,[aria-expanded="true"]):not(.atual){background:rgba(255,255,255,.16) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual>svg:first-child{color:var(--w-accent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual{background:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{border-left-color:rgba(255,255,255,.28) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user:hover{background:rgba(255,255,255,.12) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user::before{background:radial-gradient(circle at 50% 39%,var(--w-accent) 0 5px,transparent 5.8px),radial-gradient(ellipse 10px 8px at 50% 84%,var(--w-accent) 0 96%,transparent),#fff !important}
+}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{background:var(--w-barra) !important;border-bottom-color:var(--w-barra-borda) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand b,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-x{color:#fff !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(h2,p,p b,.dsub,.steps li),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li:not(.cur):not(.ok){color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.cur::before{background:#fff !important;border-color:#fff !important;color:var(--w-accent) !important;box-shadow:0 0 0 4px rgba(255,255,255,.3) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li:not(.cur):not(.ok)::before{background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.55) !important;color:#fff !important}
+}
+@media screen{
+@media (max-width:860px){
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx{color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li{background-color:rgba(255,255,255,.25) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.ok{background-color:rgba(255,255,255,.65) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.cur{background-color:#fff !important}
+}
+}
+@media screen{
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-x{color:var(--w-text) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-x *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row.head,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) table thead th{background:color-mix(in srgb,var(--w-accent) 13%,#fff) !important;color:color-mix(in srgb,var(--w-accent) 80%,#000) !important;font-weight:700 !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head *,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th *{color:inherit !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .cf-card h3{color:var(--w-accent) !important;border-bottom-color:color-mix(in srgb,var(--w-accent) 30%,transparent) !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .dsub,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .dsub *{color:#fff !important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(.dsub,li:not(.cur):not(.ok)),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(.dsub,li:not(.cur):not(.ok)) *{color:#fff !important;opacity:1 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k){--f-display:"Manrope","Segoe UI",system-ui,sans-serif !important;--f-body:"Manrope","Segoe UI",system-ui,sans-serif !important;--rf-fundo:color-mix(in srgb,var(--blue,#1F5A94) 28%,#070c13);--rf-barra:linear-gradient(180deg,color-mix(in srgb,var(--blue,#1F5A94) 72%,#0b121b),color-mix(in srgb,var(--blue,#1F5A94) 48%,#0b121b));--rf-painel:#eef1f5;--rf-sombra:0 1px 2px rgba(0,0,0,.25),0 24px 48px -24px rgba(0,0,0,.6);--rf-carta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240' fill='none' stroke='%23fff' stroke-opacity='.045'%3E%3Cpath d='M0 30C100 0 200 60 300 30S500 0 600 30M0 72C120 48 190 112 300 80S480 36 600 72M0 130C90 150 210 96 330 128S510 160 600 130M0 188C110 164 220 226 340 194S500 166 600 188'/%3E%3C/svg%3E")}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(body,.gate,.sis,.sis .sis-body){background:var(--rf-carta),radial-gradient(1100px 560px at 50% -8%,color-mix(in srgb,var(--blue,#1F5A94) 45%,transparent),transparent 70%),var(--rf-fundo) !important;background-attachment:fixed !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top{background:var(--rf-barra) !important;border-bottom:1px solid rgba(255,255,255,.12) !important;box-shadow:0 8px 24px -12px rgba(0,0,0,.6) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .titles h1{color:#fff !important;font-weight:700 !important;letter-spacing:.01em !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .top .logo img{height:58px !important;width:auto !important;border-radius:10px !important}
+}
+@media screen{
+@media (min-width:861px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav{background:var(--rf-barra) !important;border-bottom:1px solid rgba(255,255,255,.12) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand img{height:44px !important;width:auto !important;max-width:120px !important;object-fit:contain !important}
+}
+}
+@media screen{
+@media (max-width:700px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .top .logo img{height:42px !important;max-width:48px !important;object-fit:contain !important}
+}
+}
+@media screen{
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .folder .folder-body,
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis:not(.lu):not(.mp):not(.vazio) .sis-in:not(:has(>dialog.pagina)){background:var(--rf-painel) !important;border:1px solid rgba(255,255,255,.5) !important;border-radius:16px !important;box-shadow:var(--rf-sombra) !important;padding:12px !important;margin-bottom:20px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){box-shadow:0 32px 80px -16px rgba(0,0,0,.55) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina)::backdrop{background:rgba(5,10,18,.62) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .gt-card{background:linear-gradient(180deg,#fff,#f5f7fa) !important;border-radius:18px !important;box-shadow:var(--rf-sombra) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .gt-card .gt-dock img{height:128px !important;max-height:128px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.14),transparent) !important;transition:filter .15s,box-shadow .15s}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn.pri:hover{filter:brightness(1.08);box-shadow:0 6px 16px -8px var(--blue,#1F5A94) !important}
+}
+@media screen and (max-width:860px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav{background:var(--rf-carta),var(--rf-fundo) !important;border:0 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand{background:var(--rf-barra) !important;border-bottom:1px solid rgba(255,255,255,.14) !important;min-height:0 !important;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px !important;gap:12px !important;box-shadow:0 10px 24px -14px rgba(0,0,0,.7) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand img{width:48px !important;height:48px !important;flex:none !important;object-fit:cover !important;border-radius:12px !important;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 6px 16px -8px #000 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand b{color:#fff !important;font-size:16px !important;font-weight:700 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand .sis-x{color:#fff !important;background:rgba(255,255,255,.1) !important;border:0 !important;border-radius:10px !important;width:40px !important;height:40px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec{position:relative !important;min-height:84px !important;justify-content:center !important;gap:8px !important;background:linear-gradient(180deg,#fff,#edf1f6) !important;border:0 !important;border-radius:16px !important;color:#1b2533 !important;font-weight:600 !important;box-shadow:inset 0 1px 0 #fff,0 10px 20px -12px rgba(0,0,0,.75) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec>svg:first-child{width:26px !important;height:26px !important;color:var(--blue,#1F5A94) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec>svg:last-child:not(:first-child){position:absolute !important;top:8px !important;right:8px !important;opacity:.45}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec.atual,
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec.atual>svg:first-child{color:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec.atual{background:linear-gradient(160deg,color-mix(in srgb,var(--blue,#1F5A94) 85%,#fff),var(--blue,#1F5A94)) !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 10px 22px -10px var(--blue,#1F5A94) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-menu .sis-sec:last-child:nth-child(3n+1){grid-column:1/-1 !important;min-height:56px !important;flex-direction:row !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-user{background:#fff !important;border:0 !important;border-radius:20px 20px 0 0 !important;box-shadow:0 -12px 28px -14px rgba(0,0,0,.6) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-user .sis-bt button{border:0 !important;background:#eef2f7 !important;border-radius:12px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-user .sis-bt button[data-a="sair"]{background:#fdecee !important;color:#b42318 !important;font-size:11.5px !important;text-indent:0 !important}
+}
+@media screen{
+html:not(#a#b#c#d#e#f#g#h#i#j#k){--rf-cartao:linear-gradient(180deg,#fff,#edf1f6);--rf-ativo:linear-gradient(160deg,color-mix(in srgb,var(--blue,#1F5A94) 85%,#fff),var(--blue,#1F5A94));--rf-leve:inset 0 1px 0 #fff,0 8px 18px -12px rgba(8,16,28,.5)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis :is(.sis-bar,.pg>.pg-topo),
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .folder .folder-body>.ftitle{background:var(--rf-barra) !important;border-color:rgba(255,255,255,.14) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-faixa{background:var(--rf-cartao) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(.cf-card,.ds-kpi,.lk-card,.sis-box,.ms-card,.mv-box){background:var(--rf-cartao) !important;border:0 !important;border-radius:16px !important;box-shadow:var(--rf-leve) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .tbl-wrap{border-radius:14px !important;box-shadow:var(--rf-leve) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(.btn,.pg-b,.btn-f){border-radius:12px !important;font-weight:600 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn:not(.pri):not([class*="del"]):not([class*="danger"]):not([class*="perigo"]){background-color:#eef2f7 !important;border-color:transparent !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn.pri{background:var(--rf-ativo) !important;border-color:transparent !important;color:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(.tabs,.tabs2,.sis-abas){border-radius:16px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(.tab,.pg-tab,.tabs2>button,.sis-abas>button,.chip,.fchip){border-radius:12px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body :is(.folder .tabs .tab,.pg-tab,.tabs2>button,.sis-abas>button)[aria-selected="true"],
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body :is(.chip,.fchip)[aria-pressed="true"]{background:var(--rf-ativo) !important;color:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body :is(.folder .tabs .tab,.pg-tab,.tabs2>button,.sis-abas>button)[aria-selected="true"] *{color:#fff !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){border-radius:12px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(input,select,textarea):focus-visible{outline:0 !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue,#1F5A94) 30%,transparent) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:20px !important}
+}
