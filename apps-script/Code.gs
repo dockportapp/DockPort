@@ -1583,7 +1583,7 @@ var FIN_TERC_ = ['Entrega de carga', 'Retirada de carga', 'Transferência/remane
 var DEST_PORTO_ = 'Instalação portuária', DEST_TERC_ = 'Instalação de terceiros';   /* nome curto no botão; a descrição (h) aparece ao passar o mouse */
 /* inst: 'porto' | 'terc' = depois do destino a tela pergunta QUAL instalação (lista vinda de Cadastros > Áreas, ver instalacoesPregate_) */
 var DESTINOS_FIN_ = [
-  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Equipamento para operação', 'Embarque de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
+  {d: 'Embarcação', f: ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Equipamento para operação', 'Movimentação de Passageiros', 'Reparo', 'Abastecimento', 'Retirada de óleo', 'Retirada de lixo', 'Outros']},
   {d: DEST_PORTO_, inst: 'porto', h: 'Pátio/Cais/armazém/Administração/oficina', f: ['Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Serviços']},
   {d: DEST_TERC_, inst: 'terc', h: 'Pátio/armazém', f: FIN_TERC_},
   {d: 'Balança', f: ['Pesagem']}];   /* destino com uma única finalidade: a tela não pergunta, já vai para o formulário */
@@ -1591,7 +1591,7 @@ var DESTINOS_FIN_ = [
    Todas as finalidades desses destinos antigos continuam valendo nos novos. Os destinos que foram retirados da lista (Área operacional, Área de
    inspeção/fiscalização, Oficina/manutenção, Área administrativa, Outros) não têm equivalente: ficam só como histórico, e quem editar uma entrada antiga escolhe um destino novo. */
 /* Finalidades que mudaram de nome: as entradas já gravadas com o nome antigo passam a aparecer (e a ser regravadas) com o novo. 'Entrega de materiais e suprimentos' saiu da lista e fica só como histórico. */
-var FINALIDADES_ANTIGAS_ = {'Embarque de carga': 'Embarque de Produtos', 'Descarga de carga': 'Descarga de Produtos', 'Serviços e manutenção naval': 'Reparo'};
+var FINALIDADES_ANTIGAS_ = {'Embarque de carga': 'Embarque de Produtos', 'Descarga de carga': 'Descarga de Produtos', 'Serviços e manutenção naval': 'Reparo', 'Embarque de Passageiros': 'Movimentação de Passageiros'};
 var DESTINOS_ANTIGOS_ = {'Balança/aferição': 'Balança', 'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_,
   'Instalação portuária (pátio/armazém)': DEST_PORTO_, 'Instalação portuária (Pátio/Cais/armazém/Administração)': DEST_PORTO_, 'Instalação de terceiros (pátio/armazém)': DEST_TERC_};   /* nomes intermediários, caso alguma entrada já tenha sido gravada com eles */
 var CAD_ = {
