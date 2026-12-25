@@ -444,6 +444,13 @@ var SIS = (function(){
           var col = s.colunas && s.colunas.indexOf(i[0]) >= 0 ? (i[0] === s.colunas[0] ? '' : '</div>')+'<div class="sis-col">' : "";
           return col+rot+'<button class="sis-it" type="button" data-s="'+s.id+'" data-i="'+i[0]+'">'+(s.icones && s.icones[i[0]] ? ic(s.icones[i[0]]) : "")+'<span class="sis-tx">'+esc(i[1])+'</span></button>'; }).join("")+(s.colunas ? '</div>' : "")+'</div>' : "");
     }).join("");
+    /* item que sobra sozinho na última linha do grupo ocupa a largura toda */
+    Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){
+      var grupo = [];
+      function fecha(){ if(grupo.length % 2) grupo[grupo.length - 1].classList.add("larga"); grupo = []; }
+      Array.prototype.forEach.call(sub.querySelectorAll(".sis-gr,.sis-it"), function(n){ if(n.classList.contains("sis-gr")) fecha(); else grupo.push(n); });
+      fecha();
+    });
     contagens();
     el.menu.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
@@ -462,7 +469,7 @@ var SIS = (function(){
   function marcarMenu(){
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sec[data-s]"), function(b){
       var s = b.getAttribute("data-s"), aberto = s === st.aberta;   /* só abre o que a pessoa tocar */
-      b.classList.toggle("atual", s === (st.sec === "mapa" ? "acostagem" : (st.sec || "inicio")));
+      b.classList.toggle("atual", s === (st.aberta || (st.sec === "mapa" ? "acostagem" : (st.sec || "inicio"))));   /* com um submenu aberto, o destaque é do botão dele */
       if(b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", aberto ? "true" : "false");
     });
     Array.prototype.forEach.call(el.menu.querySelectorAll(".sis-sub"), function(sub){ sub.classList.toggle("on", sub.getAttribute("data-sub") === st.aberta);
