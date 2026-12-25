@@ -719,8 +719,13 @@ function auth_(token) {
   return u;
 }
 
-/* rode UMA vez no editor do Apps Script para autorizar o envio de e-mail */
-function autorizarEmail() { Logger.log(MailApp.getRemainingDailyQuota()); }
+function alterarSenha_(u, b) {
+  if (!confere_(b.atual, u.hash)) throw erro('A senha atual não confere.');
+  if (String(b.nova || '').length < 6) throw erro('A nova senha precisa ter pelo menos 6 caracteres.');
+  ss_().getSheetByName(ABA_USU).getRange(u.r, 8).setValue(novoHash_(b.nova));
+  log_(u, 'trocou a senha', '', '', '', '');
+  return {ok: true};
+}
 
 /* ---------- permissões ---------- */
 function permissao_(u, sitAtual, sitNova) {
@@ -3148,6 +3153,7 @@ function doPost(e) {
       case 'salvar': return json(salvar_(u, b.registro));
       case 'excluir': return json(excluir_(u, b));
       case 'aviso': return json(salvarAviso_(u, b));
+      case 'senha': return json(alterarSenha_(u, b));
       case 'usuarios': return json(listarUsuarios_(u));
       case 'usuario_salvar': return json(salvarUsuario_(u, b));
       case 'usuario_senha': return json(senhaUsuario_(u, b));
@@ -3217,7 +3223,7 @@ function cadastrarUsuario(primeiro) {
   var adm = primeiro ? 'sim' : (ui.alert('Administrador?', 'Esta pessoa será administradora (pode tudo, inclusive excluir embarcações)?', ui.ButtonSet.YES_NO) === ui.Button.YES ? 'sim' : 'não');
   var hash = ex ? ex.hash : '';
   if (!ex || ui.alert('Senha', 'Trocar também a senha desta pessoa?', ui.ButtonSet.YES_NO) === ui.Button.YES) {
-    var senha = pergunta_('Senha provisória', 'Senha provisória (mínimo 6 caracteres).:'); if (!senha) return;
+    var senha = pergunta_('Senha provisória', 'Senha provisória (mínimo 6 caracteres). A pessoa pode trocar depois em "Minha senha" no site:'); if (!senha) return;
     if (senha.length < 6) { ui.alert('A senha precisa ter pelo menos 6 caracteres.'); return; }
     hash = novoHash_(senha);
   }
