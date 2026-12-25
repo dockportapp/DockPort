@@ -568,14 +568,24 @@ var SIS = (function(){
   /* Line-up: uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas). O Histórico saiu daqui: fica em Relatórios.
      A Descarga também saiu das abas: agora é aberta de dentro de cada embarcação (botão "Descarga" do cartão e janela de edição). */
   var volta = {s:"acostagem", i:"atracados"};   /* para onde o botão "Voltar" da Operação de descarga leva */
+  var abaPos = -1;   /* posição anterior do bloco deslizante (as abas são recriadas a cada troca) */
   function abasLU(atual){
     var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '">' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
+    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '" style="--n:' + A.length + ';--i:' + (abaPos < 0 ? A.map(function(a){ return a[0]; }).indexOf(k) : abaPos) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
       '</div>';
   }
   function ligaAbasLU(){
+    var barra = el.in.querySelector(".sis-abas");
+    if(barra){
+      var bs = Array.prototype.slice.call(barra.querySelectorAll("[data-lab]"));
+      var novo = bs.map(function(b){ return b.getAttribute("aria-selected"); }).indexOf("true");
+      barra.setAttribute("data-dir", abaPos > novo ? "e" : "d");
+      abaPos = novo;
+      void barra.offsetWidth;   /* desenha na posição antiga antes de deslizar */
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ barra.style.setProperty("--i", novo); }); });
+    }
     Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
       b.onclick = function(){
         var k = b.getAttribute("data-lab");
