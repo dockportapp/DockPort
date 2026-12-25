@@ -4973,8 +4973,10 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis.lu #folder .folder-body:not(#_){margin-top:12px !important}
 }
 
-/* menu: botão principal destacado na cor do tema */
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sec.atual:not(#_){background:linear-gradient(160deg,color-mix(in srgb,var(--head,#263e59) 82%,#fff),var(--head,#263e59)) !important}
+/* menu (celular): botão principal destacado na cor do tema; no computador o selecionado fica com fundo branco */
+@media screen and (max-width:860px){
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sec.atual:not(#_){background:linear-gradient(160deg,color-mix(in srgb,var(--head,#263e59) 82%,#fff),var(--head,#263e59)) !important}
+}
 /* barra de rolagem do mapa na cor do tema */
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body .mapa-card .mapa-wrap:not(#_){scrollbar-color:var(--head,#263e59) color-mix(in srgb,var(--head,#263e59) 18%,#fff) !important;scrollbar-width:thin}
 /* o "Sair" aparecia duas vezes */
