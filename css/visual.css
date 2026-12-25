@@ -5022,3 +5022,15 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo,
 @media screen and (max-width:860px){
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest{gap:5px 10px !important;padding-top:5px !important;border-top:1px solid var(--c-e3eaf2,#E3EAF2)}
 }
+
+/* ===== Cards: linhas dividindo os assuntos ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .specs:not(:empty){border-top:1px solid var(--c-c3d3e4,#C3D3E4);margin-top:4px !important;padding-top:4px}
+@media screen and (min-width:901px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-who,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-prog,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .acts{align-self:stretch !important;border-left:1px solid var(--c-c3d3e4,#C3D3E4) !important;padding-left:12px !important}
+}
+@media screen and (max-width:900px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest{gap:0 !important;padding-top:0 !important;border-top:1px solid var(--c-c3d3e4,#C3D3E4) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div{align-self:stretch;padding:5px 8px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div:nth-child(odd){padding-left:0 !important;border-right:1px solid var(--c-c3d3e4,#C3D3E4)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div:nth-child(n+3){border-top:1px solid var(--c-c3d3e4,#C3D3E4)}
+}
