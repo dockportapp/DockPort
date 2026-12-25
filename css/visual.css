@@ -4972,3 +4972,22 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
 @media screen and (max-width:860px){
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis.lu #folder .folder-body:not(#_){margin-top:12px !important}
 }
+
+/* menu: botão principal destacado na cor do tema */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sec.atual:not(#_){background:linear-gradient(160deg,color-mix(in srgb,var(--head,#263e59) 82%,#fff),var(--head,#263e59)) !important}
+/* barra de rolagem do mapa na cor do tema */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .mapa-card .mapa-wrap:not(#_){scrollbar-color:var(--head,#263e59) color-mix(in srgb,var(--head,#263e59) 18%,#fff) !important;scrollbar-width:thin}
+/* o "Sair" aparecia duas vezes */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-user button[data-a="sair"]:not(#_)::after{content:none !important}
+@media screen and (max-width:860px){
+  /* submenu: grupos separados e itens em botões do mesmo tamanho */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub.on:not(#_){grid-template-columns:repeat(2,minmax(0,1fr)) !important;grid-auto-rows:auto !important;gap:8px !important;padding:8px 10px 12px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-ph:not(#_){grid-column:1/-1 !important;margin:-2px -4px 0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-gr:not(#_){grid-column:1/-1 !important;margin:10px 0 0 !important;padding:2px 0 2px 10px !important;border-left:4px solid var(--head,#263e59) !important;color:var(--head,#263e59) !important;font-size:13px !important;font-weight:700 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it:not(#_){flex-direction:column !important;justify-content:center !important;align-items:center !important;gap:6px !important;min-height:60px !important;height:auto !important;padding:10px 8px !important;border:1px solid color-mix(in srgb,var(--head,#263e59) 22%,#fff) !important;border-radius:12px !important;background:#fff !important;font-size:13px !important;line-height:1.25 !important;text-align:center !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it .sis-tx:not(#_){text-align:center !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it.larga:not(#_){grid-column:1/-1 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it[aria-current="page"]:not(#_){border:2px solid var(--head,#263e59) !important;background:color-mix(in srgb,var(--head,#263e59) 10%,#fff) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it[aria-current="page"]:not(#_)::before{content:none !important}
+}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-ph:not(#_){background:var(--head,#263e59) !important}
