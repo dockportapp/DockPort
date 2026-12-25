@@ -4940,3 +4940,8 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc b:not(#_){font-size:14px !important;margin:0 !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc:last-child:nth-child(odd):not(#_){grid-column:1/-1 !important}
 }
+@media screen{
+  /* "Carregando dados": escuro sobre o painel claro */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(#m#n#o#p#q#r#s#t#u#v#x) .loading .loading-t{color:#22344f !important;-webkit-text-fill-color:#22344f !important;background:none !important;text-shadow:none !important;opacity:1 !important;font-weight:700 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(#m#n#o#p#q#r#s#t#u#v#x) .loading .spinner{border-color:rgba(53,85,122,.22) !important;border-top-color:#35557a !important}
+}
