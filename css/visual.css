@@ -4854,3 +4854,12 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:20px !importa
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .titles h1{display:block !important;margin:2px 0 0 !important;padding:0 !important;font:500 11.5px/1.3 var(--f-body) !important;color:rgba(255,255,255,.75) !important;white-space:normal !important}
   @media (max-width:700px){html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .titles p{display:none !important}}
 }
+@media screen{
+  /* login com contraste: fundo escuro, cartão cinza-azulado, campos brancos com borda */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate:not(#_){background:var(--rf-carta),radial-gradient(700px 500px at 50% 30%,color-mix(in srgb,var(--blue,#1F5A94) 55%,transparent),transparent 70%),var(--rf-fundo) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card{background:linear-gradient(180deg,#eef2f7,#dde4ed) !important;border:1px solid rgba(255,255,255,.55) !important;box-shadow:0 30px 70px -20px rgba(0,0,0,.75) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card :is(.gt-f>span,h1){color:#17212f !important;font-weight:700 !important;text-shadow:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card .gt-f :is(input:not([type=checkbox]),select){background-color:#fff !important;border:1px solid #9fadbf !important;color:#17212f !important;min-height:48px !important;box-shadow:inset 0 1px 3px rgba(16,24,40,.10) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card .gt-f input::placeholder{color:#66758a !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card .gt-f :is(input,select):focus{border-color:var(--blue,#1F5A94) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue,#1F5A94) 28%,transparent) !important}
+}
