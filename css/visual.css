@@ -4929,3 +4929,14 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer :is(h3,strong):not(#_):not(#__){color:#fff !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer > :not(.f-zona-lk):not(#_){background:transparent !important;font-size:13px !important}
 }
+@media screen{
+  /* janela Nova embarcação: busca primeiro, opções em grade */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .nv-hist:not(#_){margin:4px 0 14px !important;padding:12px !important;border:0 !important;border-radius:14px !important;background:#e5eef8 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .nv-hist .nota:not(#_):empty{display:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .nv-leg{margin:0 0 8px !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:.12em;text-transform:uppercase;color:#5d6b80 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha:not(#_){display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc:not(#_):not(#__){display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:8px !important;min-height:96px !important;padding:12px 8px !important;text-align:center !important;background:linear-gradient(180deg,#fff,#edf1f6) !important;border:1px solid #dde4ee !important;border-radius:14px !important;box-shadow:0 8px 18px -12px rgba(8,16,28,.45) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc:not(#_):not(#__)::before{position:static !important;margin:0 !important;transform:none !important;flex:none}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc b:not(#_){font-size:14px !important;margin:0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog .escolha .btn.esc:last-child:nth-child(odd):not(#_){grid-column:1/-1 !important}
+}
