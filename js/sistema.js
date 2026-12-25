@@ -489,6 +489,14 @@ var SIS = (function(){
   /* SUBMENU colado no cabeçalho: a barra de abas que a tela desenha dentro do painel (Line-up) é levada para #sis-faixa, logo abaixo do cabeçalho.
      Ao trocar de aba a barra NÃO é recriada: só muda a aba marcada, a cor de fundo */
   function assinaturaBarra(b){ return (b.getAttribute("aria-label") || "") + "|" + Array.prototype.map.call(b.querySelectorAll("button"), function(x){ return x.getAttribute("data-lab") || x.getAttribute("data-aba") || ""; }).join(","); }
+  function moveInd(barra){   /* leva o bloco azul até a aba marcada, na barra que está na tela */
+    var bs = Array.prototype.slice.call(barra.querySelectorAll("[data-lab]")); if(!bs.length) return;
+    var novo = bs.map(function(b){ return b.getAttribute("aria-selected"); }).indexOf("true");
+    var antes = +barra.style.getPropertyValue("--i");
+    if(novo < 0 || novo === antes) return;
+    barra.setAttribute("data-dir", novo < antes ? "e" : "d");
+    barra.style.setProperty("--i", novo);
+  }
   function hoist(){
     if(!el.sub) return;
     var nova = el.in.querySelector(":scope > .sis-abas");
@@ -497,6 +505,7 @@ var SIS = (function(){
     if(ant && assinaturaBarra(ant) === assinaturaBarra(nova)){
       Array.prototype.forEach.call(nova.querySelectorAll("button"), function(b, n){ if(b.hasAttribute("aria-selected")) ant.querySelectorAll("button")[n].setAttribute("aria-selected", b.getAttribute("aria-selected")); });
       ant.setAttribute("data-t", nova.getAttribute("data-t") || "");
+      moveInd(ant);
       nova.parentNode.removeChild(nova);
     } else { el.sub.innerHTML = ""; el.sub.appendChild(nova); }
     el.sub.setAttribute("data-t", (el.sub.firstElementChild.getAttribute("data-t") || ""));
@@ -568,24 +577,14 @@ var SIS = (function(){
   /* Line-up: uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas). O Histórico saiu daqui: fica em Relatórios.
      A Descarga também saiu das abas: agora é aberta de dentro de cada embarcação (botão "Descarga" do cartão e janela de edição). */
   var volta = {s:"acostagem", i:"atracados"};   /* para onde o botão "Voltar" da Operação de descarga leva */
-  var abaPos = -1;   /* posição anterior do bloco deslizante (as abas são recriadas a cada troca) */
   function abasLU(atual){
     var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '" style="--n:' + A.length + ';--i:' + (abaPos < 0 ? A.map(function(a){ return a[0]; }).indexOf(k) : abaPos) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
+    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '" style="--n:' + A.length + ';--i:' + A.map(function(a){ return a[0]; }).indexOf(k) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
       '</div>';
   }
   function ligaAbasLU(){
-    var barra = el.in.querySelector(".sis-abas");
-    if(barra){
-      var bs = Array.prototype.slice.call(barra.querySelectorAll("[data-lab]"));
-      var novo = bs.map(function(b){ return b.getAttribute("aria-selected"); }).indexOf("true");
-      barra.setAttribute("data-dir", abaPos > novo ? "e" : "d");
-      abaPos = novo;
-      void barra.offsetWidth;   /* desenha na posição antiga antes de deslizar */
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ barra.style.setProperty("--i", novo); }); });
-    }
     Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
       b.onclick = function(){
         var k = b.getAttribute("data-lab");
@@ -1337,6 +1336,7 @@ var SIS = (function(){
     if(el.root.classList.contains("lu") && st.sec === "acostagem" && st.item !== atual && ABAS.indexOf(atual) >= 0){
       st.item = atual; memo("acostagem|" + atual); marcarMenu(); cmdNova();
       Array.prototype.forEach.call(el.root.querySelectorAll(".sis-abas [data-lab]"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-lab") === atual ? "true" : "false"); });
+      Array.prototype.forEach.call(el.root.querySelectorAll(".sis-abas"), moveInd);
       if(el.sub && !el.sub.hidden){ el.sub.setAttribute("data-t", atual); if(el.sub.firstElementChild) el.sub.firstElementChild.setAttribute("data-t", atual); }
     }
   }
