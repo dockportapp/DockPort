@@ -541,4 +541,95 @@
     html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>.fg{margin:0 12px 12px !important}
     html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>.btns:last-child{margin:14px 0 0 !important;padding:12px 16px !important;width:100% !important;box-sizing:border-box !important;background:var(--w-rodape) !important;border-top:1px solid var(--w-linha) !important}
   }
+  /* ===== 17. Títulos e cabeçalhos em azul Windows 11 =====
+   Sem cor escolhida em Configurações vale #0067C0; se o administrador escolher outra, tudo acompanha. */
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z){--w-accent:var(--c-1f5a94,#0067C0);--blue:var(--c-1f5a94,#0067C0);--w-barra:var(--w-accent);--w-barra-borda:color-mix(in srgb,var(--w-accent) 75%,#000)}
+  /* barras */
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-bar,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>.ftitle,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mapa-sec>.sec-t,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #mapa-sec .sec-t,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) #mapa-sec .sec-t,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.pagina:not(:has(.pg))>h2,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog:not(.pagina)>h2,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:not(.pagina):not(:has(.scroller))>h2,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh{background:var(--w-barra) !important;color:#fff !important;border-color:var(--w-barra-borda) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ftitle :is(.ft-t,.ft-s),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-topo h2,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar h1,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-bar .mn,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-menu .sis-sub .sis-ph b,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar h2,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles :is(h1,p),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top :is(.live-t,.live-t b,.stamp,.stamp b,.stamp strong,.stamp .resp),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-bar :is(b,span,small,div,label,p,h1,h2,h3){color:#fff !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .ft-dot,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sec-t::before{background:#fff !important;box-shadow:none !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top .titles{border-left-color:rgba(255,255,255,.4) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis:not(.lu):not(.mp):not(.vazio) .sis-in[data-t]:not([data-t=""]):not(:has(>dialog.pagina)):not(:has(.pg))::before{background:var(--w-barra) !important;color:#fff !important;border-color:var(--w-barra-borda) !important}
+  /* botões dentro das barras */
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .folder .folder-body>.ftitle .btn-f,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu #folder .ftitle :is(.btn,.btn-f),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) body:not(.sis-on) .top :is(.btn-info,.btn-lock){background:#fff !important;color:var(--w-accent) !important;border-color:#fff !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo){background:rgba(255,255,255,.16) !important;color:#fff !important;border-color:rgba(255,255,255,.45) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo):hover{background:rgba(255,255,255,.28) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b:not(.novo) *{color:inherit !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg>.pg-topo .pg-b.novo *{color:var(--w-accent) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .mpe .mpe-bar .btn.pri{background:#fff !important;color:var(--w-accent) !important}
+  /* menu principal */
+  @media (min-width:861px){
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav{background:var(--w-barra) !important;border-bottom:1px solid var(--w-barra-borda) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{border-right-color:rgba(255,255,255,.28) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand b,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec>svg:first-child,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user b,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user small{color:#fff !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec:is(:hover,[aria-expanded="true"]):not(.atual){background:rgba(255,255,255,.16) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual>svg:first-child{color:var(--w-accent) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-menu .sis-sec.atual{background:#fff !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user{border-left-color:rgba(255,255,255,.28) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user:hover{background:rgba(255,255,255,.12) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-user::before{background:radial-gradient(circle at 50% 39%,var(--w-accent) 0 5px,transparent 5.8px),radial-gradient(ellipse 10px 8px at 50% 84%,var(--w-accent) 0 96%,transparent),#fff !important}
+  }
+  @media (max-width:860px){
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand{background:var(--w-barra) !important;border-bottom-color:var(--w-barra-borda) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-brand b,
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .sis-nav .sis-x{color:#fff !important}
+  }
+  /* janelas: o X e a janela da embarcação */
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(h2,p,p b,.dsub,.steps li),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li:not(.cur):not(.ok){color:#fff !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.cur::before{background:#fff !important;border-color:#fff !important;color:var(--w-accent) !important;box-shadow:0 0 0 4px rgba(255,255,255,.3) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li:not(.cur):not(.ok)::before{background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.55) !important;color:#fff !important}
+  @media (max-width:860px){
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dx{color:#fff !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li{background-color:rgba(255,255,255,.25) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.ok{background-color:rgba(255,255,255,.65) !important}
+    html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .steps li.cur{background-color:#fff !important}
+  }
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-x{color:var(--w-text) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .dpv .dpv-x *{color:inherit !important}
+  /* cabeçalhos de tabela e de lista: azul claro */
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis.lu .list>.row.head,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) table thead th{background:color-mix(in srgb,var(--w-accent) 13%,#fff) !important;color:color-mix(in srgb,var(--w-accent) 80%,#000) !important;font-weight:700 !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .list>.row.head *,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .sis .pg .pg-tab thead th *{color:inherit !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) .cf-card .cf-sec,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog .cf-card h3{color:var(--w-accent) !important;border-bottom-color:color-mix(in srgb,var(--w-accent) 30%,transparent) !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .dsub,
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh .dsub *{color:#fff !important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(.dsub,li:not(.cur):not(.ok)),
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z) dialog.wide:has(.scroller) .dh :is(.dsub,li:not(.cur):not(.ok)) *{color:#fff !important;opacity:1 !important}
 }
