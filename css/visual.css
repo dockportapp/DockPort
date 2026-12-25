@@ -5031,7 +5031,8 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship,h
 @media screen and (max-width:900px){
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest{gap:0 !important;padding-top:0 !important;border-top:1px solid var(--c-c3d3e4,#C3D3E4) !important}
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div{align-self:stretch;padding:5px 8px !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div:nth-child(odd){padding-left:0 !important;border-right:1px solid var(--c-c3d3e4,#C3D3E4)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>.c-cargo{padding-left:0 !important;border-right:1px solid var(--c-c3d3e4,#C3D3E4)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>:is(.c-when,.c-prog){padding-left:0 !important;border-right:0 !important}
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div:nth-child(n+3){border-top:1px solid var(--c-c3d3e4,#C3D3E4)}
 }
 
