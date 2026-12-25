@@ -5091,3 +5091,13 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest>div:first-child
 
 /* Nova embarcação: mesma cor e tamanho da impressora */
 html body .ftitle #lu-nova[hidden]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w){display:none !important}
+
+/* ===== Menu do sistema: cinco abas numa linha só, com o azul deslizando ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas{display:grid !important;grid-template-columns:none !important;grid-auto-flow:column !important;grid-auto-columns:minmax(0,1fr) !important;gap:0 !important;padding:0 !important;position:relative;isolation:isolate;overflow:hidden;background:#fff !important;border-radius:0 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas [data-lab]{grid-column:auto !important;grid-row:auto !important;position:relative !important;z-index:1;margin:0 !important;min-width:0 !important;width:auto !important;padding:8px 1px !important;font-size:10.5px !important;letter-spacing:-.01em !important;text-transform:none !important;background:transparent !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;transition:color .3s ease !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas [data-lab]::before,html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas [data-lab]::after{display:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas [data-lab][aria-selected="true"],html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas [data-lab][aria-selected="true"] *{color:#fff !important;transition-delay:.14s !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas .sis-ind{display:block !important;position:absolute;z-index:0;pointer-events:none;top:0;bottom:0;left:calc(100% / var(--n,5) * var(--i,0));right:calc(100% / var(--n,5) * (var(--n,5) - var(--i,0) - 1));background:var(--rf-ativo)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas[data-dir="d"] .sis-ind{transition:right .38s cubic-bezier(.65,0,.2,1),left .5s cubic-bezier(.65,0,.2,1) .09s}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas[data-dir="e"] .sis-ind{transition:left .38s cubic-bezier(.65,0,.2,1),right .5s cubic-bezier(.65,0,.2,1) .09s}
+@media (prefers-reduced-motion:reduce){html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-abas .sis-ind{transition:none !important}}
