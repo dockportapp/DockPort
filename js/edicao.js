@@ -404,7 +404,7 @@ function chipsDe(s){   /* avisos curtos para quem edita: o que ainda falta */
 function row(s, lista){
   var h = rowBase(s, lista);
   if(!EDIT.on) return h;
-  h = h.replace('<div class="row">', '<div class="row ed">');   /* no modo edição a lista ganha a coluna "Botões de ação" (PC) */
+  h = h.replace('<div class="row r2">', '<div class="row r2 ed">');   /* no modo edição a lista ganha a coluna "Botões de ação" (PC) */
   var b = botoes(s), c = chipsDe(s); if(!b && !c) return h;
   return h.replace(/<\/div>$/, '<div class="acts">'+c+(b ? '<div class="abtns'+((b.match(/class="btn\b/g)||[]).length > 2 ? ' rec">'+b+'<button type="button" class="btn ger" aria-expanded="false">Gerenciar \u25be</button>' : '">'+b)+'</div>' : "")+'</div></div>');
 }

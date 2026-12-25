@@ -1978,6 +1978,7 @@ function rowBase(s,lista){
   var ops = opsDe(s), meta = [];   /* dados da embarcação, um embaixo do outro: nunca quebram no meio */
   function sp(r, v, mono){ return '<div><span>'+r+'</span> <b'+(mono?' class="mono"':'')+'>'+esc(v)+'</b></div>'; }
   if(s.cbo) meta.push(sp('<abbr title="Carimbo: registro que a embarcação recebe no porto a cada atracação">CBO (Carimbo)</abbr>', s.cbo, 1));
+  meta.push('<div'+(ehCB(s.cais)?' title="Berço '+esc(caisBase(s.cais))+' · a contra bordo (atracada ao lado de outra embarcação)"':'')+'><span>Berço</span> <b>'+(s.cais?esc(s.cais):"—")+'</b></div>');   /* logo depois do carimbo */
   if(imoLimpo(s.imo)) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
   if(s.comp) meta.push(sp("Compr.", s.comp));
   if(s.calado) meta.push(sp("Calado", s.calado));
@@ -2003,12 +2004,12 @@ function rowBase(s,lista){
     if(!special && (s.mov||s.prev)) prog = '<div><b>'+num(s.mov||s.prev)+'</b> t movimentadas</div>'+(s.mov ? subtotHtml(s,"m") : subtotHtml(s));
   }
   if(paxEh(s)) prog = paxHtml(s);   /* passageiros: pessoas, não toneladas */
-  return '<div class="row">'+
-    '<div class="c-berth berth-n'+(s.cais.length>3?' sm':'')+'"'+(ehCB(s.cais)?' title="Berço '+esc(caisBase(s.cais))+' · a contra bordo (atracada ao lado de outra embarcação)"':'')+'><small>BERÇO</small>'+(s.cais?esc(s.cais):"—")+'</div>'+
-    '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div></div>'+
+  return '<div class="row r2">'+
+    '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div>'+
+      '<div class="ag who"><span>Agência</span> <b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) && (ops.length||s.operador) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : s.operador)+'</span>' : '')   /* sem operador (ex.: operação sem carga): não mostra nada */+'</div>'+
+    '</div>'+
     '<div class="c-rest">'+
       '<div class="c-cargo"><span class="lab">Carga</span>'+cargo+'</div>'+
-      '<div class="c-who who"><span class="lab">Agência</span><b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) && (ops.length||s.operador) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : s.operador)+'</span>' : '')   /* sem operador (ex.: operação sem carga): não mostra nada */+'</div>'+
       '<div class="c-when when"><span class="lab">Datas</span>'+when+'</div>'+
       '<div class="c-prog prog"><span class="lab">'+esc(paxEh(s) ? "Passageiros e tripulantes" : HEADS[lista][5])+'</span>'+prog+'</div>'+
     '</div></div>';
