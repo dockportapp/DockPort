@@ -7,7 +7,7 @@
 <title>DockPort · Gestão de Operações Portuárias</title>
 <link rel="icon" type="image/png" href="assets/logo/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/visual.css?v=20261225b">
+<link rel="stylesheet" href="css/visual.css?v=20261225c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 </head>
 <body class="gate-on">
@@ -16,7 +16,7 @@
   <div class="wrap">
     <div class="brand">
       <a class="logo" href="./" data-pt-aria="{nome}" aria-label="Início"><img data-logo data-logo-pend src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-pt-alt="Logotipo do {nome}" alt="Logotipo do porto"></a>
-      <div class="titles"><h1>LINE-UP DE EMBARCAÇÕES</h1><p data-pt-t="MEP - Movimentação de embarcações no {nome}">MEP - Movimentação de embarcações</p><span class="live" id="live"><i class="live-dot" aria-hidden="true"></i><span class="live-t">Atualizado <b id="stamp-m">—</b></span></span></div>
+      <div class="titles"><b class="porto-nome" data-pt-t="{nome}"></b><h1>LINE-UP DE EMBARCAÇÕES</h1><p data-pt-t="MEP - Movimentação de embarcações no {nome}">MEP - Movimentação de embarcações</p><span class="live" id="live"><i class="live-dot" aria-hidden="true"></i><span class="live-t">Atualizado <b id="stamp-m">—</b></span></span></div>
     </div>
     <div class="right">
       <button class="btn-info" id="btn-info" type="button" aria-haspopup="dialog" aria-controls="msheet" aria-label="Informações do porto, responsável e atualização" title="Informações"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".6" fill="currentColor"/></svg></button>
@@ -187,7 +187,6 @@
   </div>
 </div>
 
-<script src="js/metal.js?v=20261224b"></script>
 <script src="js/base.js?v=20261223zc"></script>
 <script src="js/edicao.js?v=20261223ze"></script>
 <script src="js/balanca-leitor.js?v=20261223s"></script>
