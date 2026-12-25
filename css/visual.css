@@ -5005,22 +5005,20 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-ph:n
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .right>button{flex:none !important}
 }
 
-
-/* ===== Cards das embarcações: dados separados por categoria (nome/características, carga, agência, datas, movimentação) ===== */
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row.head:not(.mvr){display:none !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship{min-width:0;align-self:stretch;border:1px solid var(--c-d3dfec,#d3dfec) !important;border-radius:12px !important;overflow:hidden;background:var(--c-f4f8fc,#f4f8fc) !important;padding:0 !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .ship{display:flex !important;align-items:center;gap:9px;margin:0 !important;padding:10px 12px !important;background:var(--head,var(--c-263e59,#263e59)) !important;color:#fff !important;font-size:17px !important;line-height:1.2 !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px !important;margin:0 !important;padding:8px !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs:empty{display:none !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div{min-width:0;white-space:normal !important;overflow:visible !important;background:#fff;border:1px solid var(--c-dfe8f2,#dfe8f2);border-radius:8px;padding:5px 8px}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div>span{display:block;font-size:10.5px !important;font-weight:600;color:var(--c-5d7288,#5d7288) !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div>b{display:block;font-size:13px !important;font-weight:700;color:var(--c-14467a,#14467a) !important;overflow-wrap:anywhere}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo{--t:#8a5a12;--bg:#fdf7ec;--bd:#ecdcba}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-who{--t:#5b4691;--bg:#f6f3fc;--bd:#ddd4ef}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when{--t:#12666b;--bg:#eef8f8;--bd:#c6e3e4}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-prog{--t:#2b6b3f;--bg:#f0f8f2;--bd:#cbe4d2}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) :is(.c-cargo,.c-who,.c-when,.c-prog){min-width:0;align-self:stretch;background:var(--bg) !important;border:1px solid var(--bd) !important;border-top:3px solid var(--t) !important;border-radius:12px !important;padding:9px 11px !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .lab{display:block !important;margin:0 0 7px !important;padding:0 0 5px !important;border-bottom:1px solid var(--bd);font:700 12.5px var(--f-body) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--t) !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when div:has(>.dt){display:flex;flex-direction:column;gap:1px;margin:0 0 7px;font-size:11px !important;font-weight:600;color:#557 !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when .dt{font-size:13.5px !important;font-weight:700;color:var(--c-10303a,#10303a) !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when .rel{display:inline-block;margin:-3px 0 8px;padding:2px 9px;border-radius:999px;background:#12666b !important;color:#fff !important;font-size:11px !important;font-weight:700}
+/* ===== Cards das embarcações: compactos e discretos ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr){padding-top:7px !important;padding-bottom:7px !important;row-gap:5px !important;min-height:0 !important;margin-bottom:6px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .ship{margin:0 !important;font-size:15px !important;line-height:1.2 !important;color:var(--head,#263e59) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .specs{display:flex !important;flex-wrap:wrap;gap:0 10px !important;margin-top:2px !important;font-size:11.5px !important;line-height:1.4}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .specs>div{white-space:nowrap}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .specs span{color:var(--c-677b8f,#677B8F) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .specs b{color:var(--c-14467a,#14467a) !important;font-weight:600}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-who,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-prog{min-width:0;font-size:12px !important;line-height:1.35 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest>div>div,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest .meta,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest .dt,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest b{font-size:12px !important;line-height:1.35 !important;margin-top:0 !important;margin-bottom:0 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .lab{margin:0 !important;font:600 10px/1.3 var(--f-body) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--c-677b8f,#677B8F) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .bar{height:4px !important;margin:2px 0 !important}
+@media screen and (min-width:861px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-who,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when,html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-prog{border-left:1px solid var(--c-e3eaf2,#E3EAF2);padding-left:10px !important}
+}
+@media screen and (max-width:860px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-rest{gap:5px 10px !important;padding-top:5px !important;border-top:1px solid var(--c-e3eaf2,#E3EAF2)}
+}
