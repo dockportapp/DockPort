@@ -1,0 +1,44 @@
+/* DockPort · css/refino.css: acabamento sobre o win11.css (só aparência, só na tela).
+   Para desfazer, apague a linha deste arquivo no index.html. */
+@media screen{
+  html:not(#a#b#c#d#e#f#g#h#i#j#k){
+    --f-display:"Manrope","Segoe UI",system-ui,sans-serif !important;
+    --f-body:"Manrope","Segoe UI",system-ui,sans-serif !important;
+    --rf-fundo:color-mix(in srgb,var(--blue,#1F5A94) 28%,#070c13);
+    --rf-barra:linear-gradient(180deg,color-mix(in srgb,var(--blue,#1F5A94) 72%,#0b121b),color-mix(in srgb,var(--blue,#1F5A94) 48%,#0b121b));
+    --rf-painel:#eef1f5;
+    --rf-sombra:0 1px 2px rgba(0,0,0,.25),0 24px 48px -24px rgba(0,0,0,.6);
+    /* textura: curvas de profundidade, como em carta náutica */
+    --rf-carta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240' fill='none' stroke='%23fff' stroke-opacity='.045'%3E%3Cpath d='M0 30C100 0 200 60 300 30S500 0 600 30M0 72C120 48 190 112 300 80S480 36 600 72M0 130C90 150 210 96 330 128S510 160 600 130M0 188C110 164 220 226 340 194S500 166 600 188'/%3E%3C/svg%3E");
+  }
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(body,.gate,.sis,.sis .sis-body){
+    background:var(--rf-carta),radial-gradient(1100px 560px at 50% -8%,color-mix(in srgb,var(--blue,#1F5A94) 45%,transparent),transparent 70%),var(--rf-fundo) !important;
+    background-attachment:fixed !important}
+
+  /* barras superiores */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top{background:var(--rf-barra) !important;border-bottom:1px solid rgba(255,255,255,.12) !important;box-shadow:0 8px 24px -12px rgba(0,0,0,.6) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .titles h1{color:#fff !important;font-weight:700 !important;letter-spacing:.01em !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .top .logo img{height:58px !important;width:auto !important;border-radius:10px !important}
+  @media (min-width:861px){
+    html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav{background:var(--rf-barra) !important;border-bottom:1px solid rgba(255,255,255,.12) !important}
+    html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand img{height:44px !important;width:auto !important;max-width:120px !important;object-fit:contain !important}
+  }
+  @media (max-width:700px){
+    html:not(#a#b#c#d#e#f#g#h#i#j#k) body .top .logo img{height:42px !important;max-width:48px !important;object-fit:contain !important}
+  }
+
+  /* janelas claras sobre o fundo escuro */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .folder .folder-body,
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis:not(.lu):not(.mp):not(.vazio) .sis-in:not(:has(>dialog.pagina)){
+    background:var(--rf-painel) !important;border:1px solid rgba(255,255,255,.5) !important;border-radius:16px !important;box-shadow:var(--rf-sombra) !important;padding:12px !important;margin-bottom:20px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:14px !important;box-shadow:0 32px 80px -16px rgba(0,0,0,.55) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina)::backdrop{background:rgba(5,10,18,.62) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+
+  /* login */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .gt-card{background:linear-gradient(180deg,#fff,#f5f7fa) !important;border-radius:18px !important;box-shadow:var(--rf-sombra) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .gt-card .gt-dock img{height:128px !important;max-height:128px !important}
+
+  /* detalhe nos botões principais */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.14),transparent) !important;transition:filter .15s,box-shadow .15s}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) .btn.pri:hover{filter:brightness(1.08);box-shadow:0 6px 16px -8px var(--blue,#1F5A94) !important}
+}
