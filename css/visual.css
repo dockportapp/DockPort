@@ -4863,3 +4863,10 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:20px !importa
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card .gt-f input::placeholder{color:#66758a !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .gate .gt-card .gt-f :is(input,select):focus{border-color:var(--blue,#1F5A94) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue,#1F5A94) 28%,transparent) !important}
 }
+@media screen{
+  /* topo público: nome colado ao logo */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .brand:not(#_){justify-content:flex-start !important;flex-wrap:nowrap !important;gap:10px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .brand .logo:not(#_){width:48px !important;min-width:48px !important;max-width:48px !important;height:48px !important;flex:0 0 48px !important;margin:0 !important;padding:0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .brand .titles:not(#_){flex:0 1 auto !important;width:auto !important;margin:0 !important;padding:0 !important;text-align:left !important;justify-self:start !important;align-items:flex-start !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(.sis-on) .top .brand .titles :is(.porto-nome,h1):not(#_){text-align:left !important;margin-left:0 !important;margin-right:0 !important}
+}
