@@ -4886,3 +4886,18 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:20px !importa
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .folder .folder-body>.ftitle:not(#_){margin:-12px -12px 12px !important;width:auto !important;max-width:none !important;align-self:stretch !important;border-radius:15px 15px 0 0 !important;border:0 !important;border-bottom:1px solid rgba(255,255,255,.14) !important;box-shadow:0 8px 16px -12px rgba(21,33,52,.7) !important}
 }
 html:not(#a#b#c#d#e#f#g#h#i#j#k){--blue-rgb:53,85,122 !important;--blue-dk-rgb:34,52,79 !important;--blue-soft:#eef0f4 !important}
+@media screen and (max-width:860px){
+  /* botões de comando compactos nos cards */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns:not(#_){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-rows:auto !important;gap:6px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns .btn:not(#_){display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;aspect-ratio:auto !important;height:52px !important;min-height:52px !important;max-height:52px !important;padding:4px !important;gap:3px !important;border-radius:10px !important;font-size:11.5px !important;line-height:1.15 !important;box-shadow:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns .btn:not(#_) svg{width:18px !important;height:18px !important;flex:none !important}
+}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !important}
+@media screen and (max-width:860px){
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec:not(#_){grid-template-columns:repeat(6,minmax(0,1fr)) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec .btn:not(#_){grid-column:span 2 !important;order:3}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec .btn.pri:not(#_){grid-column:span 3 !important;order:1}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec .btn.ger:not(#_){display:flex !important;grid-column:span 3 !important;order:2}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec:not(:has(.btn.pri)) .btn.ger:not(#_){grid-column:1/-1 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .acts .abtns.rec:not(.aberto) .btn:not(.pri):not(.ger):not(#_){display:none !important}
+}
