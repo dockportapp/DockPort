@@ -1518,7 +1518,7 @@ function abrirNovo(){
   if(op.length === 1){ novo(op[0][0]); return; }
   var CURTO = {rascunhos:"Previsão", previstos:"Prevista", fundeados:"Já chegou", atracados:"Já atracou", desatracados:"Já saiu"};
   var d = dlg('<h2>Nova embarcação</h2>'+
-    '<div class="nv-hist"><label><span>Já esteve no porto? (opcional)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Nome ou IMO"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info"></p></div>'+
+    '<div class="nv-hist"><label><span>Embarcação já esteve no porto? (Se não, ignore)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Nome ou IMO"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info"></p></div>'+
     '<p class="nv-leg">Situação</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'" title="'+esc(x[2])+'"><b>'+esc(CURTO[x[0]] || x[1])+'</b></button>'; }).join("")+'</div>'+
     '<div class="btns"><button class="btn" data-x type="button">Cancelar</button></div>');
   var inp = d.querySelector("#nv_busca"), info = d.querySelector("#nv_info"), DICA = info.textContent;
@@ -1535,7 +1535,7 @@ function abrirNovo(){
     var r = achar(), dt = r ? parseDate(r.saida || r.chegada) : null;
     info.classList.remove("err");
     info.textContent = !inp.value.trim() ? DICA
-      : r ? r.navio + (r.nacionalidade ? " · " + r.nacionalidade : "") + (dt ? " · última escala em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + ". Agora toque em uma das opções acima."
+      : r ? r.navio + (r.nacionalidade ? " · " + r.nacionalidade : "") + (dt ? " · última escala em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + ". Agora toque em uma das opções abaixo."
       : "Não achei essa embarcação no histórico. Confira o nome ou deixe em branco para cadastrar do zero.";
   });
   d.addEventListener("click", function(e){
