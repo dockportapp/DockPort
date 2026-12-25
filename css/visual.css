@@ -4967,3 +4967,8 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body #mapa-sec>.sec-t:not(#_):not(#__){margin:-12px -12px 12px !important;background:var(--rf-barra) !important;border:0 !important;border-bottom:1px solid rgba(255,255,255,.14) !important;border-radius:15px 15px 0 0 !important;box-shadow:0 8px 16px -12px rgba(21,33,52,.7) !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body #mapa-sec>.mapa-card:not(#_){margin-left:0 !important;margin-right:0 !important}
 }
+
+/* celular: respiro entre os botões do line-up e o título da janela */
+@media screen and (max-width:860px){
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis.lu #folder .folder-body:not(#_){margin-top:12px !important}
+}
