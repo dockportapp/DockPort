@@ -4875,7 +4875,7 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) dialog:not(.pagina){border-radius:20px !importa
   html:not(#a#b#c#d#e#f#g#h#i#j#k){
     --blue:#35557a !important;            /* Classic Blue, suavizado */
     --rf-fundo:#111c2b !important;
-    --rf-painel:#eeece7 !important;       /* Cloud Dancer */
+    --rf-painel:#e5eef8 !important;       /* azul claro */
     --rf-barra:linear-gradient(180deg,#31486a,#22344f) !important;
     --rf-ativo:linear-gradient(165deg,#4a678c,#2b4363 70%,#253a57) !important;
   }
@@ -4905,4 +4905,27 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .abtns .btn.ger:not(#_){display:none !impo
   /* Line-up no celular: botões em grade 3 x 2, com "Nova" como sexto botão */
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(#m#n#o#p#q#r#s#t#u#v#x) .sis .sis-faixa .sis-abas{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-template-areas:none !important;grid-auto-flow:row !important;grid-auto-columns:auto !important;gap:6px !important;width:100% !important;min-width:0 !important;overflow:visible !important}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body:not(#m#n#o#p#q#r#s#t#u#v#x) .sis .sis-faixa .sis-abas :is([data-lab],.sis-nova:not([hidden])){position:relative !important;inset:auto !important;grid-area:auto !important;grid-column:auto !important;width:auto !important;min-width:0 !important;height:auto !important;min-height:60px !important;margin:0 !important;padding:6px 4px !important;border-radius:12px !important;font-size:12px !important;white-space:nowrap !important}
+}
+@media screen{
+  /* acesso rápido e rodapé no padrão escuro do sistema */
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer:not(#_),
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .f-zona:not(#_){background:transparent !important;border:0 !important;box-shadow:none !important;color:#c5d1e0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer:not(#_){background:linear-gradient(180deg,rgba(12,20,33,.55),#0c1421) !important;border-top:1px solid rgba(255,255,255,.10) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer :is(.f-zona,.wrap,.f-lk):not(#_)::before,
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer :is(.f-zona,.wrap,.f-lk):not(#_)::after{display:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .f-lk-head h2:not(#_){color:#fff !important;font:700 12px/1.4 var(--f-display) !important;letter-spacing:.18em !important;text-shadow:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-grid:not(#_){display:grid !important;grid-template-columns:repeat(auto-fit,minmax(250px,1fr)) !important;gap:10px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-card:not(#_){display:flex !important;flex-direction:row !important;align-items:center !important;gap:12px !important;min-height:0 !important;height:100% !important;padding:12px !important;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04)) !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:14px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 24px -18px #000 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-card:not(#_):hover{border-color:rgba(255,255,255,.28) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-ic:not(#_){flex:0 0 64px !important;width:64px !important;height:48px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:6px !important;background:var(--rf-ativo) !important;border:0 !important;border-radius:10px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18) !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-ic img:not(#_){max-width:100% !important;max-height:36px !important;width:auto !important;height:auto !important;object-fit:contain !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-tx:not(#_){flex:1 1 auto !important;min-width:0 !important;text-align:left !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-tx b:not(#_){display:block !important;color:#fff !important;font-size:14.5px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-tx span:not(#_){display:block !important;color:#aebdd0 !important;font-size:12px !important;line-height:1.4 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-tx em:not(#_){display:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-go:not(#_){background:none !important;border:0 !important;box-shadow:none !important;color:#8fa6c4 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer :is(p,div,span:not(.lk-ic),strong,b,a:not(.lk-card),h3):not(#_){color:#b7c5d8 !important;text-shadow:none !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer .lk-tx b:not(#_):not(#__),
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer :is(h3,strong):not(#_):not(#__){color:#fff !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body footer > :not(.f-zona-lk):not(#_){background:transparent !important;font-size:13px !important}
 }
