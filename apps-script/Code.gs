@@ -1651,7 +1651,10 @@ var CAD_ = {
     {k: 'codigo', h: 'Patrimônio / código', r: 'Patrimônio / código', max: 40, l: 1},
     {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* no fim, para não mudar a posição das colunas da planilha que já existe */
+    {k: 'prop', h: 'Propriedade', r: 'Propriedade', t: 'sel', o: ['Porto', 'Terceiros'], l: 1, apos: 'tipo'},
+    {k: 'empresa', h: 'Empresa proprietária', r: 'Empresa proprietária', max: 120, ref: 'empresas', se: ['prop', 'Terceiros'], l: 1, apos: 'prop'}])},
   /* CAIS (pai) e BERÇOS (filhos): um cais tem vários berços; cada berço pertence a um cais só (o nome do berço é único no porto).
      A embarcação atraca num berço. Cabeços e defensas ficam no cais (a "ordem no cais" vale para o cais inteiro).
      Antes esta aba era CAD_BERCOS (uma linha por berço): na primeira abertura ela é renomeada (abaAnt), os títulos são trocados e cada linha antiga
