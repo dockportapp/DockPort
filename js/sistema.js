@@ -610,7 +610,7 @@ var SIS = (function(){
       var svg = function(d){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
       box.innerHTML = '<button type="button" class="btn lu-aco" id="lu-busca" aria-expanded="false" aria-controls="q">' + svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
         '<button type="button" class="btn lu-aco" id="lu-imp" title="Imprimir" aria-label="Imprimir">' + svg('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>') + '<span>Imprimir</span></button>';
-      box.insertAdjacentHTML("beforeend", '<button type="button" class="btn lu-aco" id="lu-nova" title="Cadastrar nova embarcação" hidden>' + svg('<path d="M3 12h11l-1.6 5H4.6z"/><path d="M6 12V8h5v4"/><path d="M18.5 5v7M15 8.5h7"/>') + '<span>Nova embarcação</span></button>');
+      box.querySelector("#lu-imp").insertAdjacentHTML("beforebegin", '<button type="button" class="btn lu-aco" id="lu-nova" title="Cadastrar nova embarcação" hidden>' + svg('<path d="M3 12h11l-1.6 5H4.6z"/><path d="M6 12V8h5v4"/><path d="M18.5 5v7M15 8.5h7"/>') + '<span>Nova embarcação</span></button>');
       ft.appendChild(box);
       $("lu-nova").onclick = function(){ if(typeof abrirNovo === "function") abrirNovo(); };
       
