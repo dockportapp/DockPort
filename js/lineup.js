@@ -1646,7 +1646,7 @@ function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou n
   if(!s.linhas && /\+/.test(s.mod || "")) return null;   /* só o texto da planilha e modalidade mista: não dá para saber qual produto é qual */
   var sent = (l && l.s) || (s.mod === "EXPORTAÇÃO" ? "E" : s.mod === "IMPORTAÇÃO" ? "D" : ""); if(!sent) return null;
   var exp = sent === "E";
-  return {exp:exp, ab:(nv.sigla === "CAB" ? (exp ? "EMB" : "DESC") : (exp ? "EXP" : "IMP")) + "-" + nv.sigla, t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
+  return {exp:exp, ab:(nv.sigla === "CAB" ? (exp ? "EMB" : "DESC") : (exp ? "EXP" : "IMP")) + "-" + (nv.sigla === "CAB" ? "CB" : nv.sigla), t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
 }
 function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta da embarcação (empate: a do primeiro produto) */
   var ls = linhasDe(s), soma = {}, ordem = [], ref = {};
