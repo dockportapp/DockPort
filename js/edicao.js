@@ -1516,8 +1516,10 @@ var NOVO_DL = null;
 function abrirNovo(){
   var op = opcoesNovo(); if(!op.length) return;
   if(op.length === 1){ novo(op[0][0]); return; }
-  var d = dlg('<h2>Nova embarcação</h2><p>Em que ponto ela está?</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></button>'; }).join("")+'</div>'+
-    '<div class="nv-hist"><label><span>Já esteve no porto? Aproveite os dados (opcional)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Digite o nome ou o IMO da embarcação"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info">Escolha a embarcação na lista e depois toque em uma das opções acima: o formulário já vem com os dados dela.</p></div>'+
+  var CURTO = {rascunhos:"Previsão", previstos:"Prevista", fundeados:"Já chegou", atracados:"Já atracou", desatracados:"Já saiu"};
+  var d = dlg('<h2>Nova embarcação</h2>'+
+    '<div class="nv-hist"><label><span>Já esteve no porto? (opcional)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Nome ou IMO"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info"></p></div>'+
+    '<p class="nv-leg">Situação</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'" title="'+esc(x[2])+'"><b>'+esc(CURTO[x[0]] || x[1])+'</b></button>'; }).join("")+'</div>'+
     '<div class="btns"><button class="btn" data-x type="button">Cancelar</button></div>');
   var inp = d.querySelector("#nv_busca"), info = d.querySelector("#nv_info"), DICA = info.textContent;
   function achar(){ var v = inp.value.trim(); if(!v) return null; var isImo = /^\d{7}$/.test(v); return achaNavio(isImo ? "" : v, isImo ? v : ""); }
