@@ -3731,9 +3731,9 @@ html body .sis.sis :is(.list>.row .acts,.acts) .abtns .btn.dng:not(#_):not(#__):
 html body .sis.lu #folder:not([data-t="desatracados"]) .lu-cmds #lu-busca:not(#_):not(#__):not(#___),
 html body .sis.lu #folder:not([data-t="desatracados"]) .tools .tools-row .searchbox:not(#_):not(#__):not(#___):not(#____){display:none}
 html body .sis.lu #folder .ftitle .lu-cmds:not(#_):not(#__){display:flex;flex-wrap:nowrap;flex:none;width:auto;margin-left:auto;justify-content:flex-end;gap:10px}
-html body .sis.lu #folder .lu-cmds #lu-imp:not(#_):not(#__):not(#___){flex:0 0 52px;width:52px;height:48px;min-height:48px;padding:0}
-html body .sis.lu #folder .lu-cmds #lu-imp svg{width:23px;height:23px}
-html body .sis.lu #folder .lu-cmds #lu-imp span:not(#_){display:none}
+html body .sis.lu #folder .lu-cmds :is(#lu-imp,#lu-nova):not(#_):not(#__):not(#___){flex:0 0 52px;width:52px;height:48px;min-height:48px;padding:0}
+html body .sis.lu #folder .lu-cmds :is(#lu-imp,#lu-nova) svg{width:23px;height:23px}
+html body .sis.lu #folder .lu-cmds :is(#lu-imp,#lu-nova) span:not(#_){display:none}
 html body .sis.lu #folder .lu-cmds .btn[hidden]:not(#_):not(#__):not(#___):not(#____){display:none}
 }
 html body .sis.sis .list>.row .acts .abtns .btn:not(.pri):not(.dng):not(#_):not(#__):not(#___):not(#____),
@@ -3834,9 +3834,9 @@ html body .sis.lu .sis-faixa .sis-abas .sis-nova i:not(#_){display:none}
 html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___){display:flex;flex-wrap:nowrap;align-items:center}
 html body .sis.lu #folder .ftitle .ft-s:empty:not(#_){display:none}
 html body .sis.lu #folder .ftitle .lu-cmds:not(#_):not(#__):not(#___){display:flex;flex:none;width:auto;margin:0 0 0 auto}
-html body .sis.lu #folder .ftitle .lu-cmds #lu-imp:not(#_):not(#__):not(#___){flex:none;width:auto;min-width:52px;height:44px;min-height:44px;flex-direction:row;padding:0 16px}
+html body .sis.lu #folder .ftitle .lu-cmds :is(#lu-imp,#lu-nova):not(#_):not(#__):not(#___){flex:none;width:auto;min-width:52px;height:44px;min-height:44px;flex-direction:row;padding:0 16px}
 @media (max-width:860px){
-html body .sis.lu #folder .ftitle .lu-cmds #lu-imp:not(#_):not(#__):not(#___){width:48px;min-width:48px;height:44px;padding:0}
+html body .sis.lu #folder .ftitle .lu-cmds :is(#lu-imp,#lu-nova):not(#_):not(#__):not(#___){width:48px;min-width:48px;height:44px;padding:0}
 }
 html body .sis.lu .sis-faixa:not(#_):not(#__):not(#___),
 html body .sis.lu #folder .ftitle:not(#_):not(#__):not(#___):not(#____){border-bottom:0}
@@ -5089,8 +5089,5 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest>div{border:0 !i
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body #panel .row.r2 .c-rest>div:first-child{border-top:0 !important}
 }
 
-/* ===== Nova embarcação: ao lado da impressora, com ícone e texto ===== */
-html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova{display:inline-flex !important;align-items:center;justify-content:center;gap:6px;width:auto !important;min-height:40px;padding:0 12px !important;white-space:nowrap;background:var(--head,#263e59) !important;color:#fff !important;border:1px solid rgba(255,255,255,.35) !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova span{display:inline !important;position:static !important;width:auto !important;height:auto !important;clip:auto !important;font-size:13px !important;color:#fff !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle #lu-nova[hidden]{display:none !important}
-html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m) body .ftitle{flex-wrap:wrap}
+/* Nova embarcação: mesma cor e tamanho da impressora */
+html body .ftitle #lu-nova[hidden]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w){display:none !important}
