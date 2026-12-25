@@ -5004,3 +5004,23 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-ph:n
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .stamp{flex:0 1 auto !important;min-width:0 !important;margin:0 !important;text-align:right !important;white-space:normal !important;overflow-wrap:anywhere}
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .right>button{flex:none !important}
 }
+
+
+/* ===== Cards das embarcações: dados separados por categoria (nome/características, carga, agência, datas, movimentação) ===== */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row.head:not(.mvr){display:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship{min-width:0;align-self:stretch;border:1px solid #d3dfec !important;border-radius:12px !important;overflow:hidden;background:#f4f8fc !important;padding:0 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .ship{display:flex !important;align-items:center;gap:9px;margin:0 !important;padding:10px 12px !important;background:var(--head,#263e59) !important;color:#fff !important;font-size:17px !important;line-height:1.2 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px !important;margin:0 !important;padding:8px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs:empty{display:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div{min-width:0;white-space:normal !important;overflow:visible !important;background:#fff;border:1px solid #dfe8f2;border-radius:8px;padding:5px 8px}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div>span{display:block;font-size:10.5px !important;font-weight:600;color:#5d7288 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-ship .specs>div>b{display:block;font-size:13px !important;font-weight:700;color:#14467a !important;overflow-wrap:anywhere}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-cargo{--t:#8a5a12;--bg:#fdf7ec;--bd:#ecdcba}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-who{--t:#5b4691;--bg:#f6f3fc;--bd:#ddd4ef}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when{--t:#12666b;--bg:#eef8f8;--bd:#c6e3e4}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-prog{--t:#2b6b3f;--bg:#f0f8f2;--bd:#cbe4d2}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) :is(.c-cargo,.c-who,.c-when,.c-prog){min-width:0;align-self:stretch;background:var(--bg) !important;border:1px solid var(--bd) !important;border-top:3px solid var(--t) !important;border-radius:12px !important;padding:9px 11px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .lab{display:block !important;margin:0 0 7px !important;padding:0 0 5px !important;border-bottom:1px solid var(--bd);font:700 12.5px var(--f-body) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--t) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when div:has(>.dt){display:flex;flex-direction:column;gap:1px;margin:0 0 7px;font-size:11px !important;font-weight:600;color:#557 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when .dt{font-size:13.5px !important;font-weight:700;color:#10303a !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) body #panel .row:not(.head):not(.mvr) .c-when .rel{display:inline-block;margin:-3px 0 8px;padding:2px 9px;border-radius:999px;background:#12666b !important;color:#fff !important;font-size:11px !important;font-weight:700}
