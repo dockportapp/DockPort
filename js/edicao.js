@@ -453,15 +453,6 @@ function openLogin(){
   E("pw").onkeydown = E("lu").onkeydown = function(e){ if(e.key === "Enter") go(); };
   E("lu").focus();
 }
-function openSenha(){
-  var d = dlg('<h2>Minha senha</h2><div class="fg one"><label class="w"><span>Senha atual</span><input type="password" id="s0" autocomplete="current-password"></label><label class="w"><span>Nova senha (mínimo 6 caracteres)</span><input type="password" id="s1" autocomplete="new-password"></label><label class="w"><span>Repita a nova senha</span><input type="password" id="s2" autocomplete="new-password"></label></div><div class="msg" id="smsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="sgo" type="button">Trocar senha</button></div>');
-  E("sgo").onclick = function(){
-    if(E("s1").value !== E("s2").value){ say("smsg", "As duas senhas novas não são iguais.", true); return; }
-    E("sgo").disabled = true; say("smsg", "Salvando…");
-    post({acao:"senha", atual:E("s0").value, nova:E("s1").value}).then(function(){ d.close(); toast("Senha alterada."); },
-      function(e){ E("sgo").disabled = false; say("smsg", e.message, true); });
-  };
-}
 
 /* =====================================================================================
    USUÁRIOS (só o administrador): cadastrar, editar, trocar a senha e ativar/desativar, direto no site.
@@ -547,7 +538,7 @@ function formUsuario(u, depois){
   E("u-nome").focus();
 }
 function senhaUsuario(u){
-  var d = dlg('<h2>Nova senha</h2><p>Para <b>'+esc(u.nome)+'</b> (login: '+esc(u.login)+'). Anote e entregue a senha provisória; a pessoa pode trocar depois em <b>Minha senha</b>.</p><div class="fg one"><label class="w"><span>Senha provisória (mínimo 6 caracteres)</span><div class="inl"><input id="np" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="np-g" type="button">Gerar</button></div></label></div><div class="msg" id="npmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="np-ok" type="button">Salvar senha</button></div>');
+  var d = dlg('<h2>Nova senha</h2><p>Para <b>'+esc(u.nome)+'</b> (login: '+esc(u.login)+'). Anote e entregue a senha provisória.</p><div class="fg one"><label class="w"><span>Senha provisória (mínimo 6 caracteres)</span><div class="inl"><input id="np" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="np-g" type="button">Gerar</button></div></label></div><div class="msg" id="npmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="np-ok" type="button">Salvar senha</button></div>');
   E("np-g").onclick = function(){ E("np").value = senhaAleatoria(); };
   E("np-ok").onclick = function(){
     var v = E("np").value; if(v.length < 6){ say("npmsg", "A senha precisa ter pelo menos 6 caracteres.", true); return; }
@@ -1845,13 +1836,13 @@ window.addEventListener("load", function(){
 /* ################################ login.js ################################ */
 /* Tela de login: entra com usuário e senha. Usa post/entrou/EDIT de edit.js. */
 var GATE = (function(){
-  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0, modo = 0;   /* 0 entrar · 1 pedir código · 2 nova senha */
+  var $ = function(i){ return document.getElementById(i); }, g = $("gate"), card = $("gt-card"), ocupado = false, tFecha = 0;
   function ligado(){ return !!PORTO.api; }
   function msg(t, ruim){ var m = $("gt-msg"); m.textContent = t || ""; m.className = "gt-msg" + (ruim ? " bad" : ""); }
-  function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? (modo ? "Aguarde…" : "Entrando…") : ["Entrar", "Enviar código", "Salvar senha"][modo]; ["gt-u", "gt-c", "gt-p", "gt-go", "gt-esq"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); }
+  function travar(sim){ ocupado = sim; $("gt-go").textContent = sim && ligado() ? "Entrando…" : "Entrar"; ["gt-u", "gt-p", "gt-go"].forEach(function(i){ $(i).disabled = sim || !ligado(); }); }
   function marca(){   /* o atalho leva ao line-up público do porto (o sistema atende só o Porto do Recife) */
     var lk = $("gt-lineup"); if(!lk) return;
-    lk.href = location.pathname + "?porto=" + PORTO.slug + "&publico=1"; lk.textContent = "Ver o line-up";
+    lk.href = location.pathname + "?porto=" + PORTO.slug + "&publico=1"; lk.textContent = "Lineup público";
   }
   function pintar(){
     marca();
@@ -1859,27 +1850,7 @@ var GATE = (function(){
     else if(!ocupado) msg("");
     travar(ocupado);
   }
-  function mudar(m){
-    modo = m;
-    $("gt-u").closest(".gt-f").hidden = m === 2; $("gt-c").closest(".gt-f").hidden = m !== 2; $("gt-p").closest(".gt-f").hidden = m === 1;
-    $("gt-p").value = $("gt-c").value = ""; $("gt-p").type = "password"; verSenha(false);
-    $("gt-p").placeholder = m === 2 ? "Nova senha" : "Senha"; $("gt-p").autocomplete = m === 2 ? "new-password" : "current-password";
-    $("gt-t").textContent = m ? "REDEFINIR SENHA" : "ACESSO AO SISTEMA";
-    $("gt-esq").textContent = m ? "Voltar ao login" : "Esqueci minha senha";
-    pintar();
-  }
-  function redefinir(){
-    var u = $("gt-u").value.trim(), c = $("gt-c").value.trim(), pw = $("gt-p").value;
-    if(!u){ msg("Escreva o usuário.", true); return; }
-    if(modo === 2 && (!c || pw.length < 6)){ msg("Informe o código e uma senha de 6 ou mais caracteres.", true); return; }
-    travar(true); msg("");
-    post(modo === 1 ? {acao: "esqueci", usuario: u} : {acao: "redefinir", usuario: u, codigo: c, nova: pw}).then(function(){
-      ocupado = false;
-      if(modo === 1){ mudar(2); msg("Se houver e-mail cadastrado, o código foi enviado."); }
-      else { mudar(0); msg("Senha alterada. Entre com a nova."); }
-    }, function(e){ ocupado = false; pintar(); msg(e.message, true); erro(); });
-  }
-  function abrir(){ clearTimeout(tFecha); ocupado = false; mudar(0); g.classList.remove("sai"); g.hidden = false; document.body.classList.add("gate-on"); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
+  function abrir(){ clearTimeout(tFecha); ocupado = false; $("gt-p").type = "password"; verSenha(false); g.classList.remove("sai"); g.hidden = false; document.body.classList.add("gate-on"); $("gt-p").value = ""; ocupado = false; pintar(); setTimeout(function(){ try{ $("gt-u").focus(); }catch(e){} }, 30); }
   function fechar(rapido){
     $("gt-p").value = ""; msg("");
     clearTimeout(tFecha);
@@ -1896,7 +1867,6 @@ var GATE = (function(){
   function livre(){ ocupado = false; pintar(); }
   function entrar(){
     if(ocupado) return;
-    if(modo){ redefinir(); return; }
     var u = $("gt-u").value.trim(), pw = $("gt-p").value;
     if(!u || !pw){ msg("Escreva o usuário e a senha.", true); return; }
     travar(true); msg(""); EDIT.token = "";
@@ -1906,8 +1876,7 @@ var GATE = (function(){
     }, function(e){ ocupado = false; pintar(); msg(e.message, true); erro(); $("gt-p").value = ""; $("gt-p").focus(); });
   }
   $("gt-go").onclick = entrar;
-  $("gt-esq").onclick = function(){ mudar(modo ? 0 : 1); };
-  $("gt-u").onkeydown = $("gt-c").onkeydown = $("gt-p").onkeydown = function(e){ if(e.key === "Enter") entrar(); };
+  $("gt-u").onkeydown = $("gt-p").onkeydown = function(e){ if(e.key === "Enter") entrar(); };
   $("gt-ver").onclick = function(){ var p = $("gt-p"), ver = p.type === "password"; p.type = ver ? "text" : "password"; verSenha(ver); };
 
   /* estado inicial */
