@@ -4993,3 +4993,14 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-user button[data-a="sair"]:not(#
   html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-it[aria-current="page"]:not(#_)::before{content:none !important}
 }
 html:not(#a#b#c#d#e#f#g#h#i#j#k) body .sis .sis-nav .sis-menu .sis-sub .sis-ph:not(#_){background:var(--head,#263e59) !important}
+
+/* cabeçalho em tela larga (computador, "modo computador" no celular e zoom):
+   identificação à esquerda e atualização à direita, na mesma linha; o texto quebra dentro da própria coluna */
+@media screen and (min-width:861px){
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .wrap{display:flex !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:space-between !important;gap:12px 28px !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .brand{flex:0 1 auto !important;min-width:0 !important;max-width:55% !important;margin:0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .titles{min-width:0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .right{flex:1 1 0 !important;min-width:0 !important;width:auto !important;display:flex !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-end !important;gap:12px !important;margin:0 !important}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .stamp{flex:0 1 auto !important;min-width:0 !important;margin:0 !important;text-align:right !important;white-space:normal !important;overflow-wrap:anywhere}
+  html:not(#a#b#c#d#e#f#g#h#i#j#k) body header.top .right>button{flex:none !important}
+}
