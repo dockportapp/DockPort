@@ -7,7 +7,7 @@
 <title>DockPort · Gestão de Operações Portuárias</title>
 <link rel="icon" type="image/png" href="assets/logo/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/visual.css?v=20261225n">
+<link rel="stylesheet" href="css/visual.css?v=20261225p">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 </head>
 <body class="gate-on">
@@ -111,12 +111,15 @@
         </div>
       </div>
       <span class="mapa-swipe" aria-hidden="true">← deslize →</span>
-      <ul class="mapa-leg" aria-label="Legenda do mapa">
-        <li><i class="lg imp"></i>Importação</li>
-        <li><i class="lg exp"></i>Exportação</li>
-        <li><i class="lg mix"></i>Importação + Exportação</li>
-        <li><i class="lg out"></i>Outros</li>
-      </ul>
+      <div class="legenda legenda-mapa" role="group" aria-label="Legendas do mapa">
+        <p class="legenda-t">Legendas</p>
+        <ul class="legenda-l">
+          <li><i class="lg imp"></i><span>Importação</span></li>
+          <li><i class="lg exp"></i><span>Exportação</span></li>
+          <li><i class="lg mix"></i><span>Importação + Exportação</span></li>
+          <li><i class="lg out"></i><span>Outros</span></li>
+        </ul>
+      </div>
     </div>
   </section>
 </main>
@@ -193,6 +196,6 @@
 <script src="js/vendor/qrcode.js?v=2.0.4"></script>
 <script src="js/operacao.js?v=20261223zh"></script>
 <script src="js/sistema.js?v=20261224d"></script>
-<script src="js/lineup.js?v=20261224a"></script>
+<script src="js/lineup.js?v=20261225p"></script>
 </body>
 </html>
