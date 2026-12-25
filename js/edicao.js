@@ -2608,10 +2608,19 @@ function mpeAbrir(hist, host, cb, cad){
 })();
 ;
 
-/* botão "Gerenciar": abre e recolhe os comandos do card, um card por vez */
+/* botão "Gerenciar": abre e recolhe os comandos do card, um card por vez.
+   Tocar no próprio card faz o mesmo que o botão (onde o botão aparece). */
 document.addEventListener("click", function(e){
-  var g = e.target.closest && e.target.closest(".abtns .btn.ger"); if(!g) return;
-  e.preventDefault(); e.stopPropagation();
+  if(!e.target.closest) return;
+  var g = e.target.closest(".abtns .btn.ger");
+  if(g){ e.preventDefault(); e.stopPropagation(); }
+  else{
+    /* links, botões, campos e a área dos comandos continuam com a ação própria */
+    if(e.target.closest("a,button,input,select,textarea,label,summary,[role=button],.abtns")) return;
+    var card = e.target.closest(".row.ed"); if(!card) return;
+    g = card.querySelector(".abtns .btn.ger"); if(!g || !g.offsetParent) return;
+    if(String(window.getSelection())) return;   /* selecionando texto para copiar */
+  }
   var box = g.parentNode, abrir = !box.classList.contains("aberto");
   document.querySelectorAll(".abtns.aberto").forEach(function(a){ a.classList.remove("aberto"); var x = a.querySelector(".ger"); x.setAttribute("aria-expanded","false"); x.textContent = "Gerenciar \u25be"; });
   if(abrir){ box.classList.add("aberto"); g.setAttribute("aria-expanded","true"); g.textContent = "Recolher \u25b4"; }
