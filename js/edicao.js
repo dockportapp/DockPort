@@ -406,7 +406,7 @@ function row(s, lista){
   if(!EDIT.on) return h;
   h = h.replace('<div class="row">', '<div class="row ed">');   /* no modo edição a lista ganha a coluna "Botões de ação" (PC) */
   var b = botoes(s), c = chipsDe(s); if(!b && !c) return h;
-  return h.replace(/<\/div>$/, '<div class="acts">'+c+(b ? '<div class="abtns">'+b+'</div>' : "")+'</div></div>');
+  return h.replace(/<\/div>$/, '<div class="acts">'+c+(b ? '<div class="abtns'+((b.match(/class="btn\b/g)||[]).length > 2 ? ' rec">'+b+'<button type="button" class="btn ger" aria-expanded="false">Gerenciar \u25be</button>' : '">'+b)+'</div>' : "")+'</div></div>');
 }
 function setMode(){
   E("btn-login").hidden = EDIT.on;
@@ -2605,3 +2605,12 @@ function mpeAbrir(hist, host, cb, cad){
   };
 })();
 ;
+
+/* botão "Gerenciar": abre e recolhe os comandos do card, um card por vez */
+document.addEventListener("click", function(e){
+  var g = e.target.closest && e.target.closest(".abtns .btn.ger"); if(!g) return;
+  e.preventDefault(); e.stopPropagation();
+  var box = g.parentNode, abrir = !box.classList.contains("aberto");
+  document.querySelectorAll(".abtns.aberto").forEach(function(a){ a.classList.remove("aberto"); var x = a.querySelector(".ger"); x.setAttribute("aria-expanded","false"); x.textContent = "Gerenciar \u25be"; });
+  if(abrir){ box.classList.add("aberto"); g.setAttribute("aria-expanded","true"); g.textContent = "Recolher \u25b4"; }
+}, true);
