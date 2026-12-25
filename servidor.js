@@ -32,7 +32,6 @@ const servidor = http.createServer((req, res) => {
       try {
         const corpo = Buffer.concat(partes).toString('utf8');
         let acao = ''; try { acao = JSON.parse(corpo).acao; } catch (e) { }
-        if (acao === 'esqueci' || acao === 'redefinir') throw new Error('No modo local não há envio de e-mail. Peça ao administrador para redefinir sua senha.');
         responder(req, res, 200, TIPOS['.json'], app.executar(g => g.doPost({ postData: { contents: corpo } })).texto);
       } catch (e) { console.error(e); responder(req, res, 200, TIPOS['.json'], falha(e)); }
     });

@@ -7,7 +7,7 @@
 <title>DockPort · Gestão de Operações Portuárias</title>
 <link rel="icon" type="image/png" href="assets/logo/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/visual.css?v=20261225zb">
+<link rel="stylesheet" href="css/visual.css?v=20261225zc">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 </head>
 <body class="gate-on">
@@ -173,29 +173,26 @@
 <div id="print-area" aria-hidden="true"></div>
 
 <!-- Tela de login (usuário e senha) -->
-<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt-t">
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Entrar no DockPort">
   <div class="gt-card" id="gt-card">
     <div class="gt-faixa" aria-hidden="true"></div>
     <div class="gt-corpo">
       <div class="gt-dock"><img src="assets/logo/DockPort_vertical.png?v=20261222a" alt="DockPort"></div>
-      <div class="gt-tit"><h1 id="gt-t">ACESSO AO SISTEMA</h1></div>
       <label class="gt-f"><span>Usuário</span><input id="gt-u" placeholder="Usuário" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label class="gt-f" hidden><span>Código recebido por e-mail</span><input id="gt-c" placeholder="Código do e-mail" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
       <label class="gt-f"><span>Senha</span><span class="gt-pw"><input id="gt-p" placeholder="Senha" type="password" autocomplete="current-password"><button type="button" id="gt-ver" aria-label="Mostrar a senha" aria-pressed="false"><svg class="olho-abre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="olho-fecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg></button></span></label>
       <p class="gt-msg" id="gt-msg" role="alert"></p>
       <button class="gt-go" id="gt-go" type="button">Entrar</button>
-      <button class="gt-esq" id="gt-esq" type="button">Esqueci minha senha</button>
-      <a class="gt-lineup" id="gt-lineup" href="?porto=recife&amp;publico=1">Ver o line-up</a>
+      <a class="gt-lineup" id="gt-lineup" href="?porto=recife&amp;publico=1">Lineup público</a>
     </div>
   </div>
 </div>
 
 <script src="js/base.js?v=20261225w"></script>
-<script src="js/edicao.js?v=20261225p"></script>
+<script src="js/edicao.js?v=20261225zc"></script>
 <script src="js/balanca-leitor.js?v=20261223s"></script>
 <script src="js/vendor/qrcode.js?v=2.0.4"></script>
 <script src="js/operacao.js?v=20261223zh"></script>
-<script src="js/sistema.js?v=20261225a"></script>
+<script src="js/sistema.js?v=20261225zc"></script>
 <script src="js/lineup.js?v=20261225za"></script>
 </body>
 </html>
