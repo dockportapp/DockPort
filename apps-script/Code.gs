@@ -391,18 +391,18 @@ function portoNovo_(u, b) {
 function produtoNovo_(u, b) {
   if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar produtos novos.');
   var nome = txt_(b.nome, 60).toUpperCase(), m = nomeProdutoOk_(nome); if (m) throw erro(m);
-  var ncm8 = ncm8_(b.ncm); if (!ncm8) throw erro('Produto novo só pode ser criado a partir de um NCM da tabela da Receita Federal. Busque o NCM no campo da linha de produto.');
+  var ncm8 = ''; if (b.ncm) { ncm8 = ncm8_(b.ncm); if (!ncm8) throw erro('NCM inválido. Busque o NCM no campo da linha de produto.'); }   /* sem NCM: nome genérico (ex.: FERTILIZANTES) */
   var grupo = txt_(b.grupo, 40).toUpperCase();
   var tipo = b.tipo ? embSigla_(b.tipo) : '';
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     CAT_ = null;
     var s = abaProd_(true), v = s.getDataRange().getValues(), k = chaveProd_(produtoPadrao_(nome));
-    for (var j = 1; j < v.length; j++) if (ncmPrefixos_(v[j][3]).indexOf(ncm8) >= 0) throw erro('Este NCM já está na lista como "' + txt_(v[j][0], 80) + '".');
+    for (var j = 1; ncm8 && j < v.length; j++) if (ncmPrefixos_(v[j][3]).indexOf(ncm8) >= 0) throw erro('Este NCM já está na lista como "' + txt_(v[j][0], 80) + '".');
     for (var i = 1; i < v.length; i++) if (chaveProd_(v[i][0]) === k) throw erro(norm(v[i][2]) === 'nao' ? 'O produto "' + txt_(v[i][0], 80) + '" já existe na lista, mas está desativado (aba PRODUTOS, coluna Ativo).' : 'Este produto já existe na lista como "' + txt_(v[i][0], 80) + '".');
     var ncm = ncm8;
     s.appendRow([nome, tipo, 'sim', ncm, grupo]); CAT_ = null; cacheLimpa_();
-    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + ' · NCM ' + ncm + (grupo ? ' · grupo ' + grupo : ''));
+    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + (ncm ? ' · NCM ' + ncm : '') + (grupo ? ' · grupo ' + grupo : ''));
     return {ok: true, nome: nome, produtos: catalogo_(true)};
   } finally { lock.releaseLock(); }
 }

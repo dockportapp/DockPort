@@ -605,7 +605,7 @@ function bloco(id, sit, opt){
        3) o que entrou sozinho pela Balança  4) o que veio importado (lotes ANTAQ/DUIMP)  5) horários, equipamento e passageiros. */
     var atr = sit === "atracados" || sit === "desatracados", des = sit === "desatracados", secs = [],
       secLotes = {t:"Lotes importados (ANTAQ / DUIMP)", g:"lotes", c:[["_p_lotes","Lotes cadastrados ou importados desta embarcação",{t:"painel",w:1,ro:1}]]};
-    if(!opt.sem_prod) secs.push({t:"Operação e produtos", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:[["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]].concat(paxCampos("pax"))});   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
+    if(!opt.sem_prod) secs.push({t:"Operação e produto(s)", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:[["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produto(s)",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]].concat(paxCampos("pax"))});   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
     if(atr){
       secs.push({t:"Movimentação lançada manualmente", g:"carga", c:[["ton_movimentada", des ? "Toneladas finais, por produto" : "Toneladas movimentadas, por produto", des ? {t:"mov",w:1,comp:1} : {t:"mov",w:1}]]});
       if(opt.painel) secs.push({t:"Pesagens automáticas (Balança)", g:"auto", c:[["_p_balanca","Pesagens da Balança ligadas a esta embarcação",{t:"painel",w:1,ro:1}]]});
@@ -927,7 +927,7 @@ function abrirForm(cfg){
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
   var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od, n:l.n || ""}; });
   function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:"", n:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
-  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou busque o produto pelo NCM, logo abaixo."; }
+  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou cadastre o nome genérico."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
   /* Operador: lista fechada (cadastro Operadores). Grafia aproximada vira o nome oficial; o que não está no cadastro é barrado,
      exceto o que já era desta embarcação (registro antigo), para não travar quem só quer mudar outra coisa. */
@@ -998,20 +998,21 @@ function abrirForm(cfg){
   function prodOpcoes(l){   /* lista fechada: só os produtos cadastrados (agrupados, quando têm grupo). Produto novo só nasce de um NCM, no campo abaixo. */
     var cur = l.p.trim(), padrao = cur ? prodPadrao(cur) : "", dentro = !cur || PRODUTOS_PADRAO.indexOf(padrao) >= 0;
     function op1(x){ return '<option value="'+esc(x)+'"'+(x === padrao ? " selected" : "")+'>'+esc(x)+'</option>'; }
-    var ord = PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }), grupos = {}, soltos = [], h = '<option value=""'+(cur ? "" : " selected")+'>Escolha o produto…</option>';
+    var ord = PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }), grupos = {}, soltos = [], h = '<option value=""'+(cur ? "" : " selected")+'>Produto (nome genérico, ex.: fertilizante)…</option>';
     ord.forEach(function(x){ var g = PROD_GRUPO[x]; if(g){ (grupos[g] = grupos[g] || []).push(x); } else soltos.push(x); });
     h += soltos.map(op1).join("");
     Object.keys(grupos).sort().forEach(function(g){ h += '<optgroup label="'+esc(g)+'">'+grupos[g].map(op1).join("")+'</optgroup>'; });
     if(!dentro) h += '<option value="'+esc(cur)+'" selected>'+esc(cur)+' (fora da lista)</option>';
+    if(EDIT.admin || tem("previsao")) h += '<option value="__novo__">+ Cadastrar outro nome genérico…</option>';
     return h;
   }
   function novoPainel(l, i){   /* NCM que ainda não tem nome no line-up: dá um nome curto (é o que o público vê); o NCM e a descrição oficial ficam guardados */
     var it = NCM.item(l.nnNcm);
     var gs = {}; Object.keys(PROD_GRUPO).forEach(function(k){ gs[PROD_GRUPO[k]] = 1; });
     var gp = '<option value="">Sem grupo</option>' + Object.keys(gs).sort().map(function(g){ return '<option value="'+esc(g)+'">'+esc(g)+'</option>'; }).join("");
-    return '<div class="ln-novo" data-i="'+i+'"><strong>Nome deste NCM no line-up</strong>'+
-      '<div class="ncm-chip"><b>'+esc(NCM.fmt(l.nnNcm))+'</b><span>'+esc(it ? NCM.rotulo(it) : "")+'</span></div>'+
-      '<label class="ln-nl"><span>Nome curto <small>(é o que o público vê)</small></span><input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(l.nn || "")+'"></label>'+
+    return '<div class="ln-novo" data-i="'+i+'"><strong>'+(l.nnNcm ? "Nome deste NCM no line-up" : "Novo nome genérico")+'</strong>'+
+      (l.nnNcm ? '<div class="ncm-chip"><b>'+esc(NCM.fmt(l.nnNcm))+'</b><span>'+esc(it ? NCM.rotulo(it) : "")+'</span></div>' : "")+
+      '<label class="ln-nl"><span>Nome curto <small>(é o que o público vê)</small></span><input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Ex.: Fertilizantes" value="'+esc(l.nn || "")+'"></label>'+
       '<small>Um produto de cada vez. Sem sacos, granel ou big bag no nome.</small>'+
       '<select class="ln-ng" data-i="'+i+'" aria-label="Grupo">'+gp+'</select>'+
       '<div class="ln-na"><button type="button" class="cg-add" data-nok="'+i+'">Cadastrar e usar</button><button type="button" class="ln-nc" data-nx="'+i+'">Cancelar</button></div>'+
@@ -1110,7 +1111,7 @@ function abrirForm(cfg){
   function mvDraw(){   /* toneladas movimentadas: um campo por produto (e, na saída, completa o que faltar de operador e origem/destino) */
     if(!mvBox) return;
     var L = []; LIN.forEach(function(l, i){ if(l.p.trim()) L.push([l, i]); });
-    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (cartão Operação e produtos, nesta mesma aba) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
+    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (cartão Operação e produto(s), nesta mesma aba) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
     mvBox.innerHTML = L.map(function(x){
       var l = x[0], i = x[1], falta = "";
       if(mvComp && podeEstr){
@@ -1172,6 +1173,8 @@ function abrirForm(cfg){
       if(nok){
         var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
         if(!lk) return; nok.disabled = true; if(mg) mg.textContent = "";
+        var ja = prodPadrao(nome);   /* plural ou grafia diferente de um nome que já existe: usa o da lista */
+        if(!lk.nnNcm && ja && PRODUTOS_PADRAO.indexOf(ja) >= 0){ lk.p = ja; lk.novo = false; lk.nn = ""; tipoPadraoLinha(lk); lnDraw(); lnSync(); sujo = true; return; }
         post({acao:"produto_novo", nome:nome, grupo:grupo, ncm:lk.nnNcm || ""}).then(function(j){
           catalogoAplicar(j.produtos); lk.p = j.nome; lk.novo = false; lk.nn = ""; lk.nnNcm = "";
           lnDraw(); lnSync(); sujo = true; toast("Produto " + j.nome + " cadastrado na lista.");
