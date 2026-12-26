@@ -357,7 +357,7 @@ var SIS = (function(){
     {id:"edi", nome:"EDI", desc:"Troca eletrônica de dados e importação de documentos.", ver:function(){ return window.IMPDOC && IMPDOC.pode(); }, ic:ic('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'), itens:[
       ["imp-sdp","Importar Escala/Cargas (XML SDPv2 ANTAQ)","Lotes e cargas do arquivo da ANTAQ", function(){ return IMPDOC.pode(); }],
       ["imp-cct","Atualizar Liberações (CSV/XLSX CCT Siscomex)","Documento de saída e situação aduaneira por CE", function(){ return IMPDOC.pode(); }],
-      ["imp-nfe","Importar NF-e / CT-e (XML Fiscal)","Nota fiscal, placa e vínculo com o lote", function(){ return IMPDOC.pode(); }]].concat(ec(["ANTAQ - Integração ao SDP"]))},
+      ["imp-nfe","Importar NF-e / CT-e (XML Fiscal)","Nota fiscal, placa e vínculo com o lote", function(){ return IMPDOC.pode(); }]].concat([["antaq-conf","Conferência ANTAQ (SDP)","O que falta em cada atracação para enviar os dados", function(){ return IMPDOC.pode(); }]])},
     {id:"sistema", oculta:true, ver:function(){ return !!EDIT.admin; }, nome:"Sistema", desc:"Configurações do sistema e dos equipamentos (administrador).", ic:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'), itens:[
       ["cfg-aparencia","Aparência","Cores do porto e fundo animado da tela"],
       ["cfg-acesso","Acesso","Consulta pública do Line-up"],
@@ -560,6 +560,7 @@ var SIS = (function(){
       return DESC.tela($("ds-corpo"));
     }
     if(s === "acostagem" && i === "duimps") return ir("acostagem", "atracados");   /* rota antiga: os lotes agora ficam na Operação de descarga de cada embarcação */
+    if(s === "edi" && i === "antaq-conf"){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return ANTAQ.tela(el.in); }
     if(s === "edi" && /^imp-/.test(i || "")){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return IMPDOC.tela(i, el.in, titulo); }   /* importação de documentos: js/importador-docs.js */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
