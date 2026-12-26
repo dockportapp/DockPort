@@ -1917,8 +1917,37 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
     CONFIG.endereco = PORTO.endereco; CONFIG.telefones = PORTO.telefones; CONFIG.setor = PORTO.setor; CONFIG.emails = PORTO.emails; CONFIG.responsavel = PORTO.responsavel;
   }
 }
+/* Marca d'água do fundo: vira uma máscara do logo do porto; a cor vem do tema (css/visual.css) */
+var MARCA_SRC = "";
+function cfgMarca(src){
+  if(!src || src === MARCA_SRC) return;
+  MARCA_SRC = src;
+  var img = new Image();
+  img.onload = function(){
+    if(MARCA_SRC !== src) return;   /* já trocou de logo */
+    try{
+      var k = 800 / Math.max(img.naturalWidth || 800, img.naturalHeight || 800);
+      var w = Math.round((img.naturalWidth || 800) * k), h = Math.round((img.naturalHeight || 800) * k);
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+      var px = g.getImageData(0, 0, w, h), d = px.data;
+      function lum(i){ return (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255; }
+      var fundoClaro = [0, (w-1) * 4, (h-1) * w * 4, (w * h - 1) * 4].every(function(i){ return d[i+3] > 240 && lum(i) > .9; });   /* logo com fundo branco (JPG): o branco some */
+      for(var i = 0; i < d.length; i += 4){
+        var l = lum(i), f = fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l;
+        d[i+3] = Math.round(d[i+3] * f);
+      }
+      g.putImageData(px, 0, 0);
+      var r = document.documentElement;
+      r.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
+      r.classList.add("tem-marca");
+    }catch(e){}   /* sem marca d'água: fica o fundo escuro de sempre */
+  };
+  img.src = src;
+}
 function cfgLogoPor(src){
   PORTO.logo = src;
+  cfgMarca(src);
   Array.prototype.forEach.call(document.querySelectorAll('img[data-logo], img[src*="assets/logo/logo.png"]'), function(im){ im.setAttribute("data-logo", ""); im.removeAttribute("data-logo-pend"); im.src = src; });
   var ic = document.querySelector('link[rel="icon"]'); if(ic) ic.href = src;
 }
