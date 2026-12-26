@@ -1211,6 +1211,7 @@ var SIS = (function(){
         return '<label><span>Qual a finalidade da entrada?'+ast+'</span><select data-k="finalidade"'+(ro || (!gd && !vf) ? " disabled" : "")+'><option value="">Selecione…</option>'+(vf && lf.indexOf(vf) < 0 ? '<option value="'+esc(vf)+'" selected>'+esc(vf)+' (fora da lista)</option>' : "")+op(lf, vf)+'</select></label>';
       }
       if(ent === "movimentos" && (c.k === "destino" || c.k === "finalidade")) return "";   /* servidor sem a lista de destinos: não mostra */
+      if(ent === "empresas" && c.k === "natureza") return "";   /* sempre jurídica: o servidor grava sozinho */
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
@@ -1231,14 +1232,23 @@ var SIS = (function(){
       return '<label class="'+(w+(c.linha ? " cd-ini" : "")).trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }
     var ORD = ["Entrada", "Documentos", "Pesagem", "Autorização de saída", "Saída", "Observações"];
+    var cols = d.cols.slice();
+    if(ent === "empresas"){   /* número e CEP aparecem logo depois do endereço */
+      var fim = cols.filter(function(c){ return c.k === "num" || c.k === "cep"; });
+      cols = cols.filter(function(c){ return fim.indexOf(c) < 0; });
+      var ie = cols.map(function(c){ return c.k; }).indexOf("end");
+      if(ie >= 0) Array.prototype.splice.apply(cols, [ie + 1, 0].concat(fim));
+    }
     var secAnt = "";   /* sec: título de seção do formulário (ex.: Movimento de veículos) */
-    var campos = d.cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(d.cols.filter(function(c){ return c.fim; }), d.cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : (a.gr || 0) - (b.gr || 0); }).map(function(c){
+    var campos = cols.filter(function(c){ return c.t !== "ativo" && !c.fim; }).concat(cols.filter(function(c){ return c.fim; }), cols.filter(function(c){ return c.t === "ativo"; })).sort(function(a, b){ var p = function(c){ return ORD.indexOf(c.sec) * 3 + (c.k === "nome" ? 0 : c.k === "oper" || c.k === "destino" || c.k === "finalidade" ? 1 : 2); }; return ent === "movimentos" ? p(a) - p(b) : (a.gr || 0) - (b.gr || 0); }).map(function(c){
       var h = campoForm(c), sh = "";
       if(h && c.sec && c.sec !== secAnt){ secAnt = c.sec; sh = '<h3 class="w cd-sec" data-sec="'+esc(c.sec)+'">'+esc(c.sec)+'</h3>'; }
       /* tp: só aparece quando um dos tipos marcados em "tipos" é um dos listados; se: só aparece quando o outro campo tem aquele valor */
       return sh + (h && c.tp ? '<div class="cd-tpw" data-tp="'+esc(c.tp.join("|"))+'" hidden>'+h+'</div>' : h && c.se ? '<div class="cd-tpw" data-se="'+esc(c.se[0]+"="+c.se[1])+'" hidden>'+h+'</div>' : h);
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : gn(ent)[0])+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
+    var cepEl = dg.querySelector('[data-k="cep"]');
+    if(cepEl){ cepEl.inputMode = "numeric"; cepEl.addEventListener("input", function(){ var n = this.value.replace(/\D/g, "").slice(0, 8); this.value = n.length > 5 ? n.slice(0, 5) + "-" + n.slice(5) : n; }); }
     if(ent === "empresas"){   /* nome curto sugerido a partir do nome oficial (editável) quando a empresa é Operador portuário */
       var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]'), ult = "";
       var ehOp = function(){ return tiposMarcados().indexOf("Operador portuário") >= 0; };

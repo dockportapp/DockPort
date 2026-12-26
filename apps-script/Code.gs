@@ -1574,7 +1574,7 @@ var CAD_ = {
     {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
     {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
-    {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
+    {k: 'end', h: 'Endereço', r: 'Endereço', max: 160},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
     /* campos que só valem para certos tipos (tp): depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe.
        Operador portuário e Agência de navegação passaram a ser tipos de Empresas (antes eram os cadastros Operadores e Agências). */
@@ -1589,7 +1589,10 @@ var CAD_ = {
     {k: 'contatos', h: 'Outros contatos', r: 'Agência: outros contatos (nome e telefone)', t: 'area', max: 300, tp: ['Agência de navegação']},
     /* vieram da tela de Transportadoras do sistema antigo */
     {k: 'natureza', h: 'Natureza', r: 'Natureza do cadastro', t: 'sel', o: ['Jurídica', 'Física', 'Internacional']},
-    {k: 'ie', h: 'Inscrição estadual', r: 'Inscrição estadual', max: 20}])},
+    {k: 'ie', h: 'Inscrição estadual', r: 'Inscrição estadual', max: 20},
+    /* no fim, para não mudar a posição das colunas que já existem (no formulário aparecem logo depois de Endereço) */
+    {k: 'num', h: 'Número', r: 'Número', max: 15},
+    {k: 'cep', h: 'CEP', r: 'CEP', max: 9, ph: '00000-000'}])},
   /* ÁREAS: baseado nas áreas do PDZ do porto (código, m², alfandegamento, zona primária e contrato).
      Campos com se: ['campo', 'Valor'] só aparecem (e só ficam gravados) quando aquele campo tem aquele valor; fim: 1 = vai para o fim do formulário.
      As colunas novas ficam DEPOIS de fimCols_(), para não mudar a posição das colunas da planilha que já existe. */
@@ -2928,6 +2931,10 @@ function cadSalvar_(u, b) {
   });
   d.cols.forEach(function (c) { if (c.tp) { var tm2 = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (!c.tp.some(function (t) { return tm2.indexOf(t) >= 0; })) novo[c.k] = ''; } });   /* campo de tipo específico: se o tipo não está marcado, não grava o que ficou escondido */
   d.cols.forEach(function (c) { if (c.se && novo[c.se[0]] !== c.se[1]) novo[c.k] = ''; });   /* campo condicional (se): se a condição não vale, não grava o que ficou escondido */
+  if (ent === 'empresas') {
+    novo.natureza = 'Jurídica';   /* toda empresa é pessoa jurídica: não se pergunta no formulário */
+    if (novo.cep) { var cep = String(novo.cep).replace(/\D/g, ''); if (cep.length !== 8) throw erro('CEP inválido: informe os 8 números.'); novo.cep = cep.slice(0, 5) + '-' + cep.slice(5); }
+  }
   if (ent === 'duimps') {
     if (!u.admin && u.etapas.indexOf('coordenador') < 0) throw erro('Somente o coordenador de operações cadastra e libera documentos.');
     var ant = cadItens_('duimps').filter(function (x) { return x.id === r.id; })[0];
