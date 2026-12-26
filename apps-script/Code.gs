@@ -2044,7 +2044,8 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a um documento (lote) e/ou a um cliente.
      Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula documento; cliente e produto são só controle. */
   var portoCarga = novo.destino === DEST_PORTO_ && novo.finalidade !== 'Serviços', retPorto = novo.destino === DEST_PORTO_ && novo.finalidade === 'Retirada de carga';
-  if (!carga && !portoCarga) novo.ce = '';
+  var embarque = novo.destino === 'Embarcação' && novo.finalidade === 'Embarque de Produtos', navio = carga || embarque;   /* carga de/para o navio */
+  if (!navio && !portoCarga) novo.ce = '';
   if (novo.destino === DEST_TERC_) novo.di = '';
   if (portoCarga && novo.ce) {
     var docP = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
@@ -2055,17 +2056,21 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
     if (novo.cliente && norm(novo.cliente) !== norm(docP.cliente)) throw erro('O documento ' + (docP.di || docP.nome) + ' pertence ao cliente \"' + docP.cliente + '\", e não a \"' + novo.cliente + '\". Troque o cliente ou o documento.');
     novo.di = docP.di; novo.embarcacao = docP.embarcacao; novo.viagem = docP.viagem; novo.cliente = docP.cliente; novo.produto = docP.produto;
   }
-  /* embarcação sem nenhum lote cadastrado: a descarga/embarque é lançado sem lote e sem documento */
+  /* embarcação sem nenhum lote cadastrado: não há documento a exigir nas operações de armazém */
   var semLotes = !!novo.embarcacao && !navioTemLotes_(novo.embarcacao);
-  if (carga && !semLotes && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) {
+  /* Noronha: não se exige cliente, mercadoria nem documento */
+  var noronha = norm(novo.cliente) === norm('EMBARCAÇÕES NORONHA') || ((novo.destino === 'Embarcação' || /Embarcação/.test(String(novo.oper || ''))) && !!novo.embarcacao && navioNoronha_(novo.embarcacao));
+  /* Embarque e descarga: a ENTRADA não pede documento. Ele é escolhido na 1ª pesagem (Balança) e só quando o navio tem carga de longo curso ou Mercosul. */
+  if (navio && novo.ce && (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce))) {
     var doc = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
-    if (!velha || String(velha[pos.indexOf('ce')]) !== String(novo.ce)) {
-      if (!doc) throw erro('Escolha o documento (lote) da carga que o veículo vai buscar.');
-      if (doc.sit !== 'Liberada') throw erro('O lote ' + doc.nome + ' ainda não foi liberado pelo coordenador.');
-      if (!(doc.saldo > 0) && doc.modal !== 'Descarga direta') throw erro('O lote ' + doc.nome + ' está sem saldo.');
-    }
-    if (doc) { novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.viagem = doc.viagem; novo.cliente = doc.cliente; novo.produto = doc.produto; }
+    if (!doc) throw erro('O documento (lote ' + novo.ce + ') não está cadastrado ou está inativo.');
+    if (doc.sit !== 'Liberada') throw erro('O lote ' + doc.nome + ' ainda não foi liberado pelo coordenador.');
+    if (!(doc.saldo > 0) && doc.modal !== 'Descarga direta') throw erro('O lote ' + doc.nome + ' está sem saldo.');
+    if (novo.cliente && doc.cliente && norm(novo.cliente) !== norm(doc.cliente)) throw erro('O documento ' + (doc.di || doc.nome) + ' pertence ao cliente "' + doc.cliente + '", e não a "' + novo.cliente + '". Troque o cliente ou o documento.');
+    novo.di = doc.di; novo.embarcacao = doc.embarcacao; novo.viagem = doc.viagem; novo.cliente = doc.cliente || novo.cliente; novo.produto = doc.produto || novo.produto;
   }
+  if (navio && !noronha && !novo.ce && novo.peso1 !== '' && (!velha || String(velha[pos.indexOf('peso1')]) === '') && docsNavio_(novo.embarcacao, embarque ? 'Embarque' : 'Descarga').length)
+    throw erro('Escolha o documento da carga na 1ª pesagem (carga de longo curso ou Mercosul).');
   /* TRAVA ADUANEIRA: lote de longo curso (exige desembaraço) só movimenta com status "Liberado". Confere ao vincular/trocar o lote e na 1ª pesagem
      (o status pode mudar entre o agendamento e a pesagem). Cabotagem, carga nacional e lote antigo (sem o campo) passam direto. */
   if (novo.ce) {
@@ -2087,9 +2092,9 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if ((!velha || chavePorto_(velha[pos.indexOf('placa')]) !== chavePorto_(novo.placa)) && !novo.sai_em && vals.some(function (row) { return row !== velha && chavePorto_(row[pos.indexOf('placa')]) === chavePorto_(novo.placa) && !row[pos.indexOf('sai_em')] && !row[pos.indexOf('virou')]; })) throw erro('A placa ' + novo.placa + ' já tem uma entrada em aberto no terminal.');
   if (novo.oper && novo.peso1 !== '') {
     var rg = REGRA_OPER_[novo.oper], falta = [['motorista', 'Motorista'], ['transp', 'Transportadora']];
-    if (rg.indexOf('c') >= 0) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
+    if (rg.indexOf('c') >= 0 && !noronha) falta.push(['cliente', 'Cliente'], ['produto', 'Mercadoria']);
     if (rg.indexOf('e') >= 0) falta.push(['embarcacao', 'Embarcação']);
-    if (rg.indexOf('d') >= 0 && !semLotes && norm(novo.cliente) !== norm('EMBARCAÇÕES NORONHA')) falta.push(['di', 'Documento']);
+    if (rg.indexOf('d') >= 0 && !navio && !semLotes && !noronha) falta.push(['di', 'Documento']);
     falta.forEach(function (f) { if (!novo[f[0]]) throw erro('Preencha: ' + f[1] + ' (obrigatório nesta operação).'); });
   }
   /* só embarcação atracada opera: a 1ª pesagem de descarga/embarque exige o navio atracado (o que já estava pesado segue editável) */
@@ -2107,6 +2112,12 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
     if (!gd) throw erro('Destino inválido: ' + novo.destino + '.');
     if (!novo.finalidade) throw erro('Escolha a finalidade da entrada.');
     if (gd.f.indexOf(novo.finalidade) < 0) throw erro('A finalidade "' + novo.finalidade + '" não vale para o destino "' + novo.destino + '".');
+  }
+  /* Carga de/para navio (embarque e descarga): cliente e mercadoria são obrigatórios já na entrada, como a Balança exige na 1ª pesagem.
+     Noronha não exige. Entrada antiga continua editável. */
+  if (navio && !noronha && (!velha || novo.destino !== deAnt || novo.finalidade !== fiAnt)) {
+    if (!String(novo.cliente || '').trim()) throw erro('Escolha o cliente da carga.');
+    if (!String(novo.produto || '').trim()) throw erro('Escolha o produto da carga.');
   }
   /* Instalação (só para destino "Instalação portuária" ou "Instalação de terceiros"): tem de ser uma área de Cadastros > Áreas do tipo certo.
      Só se valida quando é entrada nova ou quando mudou destino/instalação; entrada antiga sem instalação continua editável. Destino de outro tipo: limpa. */
@@ -2768,6 +2779,15 @@ function sitNavio_(nome) {
   return r;
 }
 function navioTemLotes_(nome) { var k = norm(nome); return cadItensBase_('duimps').some(function (d) { return d.ativo !== 'nao' && norm(d.embarcacao) === k; }); }
+/* Documentos (lotes) de longo curso ou Mercosul de um navio. Cabotagem e carga nacional ficam de fora; lote antigo, sem natureza, entra. */
+function docExterior_(d) { return d.requer_desemb !== 'Não' && d.natureza !== 'Cabotagem' && d.natureza !== 'Carga nacional'; }
+function docsNavio_(nome, fluxo) { var k = norm(nome); return cadItensBase_('duimps').filter(function (d) { return d.ativo !== 'nao' && norm(d.embarcacao) === k && (d.fluxo || 'Descarga') === fluxo && docExterior_(d); }); }
+/* Navio de Noronha: o nome, a rota ou a origem/destino de algum produto no Line-up cita Noronha. */
+function itemNoronha_(o) { return /noronha/.test(norm([o.navio, o.origem_destino, o.porto_anterior, o.proximo_porto].concat(linhasDe_(o).map(function (l) { return l.od; })).join(' '))); }
+function navioNoronha_(nome) {
+  var k = norm(nome);
+  try { return ler_().itens.some(function (o) { return o.sit !== 'desatracados' && norm(o.navio) === k && itemNoronha_(o); }); } catch (x) { return false; }
+}
 /* Lote pode ser vinculado a embarcação prevista, fundeada ou atracada (a carga costuma ser cadastrada antes de a embarcação chegar). */
 function naviosParaLote_() {
   var ok = {previstos: 1, fundeados: 1, atracados: 1}, out = [], vistos = {};
@@ -2797,10 +2817,10 @@ function naviosPregate_() {
   try {
     ler_().itens.forEach(function (o) {
       var n = String(o.navio).trim(); if (!(o.sit in ord) || !n || vistos[norm(n)]) return;
-      vistos[norm(n)] = 1; out.push({n: n, s: SIT_ROT[o.sit], o: ord[o.sit]});
+      vistos[norm(n)] = 1; out.push({n: n, s: SIT_ROT[o.sit], o: ord[o.sit], nor: itemNoronha_(o)});
     });
   } catch (x) { }
-  return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s}; });
+  return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s, nor: x.nor}; });
 }
 /* Instalações para o destino do Pré-Gate, tiradas de Cadastros > Áreas (só as ativas; área com "Zona primária = Não" fica de fora).
    terc = área com contrato (arrendada ou cedida: campo "Possui contrato" = Sim); porto = as demais, do próprio porto.
@@ -2821,7 +2841,7 @@ function instalacoesPregate_() {
 function cadDefApi_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent);
-  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, naviosSdp: ent === 'duimps' ? naviosParaSdp_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, gr: c.gr || 0, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
+  return {lotes: ent === 'movimentos' ? cadItensBase_('duimps').map(function (x) { return {v: String(x.nome), e: String(x.embarcacao || ''), bl: String(x.bl || ''), q: Number(x.qtd) || 0, c: String(x.cliente || ''), p: String(x.produto || ''), d: String(x.di || ''), fl: String(x.fluxo || 'Descarga'), ext: docExterior_(x), sit: String(x.sit || ''), at: x.ativo !== 'nao'}; }) : undefined, destinos: ent === 'movimentos' ? DESTINOS_FIN_ : undefined, finBalanca: ent === 'movimentos' ? FIN_SO_BALANCA_ : undefined, navios: ent === 'movimentos' ? naviosPregate_() : undefined, naviosSdp: ent === 'duimps' ? naviosParaSdp_() : undefined, instalacoes: ent === 'movimentos' ? instalacoesPregate_() : undefined, ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, semAtivo: !!d.semAtivo, cols: colsTela_(d).map(function (c) { return {linha: !!c.linha, gr: c.gr || 0, k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80, ph: c.ph || '', tp: c.tp || null, se: c.se || null, fim: !!c.fim, lbl: c.lbl ? diOpcoes_() : null, op: ent === 'duimps' && c.k === 'embarcacao' ? naviosParaLote_() : c.ref ? refOpcoes_(c) : c.t === 'defensas' ? defOpcoes_() : c.t === 'bercos' ? refOpcoes_({ref: 'berco'}) : null, de: c.ref ? CAD_[c.ref].rot : '', sec: c.sec || '', ro: !!c.ro}; })};
 }
 /* Campos com ref: lista fechada, só aceitam o NOME de um registro ativo de outro cadastro (semTipo tira um tipo da lista). */
 function refOpcoes_(c) {
