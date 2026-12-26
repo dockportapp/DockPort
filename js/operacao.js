@@ -702,10 +702,10 @@ var DEST = (function(){
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
           '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
-        '<p class="w meta" id="pg-mx-aviso" hidden></p>' +
+        '<fieldset class="pg-mx" id="pg-mx" hidden><legend>Completar cadastro do motorista</legend><p id="pg-mx-aviso" hidden></p><div class="pg-mx-g">' +
         [["cpf", "CPF *", 'inputmode="numeric" maxlength="14"'], ["cnh", "Nº da CNH *", 'inputmode="numeric" maxlength="20"'], ["cnh_val", "Validade da CNH *", 'type="date"'], ["cat", "Categoria da CNH", ""], ["rg", "R.G.", 'maxlength="20"']].map(function(c){
           return '<label data-mxl="' + c[0] + '" hidden><span>' + c[1] + '</span>' + (c[0] === "cat" ? '<select data-mx="cat">' + opcoes(["A", "B", "C", "D", "E", "AB", "AC", "AD", "AE"], "", "—") + '</select>' : '<input data-mx="' + c[0] + '" autocomplete="off" ' + c[2] + '>') + '</label>';
-        }).join("") +
+        }).join("") + '</div></fieldset><div class="pg-sec">Veículo</div>' +
         '<div class="w pg-viag" id="pg-viag" hidden></div>' +
         '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
           '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
@@ -892,7 +892,7 @@ var DEST = (function(){
       MX.faltam = (r && r.faltam) || [];
       ["cpf", "cnh", "cnh_val", "cat", "rg"].forEach(function(k){ var l = dg.querySelector('[data-mxl="' + k + '"]'); l.hidden = MX.faltam.indexOf(k) < 0; });
       var av = dg.querySelector("#pg-mx-aviso"), t = [];
-      if(MX.faltam.length) t.push("Cadastro do motorista incompleto: preencha para atualizar.");
+      dg.querySelector("#pg-mx").hidden = !MX.faltam.length && !(r && r.vencida);
       if(r && r.vencida) t.push("ATENÇÃO: a CNH deste motorista está VENCIDA.");
       av.textContent = t.join(" "); av.hidden = !t.length;
     }

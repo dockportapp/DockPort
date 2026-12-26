@@ -5146,6 +5146,11 @@ html body .sis .pg .pg-tab.po-tab thead th.c-acts:not(#_){z-index:3;background:v
   html body .sis .pg .po-tab .pg-acoes .btn:not(#_):not(#__):not(#___){flex:1 1 22%}
 }
 
-/* campos do cadastro do motorista: só aparecem os que faltam */
-[data-mxl][hidden],#pg-mx-aviso[hidden]{display:none!important}
-#pg-mx-aviso{font-weight:700;color:var(--blue)}
+/* cadastro do motorista (só o que falta) num quadro próprio, separado dos dados do veículo */
+.fg .pg-mx,.fg .pg-sec{grid-column:1/-1;min-width:0}
+.pg-mx{margin:0;padding:10px 12px 12px;border:1px solid var(--blue);border-radius:12px}
+.pg-mx legend{padding:0 6px;font-size:12.5px;font-weight:700;color:var(--blue)}
+.pg-mx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 10px}
+.pg-sec{margin-top:4px;padding-top:10px;border-top:1px solid rgba(127,127,127,.3);font-size:12.5px;font-weight:700;color:var(--blue)}
+.pg-mx[hidden],[data-mxl][hidden],#pg-mx-aviso[hidden]{display:none!important}
+#pg-mx-aviso{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--danger)}
