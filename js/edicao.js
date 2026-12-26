@@ -1929,33 +1929,46 @@ function cfgMarca(src){
   };
   img.src = src;
 }
-/* gera a máscara no tamanho exato da tela (em pixels do aparelho): o navegador não redimensiona, então não serrilha nem borra */
+/* gera a máscara no tamanho exato da tela. O logo guardado é pequeno (até 640 px), então não basta esticar: cada ponto da tela é
+   recalculado a partir do original (curva bicúbica) e a borda volta a ter 1 px, lisa em qualquer ampliação */
 function cfgMarcaDesenha(){
   var img = MARCA_IMG; if(!img) return;
   try{
     var dpr = window.devicePixelRatio || 1, lim = Math.min(1, 2560 / (Math.max(innerWidth, innerHeight) * dpr));
     var W = Math.round(innerWidth * dpr * lim), H = Math.round(innerHeight * dpr * lim);
     if(!W || !H || MARCA_TAM === W + "x" + H) return;
-    var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = Math.max(W / iw, H / ih);   /* cobre a tela inteira, centralizado */
-    var f0 = img, fw = iw, fh = ih;
-    while(fw * 2 < iw * k){   /* amplia dobrando, em etapas: borda bem mais lisa que de uma vez só */
-      var m = document.createElement("canvas"); m.width = fw *= 2; m.height = fh *= 2;
-      var mg = m.getContext("2d"); mg.imageSmoothingQuality = "high"; mg.drawImage(f0, 0, 0, fw, fh); f0 = m;
-    }
+    var o = cfgMarcaCampo(img), a = o.a, lo = o.lo, hi = o.hi, sw = o.w, sh = o.h;
+    var k = Math.max(W / o.bw, H / o.bh);   /* cobre a tela, centralizado; a margem vazia do arquivo não conta */
+    var x0 = o.bx + o.bw / 2 - W / k / 2, y0 = o.by + o.bh / 2 - H / k / 2;
     var c = document.createElement("canvas"); c.width = W; c.height = H;
-    var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(f0, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
-    var px = g.getImageData(0, 0, W, H), d = px.data;
-    var t = document.createElement("canvas"); t.width = t.height = 64;
-    var tg = t.getContext("2d"); tg.drawImage(img, 0, 0, 64, 64);
-    var q = tg.getImageData(0, 0, 64, 64).data;
-    var fundoClaro = [0, 63 * 4, 63 * 64 * 4, (64 * 64 - 1) * 4].every(function(i){ return q[i+3] > 240 && (q[i] * .3 + q[i+1] * .59 + q[i+2] * .11) / 255 > .9; });   /* logo com fundo branco (JPG): o branco some */
-    for(var i = 0; i < d.length; i += 4){
-      var l = (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255, f = fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l;
-      d[i+3] = Math.round(d[i+3] * f);
+    var g = c.getContext("2d"), px = g.createImageData(W, H), d = px.data;
+    function eixo(n, ini, max){   /* para cada coluna (ou linha) da tela: os 4 pontos do original, seus pesos e a fração */
+      var p = new Int32Array(n * 4), q = new Float32Array(n * 4), fr = new Float32Array(n);
+      for(var i = 0; i < n; i++){
+        var u = ini + (i + .5) / k - .5, b = Math.floor(u), t = u - b, t2 = t * t, t3 = t2 * t;
+        var peso = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2];
+        for(var j = 0; j < 4; j++){ p[i * 4 + j] = Math.max(0, Math.min(max - 1, b - 1 + j)); q[i * 4 + j] = peso[j]; }
+        fr[i] = t;
+      }
+      return {p: p, q: q, t: fr};
     }
-    var r = Math.max(1, Math.round(k * .6));   /* proporcional à ampliação: tira os degraus e depois firma a borda */
-    cfgSuaviza(d, W, H, r);
-    cfgDefine(d, W, H, r);
+    var X = eixo(W, x0, sw), Y = eixo(H, y0, sh);
+    for(var y = 0; y < H; y++){
+      var yi = y * 4, l1 = Y.p[yi + 1] * sw, l2 = Y.p[yi + 2] * sw, ty = Y.t[y];
+      for(var x = 0; x < W; x++){
+        var xi = x * 4, v = 0;
+        for(var j = 0; j < 4; j++){
+          var l = Y.p[yi + j] * sw;
+          v += Y.q[yi + j] * (a[l + X.p[xi]] * X.q[xi] + a[l + X.p[xi+1]] * X.q[xi+1] + a[l + X.p[xi+2]] * X.q[xi+2] + a[l + X.p[xi+3]] * X.q[xi+3]);
+        }
+        var p1 = X.p[xi + 1], p2 = X.p[xi + 2], tx = X.t[x];
+        var mn = (lo[l1+p1] * (1-tx) + lo[l1+p2] * tx) * (1-ty) + (lo[l2+p1] * (1-tx) + lo[l2+p2] * tx) * ty;
+        var mx = (hi[l1+p1] * (1-tx) + hi[l1+p2] * tx) * (1-ty) + (hi[l2+p1] * (1-tx) + hi[l2+p2] * tx) * ty;
+        var dif = mx - mn;
+        if(dif > 24) v = mn + dif * Math.max(0, Math.min(1, ((v - mn) / dif - .5) * Math.max(1, k * .9) + .5));   /* borda: firma em ~1 px */
+        var i = (y * W + x) * 4; d[i] = d[i+1] = d[i+2] = 255; d[i+3] = v;
+      }
+    }
     g.putImageData(px, 0, 0);
     var h = document.documentElement;
     h.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
@@ -1963,46 +1976,40 @@ function cfgMarcaDesenha(){
     MARCA_TAM = W + "x" + H;
   }catch(e){}   /* sem marca d'água: fica o fundo escuro de sempre */
 }
-window.addEventListener("resize", function(){ clearTimeout(MARCA_T); MARCA_T = setTimeout(cfgMarcaDesenha, 250); });
-function cfgSuaviza(d, w, h, r){   /* tira o serrilhado: média da transparência, na horizontal e na vertical, 2 vezes */
-  var a = new Uint8ClampedArray(w * h), b = new Uint8ClampedArray(w * h), i, p;
-  for(i = 0; i < w * h; i++) a[i] = d[i * 4 + 3];
-  function passa(de, para, linhas, n, entre, passo){
-    for(var l = 0; l < linhas; l++){
-      var ini = l * entre, soma = 0, j;
-      for(j = -r; j <= r; j++) soma += de[ini + Math.min(n - 1, Math.max(0, j)) * passo];
-      for(j = 0; j < n; j++){
-        para[ini + j * passo] = soma / (2 * r + 1);
-        soma += de[ini + Math.min(n - 1, j + r + 1) * passo] - de[ini + Math.max(0, j - r) * passo];
+/* do logo original: a transparência da marca, o menor/maior valor em volta de cada ponto e o retângulo onde há desenho */
+function cfgMarcaCampo(img){
+  var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, red = Math.min(1, 1400 / Math.max(iw, ih));
+  var w = Math.round(iw * red), h = Math.round(ih * red), n = w * h, i;
+  var c = document.createElement("canvas"); c.width = w; c.height = h;
+  var g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+  var d = g.getImageData(0, 0, w, h).data;
+  function lum(i){ return (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255; }
+  var fundoClaro = [0, (w-1) * 4, (h-1) * w * 4, (n - 1) * 4].every(function(i){ return d[i+3] > 240 && lum(i) > .9; });   /* logo com fundo branco (JPG): o branco some */
+  var bruto = new Float32Array(n), a = new Float32Array(n);
+  for(i = 0; i < n; i++){ var l = lum(i * 4); bruto[i] = d[i*4+3] * (fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l); }
+  function vizinhos(de, r, inicio, junta, fim){   /* percorre a janela em volta de cada ponto: primeiro na horizontal, depois na vertical */
+    function passa(e, dx){
+      var s = new Float32Array(n);
+      for(var y = 0; y < h; y++) for(var x = 0; x < w; x++){
+        var v = inicio;
+        for(var j = -r; j <= r; j++){
+          var xx = dx ? Math.max(0, Math.min(w - 1, x + j)) : x, yy = dx ? y : Math.max(0, Math.min(h - 1, y + j));
+          v = junta(v, e[yy * w + xx], j);
+        }
+        s[y * w + x] = fim(v);
       }
+      return s;
     }
+    return passa(passa(de, 1), 0);
   }
-  for(p = 0; p < 2; p++){ passa(a, b, h, w, w, 1); passa(b, a, w, h, 1, w); }
-  for(i = 0; i < w * h; i++) d[i * 4 + 3] = a[i];
+  a = vizinhos(bruto, 1, 0, function(s, v, j){ return s + v * (j ? 1 : 2); }, function(s){ return s / 4; });   /* 1-2-1: tira degraus e ruído do arquivo */
+  var lo = vizinhos(a, 2, 255, Math.min, Number), hi = vizinhos(a, 2, 0, Math.max, Number);
+  var x1 = w, y1 = h, x2 = -1, y2 = -1;
+  for(var y = 0; y < h; y++) for(var x = 0; x < w; x++) if(bruto[y * w + x] > 20){ if(x < x1) x1 = x; if(x > x2) x2 = x; if(y < y1) y1 = y; if(y > y2) y2 = y; }
+  if(x2 < 0){ x1 = y1 = 0; x2 = w - 1; y2 = h - 1; }
+  return {a: a, lo: lo, hi: hi, w: w, h: h, bx: x1, by: y1, bw: x2 - x1 + 1, bh: y2 - y1 + 1};
 }
-function cfgDefine(d, w, h, r){   /* devolve a nitidez: cada borda vira um traço firme de ~2 px, ainda liso (degradês suaves ficam como estão) */
-  var n = w * h, a = new Uint8ClampedArray(n), i;
-  for(i = 0; i < n; i++) a[i] = d[i * 4 + 3];
-  function janela(de, f){   /* menor ou maior valor em volta, na horizontal e depois na vertical */
-    var t = new Uint8ClampedArray(n), s = new Uint8ClampedArray(n), x, y, j, v;
-    for(y = 0; y < h; y++) for(x = 0; x < w; x++){
-      v = de[y * w + x];
-      for(j = Math.max(0, x - r); j <= Math.min(w - 1, x + r); j++) v = f(v, de[y * w + j]);
-      t[y * w + x] = v;
-    }
-    for(y = 0; y < h; y++) for(x = 0; x < w; x++){
-      v = t[y * w + x];
-      for(j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++) v = f(v, t[j * w + x]);
-      s[y * w + x] = v;
-    }
-    return s;
-  }
-  var lo = janela(a, Math.min), hi = janela(a, Math.max), g = Math.max(1, r * .9);
-  for(i = 0; i < n; i++){
-    var dif = hi[i] - lo[i];
-    if(dif > 20) d[i * 4 + 3] = lo[i] + dif * Math.max(0, Math.min(1, ((a[i] - lo[i]) / dif - .5) * g + .5));
-  }
-}
+window.addEventListener("resize", function(){ clearTimeout(MARCA_T); MARCA_T = setTimeout(cfgMarcaDesenha, 250); });
 function cfgLogoPor(src){
   PORTO.logo = src;
   cfgMarca(src);
