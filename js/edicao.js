@@ -1918,39 +1918,52 @@ function cfgNoPorto(c){   /* o que veio da planilha vale mais que o padrão do a
   }
 }
 /* Marca d'água do fundo: vira uma máscara do logo do porto; a cor vem do tema (css/visual.css) */
-var MARCA_SRC = "";
+var MARCA_SRC = "", MARCA_IMG = null, MARCA_TAM = "", MARCA_T = 0;
 function cfgMarca(src){
   if(!src || src === MARCA_SRC) return;
   MARCA_SRC = src;
   var img = new Image();
   img.onload = function(){
     if(MARCA_SRC !== src) return;   /* já trocou de logo */
-    try{
-      var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = 2200 / Math.max(iw, ih);   /* grande, para cobrir a tela sem degraus */
-      var w = Math.round(iw * k), h = Math.round(ih * k), f0 = img, fw = iw, fh = ih;
-      while(fw * 2 < w){   /* amplia dobrando, em etapas: borda bem mais lisa que de uma vez só */
-        var m = document.createElement("canvas"); m.width = fw *= 2; m.height = fh *= 2;
-        var mg = m.getContext("2d"); mg.imageSmoothingQuality = "high"; mg.drawImage(f0, 0, 0, fw, fh); f0 = m;
-      }
-      var c = document.createElement("canvas"); c.width = w; c.height = h;
-      var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(f0, 0, 0, w, h);
-      var px = g.getImageData(0, 0, w, h), d = px.data;
-      function lum(i){ return (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255; }
-      var fundoClaro = [0, (w-1) * 4, (h-1) * w * 4, (w * h - 1) * 4].every(function(i){ return d[i+3] > 240 && lum(i) > .9; });   /* logo com fundo branco (JPG): o branco some */
-      for(var i = 0; i < d.length; i += 4){
-        var l = lum(i), f = fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l;
-        d[i+3] = Math.round(d[i+3] * f);
-      }
-      cfgSuaviza(d, w, h, Math.max(2, Math.round(k * .8)));
-      cfgDefine(d, w, h, Math.max(2, Math.round(k * .8)));
-      g.putImageData(px, 0, 0);
-      var r = document.documentElement;
-      r.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
-      r.classList.add("tem-marca");
-    }catch(e){}   /* sem marca d'água: fica o fundo escuro de sempre */
+    MARCA_IMG = img; MARCA_TAM = ""; cfgMarcaDesenha();
   };
   img.src = src;
 }
+/* gera a máscara no tamanho exato da tela (em pixels do aparelho): o navegador não redimensiona, então não serrilha nem borra */
+function cfgMarcaDesenha(){
+  var img = MARCA_IMG; if(!img) return;
+  try{
+    var dpr = window.devicePixelRatio || 1, lim = Math.min(1, 2560 / (Math.max(innerWidth, innerHeight) * dpr));
+    var W = Math.round(innerWidth * dpr * lim), H = Math.round(innerHeight * dpr * lim);
+    if(!W || !H || MARCA_TAM === W + "x" + H) return;
+    var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = Math.max(W / iw, H / ih);   /* cobre a tela inteira, centralizado */
+    var f0 = img, fw = iw, fh = ih;
+    while(fw * 2 < iw * k){   /* amplia dobrando, em etapas: borda bem mais lisa que de uma vez só */
+      var m = document.createElement("canvas"); m.width = fw *= 2; m.height = fh *= 2;
+      var mg = m.getContext("2d"); mg.imageSmoothingQuality = "high"; mg.drawImage(f0, 0, 0, fw, fh); f0 = m;
+    }
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(f0, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
+    var px = g.getImageData(0, 0, W, H), d = px.data;
+    var t = document.createElement("canvas"); t.width = t.height = 64;
+    var tg = t.getContext("2d"); tg.drawImage(img, 0, 0, 64, 64);
+    var q = tg.getImageData(0, 0, 64, 64).data;
+    var fundoClaro = [0, 63 * 4, 63 * 64 * 4, (64 * 64 - 1) * 4].every(function(i){ return q[i+3] > 240 && (q[i] * .3 + q[i+1] * .59 + q[i+2] * .11) / 255 > .9; });   /* logo com fundo branco (JPG): o branco some */
+    for(var i = 0; i < d.length; i += 4){
+      var l = (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255, f = fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l;
+      d[i+3] = Math.round(d[i+3] * f);
+    }
+    var r = Math.max(1, Math.round(k * .6));   /* proporcional à ampliação: tira os degraus e depois firma a borda */
+    cfgSuaviza(d, W, H, r);
+    cfgDefine(d, W, H, r);
+    g.putImageData(px, 0, 0);
+    var h = document.documentElement;
+    h.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
+    h.classList.add("tem-marca");
+    MARCA_TAM = W + "x" + H;
+  }catch(e){}   /* sem marca d'água: fica o fundo escuro de sempre */
+}
+window.addEventListener("resize", function(){ clearTimeout(MARCA_T); MARCA_T = setTimeout(cfgMarcaDesenha, 250); });
 function cfgSuaviza(d, w, h, r){   /* tira o serrilhado: média da transparência, na horizontal e na vertical, 2 vezes */
   var a = new Uint8ClampedArray(w * h), b = new Uint8ClampedArray(w * h), i, p;
   for(i = 0; i < w * h; i++) a[i] = d[i * 4 + 3];
