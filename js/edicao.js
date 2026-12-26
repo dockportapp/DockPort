@@ -1926,10 +1926,14 @@ function cfgMarca(src){
   img.onload = function(){
     if(MARCA_SRC !== src) return;   /* já trocou de logo */
     try{
-      var k = 800 / Math.max(img.naturalWidth || 800, img.naturalHeight || 800);
-      var w = Math.round((img.naturalWidth || 800) * k), h = Math.round((img.naturalHeight || 800) * k);
+      var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = 1600 / Math.max(iw, ih);   /* grande, para cobrir a tela sem degraus */
+      var w = Math.round(iw * k), h = Math.round(ih * k), f0 = img, fw = iw, fh = ih;
+      while(fw * 2 < w){   /* amplia dobrando, em etapas: borda bem mais lisa que de uma vez só */
+        var m = document.createElement("canvas"); m.width = fw *= 2; m.height = fh *= 2;
+        var mg = m.getContext("2d"); mg.imageSmoothingQuality = "high"; mg.drawImage(f0, 0, 0, fw, fh); f0 = m;
+      }
       var c = document.createElement("canvas"); c.width = w; c.height = h;
-      var g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+      var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(f0, 0, 0, w, h);
       var px = g.getImageData(0, 0, w, h), d = px.data;
       function lum(i){ return (d[i] * .3 + d[i+1] * .59 + d[i+2] * .11) / 255; }
       var fundoClaro = [0, (w-1) * 4, (h-1) * w * 4, (w * h - 1) * 4].every(function(i){ return d[i+3] > 240 && lum(i) > .9; });   /* logo com fundo branco (JPG): o branco some */
@@ -1937,6 +1941,7 @@ function cfgMarca(src){
         var l = lum(i), f = fundoClaro ? Math.min(1, (1 - l) * 1.7) : .38 + .62 * l * l;
         d[i+3] = Math.round(d[i+3] * f);
       }
+      cfgSuaviza(d, w, h, Math.max(2, Math.round(k * .8)));
       g.putImageData(px, 0, 0);
       var r = document.documentElement;
       r.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
@@ -1944,6 +1949,22 @@ function cfgMarca(src){
     }catch(e){}   /* sem marca d'água: fica o fundo escuro de sempre */
   };
   img.src = src;
+}
+function cfgSuaviza(d, w, h, r){   /* tira o serrilhado: média da transparência, na horizontal e na vertical, 2 vezes */
+  var a = new Uint8ClampedArray(w * h), b = new Uint8ClampedArray(w * h), i, p;
+  for(i = 0; i < w * h; i++) a[i] = d[i * 4 + 3];
+  function passa(de, para, linhas, n, entre, passo){
+    for(var l = 0; l < linhas; l++){
+      var ini = l * entre, soma = 0, j;
+      for(j = -r; j <= r; j++) soma += de[ini + Math.min(n - 1, Math.max(0, j)) * passo];
+      for(j = 0; j < n; j++){
+        para[ini + j * passo] = soma / (2 * r + 1);
+        soma += de[ini + Math.min(n - 1, j + r + 1) * passo] - de[ini + Math.max(0, j - r) * passo];
+      }
+    }
+  }
+  for(p = 0; p < 2; p++){ passa(a, b, h, w, w, 1); passa(b, a, w, h, 1, w); }
+  for(i = 0; i < w * h; i++) d[i * 4 + 3] = a[i];
 }
 function cfgLogoPor(src){
   PORTO.logo = src;

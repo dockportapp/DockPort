@@ -5104,8 +5104,7 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-ab
 
 /* ===== Marca d'água: logo do porto no fundo escuro, na cor do tema ===== */
 html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body::before,
-html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{content:"";position:fixed;z-index:-1;pointer-events:none;left:50%;top:50%;width:min(92vmin,860px);aspect-ratio:1;transform:translate(-50%,-50%);background:color-mix(in srgb,var(--blue,var(--c-36577d,#36577d)) 45%,#fff);-webkit-mask:var(--marca) center/contain no-repeat;mask:var(--marca) center/contain no-repeat;opacity:.13}
+html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;right:0;bottom:0;left:0;background:color-mix(in srgb,var(--blue,var(--c-36577d,#36577d)) 45%,#fff);-webkit-mask:var(--marca) center/cover no-repeat;mask:var(--marca) center/cover no-repeat;opacity:.13}
 html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body .sis .sis-body{background:transparent !important}
-@media (min-width:901px){html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body .sis::before{left:calc(50% + 136px)}}
-@media (max-width:700px){html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body::before,html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{width:135vw}}
+@media (min-width:901px){html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body .sis::before{left:272px}}
 @media print{html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body::before,html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{display:none}}
