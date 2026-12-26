@@ -92,7 +92,7 @@ servidor.on("upgrade", function (req, socket) {
     });
   });
 });
-servidor.on("error", function (e) { console.error(e.code === "EADDRINUSE" ? "A porta " + PORTA + " já está em uso (a ponte já está aberta?). Use --porta para outra." : e.message); process.exit(1); });
+servidor.on("error", function (e) { console.error(e.code === "EADDRINUSE" ? "A porta " + PORTA + " já está em uso (a ponte já está aberta?). Use --porta para outra." : e.message); process.exit(e.code === "EADDRINUSE" ? 2 : 1); });
 servidor.listen(PORTA, "127.0.0.1", function () {
   console.log("Ponte da balança DockPort ativa em ws://127.0.0.1:" + PORTA + "  (feche esta janela para parar)");
   console.log("Sites liberados: " + ORIGENS.concat(["localhost"]).join(", "));

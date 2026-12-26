@@ -174,9 +174,10 @@ var BALAUTO = (function () {
         inp("nome", "Nome da balança *", d.nome, 'maxlength="60" list="ba-nomes"', "", true) +
         '<label class="w"><span>Conexão com o indicador</span><select data-c="transporte">' + opc("ponte", d.transporte, "Rede (IP, via ponte)") + opc("serial", d.transporte, "Cabo serial (adaptador USB)") + '</select></label>' +
         inp("ip", "IP do indicador", d.ip, 'inputmode="decimal" placeholder="ex.: 10.81.2.40"', "ponte") + inp("porta", "Porta TCP", d.porta, 'inputmode="numeric"', "ponte") +
+        '<div class="w" data-m="ponte"><p class="meta">Para a leitura funcionar, instale <b>uma única vez</b> no computador da balança: baixe o arquivo, abra-o e espere aparecer PRONTO. Depois disso ela liga sozinha com o Windows.</p><a class="btn" href="tools/instalar-balanca.bat" download>Instalar leitura neste computador</a></div>' +
         '<label data-m="serial"><span>Velocidade</span><select data-c="baud">' + bauds.map(function (b) { return opc(b, d.serial.baud, b === "auto" ? "automática" : b); }).join("") + '</select></label>' +
         '<label data-m="serial"><span>Formato</span><select data-c="formato">' + forms.map(function (f) { return opc(f, d.serial.formato, f === "auto" ? "automático" : f); }).join("") + '</select></label>' +
-        inp("ponteUrl", "Endereço da ponte (tools/ponte-balanca.js)", d.ponteUrl, "", "ponte", true) +
+        inp("ponteUrl", "Endereço da ponte (não precisa mudar)", d.ponteUrl, "", "ponte", true) +
         '<label><span>Bloco que traz o peso</span><select data-c="campoPeso">' + opc("primeiro", d.opcoes.campoPeso, "1º bloco (padrão)") + opc("segundo", d.opcoes.campoPeso, "2º bloco") + '</select></label>' +
         inp("quadrosIguais", "Quadros iguais para estável", d.opcoes.quadrosIguais, 'inputmode="numeric"') +
         inp("pesoMin", "Balança vazia abaixo de (kg)", d.opcoes.pesoMin, 'inputmode="numeric"') +

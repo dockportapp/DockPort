@@ -172,7 +172,7 @@
       }
       self._receber(new Uint8Array(ev.data));
     };
-    ws.onerror = function () { if (vivo()) self._falha("não foi possível falar com a ponte em " + self.ponte.url + " — o programa ponte-balanca está rodando neste computador?"); };
+    ws.onerror = function () { if (vivo()) self._falha("não foi possível falar com a ponte em " + self.ponte.url + " — instale a leitura em Configurações do sistema › Balança (só uma vez neste computador)"); };
     ws.onclose = function () { if (vivo()) self._falha("conexão com a ponte encerrada"); };
   };
 

@@ -255,6 +255,8 @@ O navegador não abre conexão TCP, então o que o Electron fazia com `net` fico
 | **Cabo serial (adaptador USB-serial)** | Direto no navegador (Web Serial). No cadastro da balança, conexão *Cabo serial* → botão **Selecionar porta** (1ª vez) | **Chrome ou Edge**, site em https (o GitHub Pages já é). Achada a velocidade/formato sozinho (9600 8N1, 19200, 7E1…). Depois da 1ª autorização o navegador lembra a porta |
 | **Rede (IP:porta)** | **Ponte** no computador da balança: `node tools/ponte-balanca.js` (Node 18+) | A ponte só escuta em `127.0.0.1`, só aceita este site e só liga em IP de rede interna. Deixe a janela aberta. Para outro endereço de site: `--origem https://...` |
 
+**Instalação da ponte (usuário comum):** em *Configurações do sistema › Balança*, botão **Instalar leitura neste computador** (`tools/instalar-balanca.bat`). Abre uma vez; depois a ponte roda escondida e liga com o Windows (por usuário). Não precisa instalar o Node: o instalador usa o que existir ou baixa do site oficial. Para remover: `tools/desinstalar-balanca.bat`.
+
 Passo a passo no computador da balança:
 1. Abra o DockPort no Chrome/Edge, entre como **administrador** e vá em **Configurações do sistema › Balança**.
 2. **+ Adicionar balança**, dê o nome e confira a conexão: IP/porta (rede) ou **Selecionar porta** (serial).
