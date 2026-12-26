@@ -1745,7 +1745,7 @@ function abaDocumentos(d, rec){
   /* ---- TXT do CE Mercante: largura fixa. Tipo 4 = CE, 5 = item (peso em kg, 4 decimais), 6 = NCM, 2 = manifesto, 1 = escala ---- */
   function decodifica(buf){ try{ return new TextDecoder("utf-8", {fatal: true}).decode(buf); }catch(e){ return new TextDecoder("windows-1252").decode(buf); } }
   function lerTxt(texto){
-    var ces = [], por = {}, navios = "", viagem = "", nat = "";
+    var ces = [], por = {}, navios = "", viagem = "", nat = "", datas = [];
     texto.split(/\r?\n/).forEach(function(l){
       var f = function(a, b){ return l.slice(a, b).trim(); }, tp = l.charAt(0), ce = f(1, 16);
       if(tp === "4" && /^\d{15}$/.test(ce)){
@@ -1754,10 +1754,10 @@ function abaDocumentos(d, rec){
       } else if(tp === "5" && por[ce]) por[ce].kg += (Number(f(439, 452)) || 0) / 10000;
       else if(tp === "6" && por[ce] && !por[ce].ncm){ por[ce].ncm = f(20, 28); por[ce].ncmDesc = f(28, 150); }
       else if(tp === "2") nat = /EXPORT/.test(l) ? "Exportação" : /CABOTAGEM/.test(l) ? "Cabotagem" : "Importação";
-      else if(tp === "1"){ navios = f(22, 60); viagem = f(330, 352); }
+      else if(tp === "1"){ navios = f(22, 60); viagem = f(330, 352); datas = (l.slice(60, 120).match(/20\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/g) || []).map(function(x){ return new Date(+x.slice(0, 4), x.slice(4, 6) - 1, +x.slice(6, 8)); }); }
     });
     ces.forEach(function(c){ c.peso = Math.round(c.kg) / 1000; c.natureza = nat || "Importação"; });
-    return {ces: ces, navio: navios, viagem: viagem};
+    return {ces: ces, navio: navios, viagem: viagem, datas: datas};
   }
   /* sugere o produto cadastrado: 1º pelo nome escrito no TXT, 2º pelo NCM; na dúvida, deixa em branco */
   function adivinha(c){
@@ -1779,6 +1779,22 @@ function abaDocumentos(d, rec){
     return String(n || "").split(/[()]|\bEX\b[\s:.\-]*/i).map(function(p){ return normH(p.trim().replace(/^(m\s*[\/.]\s*[vt]\.?|mv|mt)\s+/i, "")).replace(/[^a-z0-9]/gi, ""); }).filter(Boolean);
   }
   function mesmoNavio(a, b){ var nb = nomesNavio(b); return nomesNavio(a).some(function(x){ return nb.indexOf(x) >= 0; }); }
+  /* várias escalas do mesmo navio: fica marcada a que tem a data mais próxima da chegada da embarcação (sem chegada, a mais recente) */
+  function escalaAtual(rs){
+    var m = /(\d\d)\/(\d\d)\/(\d{4})|(\d{4})-(\d\d)-(\d\d)/.exec(String(rec.chegada || rec.previsao_atracacao || ""));
+    var alvo = !m ? null : m[1] ? new Date(+m[3], m[2] - 1, +m[1]) : new Date(+m[4], m[5] - 1, +m[6]);
+    function dist(r){ return Math.min.apply(null, r.datas.map(function(d){ return alvo ? Math.abs(d - alvo) : -d; })); }
+    var com = rs.filter(function(r){ return r.ces.length && r.datas.length; });
+    if(!com.length) return null;
+    var best = com.reduce(function(a, b){ return dist(b) < dist(a) ? b : a; });
+    var longe = !!alvo && dist(best) > 30 * 864e5;   /* mais de 30 dias de diferença: não marca nada sozinho */
+    rs.forEach(function(r){
+      r.atual = !longe && (r === best || (r.datas.length > 0 && r.viagem === best.viagem && Math.abs(r.datas[0] - best.datas[0]) <= 10 * 864e5));
+    });
+    var dt = best.datas[0].toLocaleDateString("pt-BR");
+    return {viagem: longe ? "" : best.viagem, aviso: longe ? "Atenção: nenhum arquivo tem data próxima da chegada da embarcação (o mais perto é de " + dt + "). Nada foi marcado: confira antes de importar."
+      : "Marcada a escala de " + dt + (alvo ? ", a mais próxima da chegada da embarcação." : ", a mais recente (a embarcação está sem data de chegada).") + (rs.some(function(r){ return !r.atual && r.ces.length; }) ? " As outras ficaram desmarcadas." : "")};
+  }
   function lerArquivos(arqs, daPasta, escolhido){
     if(!arqs.length) return;
     Promise.all(arqs.map(function(a){ return a.arrayBuffer().then(function(b){ var r = lerTxt(decodifica(b)); r.arq = a.name; return r; }); })).then(function(rs){
@@ -1800,18 +1816,19 @@ function abaDocumentos(d, rec){
           return;
         }
         achados = rs.map(function(r){ return r.arq + (r.viagem ? " (viagem " + r.viagem + ")" : ""); });
-        var vgs = {}; rs.forEach(function(r){ if(r.viagem) vgs[r.viagem] = 1; });
-        if(Object.keys(vgs).length > 1) avisos.push("Atenção: há arquivos de viagens diferentes deste navio. Marque só os CEs da escala atual.");
       }
+      var esc1 = escalaAtual(rs);
+      if(esc1){ avisos.push(esc1.aviso); rs.sort(function(a, b){ return (b.atual ? 1 : 0) - (a.atual ? 1 : 0); }); }
       J.itens.forEach(function(x){ vistos[String(x.nome).replace(/^0+/, "")] = 1; });
       rs.forEach(function(r){
         if(!r.ces.length) avisos.push(r.arq + ": nenhum CE encontrado.");
         if(r.navio && !mesmoNavio(r.navio, navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
         viagem = viagem || r.viagem;
-        r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); ces.push(c); });
+        r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); c.fora = !!esc1 && !r.atual; ces.push(c); });
       });
       var ult = meus().pop() || {};
-      previa = {ces: ces, avisos: avisos, achados: achados, viagem: ult.viagem || viagem}; manual = false; pinta();
+      var jaAtual = esc1 && meus().filter(function(x){ return x.viagem && ces.some(function(c){ return !c.fora && String(c.ce).replace(/^0+/, "") === String(x.nome).replace(/^0+/, ""); }); })[0];
+      previa = {ces: ces, avisos: avisos, achados: achados, viagem: esc1 ? (jaAtual ? jaAtual.viagem : esc1.viagem) : ult.viagem || viagem}; manual = false; pinta();
     }, function(){ pinta("Não consegui ler o arquivo."); });
   }
   function pintaPrevia(){
@@ -1819,7 +1836,7 @@ function abaDocumentos(d, rec){
     pane.innerHTML = '<h3>Conferir importação</h3>' + previa.avisos.map(function(a){ return '<p class="msg bad">' + esc(a) + '</p>'; }).join("") +
       (previa.achados.length ? '<p class="nota"><b>Arquivo(s) deste navio:</b> ' + esc(previa.achados.join(", ")) + '</p>' : "") +
       '<div class="fg"><label><span>Viagem *</span><input data-vg value="' + esc(previa.viagem) + '" maxlength="20"></label></div><ul class="doc-l">' +
-      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli, previa.achados.length > 1 ? c.arq : ""].filter(Boolean).join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span><span>No TXT: ' + esc(String(c.desc || c.ncmDesc || "sem descrição").slice(0, 160)) + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
+      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : c.fora ? "" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli, previa.achados.length > 1 ? c.arq : ""].filter(Boolean).join(" · ")) + (c.ja ? " · já cadastrado" : "") + (c.fora ? " · outra escala" : "") + '</span><span>No TXT: ' + esc(String(c.desc || c.ncmDesc || "sem descrição").slice(0, 160)) + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
       '</ul><label class="cd-chk"><input type="checkbox" data-cli checked><span>Cadastrar como Cliente o consignatário que ainda não existe</span></label><div class="msg" data-msg></div><div class="doc-b"><button type="button" class="btn" data-canc>Cancelar</button><button type="button" class="btn pri" data-imp' + (novos.length ? "" : " disabled") + '>Importar</button></div>';
     pane.querySelector("[data-canc]").onclick = function(){ previa = null; pinta(); };
     pane.querySelector("[data-imp]").onclick = function(){
