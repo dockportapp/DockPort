@@ -1567,7 +1567,87 @@ function editar(s, opts){
   var back = destinosVoltar(s); if(back.length) rod += '<button class="btn ghost" id="fvolta" type="button">'+(k === "previstos" && !EDIT.admin ? "Voltar para rascunho" : "Voltar etapa…")+'</button>';
   rod += '<span class="sp"></span>';
   var d = abrirForm({s:s, titulo:k === "rascunhos" ? "Rascunho" : "Editar embarcação", sub:nomeNegrito(s) + " · " + esc(rotSit(sitKey(s))), para:k, blocos:blocos, acoes:acoes, rodape:rod, preValidar:opts.preValidar || (k === "rascunhos" ? "previstos" : "")});
+  if(d && ["previstos", "fundeados", "atracados"].indexOf(k) >= 0 && !ehSrv && !ehPass(s.rec.operacao) && (EDIT.admin || tem("coordenador"))) abaDocumentos(d, s.rec);
   if(d){ var h = d.querySelector("#fhist"); if(h) h.onclick = function(){ openHist(s); }; var v = d.querySelector("#fvolta"); if(v) v.onclick = function(){ d.close(); voltar(s); }; }
+}
+/* ---- Aba "DI / DUIMP" da edição da embarcação: lança os documentos da carga, que alimentam a lista do Pré-Gate. Grava à parte, sem mexer na embarcação. ---- */
+function abaDocumentos(d, rec){
+  var navio = String(rec.navio || "").trim(), sc = d.querySelector(".scroller"); if(!navio || !sc) return;
+  var tabs = d.querySelector(".tabs2");
+  if(!tabs){
+    var p0 = sc.querySelector(".tp"); if(!p0) return;
+    tabs = document.createElement("div"); tabs.className = "tabs2"; tabs.setAttribute("role", "tablist");
+    tabs.innerHTML = '<button type="button" role="tab" class="t2" data-tab="' + p0.getAttribute("data-pane") + '" aria-selected="true">Embarcação</button>';
+    sc.parentNode.insertBefore(tabs, sc);
+  }
+  var bt = document.createElement("button"); bt.type = "button"; bt.className = "t2"; bt.setAttribute("role", "tab"); bt.setAttribute("data-tab", "docs"); bt.setAttribute("aria-selected", "false"); bt.textContent = "DI / DUIMP"; tabs.appendChild(bt);
+  var pane = document.createElement("div"); pane.className = "tp"; pane.setAttribute("data-pane", "docs"); pane.hidden = true; sc.insertBefore(pane, sc.querySelector("#avs"));
+  Array.prototype.forEach.call(tabs.querySelectorAll(".t2"), function(t){ t.onclick = function(){
+    var id = t.getAttribute("data-tab");
+    Array.prototype.forEach.call(d.querySelectorAll(".tp"), function(p){ p.hidden = p.getAttribute("data-pane") !== id; });
+    Array.prototype.forEach.call(tabs.querySelectorAll(".t2"), function(x){ x.setAttribute("aria-selected", String(x === t)); });
+    if(id === "docs" && !J) carrega();
+  }; });
+  /* o que se digita aqui não conta como alteração da embarcação */
+  ["input", "change"].forEach(function(ev){ pane.addEventListener(ev, function(e){ e.stopPropagation(); }); });
+  var J = null, atual = null;
+  function carrega(){
+    pane.innerHTML = '<p class="nota">Carregando documentos…</p>';
+    post({acao: "cad_lista", ent: "duimps"}).then(function(j){ J = j; pinta(); }, function(e){ pane.innerHTML = '<p class="nota">' + esc(e.message) + '</p>'; });
+  }
+  function meus(){ return J.itens.filter(function(x){ return normH(x.embarcacao) === normH(navio); }); }
+  function opcoesDe(k){ var c = J.def.cols.filter(function(c){ return c.k === k; })[0] || {}; return c.op || c.o || []; }
+  function campo(k, rot, v, extra){ return '<label><span>' + rot + '</span><input data-doc="' + k + '" value="' + esc(v == null ? "" : v) + '" autocomplete="off" ' + (extra || "") + '></label>'; }
+  function lista(k, rot, v, ops, vazio){
+    if(v && ops.indexOf(v) < 0) ops = [v].concat(ops);
+    return '<label><span>' + rot + '</span><select data-doc="' + k + '">' + (vazio ? '<option value="">' + vazio + '</option>' : "") + ops.map(function(o){ return '<option' + (o === v ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("") + '</select></label>';
+  }
+  function pinta(msg){
+    var l = meus(), a = atual || {}, ult = l[l.length - 1] || {};
+    var cab = a.natureza === "Cabotagem" || a.natureza === "Carga nacional";
+    pane.innerHTML = '<p class="nota">Documentos da carga de <b>' + esc(navio) + '</b>. Só os liberados, com saldo, aparecem no Pré-Gate.</p>' +
+      (l.length ? '<ul class="doc-l">' + l.map(function(x, i){ return '<li><span><b>' + esc(x.di ? (x.tipo_doc || "Doc.") + " " + x.di : "Sem número") + '</b> · ' + esc([x.cliente, x.produto, x.qtd + " t", "saldo " + x.saldo + " t", "CE " + x.nome, x.ativo === "nao" ? "Inativo" : x.sit].filter(Boolean).join(" · ")) + '</span><button type="button" class="btn" data-ed="' + i + '">Editar</button></li>'; }).join("") + '</ul>' : '<p class="nota">Nenhum documento lançado.</p>') +
+      '<h3>' + (atual ? "Editar documento" : "Novo documento") + '</h3><div class="fg">' +
+      lista("tipo_doc", "Tipo", a.tipo_doc || "DUIMP", ["DUIMP", "DI", "DTA", "DUE", "DSI"]) +
+      campo("di", "Número do documento", a.di, 'maxlength="30"') +
+      campo("nome", "CE Mercante *", a.nome, 'maxlength="30"') +
+      campo("viagem", "Viagem *", a.viagem || ult.viagem, 'maxlength="20" placeholder="ex.: 281/26"') +
+      lista("fluxo", "Operação", a.fluxo || "Descarga", ["Descarga", "Embarque"]) +
+      lista("nav", "Navegação", cab ? "Cabotagem" : "Longo curso / Mercosul", ["Longo curso / Mercosul", "Cabotagem"]) +
+      lista("cliente", "Cliente", a.cliente, opcoesDe("cliente"), "Selecione…") +
+      lista("produto", "Produto", a.produto, opcoesDe("produto"), "Selecione…") +
+      campo("qtd", "Quantidade (t) *", a.qtd, 'inputmode="decimal"') +
+      lista("status_adu", "Desembaraço", a.status_adu === "Não se aplica" ? "Pendente" : a.status_adu || "Pendente", ["Pendente", "Liberado", "Bloqueado"]) +
+      '<label class="w cd-chk"><input type="checkbox" data-doc="lib"' + (!atual || a.sit === "Liberada" ? " checked" : "") + '><span>Liberado para operar (aparece no Pré-Gate)</span></label></div>' +
+      '<div class="msg" data-msg>' + esc(msg || "") + '</div><div class="doc-b">' + (atual ? '<button type="button" class="btn" data-novo>Novo documento</button>' : "") + '<button type="button" class="btn pri" data-salvar>Salvar documento</button></div>';
+    Array.prototype.forEach.call(pane.querySelectorAll("[data-ed]"), function(b){ b.onclick = function(){ atual = l[+b.getAttribute("data-ed")]; pinta(); }; });
+    var n = pane.querySelector("[data-novo]"); if(n) n.onclick = function(){ atual = null; pinta(); };
+    pane.querySelector("[data-salvar]").onclick = salva;
+  }
+  function salva(){
+    var v = {}, bt = this, msg = pane.querySelector("[data-msg]");
+    Array.prototype.forEach.call(pane.querySelectorAll("[data-doc]"), function(el){ v[el.getAttribute("data-doc")] = el.type === "checkbox" ? el.checked : el.value.trim(); });
+    var cab = v.nav === "Cabotagem";
+    function diz(t){ msg.textContent = t; msg.className = "msg bad"; }
+    if(!cab && !v.di) return diz("Informe o número da DI/DUIMP.");
+    if(!v.nome) return diz("Informe o CE Mercante.");
+    if(!v.viagem) return diz("Informe a viagem.");
+    if(!v.qtd) return diz("Informe a quantidade em toneladas.");
+    if(v.lib && !(v.cliente && v.produto)) return diz("Para liberar, informe o cliente e o produto.");
+    if(!atual && J.itens.some(function(x){ return normH(x.nome) === normH(v.nome); })) return diz("Já existe um documento com este CE.");
+    var reg = Object.assign({ativo: "sim"}, atual || {});
+    ["tipo_doc", "di", "nome", "viagem", "fluxo", "cliente", "produto", "qtd"].forEach(function(k){ reg[k] = v[k]; });
+    var eraCab = reg.natureza === "Cabotagem" || reg.natureza === "Carga nacional";
+    reg.embarcacao = atual ? atual.embarcacao : navio;
+    if(!atual || eraCab !== cab || !reg.natureza || atual.fluxo !== v.fluxo){
+      reg.natureza = cab ? "Cabotagem" : v.fluxo === "Embarque" ? "Exportação" : "Importação";
+      reg.requer_desemb = cab ? "Não" : "Sim";
+    }
+    reg.status_adu = cab ? "Não se aplica" : v.status_adu;
+    reg.sit = v.lib ? "Liberada" : "Aguardando liberação";
+    bt.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+    post({acao: "cad_salvar", ent: "duimps", registro: reg}).then(function(j){ J = j; atual = null; pinta(); toast("Documento salvo."); }, function(e){ bt.disabled = false; diz(e.message); });
+  }
 }
 /* Campo do formulário pela chave (reaproveita a definição de "Embarcação"/"Atracação", sem o "agora" automático) */
 function defCampo(k){
