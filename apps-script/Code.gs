@@ -2024,12 +2024,19 @@ function motoristaLiberado_(novo) {
   })[0];
   if (barrado) throw erro('Entrada proibida para o motorista "' + novo.motorista + '" (Cadastros > Motoristas).' + (barrado.proib_motivo ? ' Motivo: ' + barrado.proib_motivo + '.' : '') + (cpf ? '' : ' Se for um homônimo, escolha o motorista na lista, com o CPF.'));
 }
+/* Placa brasileira, sempre gravada igual: maiúsculas, sem traço nem espaço. Antiga AAA9999 ou Mercosul AAA9A99.
+   Placa já gravada fora do padrão (registro antigo) continua aceita enquanto não for alterada. */
+function placaValor_(v, antiga, rotulo) {
+  var p = placaChave_(v);
+  if (!p || p === placaChave_(antiga) || /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p)) return p;
+  throw erro(rotulo + ' inválida: "' + v + '". Use o formato antigo (ABC1234) ou Mercosul (ABC1D23).');
+}
 function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
   else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   if (!velha || String(velha[pos.indexOf('motorista')]) !== String(novo.motorista) || String(velha[pos.indexOf('mot_cpf')]) !== String(novo.mot_cpf)) motoristaLiberado_(novo);
-  novo.placa = String(novo.placa).toUpperCase().replace(/[\s-]+/g, ''); novo.carreta = String(novo.carreta || '').toUpperCase().replace(/[\s-]+/g, ''); novo.bitrem = String(novo.bitrem || '').toUpperCase().replace(/[\s-]+/g, '');
+  [['placa', 'Placa do veículo'], ['carreta', 'Placa da carreta'], ['bitrem', 'Placa do bi-trem']].forEach(function (p) { novo[p[0]] = placaValor_(novo[p[0]], velha ? velha[pos.indexOf(p[0])] : '', p[1]); });
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
   /* Instalação portuária com carga (entrega, retirada, transferência): a carga ainda é responsabilidade do Porto e pode ser vinculada a um documento (lote) e/ou a um cliente.
      Na RETIRADA exige-se pelo menos um dos dois (ver mais abaixo). Instalação de terceiros: a carga não é mais do Porto, então nunca se vincula documento; cliente e produto são só controle. */
@@ -2942,6 +2949,7 @@ function cadSalvar_(u, b) {
   /* registro já salvo com um tipo de veículo da lista antiga continua podendo ser salvo sem trocar o tipo */
   var antV = r.id && (ent === 'movimentos' || ent === 'veiculos') ? cadItensBase_(ent).filter(function (x) { return x.id === r.id; })[0] : null;
   var kTipo = ent === 'veiculos' ? 'tipo' : 'tipo_veic';
+  if (ent === 'veiculos') r = Object.assign({}, r, {nome: placaValor_(r.nome, antV && antV.nome, 'Placa do veículo'), carreta: placaValor_(r.carreta, antV && antV.carreta, 'Placa da carreta')});
   d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = antV && c.k === kTipo && r[c.k] && String(r[c.k]) === String(antV[c.k]) ? String(antV[c.k]) : cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '' && !(ent === 'duimps' && (c.k === 'embarcacao' || c.k === 'viagem') && r.natureza === 'Carga nacional')) throw erro('Preencha: ' + c.r + '.'); } });   /* carga nacional (NF-e) não tem navio nem viagem */
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
     if (c.req && c.tp && novo[c.k] === '') { var tm = String(novo.tipos || '').split(';').map(function (x) { return x.trim(); }); if (c.tp.some(function (t) { return tm.indexOf(t) >= 0; })) throw erro('Preencha: ' + c.r + '.'); }

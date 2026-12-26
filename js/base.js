@@ -676,3 +676,27 @@ var NCM = (function(){
   return {carregar:carregar, pronto:function(){ return !!IDX; }, carregarDe:montar, buscar:buscar, item:item, fmt:fmt, dig:dig, rotulo:rotulo, posicao:posicao, produtoDe:produtoDe, sugestaoNome:sugestaoNome, meta:function(){ return J && J.meta; }};
 })();
 ;
+
+/* #### placa.js #### Máscara das placas enquanto se digita: maiúsculas, sem traço; antiga AAA9999 ou Mercosul AAA9A99. O servidor repete a regra (placaValor_). */
+var PLACA = {
+  limpa: function(t){
+    var p = "", c = String(t == null ? "" : t).toUpperCase();
+    for(var i = 0; i < c.length && p.length < 7; i++){
+      var re = p.length < 3 ? /[A-Z]/ : p.length === 4 ? /[A-Z0-9]/ : /[0-9]/;
+      if(re.test(c[i])) p += c[i];
+    }
+    return p;
+  },
+  ok: function(t){ return /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(t); }
+};
+if(typeof document !== "undefined"){
+  var SEL_PLACA = 'input[data-k="placa"],input[data-k="carreta"],input[data-k="bitrem"],input[data-placa]';
+  var ehPlaca = function(el){ return el && el.matches && el.matches(SEL_PLACA) && el.type !== "checkbox"; };
+  document.addEventListener("input", function(e){   /* captura: ajusta ANTES de a busca de veículos ler o campo */
+    var el = e.target; if(!ehPlaca(el)) return;
+    var v = PLACA.limpa(el.value); if(v !== el.value) el.value = v;
+  }, true);
+  document.addEventListener("change", function(e){
+    var el = e.target; if(ehPlaca(el) && el.value && !PLACA.ok(el.value) && window.toast) toast("Placa incompleta ou inválida: use ABC1234 ou ABC1D23.", true);
+  }, true);
+}
