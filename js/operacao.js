@@ -1090,7 +1090,7 @@ var PORT = (function(){
     }
     h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
     if(o.peso1 !== "") h += b("ticket", IC.ticket, "Imprimir o ticket de pesagem", foco === "Ticket" ? "pri" : "", "Ticket");
-    if(pode) h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
+    if(pode && foco !== "Portão") h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
     if(S.j.podeExcluir) h += b("excluir", BICO_LIXO, "Excluir a entrada", "dng", "Excluir");
     return h;
   }
@@ -1104,7 +1104,7 @@ var PORT = (function(){
     else if(a === "editar") formEntrada(o.id);
     else if(a === "registro") registroEntrada(o);
     else if(a === "ticket") ticket(o);
-    else if(a === "duplicar"){ if(S.item === "mv-entrada" || S.item === "mv-portao") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
+    else if(a === "duplicar"){ if(S.item === "mv-entrada") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
     else if(a === "excluir") excluir(o);
   }
   function excluir(o){
@@ -1265,7 +1265,7 @@ var PORT = (function(){
     S.root.innerHTML = '<div class="pg">' +
       '<header class="pg-topo"><h2>' + esc(cfg.tit) + '</h2><div class="pg-cmds">' +
         '<button class="pg-b" id="pg-bbusca" type="button" aria-expanded="' + !!f.q + '" aria-controls="mv-q">' + icoPG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
-        (S.j.podeEditar ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
+        (S.j.podeEditar && S.item !== "mv-portao" ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
       '</div></header>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
       '<div class="pg-barra"><span id="mv-n"></span></div>' +
