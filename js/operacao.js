@@ -595,7 +595,7 @@ var DEST = (function(){
     if(LST && VEI && Date.now() - LST_T < 300000) return;     /* ainda válida (5 min) */
     if(LST_P) return;
     LST_P = post({acao: "pregate_listas"}).then(function(r){
-      LST = {mot: r.motoristas || []}; LST_T = Date.now();
+      LST = {mot: r.motoristas || [], completo: !!r.cadMot}; LST_T = Date.now();
       VEI = compilaVei(r.veiculos); VEI_T = Date.now(); gravaCacheVei(r.veiculos); LST_P = null;
     }, function(){ LST_P = null; });   /* se falhar, a busca pelo servidor continua valendo */
   }
@@ -896,12 +896,28 @@ var DEST = (function(){
       if(r && r.vencida) t.push("ATENÇÃO: a CNH deste motorista está VENCIDA.");
       av.textContent = t.join(" "); av.hidden = !t.length;
     }
+    /* Pela lista já baixada: resposta imediata. Mesma regra do servidor (com CPF, ele decide; senão o nome, sem homônimo). Quem não está na lista é motorista novo. */
+    function achaLocal(nome){
+      var c = inCpf.value.replace(/\D/g, ""), mesmos = LST.mot.filter(function(m){ return nk(m.n) === nk(nome); });
+      if(c) return mesmos.filter(function(m){ return String(m.c).replace(/\D/g, "") === c; })[0] || mesmos.filter(function(m){ return !m.c; })[0] || null;
+      return mesmos.filter(function(m){ return !m.c; })[0] || (mesmos.length === 1 ? mesmos[0] : null);
+    }
+    function focaFalta(){
+      var k = ["cpf", "cnh", "cnh_val"].filter(function(k){ return MX.faltam.indexOf(k) >= 0 && !mxCampo(k).value; })[0];
+      if(k) mxCampo(k).focus();
+    }
     function confereMot(){
       var nome = inMot.value.trim(), chave = nome + "|" + inCpf.value;
       if(!nome || (rec && nome === String(rec.motorista || "").trim())){ MX.nome = chave; MX.pend = false; mxMostra(null); return; }
       if(MX.nome === chave) return;
       ["cpf", "cnh", "cnh_val", "cat", "rg"].forEach(function(k){ mxCampo(k).value = ""; }); mxMostra(null);
-      MX.nome = chave; MX.pend = true;
+      MX.nome = chave;
+      if(LST && LST.completo){
+        var m = achaLocal(nome);
+        MX.pend = false; mxMostra(m ? {faltam: m.f || [], vencida: !!m.v} : {faltam: ["cpf", "cnh", "cnh_val", "cat", "rg"]});
+        return;
+      }
+      MX.pend = true;   /* lista ainda não chegou: pergunta ao servidor */
       post({acao: "motorista_dados", nome: nome, cpf: inCpf.value}).then(function(r){ if(MX.nome !== chave) return; MX.pend = false; mxMostra(r); },
         function(){ if(MX.nome !== chave) return; MX.pend = false; MX.nome = ""; });   /* sem conexão: confere de novo ao salvar */
     }
@@ -917,7 +933,7 @@ var DEST = (function(){
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.p ? " · <b>ENTRADA PROIBIDA: " + esc(m.p) + "</b>" : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
-        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); confereMot(); }
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); confereMot(); focaFalta(); }
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
       var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
@@ -976,7 +992,9 @@ var DEST = (function(){
       if(typeof SALVANDO === "number") SALVANDO++;
       toast("Salvando a entrada de " + placaSalva + "…"); clearTimeout(toast.t);
       var fim = function(){ if(typeof SALVANDO === "number") SALVANDO--; };
-      post({acao: "cad_salvar", ent: "movimentos", registro: o, motorista_dados: motDados}).then(function(r){ fim(); LST_T = 0; cb(r); }, function(e){
+      var motSalvo = motDados && LST && LST.completo ? achaLocal(String(o.motorista).trim()) : null;
+      post({acao: "cad_salvar", ent: "movimentos", registro: o, motorista_dados: motDados}).then(function(r){
+        fim(); LST_T = 0; if(motSalvo) motSalvo.f = (motSalvo.f || []).filter(function(k){ return !motDados[k]; }); cb(r); }, function(e){
         fim(); ok.disabled = false; dg._segura = false; document.body.appendChild(dg); dg.showModal(); say("pg-msg", e.message, true); toast("Não salvou: " + placaSalva, true);
       });
     };

@@ -344,19 +344,22 @@ function pregateListasLimpa_(ent) { if (ent === 'motoristas' || ent === 'veiculo
 function nLinhasAba_(nome) { var s = ss_().getSheetByName(nome); return s ? s.getLastRow() : 0; }
 function pregateListas_() {
   /* Chave do cache: muda ao salvar Motoristas/Veículos (genpg) e também quando entram linhas novas direto na planilha (importação). TTL de 1 h. */
-  var ch = 'pgl5_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
+  var ch = 'pgl6_' + (PropertiesService.getScriptProperties().getProperty('genpg') || '0') + '_' + nLinhasAba_(CAD_.veiculos.aba) + '_' + nLinhasAba_(CAD_.motoristas.aba), c = cacheGet_(ch);
   if (c) { try { return JSON.parse(c); } catch (x) { } }
   function ord(a, b) { var x = String(a.nome).toUpperCase(), y = String(b.nome).toUpperCase(); return x < y ? -1 : (x > y ? 1 : 0); }   /* ordenação simples: bem mais rápida que localeCompare em milhares de linhas */
   var mot = [], vei = [];
   cadLerLinhas_('motoristas', cadDef_('motoristas'), cadAba_('motoristas'), true).filter(function (m) { return m.ativo !== 'nao' && m.nome; }).sort(ord).forEach(function (m) {
     var cd = String(m.cpf || '').replace(/\D/g, '');
-    mot.push({n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? String(m.proib_motivo || '') || 'sem motivo informado' : ''});
+    var x = {n: String(m.nome), c: cd.length === 11 ? cd.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(m.cpf || ''), p: m.proibida === 'Sim' ? String(m.proib_motivo || '') || 'sem motivo informado' : ''};
+    var f = motoristaFalta_(m); if (f.length) x.f = f;   /* o que falta no cadastro: a tela pede na hora, sem consultar o servidor */
+    if (cnhVencida_(m)) x.v = 1;
+    mot.push(x);
   });
   cadLerLinhas_('veiculos', cadDef_('veiculos'), cadAba_('veiculos'), true).filter(function (v) { return v.ativo !== 'nao' && v.nome; }).sort(ord).forEach(function (v) {
     var r = String(v.carreta || ''), t = String(v.tipo || '');
     vei.push(!r && !t ? String(v.nome) : [String(v.nome), r, t]);   /* formato enxuto: só a placa (texto) ou [placa, carreta, tipo] */
   });
-  var o = {motoristas: mot, veiculos: vei};
+  var o = {motoristas: mot, veiculos: vei, cadMot: 1};
   cachePut_(ch, JSON.stringify(o), 3600);
   return o;
 }
@@ -3128,9 +3131,12 @@ function motoristaPos_(linhas, nome, cpf) {   /* linhas = [[nome, cpf]]; com CPF
 }
 function motoristaDados_(nome, cpf) {   /* devolve só O QUE FALTA, sem expor os dados */
   var l = cadItens_('motoristas'), i = motoristaPos_(l.map(function (m) { return [m.nome, m.cpf]; }), nome, cpf), m = l[i] || {};
-  var faltam = MOT_CAMPOS_.filter(function (k) { return !String(m[k] || '').trim() && !(k === 'cpf' && m.origem === 'Outros Países'); });
+  return {ok: true, achou: i >= 0, faltam: motoristaFalta_(m), vencida: cnhVencida_(m)};
+}
+function motoristaFalta_(m) { return MOT_CAMPOS_.filter(function (k) { return !String(m[k] || '').trim() && !(k === 'cpf' && m.origem === 'Outros Países'); }); }
+function cnhVencida_(m) {
   var v = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(String(m.cnh_val || ''));
-  return {ok: true, achou: i >= 0, faltam: faltam, vencida: !!v && new Date(+v[3], +v[2] - 1, +v[1], 23, 59) < new Date()};
+  return !!v && new Date(+v[3], +v[2] - 1, +v[1], 23, 59) < new Date();
 }
 function cpfOk_(c) {
   if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
@@ -3259,7 +3265,7 @@ function doPost(e) {
       case 'motorista_viagens': return json({ok: true, viagens: motoristaViagens_(b.nome, b.cpf)});
       case 'motorista_dados': return json(motoristaDados_(b.nome, b.cpf));
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
-      case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
+      case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos, cadMot: pl.cadMot});
       case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});
       case 'veiculo_ultimo': return json({ok: true, ultimo: veiculoUltimo_(b.placa)});
       case 'porto_buscar': return json({ok: true, portos: portosBusca_(b.q)});
