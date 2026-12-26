@@ -33,6 +33,7 @@ var COLS = [
   ['nacionalidade', 'Bandeira / Porto de Matrícula', /^bandeira|^matricula|^nacionalidade/],
   ['imo', 'IMO', /^imo$/],
   ['cbo', 'CBO', /^cbo$/],
+  ['nr_atrac', 'Número da Atracação', /^numero da atracacao$/],
   ['comprimento', 'Compr.', /^compr/],
   ['tipo_embarcacao', 'Tipo de Embarcação', /^tipo de embarcacao/],
   ['dwt', 'DWT (t)', /^dwt/],
@@ -101,7 +102,7 @@ var HORAS = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobr
 
 /* Campos como a página os conhece (iguais aos do formulário) e quem pode mexer em cada grupo. */
 var G_IDENT = ['navio', 'nacionalidade', 'imo', 'comprimento', 'tipo_embarcacao', 'dwt', 'gt', 'calado', 'agencia', 'operador', 'carga', 'operacao', 'origem_destino', 'porto_anterior', 'proximo_porto', 'ton_prevista', 'observacoes', 'cargas'];
-var G_REGISTRO = ['cbo', 'nr_livro'];   /* o CBO só passa a existir na atracação */
+var G_REGISTRO = ['cbo', 'nr_atrac', 'nr_livro'];   /* o CBO só passa a existir na atracação */
 var G_DATAS = ['chegada', 'previsao_atracacao', 'saida', 'cais', 'contra_bordo_de'];
 var G_MANOBRA = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'bordo', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores'];
 var G_DMANOBRA = ['d_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra', 'd_bordo', 'd_calado_proa', 'd_calado_popa', 'd_cabecos', 'd_pratico', 'd_rebocadores'];
@@ -117,7 +118,7 @@ var CAMPOS_ETAPA = {
   desatracacao: ['saida', 'ton_movimentada', 'observacoes'].concat(G_OPER, G_DMANOBRA)
 };
 var TIPOS_EMB = ['Graneleiro', 'Petroleiro / Químico', 'Carga geral', 'Porta-contêineres', 'Passageiros / Cruzeiro', 'Rebocador / Apoio', 'Draga', 'Pesquisa', 'Militar', 'Outros'];   /* Etapa 1 das estatísticas: lista fixa, para os agrupamentos não se dividirem por grafia. Campos opcionais; só para quem entrou. */
-var INTERNOS = G_DMANOBRA.concat(G_OPER, ['tipo_embarcacao', 'dwt', 'gt', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores', 'observacoes', 'nr_livro', 'hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra']);
+var INTERNOS = G_DMANOBRA.concat(G_OPER, ['tipo_embarcacao', 'dwt', 'gt', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores', 'observacoes', 'nr_livro', 'nr_atrac', 'hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra']);
 var ROTULO = {equipamento: 'Equipamento de movimentação', passageiros: 'Passageiros', tripulantes: 'Tripulantes', pax_desemb: 'Desembarque de passageiros', pax_emb: 'Embarque de passageiros', trip_desemb: 'Desembarque de tripulantes', trip_emb: 'Embarque de tripulantes', pax_transito: 'Passageiros em trânsito', trip_transito: 'Tripulantes em trânsito', inicio_operacao: 'Início da operação', fim_operacao: 'Fim da operação', contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação', nacionalidade: 'Bandeira / porto de matrícula', imo: 'IMO', cbo: 'CBO', comprimento: 'Comprimento', tipo_embarcacao: 'Tipo de embarcação', dwt: 'Porte bruto (DWT)', gt: 'Arqueação bruta (GT)', calado: 'Calado máximo', agencia: 'Agência', operador: 'Operador', carga: 'Carga', operacao: 'Operação', origem_destino: 'Origem / destino', porto_anterior: 'Porto anterior', proximo_porto: 'Próximo porto', ton_prevista: 'Toneladas previstas', nr_livro: 'Nº no livro', observacoes: 'Observações', chegada: 'Data de chegada / atracação', previsao_atracacao: 'Previsão de atracação', saida: 'Saída', cais: 'Berço', hora_pratico: 'Hora do prático', hora_amarracao: 'Hora da amarração', inicio_manobra: 'Início da manobra', termino_manobra: 'Término da manobra', bordo: 'Bordo de atracação', calado_proa: 'Calado proa', calado_popa: 'Calado popa', cabecos: 'Cabeços', pratico: 'Prático', rebocadores: 'Rebocadores', ton_movimentada: 'Toneladas movimentadas', cargas: 'Produtos',
   d_hora_pratico: 'Desatracação · hora do prático', d_hora_amarracao: 'Desatracação · largada do último cabo', d_inicio_manobra: 'Desatracação · início da manobra', d_termino_manobra: 'Desatracação · término da manobra', d_bordo: 'Desatracação · bordo', d_calado_proa: 'Desatracação · calado proa', d_calado_popa: 'Desatracação · calado popa', d_cabecos: 'Desatracação · cabeços', d_pratico: 'Desatracação · prático', d_rebocadores: 'Desatracação · rebocadores'};
 
@@ -581,7 +582,7 @@ function paraApi_(o) {
   var d = function (k) { return fmtData(o[k]); }, n = function (k) { return toNum(o[k]); };
   var L = linhasDe_(o), sT = somaLinhas_(L, 't'), sM = somaLinhas_(L, 'm');
   return {
-    id: String(o.id), situacao: SIT[sit], navio: String(o.navio).trim(), nacionalidade: String(o.nacionalidade), imo: String(o.imo), cbo: String(o.cbo),
+    id: String(o.id), situacao: SIT[sit], navio: String(o.navio).trim(), nacionalidade: String(o.nacionalidade), imo: String(o.imo), cbo: String(o.cbo), nr_atrac: String(o.nr_atrac == null ? '' : o.nr_atrac),
     comprimento: n('comprimento'), tipo_embarcacao: String(o.tipo_embarcacao), dwt: n('dwt'), gt: n('gt'), calado: n('calado'), calado_proa: n('calado_proa'), calado_popa: n('calado_popa'),
     agencia: String(o.agencia), operador: String(o.operador), carga: String(o.carga), operacao: String(o.operacao), origem_destino: String(o.origem_destino),
     porto_anterior: String(o.porto_anterior), proximo_porto: String(o.proximo_porto),
@@ -846,6 +847,7 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
   ['cabecos', 'd_cabecos'].forEach(function (k) {   /* cabeços do cais são números fixos: só números separados por vírgula */
     if (mexeu(k) && f(k) && !/^\d{1,3}(\s*,\s*\d{1,3})*$/.test(f(k))) throw erro('Cabeços inválidos: use só números separados por vírgula (ex.: 47, 50, 53, 57).');
   });
+  if (mexeu('nr_atrac') && f('nr_atrac') && !/^[A-Za-z0-9\/.\-]{1,15}$/.test(f('nr_atrac'))) throw erro('Número da atracação inválido: até 15 letras ou números, sem espaços.');
   if (mexeu('cbo') && f('cbo')) {
     if (!/^\d{4}\/\d{2}$/.test(f('cbo'))) throw erro('CBO inválido: use o formato 0000/26 (quatro dígitos, barra e o ano).');
     d.itens.forEach(function (x) { if ((!o || x.id !== o.id) && String(x.cbo).trim() === f('cbo')) throw erro('O CBO ' + f('cbo') + ' já está registrado para ' + String(x.navio).trim() + '.'); });
@@ -1791,7 +1793,8 @@ var CAD_ = {
     {k: 'canal', h: 'Canal', r: 'Canal de parametrização', t: 'sel', o: ['Verde', 'Amarelo', 'Vermelho', 'Cinza']},
     {k: 'peso_liq_decl', h: 'Peso líquido declarado (kg)', r: 'Peso líquido declarado (kg)', t: 'num'},
     {k: 'peso_bru_decl', h: 'Peso bruto declarado (kg)', r: 'Peso bruto declarado (kg)', t: 'num'},
-    {k: 'afrmm_icms', h: 'AFRMM/ICMS', r: 'AFRMM/ICMS liberado', t: 'sel', o: SEL_SN_}
+    {k: 'afrmm_icms', h: 'AFRMM/ICMS', r: 'AFRMM/ICMS liberado', t: 'sel', o: SEL_SN_},
+    {k: 'vg_arm', h: 'Viagem do armador', r: 'Viagem do armador', max: 20}
   ])},
   /* Documentos fiscais importados (NF-e / CT-e). A chave de acesso é o nome (única). Não aparece em Cadastros: só o importador grava aqui. */
   docfiscais: {aba: 'CAD_DOCFISCAL', rot: 'Documento fiscal', un: 'documento fiscal', cols: sisCols_().concat([
@@ -2330,7 +2333,7 @@ function duimpImportar_(u, b) {
         var cli = emps.filter(function (e) { return dg(l.cnpjCli) && dg(e.doc) === dg(l.cnpjCli) && /Cliente/.test(String(e.tipos || '')); })[0];
         var cab = l.natureza === 'Cabotagem';
         reg.produto = txt_(l.produto, 120) || reg.produto; reg.cliente = cli ? cli.nome : ''; reg.operador = '';
-        reg.bl = txt_(l.bl, 30); reg.manifesto = txt_(l.manifesto, 30); reg.ncm = dg(l.ncm); reg.cod = dg(l.ncm);
+        reg.bl = txt_(l.bl, 30); reg.vg_arm = txt_(l.vg_arm, 20); reg.manifesto = txt_(l.manifesto, 30); reg.ncm = dg(l.ncm); reg.cod = dg(l.ncm);
         reg.porto_orig = txt_(l.porto_orig, 40); reg.porto_dest = txt_(l.porto_dest, 40);
         reg.natureza = l.natureza; reg.fluxo = l.natureza === 'Exportação' ? 'Embarque' : 'Descarga';
         reg.requer_desemb = cab ? 'Não' : 'Sim'; reg.status_adu = cab ? 'Não se aplica' : 'Pendente';
@@ -2709,7 +2712,7 @@ function montarExportacaoSdp_(id) {
   var MODAL = {'Descarga direta': 'DESCARGA_DIRETA', 'Descarga carga granel': 'ARMAZENAMENTO_PADRAO', 'Transbordo': 'TRANSBORDO'};
   return lotes.map(function (d) {
     var cli = achar(emps, d.cliente);
-    var r = {imo_navio: T(o.imo), nome_navio: T(o.navio), numero_viagem: T(d.viagem), tipo_navegacao: NAVEG[norm(d.navegacao)] || '',
+    var r = {imo_navio: T(o.imo), nome_navio: T(o.navio), numero_viagem: T(d.viagem), viagem_armador: T(d.vg_arm), numero_atracacao: T(o.nr_atrac), tipo_navegacao: NAVEG[norm(d.navegacao)] || '',
       berco_atracacao: T(o.cais), data_hora_atracacao: de ? T(o.chegada) : '', data_hora_desatracacao: o.sit === 'desatracados' ? T(o.saida) : '',
       data_hora_inicio_operacao: T(o.inicio_operacao), data_hora_termino_operacao: T(o.fim_operacao), operador_portuario_cnpj: T(achar(emps, d.operador).doc),
       numero_ce_mercante: /^\d+$/.test(T(d.nome)) ? ('000000000000000' + T(d.nome)).slice(-15) : T(d.nome), numero_bl: T(d.bl), numero_manifesto: T(d.manifesto), ncm: T(d.ncm),

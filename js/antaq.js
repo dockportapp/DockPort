@@ -6,7 +6,7 @@ var ANTAQ = (function(){
   function dig(s){ return String(s || "").replace(/\D/g, ""); }
   function mes(s){ var m = /^(\d{4})-(\d{2})/.exec(s || "") || /^\d{2}\/(\d{2})\/(\d{4})/.exec(s || ""); return !m ? "" : String(s).indexOf("/") === 2 ? m[2] + "-" + m[1] : m[1] + "-" + m[2]; }
   /* não há campo para estes dados no DockPort (ou a tela não os recebe) */
-  var SEM_CAMPO = ["Número da atracação", "Data e hora da chegada (depois de atracado, a tela só recebe a da atracação)", "Código e nacionalidade do armador", "Códigos ANTAQ de navegação, tipo de operação e natureza da carga", "Tipo de operação da carga, código IMDG e área de destino", "Tarifas"];
+  var SEM_CAMPO = ["Data e hora da chegada (depois de atracado, a tela só recebe a da atracação)", "Código e nacionalidade do armador", "Códigos ANTAQ de navegação, tipo de operação e natureza da carga", "Tipo de operação da carga, código IMDG e área de destino", "Tarifas"];
 
   function tela(el){
     var h = new Date(), ant = new Date(h.getFullYear(), h.getMonth() - 1, 1), D = null;
@@ -26,6 +26,7 @@ var ANTAQ = (function(){
       var f = [];
       if(!/^\d{7}$/.test(dig(n.imo))) f.push("IMO");
       if(!n.cais) f.push("Berço");
+      if(!n.nr_atrac) f.push("Número da atracação");
       if(!n.chegada) f.push("Data e hora da atracação");
       if(!n.saida) f.push("Data e hora da desatracação");
       if(!n.inicio_operacao) f.push("Início da operação");

@@ -14,7 +14,7 @@ var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fu
 var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação", pregate:"Pré-Gate", balanca:"Balança", portao:"Portão Principal", coordenador:"Coordenador de operações"};
 /* Quais campos cada etapa pode alterar (igual ao que o servidor aplica) */
 var G_IDENT = ["navio","nacionalidade","imo","comprimento","tipo_embarcacao","dwt","gt","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
-var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do CBO (Carimbo): saiu do formulário */
+var G_REGISTRO = ["cbo", "nr_atrac"];   /* o "Nº no livro de registro" era o mesmo dado do CBO (Carimbo): saiu do formulário */
 var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
@@ -595,7 +595,7 @@ function bloco(id, sit, opt){
   if(id === "atracacao"){
     var m = manobraCampos("").map(function(f){ var o = {g:"man"}, k, a = f[2] || {}; for(k in a) o[k] = a[k]; return [f[0], f[1], o]; });   /* g:"man" = campo da manobra (some em embarcação pequena) */
     return {id:"atracacao", t:"Atracação", secs:[
-      {t:"Atracação e manobra", subt:"Manobra de atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]].concat(m)}].concat(opt && opt.ficha ? [
+      {t:"Atracação e manobra", subt:"Manobra de atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}], ["nr_atrac","Nº da atracação (ANTAQ)",{h:1}]].concat(m)}].concat(opt && opt.ficha ? [
         {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
@@ -1629,7 +1629,7 @@ function abaDocumentos(d, rec){
   function linha(x, semProd){
     var lib = x.sit === "Liberada";
     return '<li class="doc-r" data-id="' + esc(x.id) + '"><label class="doc-ck"><input type="checkbox" data-sel aria-label="Selecionar CE ' + esc(x.nome) + '"></label>' +
-      '<div class="doc-i"><b>CE ' + esc(x.nome) + '</b><span>' + esc([x.bl && "BL " + x.bl, t3(x.qtd) + " t", x.cliente].filter(Boolean).join(" · ")) + '</span><em class="' + (lib ? "ok" : "") + '">' + (lib ? "Liberada" : "Aguardando") + '</em></div>' +
+      '<div class="doc-i"><b>CE ' + esc(x.nome) + '</b><span>' + esc([x.bl && "BL " + x.bl, t3(x.qtd) + " t", x.vg_arm && "armador " + x.vg_arm, x.cliente].filter(Boolean).join(" · ")) + '</span><em class="' + (lib ? "ok" : "") + '">' + (lib ? "Liberada" : "Aguardando") + '</em></div>' +
       '<div class="doc-f"><input data-r="di"' + (ehDuimp(x) ? ' data-duimp inputmode="numeric"' : "") + ' value="' + esc(x.di || "") + '" placeholder="Nº da DUIMP / DI" aria-label="Número da DUIMP ou DI" maxlength="30">' +
       sel('data-r="status_adu" aria-label="Desembaraço"', ["Pendente", "Liberado", "Bloqueado"], x.status_adu, "") +
       (semProd ? sel('data-r="produto" aria-label="Produto"', opcoesDe("produto"), x.produto, "Produto…") : "") +
@@ -1658,6 +1658,7 @@ function abaDocumentos(d, rec){
       lista("tipo_doc", "Tipo", a.tipo_doc || "DUIMP", ["DUIMP", "DI", "DTA", "DUE", "DSI"]) +
       campo("di", "Número do documento", a.di, 'maxlength="30"') +
       campo("nome", "CE Mercante *", a.nome, 'maxlength="30"') +
+      campo("vg_arm", "Viagem do armador", a.vg_arm, 'maxlength="20"') +
       campo("viagem", "Viagem *", a.viagem || ult.viagem, 'maxlength="20" placeholder="ex.: 281/26"') +
       lista("fluxo", "Operação", a.fluxo || "Descarga", ["Descarga", "Embarque"]) +
       lista("nav", "Navegação", cab ? "Cabotagem" : "Longo curso / Mercosul", ["Longo curso / Mercosul", "Cabotagem"]) +
@@ -1824,7 +1825,7 @@ function abaDocumentos(d, rec){
         if(!r.ces.length) avisos.push(r.arq + ": nenhum CE encontrado.");
         if(r.navio && !mesmoNavio(r.navio, navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
         viagem = viagem || r.viagem;
-        r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); c.fora = !!esc1 && !r.atual; ces.push(c); });
+        r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); c.fora = !!esc1 && !r.atual; c.vg_arm = r.viagem; ces.push(c); });
       });
       var ult = meus().pop() || {};
       var jaAtual = esc1 && meus().filter(function(x){ return x.viagem && ces.some(function(c){ return !c.fora && String(c.ce).replace(/^0+/, "") === String(x.nome).replace(/^0+/, ""); }); })[0];
@@ -1863,7 +1864,7 @@ function abaDocumentos(d, rec){
     if(v.lib && !(v.cliente && v.produto)) return diz("Para liberar, informe o cliente e o produto.");
     if(!atual && J.itens.some(function(x){ return String(x.nome).replace(/^0+/, "") === v.nome.replace(/^0+/, ""); })) return diz("Já existe um documento com este CE.");
     var reg = Object.assign({ativo: "sim"}, atual || {});
-    ["tipo_doc", "di", "nome", "viagem", "fluxo", "cliente", "produto", "qtd"].forEach(function(k){ reg[k] = v[k]; });
+    ["tipo_doc", "di", "nome", "viagem", "vg_arm", "fluxo", "cliente", "produto", "qtd"].forEach(function(k){ reg[k] = v[k]; });
     var eraCab = reg.natureza === "Cabotagem" || reg.natureza === "Carga nacional";
     reg.embarcacao = atual ? atual.embarcacao : navio;
     if(!atual || eraCab !== cab || !reg.natureza || atual.fluxo !== v.fluxo){
