@@ -1928,15 +1928,18 @@ function agruparLote_() {
   });
 }
 function cadDef_(ent) { ent = entNorm_(ent); if (ent === 'duimps') agruparLote_(); var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
+var ABAS_CONFERIDAS_ = {};   /* dura só o pedido atual: evita reler o cabeçalho da mesma aba várias vezes */
 function cadAba_(ent) {
   ent = entNorm_(ent);
   var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba), migrou = false;
+  if (s && ABAS_CONFERIDAS_[ent]) return s;
   if (!s && d.abaAnt) { var ant = ss.getSheetByName(d.abaAnt); if (ant) { ant.setName(d.aba); s = ant; migrou = true; } }   /* aba com o nome antigo: renomeia (os dados ficam) */
   if (s) {   /* planilha criada numa versão anterior: acrescenta, no fim, as colunas que a definição ganhou depois */
     if (s.getMaxColumns() < d.cols.length) s.insertColumnsAfter(s.getMaxColumns(), d.cols.length - s.getMaxColumns());
     var cab = s.getRange(1, 1, 1, d.cols.length).getValues()[0];
     d.cols.forEach(function (c, j) { if (!cab[j]) s.getRange(1, j + 1).setValue(c.h); });
     if (migrou && ent === 'cais') cadMigraCais_(s, d);
+    ABAS_CONFERIDAS_[ent] = 1;
     return s;
   }
   if (ent === 'produtos') return abaProd_(true);
@@ -2002,7 +2005,13 @@ function dhData_(s) { var m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(Str
 function agoraBr_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'); }
 /* Regras do Movimento de veículos, aplicadas ao salvar (dentro do lock). velha = linha atual da planilha (null se for entrada nova). */
 /* Cadastros > Motoristas, "Entrada Proibida". Com CPF dos dois lados, o CPF decide; sem CPF, vale o nome. */
+/* Lê só as colunas vizinhas pedidas (de "de" até "ate") de um cadastro grande, sem montar nem ordenar os registros. */
+function cadColunas_(ent, de, ate) {
+  var d = cadDef_(ent), s = cadAba_(ent), k = d.cols.map(function (c) { return c.k; }), i = k.indexOf(de), n = s.getLastRow();
+  return n < 2 ? [] : s.getRange(2, i + 1, n - 1, k.indexOf(ate) - i + 1).getValues();
+}
 function motoristaLiberado_(novo) {
+  if (!cadColunas_('motoristas', 'proibida', 'proibida').some(function (l) { return l[0] === 'Sim'; })) return;   /* ninguém proibido: não precisa ler o cadastro inteiro */
   var cpf = String(novo.mot_cpf || '').replace(/\D/g, ''), k = chavePorto_(novo.motorista);
   var barrado = cadItens_('motoristas').filter(function (m) {
     if (m.proibida !== 'Sim') return false;
@@ -3073,7 +3082,9 @@ function cadSalvar_(u, b) {
     cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
-  if (ent === 'movimentos') { try { movCadastros_(u, novo); } catch (x) { } }   /* placa e motorista novos entram em Veículos e Motoristas */
+  /* só em entrada nova ou quando placa/motorista mudam: pesagem e saída não releem os cadastros de Veículos e Motoristas */
+  var confere = ent === 'movimentos' && (alvo < 0 || ['placa', 'motorista', 'mot_cpf'].some(function (k) { return String(vals[alvo][pos.indexOf(k)]) !== String(novo[k]); }));
+  if (confere) { try { movCadastros_(u, novo); } catch (x) { } }   /* placa e motorista novos entram em Veículos e Motoristas */
   var resp = cadLista_(u, {ent: ent});
   if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
   return resp;
@@ -3107,14 +3118,14 @@ function movCadastros_(u, novo) {
     };
     if (placa) {
       var kp = chavePorto_(placa);
-      if (!cadItens_('veiculos').some(function (v) { return chavePorto_(v.nome) === kp; }))
+      if (!cadColunas_('veiculos', 'nome', 'nome').some(function (l) { return chavePorto_(l[0]) === kp; }))
         incluir('veiculos', {nome: placa, carreta: String(novo.carreta || ''), tipo: TIPOS_VEIC_.indexOf(novo.tipo_veic) >= 0 ? novo.tipo_veic : '', obs: obs});
     }
     if (mot) {
       var km = chavePorto_(mot);
-      var achou = cadItens_('motoristas').some(function (m) {
-        var cm = String(m.cpf || '').replace(/\D/g, '');
-        return cpf && cm ? cm === cpf : chavePorto_(m.nome) === km;   /* com CPF dos dois lados, o CPF decide (separa os homônimos) */
+      var achou = cadColunas_('motoristas', 'nome', 'cpf').some(function (l) {
+        var cm = String(l[1] || '').replace(/\D/g, '');
+        return cpf && cm ? cm === cpf : chavePorto_(l[0]) === km;   /* com CPF dos dois lados, o CPF decide (separa os homônimos) */
       });
       if (!achou) incluir('motoristas', {nome: mot, cpf: String(novo.mot_cpf || ''), origem: 'Brasil'});
     }
