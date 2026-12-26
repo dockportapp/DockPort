@@ -2949,6 +2949,7 @@ function cadSalvar_(u, b) {
   /* registro já salvo com um tipo de veículo da lista antiga continua podendo ser salvo sem trocar o tipo */
   var antV = r.id && (ent === 'movimentos' || ent === 'veiculos') ? cadItensBase_(ent).filter(function (x) { return x.id === r.id; })[0] : null;
   var kTipo = ent === 'veiculos' ? 'tipo' : 'tipo_veic';
+  if (ent === 'movimentos' && b.motorista_dados && r.motorista) r = Object.assign({}, r, {mot_cpf: motoristaCompleta_(u, r, b.motorista_dados)});
   if (ent === 'veiculos') r = Object.assign({}, r, {nome: placaValor_(r.nome, antV && antV.nome, 'Placa do veículo'), carreta: placaValor_(r.carreta, antV && antV.carreta, 'Placa da carreta')});
   d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = antV && c.k === kTipo && r[c.k] && String(r[c.k]) === String(antV[c.k]) ? String(antV[c.k]) : cadValor_(c, r[c.k]); if (c.req && !c.tp && novo[c.k] === '' && !(ent === 'duimps' && (c.k === 'embarcacao' || c.k === 'viagem') && r.natureza === 'Carga nacional')) throw erro('Preencha: ' + c.r + '.'); } });   /* carga nacional (NF-e) não tem navio nem viagem */
   d.cols.forEach(function (c) {   /* campo de tipo específico (tp): só é obrigatório quando um dos seus tipos está marcado */
@@ -3113,6 +3114,61 @@ function embLineupValor_(v, antigo) {
   if (antigo && norm(antigo) === k) return v;
   throw erro('A embarcação "' + v + '" não está no Line-up. Cadastre-a primeiro no Line-up (Previstas) e tente de novo.');
 }
+/* ---- Cadastro do motorista conferido na autorização de entrada: CPF (dispensado para documentos de outros países), CNH e validade são obrigatórios ---- */
+var MOT_CAMPOS_ = ['cpf', 'cnh', 'cnh_val', 'cat', 'rg'];
+function motoristaPos_(linhas, nome, cpf) {   /* linhas = [[nome, cpf]]; com CPF dos dois lados o CPF decide; senão o nome, desde que não haja dúvida */
+  var c = String(cpf || '').replace(/\D/g, ''), k = chavePorto_(nome), semCpf = -1, mesmos = [];
+  for (var i = 0; i < linhas.length; i++) {
+    var ci = String(linhas[i][1] || '').replace(/\D/g, '');
+    if (c && ci === c) return i;
+    if (chavePorto_(linhas[i][0]) !== k || (c && ci)) continue;
+    mesmos.push(i); if (!ci && semCpf < 0) semCpf = i;
+  }
+  return c ? (mesmos.length ? mesmos[0] : -1) : semCpf >= 0 ? semCpf : mesmos.length === 1 ? mesmos[0] : -1;
+}
+function motoristaDados_(nome, cpf) {   /* devolve só O QUE FALTA, sem expor os dados */
+  var l = cadItens_('motoristas'), i = motoristaPos_(l.map(function (m) { return [m.nome, m.cpf]; }), nome, cpf), m = l[i] || {};
+  var faltam = MOT_CAMPOS_.filter(function (k) { return !String(m[k] || '').trim() && !(k === 'cpf' && m.origem === 'Outros Países'); });
+  var v = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(String(m.cnh_val || ''));
+  return {ok: true, achou: i >= 0, faltam: faltam, vencida: !!v && new Date(+v[3], +v[2] - 1, +v[1], 23, 59) < new Date()};
+}
+function cpfOk_(c) {
+  if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  return [9, 10].every(function (n) { var s = 0; for (var i = 0; i < n; i++) s += c.charAt(i) * (n + 1 - i); return (s * 10) % 11 % 10 === +c.charAt(n); });
+}
+/* Completa (ou cria) o cadastro com o que o Pré-Gate digitou. Só preenche o que está VAZIO: nada já cadastrado é trocado. Devolve o CPF do motorista. */
+function motoristaCompleta_(u, r, dados) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var d = cadDef_('motoristas'), s = cadAba_('motoristas'), n = s.getLastRow(), pos = d.cols.map(function (c) { return c.k; });
+    var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], nome = txt_(r.motorista, 80);
+    var i = motoristaPos_(vals.map(function (row) { return [row[pos.indexOf('nome')], row[pos.indexOf('cpf')]]; }), nome, r.mot_cpf);
+    var atual = function (k) { return i < 0 ? '' : String(vals[i][pos.indexOf(k)] || '').trim(); }, novos = {}, fim = {};
+    MOT_CAMPOS_.forEach(function (k) {
+      var v = txt_(dados[k], 20);
+      if (k === 'cpf' && !v) v = txt_(r.mot_cpf, 20);
+      if (k === 'cnh_val') v = dataBr_(v, 'Validade da CNH');
+      if (k === 'cat' && v && d.cols[pos.indexOf('cat')].o.indexOf(v) < 0) v = '';
+      if (!atual(k) && v) novos[k] = v;
+      fim[k] = atual(k) || v;
+    });
+    if (novos.cpf) {
+      var cp = novos.cpf.replace(/\D/g, ''); if (!cpfOk_(cp)) throw erro('CPF do motorista inválido. Confira os números.');
+      novos.cpf = fim.cpf = cp.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+      vals.forEach(function (row, j) { if (j !== i && String(row[pos.indexOf('cpf')]).replace(/\D/g, '') === cp) throw erro('Este CPF já está no cadastro de ' + row[pos.indexOf('nome')] + '.'); });
+    }
+    if (!fim.cpf && atual('origem') !== 'Outros Países') throw erro('Informe o CPF do motorista.');
+    if (!fim.cnh) throw erro('Informe o número da CNH do motorista.');
+    if (!fim.cnh_val) throw erro('Informe a validade da CNH do motorista.');
+    if (i < 0) {
+      var reg = {nome: nome, origem: 'Brasil', id: 'c' + Utilities.getUuid().slice(0, 8), por: u.nome, em: agora_(), ativo: 'sim'};
+      MOT_CAMPOS_.forEach(function (k) { reg[k] = fim[k]; });
+      gravarTexto_(s, n + 1, d.cols.map(function (c) { return reg[c.k] == null ? '' : reg[c.k]; }), d.cols);
+    } else Object.keys(novos).forEach(function (k) { s.getRange(i + 2, pos.indexOf(k) + 1).setNumberFormat('@').setValue(novos[k]); });
+    if (i < 0 || Object.keys(novos).length) { pregateListasLimpa_('motoristas'); log_(u, (i < 0 ? 'cadastrou' : 'completou') + ' motorista (entrada)', '', nome, '', 'Motoristas'); }
+    return fim.cpf;
+  } finally { lock.releaseLock(); }
+}
 /* Uma só base: toda entrada de veículo alimenta os cadastros de Veículos e Motoristas. Placa ou motorista que ainda não existem entram sozinhos (ativos),
    para a próxima entrada já os achar no cadastro. Quem já existe não é alterado. Roda DEPOIS de gravar a entrada e nunca a impede de ser salva. */
 function movCadastros_(u, novo) {
@@ -3201,6 +3257,7 @@ function doPost(e) {
       case 'porto_novo': return json(portoNovo_(u, b));
       case 'autorizacao_dados': return json({ok: true, dados: autorizacaoDados_(b.id)});
       case 'motorista_viagens': return json({ok: true, viagens: motoristaViagens_(b.nome, b.cpf)});
+      case 'motorista_dados': return json(motoristaDados_(b.nome, b.cpf));
       case 'motorista_buscar': return json({ok: true, motoristas: motoristasBusca_(b.q)});
       case 'pregate_listas': var pl = pregateListas_(); return json({ok: true, motoristas: pl.motoristas, veiculos: pl.veiculos});
       case 'veiculo_buscar': return json({ok: true, veiculos: veiculosBusca_(b.q)});

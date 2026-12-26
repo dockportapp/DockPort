@@ -5145,3 +5145,7 @@ html body .sis .pg .pg-tab.po-tab thead th.c-acts:not(#_){z-index:3;background:v
   .po-tab .pg-acoes td>div{flex-wrap:wrap}
   html body .sis .pg .po-tab .pg-acoes .btn:not(#_):not(#__):not(#___){flex:1 1 22%}
 }
+
+/* campos do cadastro do motorista: só aparecem os que faltam */
+[data-mxl][hidden],#pg-mx-aviso[hidden]{display:none!important}
+#pg-mx-aviso{font-weight:700;color:var(--blue)}

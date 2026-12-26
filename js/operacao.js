@@ -702,6 +702,10 @@ var DEST = (function(){
         '<label><span>Data</span><input value="' + esc(rec && r0.ent_em ? r0.ent_em : agoraBr()) + '" disabled></label>' +
         '<label class="w pg-mot"><span>Motorista (digite o nome ou o CPF)</span><input data-k="motorista" id="pg-mot" maxlength="80" value="' + esc(r0.motorista) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pg-sug"' + dis + '>' +
           '<input type="hidden" data-k="mot_cpf" id="pg-cpf" value="' + esc(r0.mot_cpf) + '"><ul class="pg-sug" id="pg-sug" role="listbox" hidden></ul><small class="pg-cpf" id="pg-cpf-i"></small></label>' +
+        '<p class="w meta" id="pg-mx-aviso" hidden></p>' +
+        [["cpf", "CPF *", 'inputmode="numeric" maxlength="14"'], ["cnh", "Nº da CNH *", 'inputmode="numeric" maxlength="20"'], ["cnh_val", "Validade da CNH *", 'type="date"'], ["cat", "Categoria da CNH", ""], ["rg", "R.G.", 'maxlength="20"']].map(function(c){
+          return '<label data-mxl="' + c[0] + '" hidden><span>' + c[1] + '</span>' + (c[0] === "cat" ? '<select data-mx="cat">' + opcoes(["A", "B", "C", "D", "E", "AB", "AC", "AD", "AE"], "", "—") + '</select>' : '<input data-mx="' + c[0] + '" autocomplete="off" ' + c[2] + '>') + '</label>';
+        }).join("") +
         '<div class="w pg-viag" id="pg-viag" hidden></div>' +
         '<label class="pg-mot"><span>Placa * (digite para buscar no cadastro)</span><input data-k="placa" id="pg-placa" maxlength="12" value="' + esc(r0.placa) + '" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" role="combobox" aria-expanded="false" aria-controls="pg-sug-p"' + dis + '>' +
           '<ul class="pg-sug" id="pg-sug-p" role="listbox" hidden></ul></label>' +
@@ -881,7 +885,28 @@ var DEST = (function(){
     function mascara(c){ var d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "•••." + d.slice(3, 6) + "." + d.slice(6, 9) + "-••" : (c || ""); }
     function infoCpf(){ cpfI.textContent = inCpf.value ? "CPF vinculado: " + mascara(inCpf.value) : ""; }
     infoCpf();
+    /* Cadastro incompleto do motorista: os campos que faltam aparecem aqui e a entrada só salva com os obrigatórios. Na edição, só quando o motorista é trocado. */
+    var MX = {nome: "", faltam: [], pend: false};
+    function mxCampo(k){ return dg.querySelector('[data-mx="' + k + '"]'); }
+    function mxMostra(r){
+      MX.faltam = (r && r.faltam) || [];
+      ["cpf", "cnh", "cnh_val", "cat", "rg"].forEach(function(k){ var l = dg.querySelector('[data-mxl="' + k + '"]'); l.hidden = MX.faltam.indexOf(k) < 0; });
+      var av = dg.querySelector("#pg-mx-aviso"), t = [];
+      if(MX.faltam.length) t.push("Cadastro do motorista incompleto: preencha para atualizar.");
+      if(r && r.vencida) t.push("ATENÇÃO: a CNH deste motorista está VENCIDA.");
+      av.textContent = t.join(" "); av.hidden = !t.length;
+    }
+    function confereMot(){
+      var nome = inMot.value.trim(), chave = nome + "|" + inCpf.value;
+      if(!nome || (rec && nome === String(rec.motorista || "").trim())){ MX.nome = chave; MX.pend = false; mxMostra(null); return; }
+      if(MX.nome === chave) return;
+      ["cpf", "cnh", "cnh_val", "cat", "rg"].forEach(function(k){ mxCampo(k).value = ""; }); mxMostra(null);
+      MX.nome = chave; MX.pend = true;
+      post({acao: "motorista_dados", nome: nome, cpf: inCpf.value}).then(function(r){ if(MX.nome !== chave) return; MX.pend = false; mxMostra(r); },
+        function(){ if(MX.nome !== chave) return; MX.pend = false; MX.nome = ""; });   /* sem conexão: confere de novo ao salvar */
+    }
     if(!ro){
+      inMot.addEventListener("blur", function(){ setTimeout(confereMot, 250); });   /* espera o toque na sugestão */
       /* Motorista: nome ou CPF. Escolher grava também o CPF, que separa os homônimos. */
       inMot.addEventListener("input", function(){ inCpf.value = ""; infoCpf(); if(boxV) boxV.hidden = true; });   /* mudou o texto: o CPF escolhido antes não vale mais */
       sugestao({
@@ -892,7 +917,7 @@ var DEST = (function(){
         local: filtraMot, pronto: function(){ return !!LST; }, fresco: function(){ return Date.now() - LST_T < 300000; },
         linha: function(m){ return '<b>' + esc(m.n) + '</b><span>' + (m.c ? "CPF " + esc(mascara(m.c)) : "sem CPF no cadastro") + (m.p ? " · <b>ENTRADA PROIBIDA: " + esc(m.p) + "</b>" : "") + '</span>'; },
         vazio: "Ninguém encontrado no cadastro de Motoristas. O nome digitado será cadastrado automaticamente ao salvar.",
-        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); }
+        escolhe: function(m){ inMot.value = m.n; inCpf.value = m.c || ""; infoCpf(); viagens(m); confereMot(); }
       });
       /* Placa: placa do cavalo. Ao escolher (ou digitar uma placa completa e sair do campo), o Tipo de veículo e a Transportadora se preenchem sozinhos, a partir do cadastro e da última entrada dessa placa. */
       var inPla = dg.querySelector("#pg-placa"), ULT = "", AUTO = {};
@@ -934,6 +959,16 @@ var DEST = (function(){
       if(S.d === "Embarcação" && !o.embarcacao){ say("pg-msg", "Escolha a embarcação.", true); return; }
       if(retPorto() && !o.ce && !o.cliente){ say("pg-msg", "Retirada de carga: escolha o cliente.", true); return; }
       if(precisaDoc() && !o.ce){ say("pg-msg", "Escolha o documento da carga.", true); return; }
+      var motDados = null;
+      if(String(o.motorista || "").trim() && !(rec && String(o.motorista).trim() === String(rec.motorista || "").trim())){
+        if(MX.nome !== inMot.value.trim() + "|" + inCpf.value) confereMot();
+        if(MX.pend){ say("pg-msg", "Conferindo o cadastro do motorista… toque em Salvar de novo.", true); return; }
+        if(MX.faltam.length){
+          var falta = ["cpf", "cnh", "cnh_val"].filter(function(k){ return MX.faltam.indexOf(k) >= 0 && !mxCampo(k).value.trim(); })[0];
+          if(falta){ say("pg-msg", "Complete o cadastro do motorista: " + {cpf: "CPF", cnh: "Nº da CNH", cnh_val: "validade da CNH"}[falta] + ".", true); mxCampo(falta).focus(); return; }
+          motDados = {}; MX.faltam.forEach(function(k){ motDados[k] = mxCampo(k).value.trim(); });
+        }
+      }
       /* salva em segundo plano: a janela fecha na hora e o porteiro segue trabalhando; se o servidor recusar ou a rede cair, ela volta preenchida com o motivo */
       var placaSalva = String(o.placa).toUpperCase();
       ok.disabled = true; say("pg-msg", "");
@@ -941,11 +976,12 @@ var DEST = (function(){
       if(typeof SALVANDO === "number") SALVANDO++;
       toast("Salvando a entrada de " + placaSalva + "…"); clearTimeout(toast.t);
       var fim = function(){ if(typeof SALVANDO === "number") SALVANDO--; };
-      post({acao: "cad_salvar", ent: "movimentos", registro: o}).then(function(r){ fim(); cb(r); }, function(e){
+      post({acao: "cad_salvar", ent: "movimentos", registro: o, motorista_dados: motDados}).then(function(r){ fim(); LST_T = 0; cb(r); }, function(e){
         fim(); ok.disabled = false; dg._segura = false; document.body.appendChild(dg); dg.showModal(); say("pg-msg", e.message, true); toast("Não salvou: " + placaSalva, true);
       });
     };
     pintaTipo();
+    if(!ro && !rec && inMot.value) confereMot();   /* entrada duplicada já vem com o motorista */
     if(selCe2.value) escolheLote();
     if(dup) say("pg-msg", "Dados copiados da entrada nº " + dup.nome + ". Confira e altere o que mudou antes de salvar." + (!dup.sai_em && !dup.virou ? " Atenção: essa entrada ainda está sem saída; a mesma placa só pode entrar de novo depois de registrada a saída." : ""));
     var f1 = dg.querySelector('[data-k="motorista"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
