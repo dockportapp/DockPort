@@ -197,9 +197,7 @@ Veio das telas do sistema antigo (Autorização de Entrada / Registro de Saída,
 |---|---|
 | Pré-Gate › Autorização de Entrada | Lista as entradas autorizadas de hoje (com busca, filtros, **Imprimir** e botões de comando em cada entrada) e o botão **+ Nova entrada** (o nº da entrada é automático) |
 | Balança › Pesagem | Veículos ainda sem as duas pesagens; abre o formulário na seção *Pesagem* |
-| Portão Principal › Autorizar Saída | Veículos sem autorização de saída; abre na seção *Autorização de saída* |
-| Portão Principal › Registro de Saída | Veículos com saída autorizada; abre na seção *Saída* |
-| Portão Principal › Trânsito no Terminal | Todos, com filtros (período, transportadora, tipo, situação) e **permanência** (h:mm) |
+| Portão Principal | Tela única, igual à do Pré-Gate, com os botões **Registrar entrada**, **Autorizar saída** e **Registrar saída** em cada veículo |
 | Balança › Reimpressão de Ticket | Segunda via pelo nº da entrada (também há o botão *Ticket* em cada linha) |
 | Balança › Relatório de Pesagem / de Terceiros | Por período, cliente, produto, tipo e transportadora, com totais e impressão |
 | Relatórios › Veículos no Terminal | Consulta (só leitura) dos veículos que estão dentro do porto agora, com impressão |

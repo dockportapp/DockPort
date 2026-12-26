@@ -967,6 +967,7 @@ var PORT = (function(){
   var ETAPAS = {
     "mv-regent":   {tit:"Veículos aguardando entrada", lead:"Veículos autorizados no Pré-Gate que ainda não entraram. Registre a entrada quando o veículo passar pelo portão.", foco:"Registro de entrada", so:["No terminal"], semReg:true},
     "mv-entrada":  {tit:"Trânsito no Porto", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
+    "mv-portao":   {tit:"Trânsito no Porto", foco:"Portão", so:null, hoje:true},
     "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-relent":   {tit:"Entradas autorizadas", so:null},
@@ -1080,6 +1081,11 @@ var PORT = (function(){
       if(foco === "Pesagem") h += b("pesar", IC.peso, "Lançar o peso", "pri", "Pesagem");
       if(foco === "Autorização de saída") h += b("autorizar", IC.ok, "Autorizar a saída", "pri", "Autorizar");
       if(foco === "Saída") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri", "Saída");
+      if(foco === "Portão" && !o.sai_em && !o.virou){   /* Portão Principal: registra a entrada, autoriza e registra a saída na própria linha */
+        if(!o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
+        if(o.aut === "Autorizada") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri rotulo", "Registrar saída");
+        else h += b("autorizar", IC.ok, "Autorizar a saída", "rotulo", "Autorizar saída");
+      }
       h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
     }
     h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
@@ -1098,7 +1104,7 @@ var PORT = (function(){
     else if(a === "editar") formEntrada(o.id);
     else if(a === "registro") registroEntrada(o);
     else if(a === "ticket") ticket(o);
-    else if(a === "duplicar"){ if(S.item === "mv-entrada") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
+    else if(a === "duplicar"){ if(S.item === "mv-entrada" || S.item === "mv-portao") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
     else if(a === "excluir") excluir(o);
   }
   function excluir(o){
@@ -1263,7 +1269,7 @@ var PORT = (function(){
       '</div></header>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
       '<div class="pg-barra"><span id="mv-n"></span></div>' +
-      '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab"><thead><tr>' +
+      '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab' + (S.item === "mv-portao" ? " po-tab" : "") + '"><thead><tr>' +
         COLS.map(function(c){ return '<th class="c-' + c[0] + '" aria-sort="' + (PG.ord === c[0] ? (PG.dir > 0 ? "ascending" : "descending") : "none") + '"><button type="button" data-ord="' + c[0] + '">' + esc(c[1]) + '<i aria-hidden="true">' + (PG.ord === c[0] ? (PG.dir > 0 ? "▲" : "▼") : "↕") + '</i></button></th>'; }).join("") +
         '<th class="c-acts">Ações</th></tr></thead><tbody id="mv-lista"></tbody></table></div><div id="pg-mais"></div></div>';
     Array.prototype.forEach.call(S.root.querySelectorAll("[data-ord]"), function(b){
@@ -1299,7 +1305,7 @@ var PORT = (function(){
     $("mv-lista").innerHTML = !its.length ? '<tr class="pg-nada"><td colspan="10">' + (S.j.itens.length ? "Nada encontrado" : "Nenhum veículo registrado ainda") + '</td></tr>' :
       its.slice(0, PG.max).map(function(o){
         var s = rotSit(o), cls = clsSit(s);
-        var ent = String(o.ent_em || "—"), btns = botoesLinha(o, "Entrada"), ab = PG.aberta === o.id;
+        var ent = String(o.ent_em || "—"), btns = botoesLinha(o, ETAPAS[S.item].foco), ab = PG.aberta === o.id;
         return '<tr data-id="' + esc(o.id) + '" class="' + (cls ? "s-" + cls : "") + (ab ? " aberta" : "") + '">' +
           '<td class="c-placa"><b>' + esc(o.placa || "—") + '</b>' + (o.carreta ? '<small>' + esc(o.carreta) + '</small>' : "") + '</td>' +
           '<td class="c-num">' + esc(o.nome) + '</td>' +

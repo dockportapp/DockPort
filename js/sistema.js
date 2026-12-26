@@ -339,7 +339,7 @@ var SIS = (function(){
     {id:"mapa", oculta:true, direto:"editor", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M2.5 8.5h6.6"/><path d="M3.8 8.5V20M7.8 8.5V20"/><path d="M5.8 11.6v2.4"/><rect x="11.5" y="3.5" width="10.5" height="13.5" rx="2"/><rect x="13.9" y="6.3" width="5.7" height="3.4" rx=".6"/><path d="M14.3 13.4h.01M19.2 13.4h.01"/><path d="M14 17v3M19.5 17v3"/><path d="M2.5 20h19"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]]},
-    {id:"portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<rect x="3.5" y="4" width="17" height="3.2"/><path d="M5.2 7.2V20M18.8 7.2V20"/><path d="M2.5 20h19"/><rect x="10.2" y="13.6" width="3.6" height="6.4"/><path d="M10.2 15 7.8 12.6M13.8 15l2.4-2.4"/>'), itens:[["mv-regent","Entrada de Veículos","Registrar a entrada dos veículos autorizados"]].concat([["mv-autorizar","Autorizar Saída","Libera a saída dos veículos"],["mv-saida","Registro de Saída","Saída de veículos pela portaria"],["mv-transito","Trânsito no Terminal","Todos os veículos: entrada, saída e permanência"]])},
+    {id:"portao", direto:"mv-portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<rect x="3.5" y="4" width="17" height="3.2"/><path d="M5.2 7.2V20M18.8 7.2V20"/><path d="M2.5 20h19"/><rect x="10.2" y="13.6" width="3.6" height="6.4"/><path d="M10.2 15 7.8 12.6M13.8 15l2.4-2.4"/>'), itens:[["mv-portao","Portão Principal","Registrar a entrada e a saída dos veículos"]]},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<rect x="3" y="3.8" width="10.5" height="10.2"/><path d="M13.5 7.2h3.6l3.4 3.8V14h-7"/><circle cx="7.4" cy="15.7" r="1.6"/><circle cx="17" cy="15.7" r="1.6"/><path d="M2.5 21.2 4.6 19.2h14.8l2.1 2z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
     {id:"acostagem", direto:"atracados", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{atracados:"Line-up", comunicado:"Line-up", editor:"Line-up"}, itens:[
       ["atracados","Line-up de embarcações","Previstas, fundeadas e atracadas, cada uma na sua aba"],
@@ -541,6 +541,7 @@ var SIS = (function(){
     if(/^mv-(ticket|rel|relterc)$/.test(i || "")){ s = "balanca"; i = "mv-balanca"; }   /* Reimpressão de Ticket e Relatórios de Pesagem saíram da Balança (rotas antigas guardadas na sessão) */
     if(s === "balanca") i = "mv-balanca";   /* a Balança abre direto na Operação de pesagem */
     if(s === "pregate") i = "mv-entrada";   /* o Pré-Gate abre direto na Autorização de Entrada (inclui rotas antigas guardadas na sessão) */
+    if(s === "portao") i = "mv-portao";   /* o Portão Principal abre numa tela só, igual à do Pré-Gate (inclui rotas antigas guardadas na sessão) */
     st.sec = s; st.item = i || ""; st.busca = ""; st.tp = ""; naPagina = false; vazio(false);
     if(TOPO.matches){ st.aberta = ""; if(document.activeElement && el.menu.contains(document.activeElement)) document.activeElement.blur(); }
     el.root.classList.toggle("mp", s === "mapa" && i === "editor");   /* o editor do mapa usa a área toda, sem margens */
@@ -562,10 +563,10 @@ var SIS = (function(){
     if(s === "edi" && /^imp-/.test(i || "")){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return IMPDOC.tela(i, el.in, titulo); }   /* importação de documentos: js/importador-docs.js */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
-    if(s === "pregate") return pregateTela(i);
+    if(s === "pregate" || s === "portao") return pregateTela(i);
     if(/^mv-/.test(i || "")){
       titulo(itemNome(x, i), true);
-      if(!/^mv-(balanca|autorizar|saida|regent)$/.test(i)) return PORT.tela(el.in, i);
+      if(!/^mv-balanca$/.test(i)) return PORT.tela(el.in, i);
       el.in.innerHTML = '<div id="mv-form"></div>';
       return PORT.tela($("mv-form"), i);
     }   /* Portaria e balança: js/portaria.js */
@@ -595,7 +596,7 @@ var SIS = (function(){
     contagens();
   }
   function pregateTela(i){
-    titulo("Autorização de Entrada", true);
+    titulo(i === "mv-portao" ? "Portão Principal" : "Autorização de Entrada", true);
     el.in.innerHTML = '<div id="mv-form"></div>';
     return PORT.tela($("mv-form"), i);
   }
@@ -667,7 +668,7 @@ var SIS = (function(){
   function inicio(){
     var so = setores();
     if(!so || so.indexOf("acostagem") >= 0) return ir("acostagem", "atracados");
-    ir(so[0], so[0] === "balanca" ? "mv-balanca" : so[0] === "pregate" ? "mv-entrada" : "mv-autorizar");
+    ir(so[0], so[0] === "balanca" ? "mv-balanca" : so[0] === "pregate" ? "mv-entrada" : "mv-portao");
   }
   function construcao(nome){
     titulo(nome, true);

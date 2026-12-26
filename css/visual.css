@@ -5135,3 +5135,14 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l) body dialog .dh{background:var(--rf-barra) !i
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l) body dialog>h2 *,
 html:not(#a#b#c#d#e#f#g#h#i#j#k#l) body dialog .dh :is(h2,p,p b,.dsub){color:#fff !important}
 }
+
+/* Portão Principal: Registrar entrada / saída e Autorizar saída aparecem com o nome, e a coluna de ações fica presa à direita */
+html body .sis .pg .pg-tab .c-acts .btn.rotulo:not(#_):not(#__):not(#___){width:auto!important;padding:0 10px}
+.pg-tab .c-acts .btn.rotulo .bl{display:inline;margin-left:6px;font-size:12px;white-space:nowrap}
+html body .sis .pg .pg-tab.po-tab .c-acts:not(#_){position:sticky;right:0;z-index:1;background:inherit;box-shadow:-6px 0 8px -6px rgba(0,0,0,.25)}
+html body .sis .pg .pg-tab.po-tab thead th.c-acts:not(#_){z-index:3;background:var(--c-e8edf2,#e8edf2)}
+@media (max-width:860px){
+  html body .sis .pg .pg-tab.po-tab .c-acts:not(#_){display:none}
+  .po-tab .pg-acoes td>div{flex-wrap:wrap}
+  html body .sis .pg .po-tab .pg-acoes .btn:not(#_):not(#__):not(#___){flex:1 1 22%}
+}
