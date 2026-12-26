@@ -1753,20 +1753,30 @@ function abaDocumentos(d, rec){
     var achou = ps.filter(function(p){ return normH(p.p).split(/[^a-z0-9]+/i).some(function(w){ return w.length > 3 && d.indexOf(w) >= 0; }); });
     return achou.length === 1 ? achou[0].p : "";
   }
-  /* compara o nome do navio sem acento, espaço, pontuação e prefixo M/V, MV, M/T ou MT */
-  function chaveNavio(n){ return normH(String(n || "").trim().replace(/^(m\s*[\/.]\s*[vt]\.?|mv|mt)\s+/i, "")).replace(/[^a-z0-9]/gi, ""); }
-  function lerArquivos(arqs, daPasta){
+  /* nomes possíveis de um navio: o atual e o antigo ("ALETHINI (EX:BAM PROTEUS)"), sem acento, espaço, pontuação e prefixo M/V, MV, M/T ou MT */
+  function nomesNavio(n){
+    return String(n || "").split(/[()]|\bEX\b[\s:.\-]*/i).map(function(p){ return normH(p.trim().replace(/^(m\s*[\/.]\s*[vt]\.?|mv|mt)\s+/i, "")).replace(/[^a-z0-9]/gi, ""); }).filter(Boolean);
+  }
+  function mesmoNavio(a, b){ var nb = nomesNavio(b); return nomesNavio(a).some(function(x){ return nb.indexOf(x) >= 0; }); }
+  function lerArquivos(arqs, daPasta, escolhido){
     if(!arqs.length) return;
     Promise.all(arqs.map(function(a){ return a.arrayBuffer().then(function(b){ var r = lerTxt(decodifica(b)); r.arq = a.name; return r; }); })).then(function(rs){
       var ces = [], avisos = [], vistos = {}, viagem = "", achados = [];
       /* vários arquivos (ou uma pasta): fica só com os do navio em edição, pelo nome gravado dentro do TXT */
       if(daPasta || rs.length > 1){
-        var todos = rs, chave = chaveNavio(navio);
-        rs = todos.filter(function(r){ return r.ces.length && chaveNavio(r.navio) === chave; });
+        var todos = rs;
+        rs = todos.filter(function(r){ return r.ces.length && (escolhido ? r.navio === escolhido : mesmoNavio(r.navio, navio)); });
         if(!rs.length){
           var outros = {}; todos.forEach(function(r){ if(r.ces.length && r.navio) outros[r.navio] = 1; });
           var nomes = Object.keys(outros).sort();
-          return pinta("Nenhum dos " + todos.length + " arquivo(s) é do navio " + navio + "." + (nomes.length ? " Navios encontrados: " + nomes.slice(0, 15).join(", ") + (nomes.length > 15 ? "…" : "") + "." : ""));
+          pinta("Nenhum dos " + todos.length + " arquivo(s) tem o nome " + navio + "." + (nomes.length ? " Escolha abaixo como o navio está escrito no TXT." : ""));
+          if(nomes.length){
+            var cx = document.createElement("div"); cx.className = "fg";
+            cx.innerHTML = '<label class="w"><span>Navio no TXT</span>' + sel('data-navio-txt', nomes, "", "Selecione…") + '</label>';
+            pane.querySelector("[data-msg]").after(cx);
+            cx.querySelector("select").onchange = function(){ if(this.value) lerArquivos(arqs, daPasta, this.value); };
+          }
+          return;
         }
         achados = rs.map(function(r){ return r.arq + (r.viagem ? " (viagem " + r.viagem + ")" : ""); });
         var vgs = {}; rs.forEach(function(r){ if(r.viagem) vgs[r.viagem] = 1; });
@@ -1775,7 +1785,7 @@ function abaDocumentos(d, rec){
       J.itens.forEach(function(x){ vistos[String(x.nome).replace(/^0+/, "")] = 1; });
       rs.forEach(function(r){
         if(!r.ces.length) avisos.push(r.arq + ": nenhum CE encontrado.");
-        if(r.navio && normH(r.navio) !== normH(navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
+        if(r.navio && !mesmoNavio(r.navio, navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
         viagem = viagem || r.viagem;
         r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); ces.push(c); });
       });
