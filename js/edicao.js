@@ -1606,6 +1606,14 @@ function abaDocumentos(d, rec){
     return '<label><span>' + rot + '</span><select data-doc="' + k + '">' + (vazio ? '<option value="">' + vazio + '</option>' : "") + ops.map(function(o){ return '<option' + (o === v ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("") + '</select></label>';
   }
   var manual = false, previa = null, novoProd = "";
+  /* DUIMP: só entra no formato 26BR0002482316-4 (o "BR" e o hífen são colocados sozinhos) */
+  var DUIMP_OK = /^\d{2}BR\d{10}-\d$/;
+  function ehDuimp(x){ return (!x.tipo_doc || x.tipo_doc === "DUIMP") && !/^\d{2}\//.test(x.di || ""); }
+  function mascara(el){
+    var n = el.value.replace(/\D/g, "").slice(0, 13);
+    el.value = n.slice(0, 2) + (n.length > 2 ? "BR" + n.slice(2, 12) : "") + (n.length > 12 ? "-" + n.slice(12) : "");
+  }
+  function erroDuimp(v){ return v && !DUIMP_OK.test(v) ? "Número da DUIMP incompleto. Use o formato 26BR0002482316-4." : ""; }
   /* produtos genéricos já registrados na embarcação (linhas do Line-up), sem repetir */
   function produtosNavio(){
     var m = {}, out = [];
@@ -1622,7 +1630,7 @@ function abaDocumentos(d, rec){
     var lib = x.sit === "Liberada";
     return '<li class="doc-r" data-id="' + esc(x.id) + '"><label class="doc-ck"><input type="checkbox" data-sel aria-label="Selecionar CE ' + esc(x.nome) + '"></label>' +
       '<div class="doc-i"><b>CE ' + esc(x.nome) + '</b><span>' + esc([x.bl && "BL " + x.bl, t3(x.qtd) + " t", x.cliente].filter(Boolean).join(" · ")) + '</span><em class="' + (lib ? "ok" : "") + '">' + (lib ? "Liberada" : "Aguardando") + '</em></div>' +
-      '<div class="doc-f"><input data-r="di" value="' + esc(x.di || "") + '" placeholder="Nº da DUIMP / DI" aria-label="Número da DUIMP ou DI" maxlength="30">' +
+      '<div class="doc-f"><input data-r="di"' + (ehDuimp(x) ? ' data-duimp inputmode="numeric"' : "") + ' value="' + esc(x.di || "") + '" placeholder="Nº da DUIMP / DI" aria-label="Número da DUIMP ou DI" maxlength="30">' +
       sel('data-r="status_adu" aria-label="Desembaraço"', ["Pendente", "Liberado", "Bloqueado"], x.status_adu, "") +
       (semProd ? sel('data-r="produto" aria-label="Produto"', opcoesDe("produto"), x.produto, "Produto…") : "") +
       (x.cliente ? "" : sel('data-r="cliente" aria-label="Cliente"', opcoesDe("cliente"), "", "Cliente…")) +
@@ -1667,6 +1675,10 @@ function abaDocumentos(d, rec){
     q("[data-todos]").forEach(function(c){ c.onchange = function(){ Array.prototype.forEach.call(c.closest("section").querySelectorAll("[data-sel]"), function(x){ x.checked = c.checked; }); conta(); }; });
     q("[data-r]").forEach(function(el){ el.onchange = function(){ el.closest("li").querySelector("[data-sel]").checked = true; conta(); }; });
     q("[data-ed]").forEach(function(b){ b.onclick = function(){ atual = l.filter(function(x){ return x.id === b.getAttribute("data-ed"); })[0]; manual = true; pinta(); }; });
+    q("[data-duimp]").forEach(function(el){ el.oninput = function(){ mascara(el); }; });
+    var cd = pane.querySelector('[data-doc="di"]'), ct = pane.querySelector('[data-doc="tipo_doc"]');
+    if(cd) cd.oninput = function(){ if(ct.value === "DUIMP") mascara(cd); };
+    if(ct) ct.onchange = function(){ if(ct.value === "DUIMP") mascara(cd); };
     q("[data-del]").forEach(function(b){ b.onclick = function(){ excluir([b.getAttribute("data-del")]); }; });
     var ds = pane.querySelector("[data-del-sel]"); if(ds) ds.onclick = function(){ excluir(q("li[data-id]").filter(function(li){ return li.querySelector("[data-sel]").checked; }).map(function(li){ return li.getAttribute("data-id"); })); };
     q("[data-add]").forEach(function(b){ b.onclick = function(){ atual = null; novoProd = b.getAttribute("data-add"); manual = true; pinta(); }; });
@@ -1712,6 +1724,7 @@ function abaDocumentos(d, rec){
       var cab = reg.requer_desemb === "Não";
       if(/^\d{2}BR/i.test(reg.di)) reg.tipo_doc = "DUIMP"; else if(/^\d{2}\//.test(reg.di)) reg.tipo_doc = "DI";
       if(cab) reg.status_adu = "Não se aplica";
+      var fi = li.querySelector("[data-duimp]"); if(fi && erroDuimp(reg.di)) erro = "CE " + reg.nome + ": " + erroDuimp(reg.di);
       if(liberar){
         if(!cab && !reg.di) erro = "CE " + reg.nome + ": informe o número da DUIMP/DI.";
         else if(!reg.cliente || !reg.produto) erro = "CE " + reg.nome + ": informe cliente e produto.";
@@ -1817,6 +1830,7 @@ function abaDocumentos(d, rec){
     var cab = v.nav === "Cabotagem";
     function diz(t){ msg.textContent = t; msg.className = "msg bad"; }
     if(!cab && !v.di) return diz("Informe o número da DI/DUIMP.");
+    if(v.tipo_doc === "DUIMP" && erroDuimp(v.di)) return diz(erroDuimp(v.di));
     if(!v.nome) return diz("Informe o CE Mercante.");
     if(!v.viagem) return diz("Informe a viagem.");
     if(!v.qtd) return diz("Informe a quantidade em toneladas.");

@@ -780,8 +780,8 @@ var DEST = (function(){
         if(!l.some(function(x){ return x.v === at; }) && !(mesmo && at === ceIni)) at = "";
         if(!at && l.length === 1) at = l[0].v;
         selCe.innerHTML = '<option value="">' + (l.length ? "Selecione…" : "Nenhuma DI/DUIMP liberada para este navio: peça ao coordenador") + '</option>' +
-          (at && !l.some(function(x){ return x.v === at; }) ? '<option value="' + esc(at) + '">' + esc("CE " + at) + '</option>' : "") +
-          l.map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(textoDoc(x)) + '</option>'; }).join("");
+          (at && !l.some(function(x){ return x.v === at; }) ? '<option value="' + esc(at) + '">' + esc((docsDe(j, selEmb.value, S.f).filter(function(x){ return x.v === at; })[0] || {}).d || "CE " + at) + '</option>' : "") +
+          l.map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.d) + '</option>'; }).join("");
         selCe.value = at;
       } else selCe.value = "";
       var x = on && selCe.value ? docEscolhido() : null;
