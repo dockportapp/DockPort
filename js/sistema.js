@@ -153,7 +153,7 @@ var DESC = (function(){
   function htmlExterna(o, ls){
     var lotes = ls.filter(function(d){ var v = navDoLote(d, o.s); return d.fluxo !== "Embarque" && v !== "CAB"; });
     var os = lotes.map(function(d){ return d.os; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).join(", ");
-    var cab = [["Navio", o.navio], ["Viagem", o.viagem], ["OS Nº", os], ["CBO Atracação", o.s && o.s.cbo]].map(function(p){ return kpi(p[0], esc(p[1] || "—")); }).join("");
+    var cab = [["Embarcação", o.navio], ["Viagem", o.viagem], ["OS Nº", os], ["CBO Atracação", o.s && o.s.cbo]].map(function(p){ return kpi(p[0], esc(p[1] || "—")); }).join("");
     var th = function(a){ return '<thead><tr>' + a.map(function(x){ return '<th>' + x + '</th>'; }).join("") + '</tr></thead>'; };
     var vazio = function(c){ return '<tr><td colspan="' + c + '">Nenhum lote de descarga nesta escala.</td></tr>'; };
     var rl = recorte("ds-conh", lotes, o.k, desenha), ri = recorte("ds-itens", lotes, o.k, desenha);
@@ -1206,7 +1206,7 @@ var SIS = (function(){
       if(ent === "movimentos" && (c.k === "tipo" || c.k === "orig1" || c.k === "orig2")) return "";   /* preenchidos pelo servidor (tipo: a partir da operação; origem do peso: ver movAntes_) */
       if(ent === "movimentos" && d.destinos && (c.k === "destino" || c.k === "finalidade")){   /* Pré-Gate: destino e finalidade (a lista vem do servidor); a finalidade só mostra as do destino escolhido */
         var vd = rec0.destino || "", vf = rec0.finalidade || "", gd = d.destinos.filter(function(x){ return x.d === vd; })[0], ast = rec ? "" : " *";
-        var op = function(lista, v){ return lista.map(function(t){ return '<option value="'+esc(t)+'"'+(t === v ? " selected" : "")+'>'+esc(t)+'</option>'; }).join(""); };
+        var op = function(lista, v){ return lista.map(function(t){ return '<option value="'+esc(t)+'"'+(t === v ? " selected" : "")+'>'+esc(window.DEST ? DEST.fin(t) : t)+'</option>'; }).join(""); };
         if(c.k === "destino") return '<label><span>Para onde o veículo vai?'+ast+'</span><select data-k="destino"'+(ro ? " disabled" : "")+'><option value="">Selecione…</option>'+(vd && !gd ? '<option value="'+esc(vd)+'" selected>'+esc(vd)+' (fora da lista)</option>' : "")+op(d.destinos.map(function(x){ return x.d; }), vd)+'</select></label>';
         var lf = gd ? gd.f : [];
         return '<label><span>Qual a finalidade da entrada?'+ast+'</span><select data-k="finalidade"'+(ro || (!gd && !vf) ? " disabled" : "")+'><option value="">Selecione…</option>'+(vf && lf.indexOf(vf) < 0 ? '<option value="'+esc(vf)+'" selected>'+esc(vf)+' (fora da lista)</option>' : "")+op(lf, vf)+'</select></label>';
@@ -1262,7 +1262,7 @@ var SIS = (function(){
       var sd = dg.querySelector('select[data-k="destino"]'), sf = dg.querySelector('select[data-k="finalidade"]');
       if(sd && sf) sd.addEventListener("change", function(){
         var g = d.destinos.filter(function(x){ return x.d === sd.value; })[0];
-        sf.innerHTML = '<option value="">Selecione…</option>'+(g ? g.f.map(function(t){ return '<option value="'+esc(t)+'">'+esc(t)+'</option>'; }).join("") : "");
+        sf.innerHTML = '<option value="">Selecione…</option>'+(g ? g.f.map(function(t){ return '<option value="'+esc(t)+'">'+esc(window.DEST ? DEST.fin(t) : t)+'</option>'; }).join("") : "");
         sf.value = ""; sf.disabled = !g || ro;
       });
     }
@@ -1734,7 +1734,7 @@ var IMPDOC = (function(){
         '<h3 class="idoc-h">Confira e corrija os documentos</h3>' + edHtml(docs, COLS_NF, function(d){ return d.tipo + " " + (d.numero || "") + " · " + (d.emit_nome || "").slice(0, 30); }) +
         '<div class="idoc-ck">' + docs.map(function(d, i){ return '<label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarLote"' + (d.tipo !== "NF-e" ? " disabled" : "") + '> Criar lote para ' + E(d.tipo + " " + (d.numero || "")) + ' se não houver lote</label><label class="idoc-rd"><input type="checkbox" data-ed data-i="' + i + '" data-k="criarPregate"' + (d.placa ? "" : " disabled") + '> Agendar no Pré-Gate a placa ' + E(d.placa || "(sem placa)") + '</label>'; }).join("") + '</div>' +
         '<div class="fg" data-sim><label class="w"><span>Agendamento no Pré-Gate (para as notas marcadas)</span></label>' +
-        '<label class="idoc-rd"><input type="radio" name="idoc-modo" value="embarcacao" checked> Descarga do navio (destino Embarcação)</label>' +
+        '<label class="idoc-rd"><input type="radio" name="idoc-modo" value="embarcacao" checked> Descarga da embarcação (destino Embarcação)</label>' +
         '<label class="idoc-rd"><input type="radio" name="idoc-modo" value="instalacao"> Retirada em instalação portuária</label>' +
         '<label><span>Instalação (só para retirada)</span><select id="idoc-inst"><option value="">—</option>' + inst.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
         '<label class="idoc-rd w"><input type="checkbox" id="idoc-lib"> Liberar automaticamente os lotes criados por nota (carga nacional) quando cliente e produto forem identificados</label></div>' +

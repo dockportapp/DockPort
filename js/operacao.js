@@ -653,7 +653,11 @@ var DEST = (function(){
       l.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === atual ? " selected" : "") + '>' + esc(x.t + (x.e ? " · " + x.e : "")) + '</option>'; }).join("");
   }
   /* Texto do tipo de entrada, sem repetir o título do grupo: "Embarque de Produtos", "Retirada de carga no Armazém 1" */
+  /* Nome na TELA: diz o que o CAMINHÃO faz ("descarga" sozinha confundia caminhão com embarcação). O valor gravado não muda. */
+  var FIN_NOME = {"Descarga de Produtos": "Retirar carga da embarcação (descarga)", "Embarque de Produtos": "Levar carga à embarcação (embarque)"};
+  function fin(f){ return FIN_NOME[f] || f || ""; }
   function rotulo(d, f, i){
+    f = fin(f);
     if(!i) return f || d || "";
     var p = String(i).split(/\s+/)[0].toLowerCase(), art = /(a|ção|são)$/.test(p) ? "na" : "no";
     return (f ? f + " " + art + " " : "") + i;
@@ -670,7 +674,7 @@ var DEST = (function(){
     function eInst(dd){ return cat.some(function(g){ return g.d === dd && g.inst; }); }
     function op(dd, x){
       var on = x === f && (dd === "*" ? eInst(d) : dd === d); if(on) achou = true;
-      return '<option value="' + esc(dd + "|" + x) + '"' + (on ? " selected" : "") + '>' + esc(x) + '</option>';
+      return '<option value="' + esc(dd + "|" + x) + '"' + (on ? " selected" : "") + '>' + esc(fin(x)) + '</option>';
     }
     function grupo(t, itens){ return '<optgroup label="' + esc(t) + '">' + itens + '</optgroup>'; }
     var h = cat.map(function(g){
@@ -679,7 +683,7 @@ var DEST = (function(){
       posInst = true;
       return grupo("Instalações", finInst(cat).map(function(x){ return op("*", x); }).join(""));
     }).join("");
-    return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f) + '" selected>' + esc(f || d) + '</option>' : "") + h;
+    return '<option value="">Selecione…</option>' + (d && !achou ? '<option value="' + esc(d + "|" + f) + '" selected>' + esc(fin(f) || d) + '</option>' : "") + h;
   }
   function formulario(j, rec, cb){
     var cat = catalogo(j), ro = !j.podeEditar;
@@ -946,7 +950,7 @@ var DEST = (function(){
     if(dup) say("pg-msg", "Dados copiados da entrada nº " + dup.nome + ". Confira e altere o que mudou antes de salvar." + (!dup.sai_em && !dup.virou ? " Atenção: essa entrada ainda está sem saída; a mesma placa só pode entrar de novo depois de registrada a saída." : ""));
     var f1 = dg.querySelector('[data-k="motorista"]'); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
-  return {entrada:entrada, rotulo:rotulo, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
+  return {fin: fin, entrada:entrada, rotulo:rotulo, preparar:carregaListas};   /* preparar: baixa a lista de motoristas e veículos antes de a pessoa abrir "Nova entrada" */
 })();
 ;
 
@@ -998,7 +1002,7 @@ var PORT = (function(){
   /* Recebimento: 1ª pesagem = veículo cheio (bruto). Retirada: 1ª pesagem = veículo vazio (tara). */
   function bruto(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.max(o.peso1, o.peso2); }
   function tara(o){ if(o.peso1 === "" || o.peso2 === "") return ""; return Math.min(o.peso1, o.peso2); }
-  function opts(lista, sel, vazio){ return '<option value="">'+esc(vazio)+'</option>' + lista.map(function(x){ return '<option'+(x === sel ? " selected" : "")+'>'+esc(x)+'</option>'; }).join(""); }
+  function opts(lista, sel, vazio){ return '<option value="">'+esc(vazio)+'</option>' + lista.map(function(x){ return '<option value="'+esc(x)+'"'+(x === sel ? " selected" : "")+'>'+esc(window.DEST ? DEST.fin(x) : x)+'</option>'; }).join(""); }
   function distintos(campo){ var m = {}; S.j.itens.forEach(function(o){ if(o[campo]) m[o[campo]] = 1; }); return Object.keys(m).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }); }
   /* destino e finalidade: a lista vem do servidor (def.destinos); valores antigos que saíram da lista continuam aparecendo no filtro (histórico) */
   function ordena(m){ return Object.keys(m).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }); }
@@ -1149,7 +1153,7 @@ var PORT = (function(){
       if(f.prod && o.produto !== f.prod) return false;
       if(de && (!d || d < de)) return false;
       if(ate && (!d || d > ate)) return false;
-      if(t && norm([o.nome, o.placa, o.carreta, o.transp, o.motorista, o.produto, o.cliente, o.solicit, o.destino, o.finalidade].join(" ")).indexOf(t) < 0) return false;
+      if(t && norm([o.nome, o.placa, o.carreta, o.transp, o.motorista, o.produto, o.cliente, o.solicit, o.destino, o.finalidade, window.DEST ? DEST.fin(o.finalidade) : ""].join(" ")).indexOf(t) < 0) return false;
       return true;
     }).sort(function(a, b){ return ((dh(b.ent_em) || 0) - (dh(a.ent_em) || 0)) || ((+b.nome) - (+a.nome)); });
   }
@@ -1163,7 +1167,7 @@ var PORT = (function(){
     if(f.transp) o.push(["transp", "Transportadora: " + f.transp]);
     if(f.tp) o.push(["tp", "Tipo: " + f.tp]);
     if(f.dest) o.push(["dest", "Destino: " + f.dest]);
-    if(f.fin) o.push(["fin", "Finalidade: " + f.fin]);
+    if(f.fin) o.push(["fin", "Finalidade: " + (window.DEST ? DEST.fin(f.fin) : f.fin)]);
     if(f.sit) o.push(["sit", "Situação: " + f.sit]);
     return o;
   }
@@ -1466,7 +1470,7 @@ var PORT = (function(){
         '<div class="tk-top"><img src="' + esc(logo) + '" alt="' + esc(PORTO.nome) + '"><div><div class="tk-faixa">PESAGEM DE ' + (saiu ? "SAÍDA" : "ENTRADA") + ' DE CARGA</div><div class="tk-num">ENTRADA Nº ' + esc(o.nome) + '</div></div></div>' +
         '<div class="tk-dados"><div>' +
           L("Motorista", o.motorista) + L("Transportadora", o.transp) + L("Veículo", [o.placa, o.carreta, o.bitrem].filter(Boolean).join(" / ")) +
-          L("Cliente", o.cliente) + L("Mercadoria", o.produto) + L("Navio / Viagem", navio) + L("Atracação CBO", e.cbo) +
+          L("Cliente", o.cliente) + L("Mercadoria", o.produto) + L("Embarcação / Viagem", navio) + L("Atracação CBO", e.cbo) +
         '</div><div class="tk-datas"><div>Entrada em <b>' + esc(o.ent_em || "") + '</b></div>' + (saiu ? '<div>Saída em <b>' + esc(o.sai_em || o.pes2_em || "") + '</b></div>' : "") + '</div></div>' +
         '<div class="tk-quadros"><div><h4>Dados de Pesagem</h4>' + pesos + '</div>' +
           '<div><h4>Dados da Carga</h4><div class="tk-p">CARGA</div>' + P("Tamanho", "") + P("Tara", "0") + P("Lacres", o.lacre || "") + '</div></div>' +
@@ -1504,7 +1508,7 @@ var PORT = (function(){
   function titulosAut(o, d){
     var emb = o.destino === "Embarcação", f = o.finalidade || "";
     var sentido = (emb && /Descarga/.test(f)) || f === "Retirada de carga" ? "Saída de carga" : (emb && /Embarque/.test(f)) || /Entrega/.test(f) ? "Entrada de carga" : f;
-    var proc = d.modal || f;
+    var proc = d.modal || (window.DEST ? DEST.fin(f) : f);
     return [sentido.toUpperCase(), proc ? ("Movimentação ref. processo " + proc).toUpperCase() : ""];
   }
   function imprimeAutorizacao(o, d){
@@ -1630,11 +1634,11 @@ var PORT = (function(){
       var ds = Object.keys(g).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); });
       var resumo = '<table><thead><tr><th>Destino</th><th>Finalidade</th><th class="n">Entradas</th></tr></thead><tbody>'+ds.map(function(d){
         var fs = Object.keys(g[d]).sort(function(a, b){ return a.localeCompare(b, "pt-BR"); }), tot = fs.reduce(function(n, k){ return n + g[d][k]; }, 0);
-        return fs.map(function(k){ return '<tr><td>'+esc(d)+'</td><td>'+esc(k)+'</td><td class="n">'+g[d][k]+'</td></tr>'; }).join("")+'<tr class="sub"><td colspan="2"><b>Total · '+esc(d)+'</b></td><td class="n"><b>'+tot+'</b></td></tr>';
+        return fs.map(function(k){ return '<tr><td>'+esc(d)+'</td><td>'+esc(window.DEST ? DEST.fin(k) : k)+'</td><td class="n">'+g[d][k]+'</td></tr>'; }).join("")+'<tr class="sub"><td colspan="2"><b>Total · '+esc(d)+'</b></td><td class="n"><b>'+tot+'</b></td></tr>';
       }).join("")+'</tbody><tfoot><tr><td colspan="2">Total geral</td><td class="n">'+rows.length+'</td></tr></tfoot></table>';
       var cabL = '<table><thead><tr><th>Entrada</th><th>Data</th><th>Destino</th><th>Finalidade</th><th>Placa</th><th>Transportadora</th></tr></thead><tbody>';
       var linhasL = rows.map(function(o){
-        return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.destino || "Não informado")+'</td><td>'+esc(o.finalidade || "—")+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td></tr>';
+        return '<tr><td>'+esc(o.nome)+'</td><td>'+esc(o.ent_em)+'</td><td>'+esc(o.destino || "Não informado")+'</td><td>'+esc((window.DEST ? DEST.fin(o.finalidade) : o.finalidade) || "—")+'</td><td>'+esc(o.placa)+'</td><td>'+esc(o.transp || "")+'</td></tr>';
       });
       var lista = cabL + linhasL.join("") + '</tbody></table>';
       var periodo = (f.de ? "de " + f.de.split("-").reverse().join("/") : "") + (f.ate ? " até " + f.ate.split("-").reverse().join("/") : "") || "todo o período";
