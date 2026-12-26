@@ -1315,6 +1315,7 @@ var SIS = (function(){
   /* chamados por edit.js */
   function entrou(){   /* ao entrar ou recarregar a página, abre sempre na tela principal: Line-up, aba Atracadas */
     abrir("acostagem", "atracados");
+    setTimeout(function(){ if(EDIT.on && window.PORT && PORT.preparar) PORT.preparar(); }, 1200);   /* adianta a lista do Pré-Gate */
   }
   function doLineup(){}   /* chamado por edit.js ao entrar pelo cadeado; a tela de abertura é sempre a mesma */
   function saiu(){
@@ -1352,7 +1353,7 @@ var SIS = (function(){
     }
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
-    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; },
+    formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }, movs:function(){ return st.cache.movimentos || null; },
     descarga:function(navio){
       if(!(st.sec === "acostagem" && st.item === "descarga")){   /* guarda de onde veio, para o botão "Voltar" */
         var doLU = st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0, doHist = st.sec === "relatorios" && st.item === "desatracados";

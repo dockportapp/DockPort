@@ -1023,16 +1023,35 @@ var PORT = (function(){
   function opcoesDef(k){ var c = S.j.def.cols.filter(function(x){ return x.k === k; })[0]; return c && c.op ? c.op : []; }
 
   /* ---------- entrada da tela ---------- */
+  var PED = null;   /* pedido da lista em andamento: ninguém pede a mesma lista duas vezes ao mesmo tempo */
+  function busca(){
+    if(PED) return PED;
+    var base = SIS.movs(), tk = EDIT.token;
+    PED = post({acao:"cad_lista", ent:ENT}).then(function(j){
+      PED = null;
+      if(tk !== EDIT.token) throw new Error("Sessão encerrada.");
+      var atual = SIS.movs();
+      if(atual && atual !== base) return atual;   /* algo foi salvo enquanto a resposta vinha: vale o que foi salvo */
+      SIS.guarda(j); return j;
+    }, function(e){ PED = null; throw e; });
+    return PED;
+  }
+  function preparar(){ if(!SIS.movs()) busca().catch(function(){}); }   /* logo após o login, deixa a lista pronta */
   function tela(root, item){
     S.item = item; S.root = root; S.fopen = false; PG.max = PG_LOTE; S.f = {q:"", de:"", ate:"", tp:"", transp:"", sit:"", cli:"", prod:"", todas:false, dest:"", fin:"", num:"", placa:"", mot:""};
     if(item === "mv-relent") S.f.de = S.f.ate = iso(new Date());   /* relatório começa em "hoje"; o Trânsito no Porto mostra todos: ninguém some da lista */
-    root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
     if(/^mv-/.test(item) && window.DEST && DEST.preparar) DEST.preparar();   /* já baixa motoristas e veículos para a "Nova entrada" sugerir na hora */
-    post({acao:"cad_lista", ent:ENT}).then(function(j){
+    /* Listas (Pré-Gate, Portão): mostra na hora a última lista recebida e atualiza por trás. Balança, ticket e relatórios têm campos sendo preenchidos: esperam a resposta. */
+    var guardada = /^mv-(balanca|ticket|rel)/.test(item) ? null : SIS.movs();
+    if(guardada){ S.j = guardada; desenha(); }
+    else root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    busca().then(function(j){
       if(S.item !== item) return;
-      S.j = j; SIS.guarda(j); desenha();
+      var igual = guardada && JSON.stringify(guardada.itens) === JSON.stringify(j.itens);
+      S.j = j; if(!igual) desenha();
     }, function(e){
       if(S.item !== item) return;
+      if(guardada) return toast("Não foi possível atualizar a lista: " + e.message, true);
       root.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="mv-tent">Tentar de novo</button></div></div>';
       $("mv-tent").onclick = function(){ tela(root, item); };
     });
@@ -1651,6 +1670,6 @@ var PORT = (function(){
     };
     $("rd-print").onclick = function(){ if(S.r) imprimir(S.r.tit, S.r.html); };
   }
-  return {txt:txtDest, ticket:ticket, entrada:registroEntrada, duplicar:duplicar, linha:linha, cabeca:cabeca, bi:bi, ico:IC, tela:tela, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
+  return {txt:txtDest, ticket:ticket, entrada:registroEntrada, duplicar:duplicar, linha:linha, cabeca:cabeca, bi:bi, ico:IC, tela:tela, preparar:preparar, ativa:ativa, atualiza:atualiza, sair:function(){ S.item = ""; S.j = null; }};
 })();
 ;

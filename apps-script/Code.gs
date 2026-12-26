@@ -546,7 +546,11 @@ function layout_(criar) {
   });
   return {sheet: s, vals: vals, hdr: hdr, idx: idx, n: n};
 }
-function ler_() {
+/* Memória de UMA requisição de lista: cada aba da planilha é lida uma vez só (abrir o Pré-Gate relia o Line-up, os movimentos e as empresas várias vezes). */
+var MEMO_ = null;
+function memo_(k, f) { if (!MEMO_) return f(); if (!(k in MEMO_)) MEMO_[k] = f(); return MEMO_[k]; }
+function ler_() { return memo_('lineup', lerLineup_); }
+function lerLineup_() {
   var L = layout_(true), s = L.sheet, I = L.idx, vals = L.vals;
   var itens = [], porId = {}, aviso = {texto: '', r: 0}, semId = [];
   for (var r = L.hdr + 1; r < vals.length; r++) {
@@ -2652,8 +2656,8 @@ function cadItensBase_(ent) {
   ent = entNorm_(ent);
   if (ent === 'operadores') return operadoresDeEmpresas_();   /* Operadores não tem mais aba: são as Empresas do tipo "Operador portuário" */
   if (ent === 'empresas') empresasMigrar_();
-  var d = cadDef_(ent), s = cadAba_(ent);
-  return cadLerLinhas_(ent, d, s);
+  return memo_('cad:' + ent, function () { return cadLerLinhas_(ent, cadDef_(ent), cadAba_(ent)); })
+    .map(function (o) { var c = {}; Object.keys(o).forEach(function (k) { c[k] = o[k]; }); return c; });   /* cópia: quem recebe pode alterar */
 }
 /* Lista padrão de países do sistema (js/paises.js), só "sigla:nome": serve para não cadastrar de novo um país que já existe. */
 var PAISES_PADRAO_ = 'af:Afeganistão|al:Albânia|de:Alemanha|ad:Andorra|ao:Angola|ag:Antígua e Barbuda|ar:Argentina|dz:Argélia|am:Armênia|sa:Arábia Saudita|au:Austrália|az:Azerbaijão|bs:Bahamas|bd:Bangladesh|bb:Barbados|bh:Barein|bz:Belize|bj:Benin|by:Bielorrússia|bo:Bolívia|bw:Botsuana|br:Brasil|bn:Brunei|bg:Bulgária|bf:Burkina Faso|bi:Burundi|bt:Butão|be:Bélgica|ba:Bósnia e Herzegovina|cv:Cabo Verde|cm:Camarões|kh:Camboja|ca:Canadá|qa:Catar|kz:Cazaquistão|td:Chade|cl:Chile|cn:China|cy:Chipre|co:Colômbia|km:Comores|cd:Congo (República Democrática do)|cg:Congo (República do)|kp:Coreia do Norte|kr:Coreia do Sul|ci:Costa do Marfim|cr:Costa Rica|hr:Croácia|cu:Cuba|dk:Dinamarca|dj:Djibuti|dm:Dominica|eg:Egito|sv:El Salvador|ae:Emirados Árabes Unidos|ec:Equador|er:Eritreia|sk:Eslováquia|si:Eslovênia|es:Espanha|us:Estados Unidos|ee:Estônia|sz:Eswatini|et:Etiópia|fj:Fiji|ph:Filipinas|fi:Finlândia|fr:França|ga:Gabão|gh:Gana|ge:Geórgia|gd:Granada|gr:Grécia|gt:Guatemala|gy:Guiana|gn:Guiné|gq:Guiné Equatorial|gw:Guiné-Bissau|gm:Gâmbia|ht:Haiti|hn:Honduras|hk:Hong Kong|hu:Hungria|mh:Ilhas Marshall|sb:Ilhas Salomão|id:Indonésia|iq:Iraque|ie:Irlanda|ir:Irã|is:Islândia|il:Israel|it:Itália|ye:Iêmen|jm:Jamaica|jp:Japão|jo:Jordânia|ki:Kiribati|xk:Kosovo|kw:Kuwait|la:Laos|ls:Lesoto|lv:Letônia|lr:Libéria|li:Liechtenstein|lt:Lituânia|lu:Luxemburgo|lb:Líbano|ly:Líbia|mk:Macedônia do Norte|mg:Madagascar|mv:Maldivas|ml:Mali|mt:Malta|my:Malásia|mw:Maláui|ma:Marrocos|mr:Mauritânia|mu:Maurício|mm:Mianmar|fm:Micronésia|md:Moldávia|mn:Mongólia|me:Montenegro|mz:Moçambique|mx:México|mc:Mônaco|na:Namíbia|nr:Nauru|np:Nepal|ni:Nicarágua|ng:Nigéria|no:Noruega|nz:Nova Zelândia|ne:Níger|om:Omã|pw:Palau|ps:Palestina|pa:Panamá|pg:Papua-Nova Guiné|pk:Paquistão|py:Paraguai|nl:Países Baixos (Holanda)|pe:Peru|pl:Polônia|pt:Portugal|kg:Quirguistão|ke:Quênia|gb:Reino Unido|cf:República Centro-Africana|do:República Dominicana|cz:República Tcheca (Tchéquia)|ro:Romênia|rw:Ruanda|ru:Rússia|ws:Samoa|sm:San Marino|lc:Santa Lúcia|sc:Seicheles|sn:Senegal|sl:Serra Leoa|sg:Singapura|so:Somália|lk:Sri Lanka|sd:Sudão|ss:Sudão do Sul|sr:Suriname|se:Suécia|ch:Suíça|kn:São Cristóvão e Nevis|st:São Tomé e Príncipe|vc:São Vicente e Granadinas|rs:Sérvia|sy:Síria|th:Tailândia|tw:Taiwan|tj:Tajiquistão|tz:Tanzânia|tl:Timor-Leste|tg:Togo|to:Tonga|tt:Trinidad e Tobago|tn:Tunísia|tm:Turcomenistão|tr:Turquia|tv:Tuvalu|ua:Ucrânia|ug:Uganda|uy:Uruguai|uz:Uzbequistão|vu:Vanuatu|va:Vaticano|ve:Venezuela|vn:Vietnã|zw:Zimbábue|zm:Zâmbia|za:África do Sul|at:Áustria|in:Índia|mo:Macau|pr:Porto Rico|gl:Groenlândia|fo:Ilhas Faroé|gi:Gibraltar|je:Jersey|gg:Guernsey|im:Ilha de Man|ky:Ilhas Cayman|bm:Bermudas|aw:Aruba|cw:Curaçao|sx:São Martinho (parte neerlandesa)|nc:Nova Caledônia|pf:Polinésia Francesa|gu:Guam|as:Samoa Americana|vi:Ilhas Virgens Americanas|vg:Ilhas Virgens Britânicas|ai:Anguila|fk:Ilhas Malvinas'.split('|').map(function (x) { var i = x.indexOf(':'); return {a2: x.slice(0, i), nome: x.slice(i + 1)}; });
@@ -2892,6 +2896,10 @@ function numerarLotes_() {
 function cadLista_(u, b) {
   if (entNorm_(b.ent) === 'duimps') numerarLotes_();
   b.ent = entNorm_(b.ent);
+  MEMO_ = {};
+  try { return cadListaMonta_(u, b); } finally { MEMO_ = null; }
+}
+function cadListaMonta_(u, b) {
   var itens = cadItens_(b.ent), extra = {};
   if (b.ent === 'portos') {   /* pode haver milhares: devolve 50 por vez, em ordem alfabética; busca, filtros e página são feitos aqui */
     var q = chavePorto_(b.q), pf = txt_(b.pais, 60), le = String(b.letra == null ? '' : b.letra).toUpperCase().slice(0, 1), fil = String(b.fil == null ? '' : b.fil), lim = 50, total = itens.length;
