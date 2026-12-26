@@ -1926,7 +1926,7 @@ function cfgMarca(src){
   img.onload = function(){
     if(MARCA_SRC !== src) return;   /* já trocou de logo */
     try{
-      var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = 1600 / Math.max(iw, ih);   /* grande, para cobrir a tela sem degraus */
+      var iw = img.naturalWidth || 800, ih = img.naturalHeight || 800, k = 2200 / Math.max(iw, ih);   /* grande, para cobrir a tela sem degraus */
       var w = Math.round(iw * k), h = Math.round(ih * k), f0 = img, fw = iw, fh = ih;
       while(fw * 2 < w){   /* amplia dobrando, em etapas: borda bem mais lisa que de uma vez só */
         var m = document.createElement("canvas"); m.width = fw *= 2; m.height = fh *= 2;
@@ -1942,6 +1942,7 @@ function cfgMarca(src){
         d[i+3] = Math.round(d[i+3] * f);
       }
       cfgSuaviza(d, w, h, Math.max(2, Math.round(k * .8)));
+      cfgDefine(d, w, h, Math.max(2, Math.round(k * .8)));
       g.putImageData(px, 0, 0);
       var r = document.documentElement;
       r.style.setProperty("--marca", "url(" + c.toDataURL() + ")");
@@ -1965,6 +1966,29 @@ function cfgSuaviza(d, w, h, r){   /* tira o serrilhado: média da transparênci
   }
   for(p = 0; p < 2; p++){ passa(a, b, h, w, w, 1); passa(b, a, w, h, 1, w); }
   for(i = 0; i < w * h; i++) d[i * 4 + 3] = a[i];
+}
+function cfgDefine(d, w, h, r){   /* devolve a nitidez: cada borda vira um traço firme de ~2 px, ainda liso (degradês suaves ficam como estão) */
+  var n = w * h, a = new Uint8ClampedArray(n), i;
+  for(i = 0; i < n; i++) a[i] = d[i * 4 + 3];
+  function janela(de, f){   /* menor ou maior valor em volta, na horizontal e depois na vertical */
+    var t = new Uint8ClampedArray(n), s = new Uint8ClampedArray(n), x, y, j, v;
+    for(y = 0; y < h; y++) for(x = 0; x < w; x++){
+      v = de[y * w + x];
+      for(j = Math.max(0, x - r); j <= Math.min(w - 1, x + r); j++) v = f(v, de[y * w + j]);
+      t[y * w + x] = v;
+    }
+    for(y = 0; y < h; y++) for(x = 0; x < w; x++){
+      v = t[y * w + x];
+      for(j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++) v = f(v, t[j * w + x]);
+      s[y * w + x] = v;
+    }
+    return s;
+  }
+  var lo = janela(a, Math.min), hi = janela(a, Math.max), g = Math.max(1, r * .9);
+  for(i = 0; i < n; i++){
+    var dif = hi[i] - lo[i];
+    if(dif > 20) d[i * 4 + 3] = lo[i] + dif * Math.max(0, Math.min(1, ((a[i] - lo[i]) / dif - .5) * g + .5));
+  }
 }
 function cfgLogoPor(src){
   PORTO.logo = src;
