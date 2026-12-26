@@ -5104,7 +5104,7 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z) body .sis .sis-ab
 
 /* ===== Marca d'água: logo do porto no fundo escuro, na cor do tema ===== */
 html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body::before,
-html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;right:0;bottom:0;left:0;background:color-mix(in srgb,var(--blue,var(--c-36577d,#36577d)) 45%,#fff);-webkit-mask:var(--marca) center/cover no-repeat;mask:var(--marca) center/cover no-repeat;opacity:.18}
+html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;right:0;bottom:0;left:0;background:color-mix(in srgb,var(--blue,var(--c-36577d,#36577d)) 45%,#fff);-webkit-mask:var(--marca) center/cover no-repeat;mask:var(--marca) center/cover no-repeat;opacity:.3}
 html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body .sis .sis-body{background:transparent !important}
 @media print{html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body::before,html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca body :is(.gate,.sis)::before{display:none}}
 
