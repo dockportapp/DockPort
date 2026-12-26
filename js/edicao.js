@@ -1626,7 +1626,7 @@ function abaDocumentos(d, rec){
       sel('data-r="status_adu" aria-label="Desembaraço"', ["Pendente", "Liberado", "Bloqueado"], x.status_adu, "") +
       (semProd ? sel('data-r="produto" aria-label="Produto"', opcoesDe("produto"), x.produto, "Produto…") : "") +
       (x.cliente ? "" : sel('data-r="cliente" aria-label="Cliente"', opcoesDe("cliente"), "", "Cliente…")) +
-      '<button type="button" class="btn" data-ed="' + esc(x.id) + '">Editar</button></div></li>';
+      '<button type="button" class="btn" data-ed="' + esc(x.id) + '">Editar</button>' + (J.podeExcluir ? '<button type="button" class="btn dng" data-del="' + esc(x.id) + '" aria-label="Excluir CE ' + esc(x.nome) + '">Excluir</button>' : "") + '</div></li>';
   }
   function grupo(titulo, sub, l, semProd, prod){
     return '<section class="doc-g"><header><label><input type="checkbox" data-todos' + (l.length ? "" : " disabled") + '><b>' + esc(titulo) + '</b></label><span>' + esc(sub) + '</span></header>' +
@@ -1660,13 +1660,15 @@ function abaDocumentos(d, rec){
       '<label class="w cd-chk"><input type="checkbox" data-doc="lib"' + (!atual || a.sit === "Liberada" ? " checked" : "") + '><span>Liberado para operar (aparece no Pré-Gate)</span></label></div>' +
       '<div class="msg" data-msg>' + esc(msg || "") + '</div><div class="doc-b">' + '<button type="button" class="btn" data-novo>Voltar</button>' + '<button type="button" class="btn pri" data-salvar>Salvar documento</button></div>' : grupos + (resto.length ? grupo("Sem produto da embarcação", "Escolha o produto de cada documento", resto, true) : "") +
       (!prods.length && !resto.length ? '<p class="nota">Esta embarcação ainda não tem produtos registrados.</p>' : "") +
-      '<div class="doc-acao" hidden><span data-n></span><button type="button" class="btn" data-lote="salvar">Salvar</button><button type="button" class="btn pri" data-lote="liberar">Salvar e liberar</button></div>');
+      '<div class="doc-acao" hidden><span data-n></span>' + (J.podeExcluir ? '<button type="button" class="btn dng" data-del-sel>Excluir</button>' : "") + '<button type="button" class="btn" data-lote="salvar">Salvar</button><button type="button" class="btn pri" data-lote="liberar">Salvar e liberar</button></div>');
     function q(s){ return Array.prototype.slice.call(pane.querySelectorAll(s)); }
     function conta(){ var n = q("[data-sel]:checked").length, ac = pane.querySelector(".doc-acao"); if(ac){ ac.hidden = !n; ac.querySelector("[data-n]").textContent = n + (n > 1 ? " selecionados" : " selecionado"); } }
     q("[data-sel]").forEach(function(c){ c.onchange = conta; });
     q("[data-todos]").forEach(function(c){ c.onchange = function(){ Array.prototype.forEach.call(c.closest("section").querySelectorAll("[data-sel]"), function(x){ x.checked = c.checked; }); conta(); }; });
     q("[data-r]").forEach(function(el){ el.onchange = function(){ el.closest("li").querySelector("[data-sel]").checked = true; conta(); }; });
     q("[data-ed]").forEach(function(b){ b.onclick = function(){ atual = l.filter(function(x){ return x.id === b.getAttribute("data-ed"); })[0]; manual = true; pinta(); }; });
+    q("[data-del]").forEach(function(b){ b.onclick = function(){ excluir([b.getAttribute("data-del")]); }; });
+    var ds = pane.querySelector("[data-del-sel]"); if(ds) ds.onclick = function(){ excluir(q("li[data-id]").filter(function(li){ return li.querySelector("[data-sel]").checked; }).map(function(li){ return li.getAttribute("data-id"); })); };
     q("[data-add]").forEach(function(b){ b.onclick = function(){ atual = null; novoProd = b.getAttribute("data-add"); manual = true; pinta(); }; });
     q("[data-lote]").forEach(function(b){ b.onclick = function(){ salvaSelecionados(b.getAttribute("data-lote") === "liberar"); }; });
     pane.querySelector("[data-manual]").onclick = function(){ atual = null; novoProd = ""; manual = true; pinta(); };
@@ -1675,6 +1677,24 @@ function abaDocumentos(d, rec){
     arq.onchange = function(){ lerArquivos(Array.prototype.slice.call(arq.files)); };
     var n = pane.querySelector("[data-novo]"); if(n) n.onclick = function(){ atual = null; manual = false; pinta(); };
     var sv = pane.querySelector("[data-salvar]"); if(sv) sv.onclick = salva;
+  }
+  /* exclui um a um; o servidor recusa o CE que já tem entrada de veículo, e os demais seguem */
+  function excluir(ids){
+    var fila = J.itens.filter(function(x){ return ids.indexOf(x.id) >= 0; });
+    if(!fila.length) return;
+    if(!confirm((fila.length > 1 ? "Excluir " + fila.length + " documentos?" : "Excluir o documento do CE " + fila[0].nome + "?") + " Não dá para desfazer.")) return;
+    Array.prototype.forEach.call(pane.querySelectorAll("button, input, select"), function(el){ el.disabled = true; });
+    var i = 0, feitos = 0, falhas = [];
+    (function prox(){
+      if(i >= fila.length){
+        pinta(falhas.join(" "));
+        if(falhas.length){ var m = pane.querySelector("[data-msg]"); m.className = "msg bad"; m.scrollIntoView({block: "nearest"}); }
+        if(feitos){ toast(feitos + " documento(s) excluído(s)."); if(window.opqInvalida) opqInvalida(); }
+        return;
+      }
+      var msg = pane.querySelector("[data-msg]"); msg.className = "msg"; msg.textContent = "Excluindo " + (i + 1) + " de " + fila.length + "…";
+      post({acao: "cad_excluir", ent: "duimps", id: fila[i].id}).then(function(j){ J = j; feitos++; i++; prox(); }, function(e){ falhas.push("CE " + fila[i].nome + ": " + e.message); i++; prox(); });
+    })();
   }
   function salvaSelecionados(liberar){
     var msg = pane.querySelector("[data-msg]"), fila = [], erro = "";
