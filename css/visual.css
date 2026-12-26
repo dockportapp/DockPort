@@ -5160,3 +5160,20 @@ html body .sis .pg .pg-tab.po-tab thead th.c-acts:not(#_){z-index:3;background:v
 .pg-sec{margin-top:4px;padding-top:10px;border-top:1px solid rgba(127,127,127,.3);font-size:12.5px;font-weight:700;color:var(--blue)}
 .pg-mx[hidden],[data-mxl][hidden],#pg-mx-aviso[hidden]{display:none!important}
 #pg-mx-aviso{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--danger)}
+
+/* Aba DI / DUIMP: produtos da embarcação e seus documentos */
+.doc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.doc-top .nota{flex:1 1 220px;margin:0}
+.doc-g{border:1px solid var(--c-cbd7e4,#CBD7E4);border-radius:14px;padding:12px;margin:12px 0}
+.doc-g header{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}
+.doc-g header label,.doc-ck{display:flex;gap:8px;align-items:center;margin:0;cursor:pointer}
+.doc-g header span,.doc-i span{font-size:13px;opacity:.75}
+.doc-l li.doc-r{flex-wrap:wrap;justify-content:flex-start}
+.doc-i{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.doc-i em{font-style:normal;font-size:12px;font-weight:700;color:#9a6700}
+.doc-i em.ok{color:#1a7f4b}
+.doc-f{flex:1 1 280px;display:flex;flex-wrap:wrap;gap:6px}
+.doc-f input,.doc-f select{flex:1 1 130px;min-width:0}
+.doc-acao{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px;border-radius:12px;background:#0f2a43;color:#fff}
+.doc-acao[hidden]{display:none}
+.doc-acao span{margin-right:auto;font-weight:700}

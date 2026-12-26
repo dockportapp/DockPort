@@ -1598,19 +1598,55 @@ function abaDocumentos(d, rec){
     pane.innerHTML = '<p class="nota">Carregando documentos…</p>';
     post({acao: "cad_lista", ent: "duimps"}).then(function(j){ J = j; pinta(); }, function(e){ pane.innerHTML = '<p class="nota">' + esc(e.message) + '</p>'; });
   }
-  function meus(){ return J.itens.filter(function(x){ return normH(x.embarcacao) === normH(navio); }); }
+  function meus(){ return J.itens.filter(function(x){ return x.ativo !== "nao" && normH(x.embarcacao) === normH(navio); }); }
   function opcoesDe(k){ var c = J.def.cols.filter(function(c){ return c.k === k; })[0] || {}; return c.op || c.o || []; }
   function campo(k, rot, v, extra){ return '<label><span>' + rot + '</span><input data-doc="' + k + '" value="' + esc(v == null ? "" : v) + '" autocomplete="off" ' + (extra || "") + '></label>'; }
   function lista(k, rot, v, ops, vazio){
     if(v && ops.indexOf(v) < 0) ops = [v].concat(ops);
     return '<label><span>' + rot + '</span><select data-doc="' + k + '">' + (vazio ? '<option value="">' + vazio + '</option>' : "") + ops.map(function(o){ return '<option' + (o === v ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("") + '</select></label>';
   }
+  var manual = false, previa = null, novoProd = "";
+  /* produtos genéricos já registrados na embarcação (linhas do Line-up), sem repetir */
+  function produtosNavio(){
+    var m = {}, out = [];
+    (rec.cargas || []).forEach(function(c){
+      var p = String(c.p || "").trim(); if(!p) return;
+      var k = normH(p); if(!m[k]){ m[k] = {p: p, t: 0, s: c.s, cli: c.cli || ""}; out.push(m[k]); }
+      m[k].t += Number(c.t) || 0;
+    });
+    return out;
+  }
+  function t3(n){ return (Number(n) || 0).toLocaleString("pt-BR", {maximumFractionDigits: 3}); }
+  function sel(attr, ops, v, vazio){ return '<select ' + attr + '>' + (vazio ? '<option value="">' + vazio + '</option>' : "") + ops.map(function(o){ return '<option' + (o === v ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("") + '</select>'; }
+  function linha(x, semProd){
+    var lib = x.sit === "Liberada";
+    return '<li class="doc-r" data-id="' + esc(x.id) + '"><label class="doc-ck"><input type="checkbox" data-sel aria-label="Selecionar CE ' + esc(x.nome) + '"></label>' +
+      '<div class="doc-i"><b>CE ' + esc(x.nome) + '</b><span>' + esc([x.bl && "BL " + x.bl, t3(x.qtd) + " t", x.cliente].filter(Boolean).join(" · ")) + '</span><em class="' + (lib ? "ok" : "") + '">' + (lib ? "Liberada" : "Aguardando") + '</em></div>' +
+      '<div class="doc-f"><input data-r="di" value="' + esc(x.di || "") + '" placeholder="Nº da DUIMP / DI" aria-label="Número da DUIMP ou DI" maxlength="30">' +
+      sel('data-r="status_adu" aria-label="Desembaraço"', ["Pendente", "Liberado", "Bloqueado"], x.status_adu, "") +
+      (semProd ? sel('data-r="produto" aria-label="Produto"', opcoesDe("produto"), x.produto, "Produto…") : "") +
+      (x.cliente ? "" : sel('data-r="cliente" aria-label="Cliente"', opcoesDe("cliente"), "", "Cliente…")) +
+      '<button type="button" class="btn" data-ed="' + esc(x.id) + '">Editar</button></div></li>';
+  }
+  function grupo(titulo, sub, l, semProd, prod){
+    return '<section class="doc-g"><header><label><input type="checkbox" data-todos' + (l.length ? "" : " disabled") + '><b>' + esc(titulo) + '</b></label><span>' + esc(sub) + '</span></header>' +
+      (l.length ? '<ul class="doc-l">' + l.map(function(x){ return linha(x, semProd); }).join("") + '</ul>' : '<p class="nota">Nenhum documento. Importe o TXT ou adicione.</p>') +
+      (prod ? '<button type="button" class="btn" data-add="' + esc(prod) + '">+ Documento deste produto</button>' : "") + '</section>';
+  }
   function pinta(msg){
-    var l = meus(), a = atual || {}, ult = l[l.length - 1] || {};
+    if(previa) return pintaPrevia();
+    var l = meus(), a = atual || {produto: novoProd}, ult = l[l.length - 1] || {};
     var cab = a.natureza === "Cabotagem" || a.natureza === "Carga nacional";
-    pane.innerHTML = '<p class="nota">Documentos da carga de <b>' + esc(navio) + '</b>. Só os liberados, com saldo, aparecem no Pré-Gate.</p>' +
-      (l.length ? '<ul class="doc-l">' + l.map(function(x, i){ return '<li><span><b>' + esc(x.di ? (x.tipo_doc || "Doc.") + " " + x.di : "Sem número") + '</b> · ' + esc([x.cliente, x.produto, x.qtd + " t", "saldo " + x.saldo + " t", "CE " + x.nome, x.ativo === "nao" ? "Inativo" : x.sit].filter(Boolean).join(" · ")) + '</span><button type="button" class="btn" data-ed="' + i + '">Editar</button></li>'; }).join("") + '</ul>' : '<p class="nota">Nenhum documento lançado.</p>') +
-      '<h3>' + (atual ? "Editar documento" : "Novo documento") + '</h3><div class="fg">' +
+    var prods = produtosNavio(), usados = {};
+    var grupos = prods.map(function(p){
+      var k = normH(p.p), meusP = l.filter(function(x){ return normH(x.produto) === k; });
+      var soma = meusP.reduce(function(s, x){ return s + (Number(x.qtd) || 0); }, 0); usados[k] = 1;
+      return grupo(p.p, (p.s === "E" ? "Embarque" : "Descarga") + " · previsto " + t3(p.t) + " t · em documentos " + t3(soma) + " t", meusP, false, p.p);
+    }).join("");
+    var resto = l.filter(function(x){ return !usados[normH(x.produto)]; });
+    pane.innerHTML = '<div class="doc-top"><p class="nota">Só os liberados, com saldo, aparecem no Pré-Gate.</p><button type="button" class="btn" data-manual>+ Documento manual</button><button type="button" class="btn pri" data-txt>Importar TXT</button><input type="file" accept=".txt,text/plain" multiple hidden data-arq></div>' +
+      '<div class="msg" data-msg>' + esc(msg || "") + '</div>' +
+      (manual ? '<h3>' + (atual ? "Editar documento" : "Novo documento") + '</h3><div class="fg">' +
       lista("tipo_doc", "Tipo", a.tipo_doc || "DUIMP", ["DUIMP", "DI", "DTA", "DUE", "DSI"]) +
       campo("di", "Número do documento", a.di, 'maxlength="30"') +
       campo("nome", "CE Mercante *", a.nome, 'maxlength="30"') +
@@ -1622,10 +1658,105 @@ function abaDocumentos(d, rec){
       campo("qtd", "Quantidade (t) *", a.qtd, 'inputmode="decimal"') +
       lista("status_adu", "Desembaraço", a.status_adu === "Não se aplica" ? "Pendente" : a.status_adu || "Pendente", ["Pendente", "Liberado", "Bloqueado"]) +
       '<label class="w cd-chk"><input type="checkbox" data-doc="lib"' + (!atual || a.sit === "Liberada" ? " checked" : "") + '><span>Liberado para operar (aparece no Pré-Gate)</span></label></div>' +
-      '<div class="msg" data-msg>' + esc(msg || "") + '</div><div class="doc-b">' + (atual ? '<button type="button" class="btn" data-novo>Novo documento</button>' : "") + '<button type="button" class="btn pri" data-salvar>Salvar documento</button></div>';
-    Array.prototype.forEach.call(pane.querySelectorAll("[data-ed]"), function(b){ b.onclick = function(){ atual = l[+b.getAttribute("data-ed")]; pinta(); }; });
-    var n = pane.querySelector("[data-novo]"); if(n) n.onclick = function(){ atual = null; pinta(); };
-    pane.querySelector("[data-salvar]").onclick = salva;
+      '<div class="msg" data-msg>' + esc(msg || "") + '</div><div class="doc-b">' + '<button type="button" class="btn" data-novo>Voltar</button>' + '<button type="button" class="btn pri" data-salvar>Salvar documento</button></div>' : grupos + (resto.length ? grupo("Sem produto da embarcação", "Escolha o produto de cada documento", resto, true) : "") +
+      (!prods.length && !resto.length ? '<p class="nota">Esta embarcação ainda não tem produtos registrados.</p>' : "") +
+      '<div class="doc-acao" hidden><span data-n></span><button type="button" class="btn" data-lote="salvar">Salvar</button><button type="button" class="btn pri" data-lote="liberar">Salvar e liberar</button></div>');
+    function q(s){ return Array.prototype.slice.call(pane.querySelectorAll(s)); }
+    function conta(){ var n = q("[data-sel]:checked").length, ac = pane.querySelector(".doc-acao"); if(ac){ ac.hidden = !n; ac.querySelector("[data-n]").textContent = n + (n > 1 ? " selecionados" : " selecionado"); } }
+    q("[data-sel]").forEach(function(c){ c.onchange = conta; });
+    q("[data-todos]").forEach(function(c){ c.onchange = function(){ Array.prototype.forEach.call(c.closest("section").querySelectorAll("[data-sel]"), function(x){ x.checked = c.checked; }); conta(); }; });
+    q("[data-r]").forEach(function(el){ el.onchange = function(){ el.closest("li").querySelector("[data-sel]").checked = true; conta(); }; });
+    q("[data-ed]").forEach(function(b){ b.onclick = function(){ atual = l.filter(function(x){ return x.id === b.getAttribute("data-ed"); })[0]; manual = true; pinta(); }; });
+    q("[data-add]").forEach(function(b){ b.onclick = function(){ atual = null; novoProd = b.getAttribute("data-add"); manual = true; pinta(); }; });
+    q("[data-lote]").forEach(function(b){ b.onclick = function(){ salvaSelecionados(b.getAttribute("data-lote") === "liberar"); }; });
+    pane.querySelector("[data-manual]").onclick = function(){ atual = null; novoProd = ""; manual = true; pinta(); };
+    var arq = pane.querySelector("[data-arq]");
+    pane.querySelector("[data-txt]").onclick = function(){ arq.click(); };
+    arq.onchange = function(){ lerArquivos(Array.prototype.slice.call(arq.files)); };
+    var n = pane.querySelector("[data-novo]"); if(n) n.onclick = function(){ atual = null; manual = false; pinta(); };
+    var sv = pane.querySelector("[data-salvar]"); if(sv) sv.onclick = salva;
+  }
+  function salvaSelecionados(liberar){
+    var msg = pane.querySelector("[data-msg]"), fila = [], erro = "";
+    Array.prototype.forEach.call(pane.querySelectorAll("li[data-id]"), function(li){
+      if(!li.querySelector("[data-sel]").checked) return;
+      var reg = Object.assign({}, J.itens.filter(function(x){ return x.id === li.getAttribute("data-id"); })[0]);
+      Array.prototype.forEach.call(li.querySelectorAll("[data-r]"), function(el){ reg[el.getAttribute("data-r")] = el.value.trim(); });
+      var cab = reg.requer_desemb === "Não";
+      if(/^\d{2}BR/i.test(reg.di)) reg.tipo_doc = "DUIMP"; else if(/^\d{2}\//.test(reg.di)) reg.tipo_doc = "DI";
+      if(cab) reg.status_adu = "Não se aplica";
+      if(liberar){
+        if(!cab && !reg.di) erro = "CE " + reg.nome + ": informe o número da DUIMP/DI.";
+        else if(!reg.cliente || !reg.produto) erro = "CE " + reg.nome + ": informe cliente e produto.";
+        reg.sit = "Liberada";
+      }
+      fila.push(reg);
+    });
+    function diz(t){ msg.textContent = t; msg.className = "msg bad"; msg.scrollIntoView({block: "nearest"}); }
+    if(erro) return diz(erro);
+    pane.querySelector(".doc-acao").hidden = true; msg.className = "msg";
+    var i = 0;
+    (function prox(){
+      if(i >= fila.length){ pinta(); return toast(i + " documento(s) salvo(s)."); }
+      msg.textContent = "Salvando " + (i + 1) + " de " + fila.length + "…";
+      post({acao: "cad_salvar", ent: "duimps", registro: fila[i]}).then(function(j){ J = j; i++; prox(); }, function(e){ pinta(); msg = pane.querySelector("[data-msg]"); diz("CE " + fila[i].nome + ": " + e.message + " (" + i + " salvo(s) antes deste)"); });
+    })();
+  }
+  /* ---- TXT do CE Mercante: largura fixa. Tipo 4 = CE, 5 = item (peso em kg, 4 decimais), 6 = NCM, 2 = manifesto, 1 = escala ---- */
+  function decodifica(buf){ try{ return new TextDecoder("utf-8", {fatal: true}).decode(buf); }catch(e){ return new TextDecoder("windows-1252").decode(buf); } }
+  function lerTxt(texto){
+    var ces = [], por = {}, navios = "", viagem = "", nat = "";
+    texto.split(/\r?\n/).forEach(function(l){
+      var f = function(a, b){ return l.slice(a, b).trim(); }, tp = l.charAt(0), ce = f(1, 16);
+      if(tp === "4" && /^\d{15}$/.test(ce)){
+        por[ce] = {ce: ce, manifesto: f(16, 29), bl: f(223, 245), cnpjCli: f(515, 529), nomeCli: f(529, 644), porto_orig: f(2261, 2266), porto_dest: f(2326, 2331), desc: f(1747, 2261).replace(/^\d{8}/, ""), kg: 0, ncm: ""};
+        ces.push(por[ce]);
+      } else if(tp === "5" && por[ce]) por[ce].kg += (Number(f(439, 452)) || 0) / 10000;
+      else if(tp === "6" && por[ce] && !por[ce].ncm) por[ce].ncm = f(20, 28);
+      else if(tp === "2") nat = /EXPORT/.test(l) ? "Exportação" : /CABOTAGEM/.test(l) ? "Cabotagem" : "Importação";
+      else if(tp === "1"){ navios = f(22, 60); viagem = f(330, 352); }
+    });
+    ces.forEach(function(c){ c.peso = Math.round(c.kg) / 1000; c.natureza = nat || "Importação"; });
+    return {ces: ces, navio: navios, viagem: viagem};
+  }
+  function adivinha(c){
+    var ps = produtosNavio().filter(function(p){ return (p.s === "E") === (c.natureza === "Exportação"); });
+    if(ps.length === 1) return ps[0].p;
+    var d = normH(c.desc);
+    var achou = ps.filter(function(p){ return normH(p.p).split(/[^a-z0-9]+/i).some(function(w){ return w.length > 3 && d.indexOf(w) >= 0; }); });
+    return achou.length === 1 ? achou[0].p : "";
+  }
+  function lerArquivos(arqs){
+    if(!arqs.length) return;
+    Promise.all(arqs.map(function(a){ return a.arrayBuffer().then(function(b){ var r = lerTxt(decodifica(b)); r.arq = a.name; return r; }); })).then(function(rs){
+      var ces = [], avisos = [], vistos = {}, viagem = "";
+      J.itens.forEach(function(x){ vistos[String(x.nome).replace(/^0+/, "")] = 1; });
+      rs.forEach(function(r){
+        if(!r.ces.length) avisos.push(r.arq + ": nenhum CE encontrado.");
+        if(r.navio && normH(r.navio) !== normH(navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
+        viagem = viagem || r.viagem;
+        r.ces.forEach(function(c){ var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); ces.push(c); });
+      });
+      var ult = meus().pop() || {};
+      previa = {ces: ces, avisos: avisos, viagem: ult.viagem || viagem}; manual = false; pinta();
+    }, function(){ pinta("Não consegui ler o arquivo."); });
+  }
+  function pintaPrevia(){
+    var nomes = produtosNavio().map(function(p){ return p.p; }), novos = previa.ces.filter(function(c){ return !c.ja; });
+    pane.innerHTML = '<h3>Conferir importação</h3>' + previa.avisos.map(function(a){ return '<p class="msg bad">' + esc(a) + '</p>'; }).join("") +
+      '<div class="fg"><label><span>Viagem *</span><input data-vg value="' + esc(previa.viagem) + '" maxlength="20"></label></div><ul class="doc-l">' +
+      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli].join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
+      '</ul><label class="cd-chk"><input type="checkbox" data-cli checked><span>Cadastrar como Cliente o consignatário que ainda não existe</span></label><div class="msg" data-msg></div><div class="doc-b"><button type="button" class="btn" data-canc>Cancelar</button><button type="button" class="btn pri" data-imp' + (novos.length ? "" : " disabled") + '>Importar</button></div>';
+    pane.querySelector("[data-canc]").onclick = function(){ previa = null; pinta(); };
+    pane.querySelector("[data-imp]").onclick = function(){
+      var bt = this, msg = pane.querySelector("[data-msg]"), vg = pane.querySelector("[data-vg]").value.trim();
+      var lotes = Array.prototype.map.call(pane.querySelectorAll("[data-i]:checked"), function(el){ var i = el.getAttribute("data-i"), c = Object.assign({}, previa.ces[i]); c.produto = pane.querySelector('[data-p="' + i + '"]').value; delete c.desc; return c; });
+      if(!vg || !lotes.length){ msg.textContent = vg ? "Marque ao menos um CE." : "Informe a viagem."; msg.className = "msg bad"; return; }
+      bt.disabled = true; msg.className = "msg"; msg.textContent = "Importando…";
+      post({acao: "duimp_importar", embarcacao: navio, viagem: vg, lotes: lotes, cadastrarCli: pane.querySelector("[data-cli]").checked}).then(function(j){
+        J = j; previa = null; pinta(); toast(j.importados + " CE importado(s)" + (j.ignorados ? " (" + j.ignorados + " já existiam)" : "") + ".");
+      }, function(e){ bt.disabled = false; msg.textContent = e.message; msg.className = "msg bad"; });
+    };
   }
   function salva(){
     var v = {}, bt = this, msg = pane.querySelector("[data-msg]");
@@ -1637,7 +1768,7 @@ function abaDocumentos(d, rec){
     if(!v.viagem) return diz("Informe a viagem.");
     if(!v.qtd) return diz("Informe a quantidade em toneladas.");
     if(v.lib && !(v.cliente && v.produto)) return diz("Para liberar, informe o cliente e o produto.");
-    if(!atual && J.itens.some(function(x){ return normH(x.nome) === normH(v.nome); })) return diz("Já existe um documento com este CE.");
+    if(!atual && J.itens.some(function(x){ return String(x.nome).replace(/^0+/, "") === v.nome.replace(/^0+/, ""); })) return diz("Já existe um documento com este CE.");
     var reg = Object.assign({ativo: "sim"}, atual || {});
     ["tipo_doc", "di", "nome", "viagem", "fluxo", "cliente", "produto", "qtd"].forEach(function(k){ reg[k] = v[k]; });
     var eraCab = reg.natureza === "Cabotagem" || reg.natureza === "Carga nacional";
@@ -1649,7 +1780,7 @@ function abaDocumentos(d, rec){
     reg.status_adu = cab ? "Não se aplica" : v.status_adu;
     reg.sit = v.lib ? "Liberada" : "Aguardando liberação";
     bt.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
-    post({acao: "cad_salvar", ent: "duimps", registro: reg}).then(function(j){ J = j; atual = null; pinta(); toast("Documento salvo."); }, function(e){ bt.disabled = false; diz(e.message); });
+    post({acao: "cad_salvar", ent: "duimps", registro: reg}).then(function(j){ J = j; atual = null; manual = false; pinta(); toast("Documento salvo."); }, function(e){ bt.disabled = false; diz(e.message); });
   }
 }
 /* Campo do formulário pela chave (reaproveita a definição de "Embarcação"/"Atracação", sem o "agora" automático) */

@@ -2268,7 +2268,7 @@ function duimpImportar_(u, b) {
   var lotes = Array.isArray(b.lotes) ? b.lotes.slice(0, 500) : [];
   /* um CE com vários itens no arquivo vira um lote só, com o peso somado (antes o 2º item era descartado) */
   var agrup = {}, ordemCe = [];
-  lotes.forEach(function (l) { var c = String(l.ce || '').replace(/\D/g, ''); if (!c) return; if (!agrup[c]) { agrup[c] = {ce: c, cod: l.cod, cnpj: l.cnpj, peso: 0}; ordemCe.push(c); } agrup[c].peso += Number(l.peso) || 0; });
+  lotes.forEach(function (l) { var c = String(l.ce || '').replace(/\D/g, ''); if (!c) return; if (!agrup[c]) { agrup[c] = Object.assign({}, l, {ce: c, peso: 0}); ordemCe.push(c); } agrup[c].peso += Number(l.peso) || 0; });
   lotes = ordemCe.map(function (c) { agrup[c].peso = Math.round(agrup[c].peso * 1000) / 1000; return agrup[c]; });
   if (!lotes.length) throw erro('O arquivo não tem lotes para importar.');
   /* CNPJ do arquivo que ainda não é empresa cadastrada: o coordenador informa o nome e o sistema cadastra (operador ou agência de navegação) */
@@ -2283,19 +2283,34 @@ function duimpImportar_(u, b) {
     try { cadSalvar_(u, {ent: 'empresas', registro: {nome: nome, doc: f, tipos: p.papel}}); }
     catch (e) { throw erro('Não consegui cadastrar ' + nome + ' (' + f + '): ' + e.message + ' Cadastre em Cadastros > Empresas e importe de novo.'); }
   });
+  /* TXT do CE Mercante: consignatário (CNPJ) ainda não cadastrado vira Cliente, se o coordenador deixou marcado. Falha no cadastro não impede a importação. */
+  if (b.cadastrarCli) lotes.forEach(function (l) {
+    var c = dg(l.cnpjCli), nome = txt_(l.nomeCli, 120); if (c.length !== 14 || !nome || conhecidos.indexOf(c) >= 0) return;
+    conhecidos.push(c);
+    try { cadSalvar_(u, {ent: 'empresas', registro: {nome: nome, doc: c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'), tipos: 'Cliente'}}); } catch (e) {}
+  });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var d = cadDef_('duimps'), s = cadAba_('duimps'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow();
-    var ja = n > 1 ? s.getRange(2, pos.indexOf('nome') + 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+    var ja = n > 1 ? s.getRange(2, pos.indexOf('nome') + 1, n - 1, 1).getValues().map(function (r) { return ceNorm_(r[0]); }) : [];
     var emps = cadItens_('empresas'), prods = cadItens_('produtos'), agora = new Date().toISOString(), novos = [], pulou = 0;
     lotes.forEach(function (l) {
-      var ce = String(l.ce || '').replace(/\D/g, ''); if (!ce || ja.indexOf(ce) >= 0) { pulou++; return; }
-      ja.push(ce);
+      var ce = String(l.ce || '').replace(/\D/g, ''); if (!ce || ja.indexOf(ceNorm_(ce)) >= 0) { pulou++; return; }
+      ja.push(ceNorm_(ce));
       var cod = String(l.cod || '').replace(/\D/g, ''), cn = String(l.cnpj || '').replace(/\D/g, '');
       var ps = prods.filter(function (p) { return cod && ncmPrefixos_(p.ncm).some(function (x) { return x.indexOf(cod) === 0; }); });
       var op = emps.filter(function (e) { return cn && String(e.doc || '').replace(/\D/g, '') === cn; })[0];
       var reg = {id: 'n' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), nome: ce, embarcacao: emb, produto: ps.length === 1 ? ps[0].nome : '', qtd: Number(l.peso) || 0,
         sit: 'Aguardando liberação', ativo: 'sim', por: u.nome, em: agora, operador: op ? op.nome : cn, cod: cod, atrac: txt_(b.atrac, 40), viagem: viagem};
+      if (l.natureza) {   /* veio do TXT do CE Mercante */
+        var cli = emps.filter(function (e) { return dg(l.cnpjCli) && dg(e.doc) === dg(l.cnpjCli) && /Cliente/.test(String(e.tipos || '')); })[0];
+        var cab = l.natureza === 'Cabotagem';
+        reg.produto = txt_(l.produto, 120) || reg.produto; reg.cliente = cli ? cli.nome : ''; reg.operador = '';
+        reg.bl = txt_(l.bl, 30); reg.manifesto = txt_(l.manifesto, 30); reg.ncm = dg(l.ncm); reg.cod = dg(l.ncm);
+        reg.porto_orig = txt_(l.porto_orig, 40); reg.porto_dest = txt_(l.porto_dest, 40);
+        reg.natureza = l.natureza; reg.fluxo = l.natureza === 'Exportação' ? 'Embarque' : 'Descarga';
+        reg.requer_desemb = cab ? 'Não' : 'Sim'; reg.status_adu = cab ? 'Não se aplica' : 'Pendente';
+      }
       novos.push(pos.map(function (k) { return reg[k] == null ? '' : reg[k]; }));
     });
     if (novos.length) s.getRange(n + 1, 1, novos.length, pos.length).setValues(novos);
