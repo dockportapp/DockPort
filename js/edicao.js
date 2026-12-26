@@ -1752,19 +1752,27 @@ function abaDocumentos(d, rec){
         por[ce] = {ce: ce, manifesto: f(16, 29), bl: f(223, 245), cnpjCli: f(515, 529), nomeCli: f(529, 644), porto_orig: f(2261, 2266), porto_dest: f(2326, 2331), desc: f(1747, 2261).replace(/^\d{8}/, ""), kg: 0, ncm: ""};
         ces.push(por[ce]);
       } else if(tp === "5" && por[ce]) por[ce].kg += (Number(f(439, 452)) || 0) / 10000;
-      else if(tp === "6" && por[ce] && !por[ce].ncm) por[ce].ncm = f(20, 28);
+      else if(tp === "6" && por[ce] && !por[ce].ncm){ por[ce].ncm = f(20, 28); por[ce].ncmDesc = f(28, 150); }
       else if(tp === "2") nat = /EXPORT/.test(l) ? "Exportação" : /CABOTAGEM/.test(l) ? "Cabotagem" : "Importação";
       else if(tp === "1"){ navios = f(22, 60); viagem = f(330, 352); }
     });
     ces.forEach(function(c){ c.peso = Math.round(c.kg) / 1000; c.natureza = nat || "Importação"; });
     return {ces: ces, navio: navios, viagem: viagem};
   }
+  /* sugere o produto cadastrado: 1º pelo nome escrito no TXT, 2º pelo NCM; na dúvida, deixa em branco */
   function adivinha(c){
-    var ps = produtosNavio().filter(function(p){ return (p.s === "E") === (c.natureza === "Exportação"); });
-    if(ps.length === 1) return ps[0].p;
-    var d = normH(c.desc);
-    var achou = ps.filter(function(p){ return normH(p.p).split(/[^a-z0-9]+/i).some(function(w){ return w.length > 3 && d.indexOf(w) >= 0; }); });
-    return achou.length === 1 ? achou[0].p : "";
+    var d = " " + normH(c.desc + " " + (c.ncmDesc || "")).replace(/[^a-z0-9]+/g, " ") + " ";
+    function melhor(nota){
+      var top = 0, l = [];
+      PRODUTOS_PADRAO.forEach(function(p){ var n = nota(p); if(n > top){ top = n; l = [p]; } else if(n && n === top) l.push(p); });
+      return l.length === 1 ? l[0] : "";
+    }
+    return melhor(function(p){
+      var w = normH(p).split(/[^a-z0-9]+/).filter(function(x){ return x.length > 2; });
+      return w.length && w.every(function(x){ return d.indexOf(" " + x + " ") >= 0; }) ? w.join("").length : 0;
+    }) || melhor(function(p){
+      return Math.max.apply(null, [0].concat((PROD_NCM[p] || []).filter(function(x){ return String(c.ncm || "").indexOf(x) === 0; }).map(function(x){ return x.length; })));
+    });
   }
   /* nomes possíveis de um navio: o atual e o antigo ("ALETHINI (EX:BAM PROTEUS)"), sem acento, espaço, pontuação e prefixo M/V, MV, M/T ou MT */
   function nomesNavio(n){
@@ -1807,16 +1815,16 @@ function abaDocumentos(d, rec){
     }, function(){ pinta("Não consegui ler o arquivo."); });
   }
   function pintaPrevia(){
-    var nomes = produtosNavio().map(function(p){ return p.p; }), novos = previa.ces.filter(function(c){ return !c.ja; });
+    var nomes = PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }), novos = previa.ces.filter(function(c){ return !c.ja; });
     pane.innerHTML = '<h3>Conferir importação</h3>' + previa.avisos.map(function(a){ return '<p class="msg bad">' + esc(a) + '</p>'; }).join("") +
       (previa.achados.length ? '<p class="nota"><b>Arquivo(s) deste navio:</b> ' + esc(previa.achados.join(", ")) + '</p>' : "") +
       '<div class="fg"><label><span>Viagem *</span><input data-vg value="' + esc(previa.viagem) + '" maxlength="20"></label></div><ul class="doc-l">' +
-      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli, previa.achados.length > 1 ? c.arq : ""].filter(Boolean).join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
+      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli, previa.achados.length > 1 ? c.arq : ""].filter(Boolean).join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span><span>No TXT: ' + esc(String(c.desc || c.ncmDesc || "sem descrição").slice(0, 160)) + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
       '</ul><label class="cd-chk"><input type="checkbox" data-cli checked><span>Cadastrar como Cliente o consignatário que ainda não existe</span></label><div class="msg" data-msg></div><div class="doc-b"><button type="button" class="btn" data-canc>Cancelar</button><button type="button" class="btn pri" data-imp' + (novos.length ? "" : " disabled") + '>Importar</button></div>';
     pane.querySelector("[data-canc]").onclick = function(){ previa = null; pinta(); };
     pane.querySelector("[data-imp]").onclick = function(){
       var bt = this, msg = pane.querySelector("[data-msg]"), vg = pane.querySelector("[data-vg]").value.trim();
-      var lotes = Array.prototype.map.call(pane.querySelectorAll("[data-i]:checked"), function(el){ var i = el.getAttribute("data-i"), c = Object.assign({}, previa.ces[i]); c.produto = pane.querySelector('[data-p="' + i + '"]').value; delete c.desc; delete c.arq; return c; });
+      var lotes = Array.prototype.map.call(pane.querySelectorAll("[data-i]:checked"), function(el){ var i = el.getAttribute("data-i"), c = Object.assign({}, previa.ces[i]); c.produto = pane.querySelector('[data-p="' + i + '"]').value; delete c.desc; delete c.ncmDesc; delete c.arq; return c; });
       if(!vg || !lotes.length){ msg.textContent = vg ? "Marque ao menos um CE." : "Informe a viagem."; msg.className = "msg bad"; return; }
       bt.disabled = true; msg.className = "msg"; msg.textContent = "Importando…";
       post({acao: "duimp_importar", embarcacao: navio, viagem: vg, lotes: lotes, cadastrarCli: pane.querySelector("[data-cli]").checked}).then(function(j){

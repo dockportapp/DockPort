@@ -612,29 +612,53 @@ function colDe_(k, sit) {   /* campo da página + situação -> coluna da planil
   }
   return k;
 }
+/* Line-up PÚBLICO: troca o nome real do produto pelo nome popular (campo "Grupo" do cadastro). Só vale para quem não entrou. */
+function popular_() {
+  var g = gruposProdutos_(), m = {};
+  Object.keys(g).forEach(function (k) { m[norm(k)] = g[k]; });
+  return function (p) { return m[norm(p)] || p; };
+}
+/* produtos que ficam com o mesmo nome popular (mesmo sentido, embalagem, operador e procedência) viram uma linha só, somando as quantidades */
+function linhasPopulares_(L, pop) {
+  var out = [], por = {};
+  L.forEach(function (l) {
+    var c = {}; Object.keys(l).forEach(function (k) { c[k] = l[k]; });
+    c.p = pop(l.p); delete c.cli;
+    var k = JSON.stringify([c.s, c.p, c.e, c.op, c.od]), a = por[k];
+    if (!a) { por[k] = c; out.push(c); return; }
+    ['u', 'teu', 't', 'm'].forEach(function (q) { if (c[q] !== '' && c[q] != null) a[q] = Math.round(((Number(a[q]) || 0) + Number(c[q])) * 1000) / 1000; });
+    if (a.pu !== c.pu) a.pu = '';
+  });
+  return out;
+}
 function lista_(publico, dias, u) {
   var cfg = cfgLer_();
   if (publico && cfg.publico === false) return {ok: true, porto: PORTO_ID, desativado: true, cfg: cfg, navios: [], links: [], cais: []};   /* line-up público desligado nas configurações */
   var verRasc = !publico && u && (u.admin || u.etapas.indexOf('previsao') >= 0);   /* rascunho nunca vai para o público */
   var d = ler_(), ult = {}; try { ult = JSON.parse(PropertiesService.getScriptProperties().getProperty('ultimo') || '{}'); } catch (x) { }
   var lim = Date.now() - Math.max(1, Math.min(3650, +dias || 3650)) * 864e5, navios = [], ultAlt = 0;
+  var pop = publico ? popular_() : null;
   d.itens.forEach(function (o) {
     if (o.sit === 'rascunhos' && !verRasc) return;
     if (o.sit === 'desatracados') { var dt = o.desatrac instanceof Date ? o.desatrac : (o.atrac instanceof Date ? o.atrac : null); if (dt && +dt < lim) return; }   /* histórico antigo fica na planilha, mas não vai para a página */
     var tAlt = +new Date(String(o.reg_alt || '')); if (tAlt > ultAlt) ultAlt = tAlt;   /* data de alteração gravada na própria embarcação */
     var a = paraApi_(o);
     if (publico) INTERNOS.forEach(function (k) { delete a[k]; });
+    if (publico && a.cargas && a.cargas.length) {   /* nem as linhas nem o texto antigo da carga levam o nome real */
+      a.cargas = linhasPopulares_(a.cargas, pop);
+      a.carga = derivarCarga_(a.cargas, {}).carga;
+    } else if (publico && a.carga) a.carga = pop(a.carga);
     a.cargas = (a.cargas || []).map(function (l) { return compactaLinha_(l, publico); });   /* no público, sem o cliente */
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosUso_(d.itens), paises: paisesExtras_(), cais: caisPublicos_(), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: publico ? undefined : gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosUso_(d.itens), paises: paisesExtras_(), cais: caisPublicos_(pop), cfg: cfg, mapa: mapaLer_()};
 }
 /* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
    cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
    A embarcação atraca num BERÇO; a tela descobre o cais a partir da lista "b" de cada cais.
    A leitura pública não cria aba nenhuma. Única escrita possível: se só existir a aba antiga CAD_BERCOS, ela é RENOMEADA para CAD_CAIS (migração única, sem perder dados; ver cadAba_). */
-function caisPublicos_() {
+function caisPublicos_(pop) {
   var out = [];
   try {
     var dc = cadDef_('cais'), ss = ss_();
@@ -644,7 +668,7 @@ function caisPublicos_() {
       var b = String(o.bercos || '').split(/[\s,;]+/).filter(Boolean), c = String(o.cabecos || '').split(/[\s,;]+/).filter(Boolean), d = [];
       try { d = o.defensas ? JSON.parse(o.defensas) : []; } catch (e) { d = []; }
       if (!b.length && !c.length && !d.length) return;
-      out.push({n: String(o.nome), b: b, l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; }), r: String(o.area || ''), v: String(o.vocacao || '')});
+      out.push({n: String(o.nome), b: b, l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; }), r: String(o.area || ''), v: pop ? String(o.vocacao || '').split(';').map(function (x) { return pop(x.trim()); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('; ') : String(o.vocacao || '')});
     });
   } catch (e) { }
   return out;
@@ -1860,7 +1884,7 @@ var CAD_ = {
     {k: 'tipo', h: 'Tipo padrão', r: 'Tipo de carga padrão', t: 'sel', o: ['GS', 'GL', 'SC', 'BB', 'CG', 'CT'], l: 1},
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
     {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (Receita Federal)', max: 240, l: 1},
-    {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
+    {k: 'grupo', h: 'Grupo', r: 'Nome popular no Line-up público (ex.: FERTILIZANTE)', max: 40, l: 1}]},
   paises: {aba: 'CAD_PAISES', rot: 'Países', un: 'país', cols: sisCols_().concat([   /* só os países que NÃO estão na lista padrão do sistema (js/paises.js); a lista padrão não é gravada aqui */
     {k: 'nome', h: 'País', r: 'Nome do país', req: 1, l: 1, max: 60},
     {k: 'a2', h: 'Sigla (2 letras)', r: 'Sigla de 2 letras (ISO, ex.: br) — dá a bandeira', req: 1, l: 1, max: 2},

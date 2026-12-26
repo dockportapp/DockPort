@@ -771,6 +771,23 @@ var DEST = (function(){
       var comSaldo = {}; (col(j, "ce").lbl || []).forEach(function(x){ comSaldo[x.v] = 1; });
       return docsDe(j, selEmb.value, S.f).filter(function(x){ return x.sit === "Liberada" && x.d && (comSaldo[x.v] || x.modal === "Descarga direta"); });
     }
+    /* por que os documentos importados ainda não podem ser escolhidos */
+    function pendencias(box, docs){
+      var saldo = {}; (col(j, "ce").lbl || []).forEach(function(x){ saldo[x.v] = 1; });
+      var l = docs.map(function(x){
+        var f = [];
+        if(!x.d) f.push("falta o nº da DI/DUIMP");
+        if(x.sit !== "Liberada") f.push("não está liberado");
+        if(!x.c) f.push("falta o cliente");
+        if(!x.p) f.push("falta o produto");
+        if(!f.length && !saldo[x.v] && x.modal !== "Descarga direta") f.push("sem saldo");
+        return f.length ? "CE " + x.v + (x.p ? " (" + x.p + ")" : "") + ": " + f.join(", ") : "";
+      }).filter(Boolean);
+      var el = box.querySelector(".pg-pend");
+      if(!el){ el = document.createElement("small"); el.className = "pg-pend"; el.style.display = "block"; box.appendChild(el); }
+      el.textContent = l.length ? "Ainda não disponíveis (o coordenador ajusta em Cargas dos navios): " + l.slice(0, 4).join(" · ") + (l.length > 4 ? " · e mais " + (l.length - 4) : "") : "";
+      el.hidden = !l.length;
+    }
     function docEscolhido(){ return docsDe(j, selEmb.value, S.f).filter(function(x){ return x.v === selCe.value; })[0]; }
     function pintaEscolha(){
       var on = pedeDoc(), box = dg.querySelector("#pg-ce-w");
@@ -783,6 +800,7 @@ var DEST = (function(){
           (at && !l.some(function(x){ return x.v === at; }) ? '<option value="' + esc(at) + '">' + esc((docsDe(j, selEmb.value, S.f).filter(function(x){ return x.v === at; })[0] || {}).d || "CE " + at) + '</option>' : "") +
           l.map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.d) + '</option>'; }).join("");
         selCe.value = at;
+        pendencias(box, docsDe(j, selEmb.value, S.f));
       } else selCe.value = "";
       var x = on && selCe.value ? docEscolhido() : null;
       if(x){ selCli.value = ""; selProd.value = ""; poeOpcao(selCli, x.c); poeOpcao(selProd, x.p); autoDoc = true; }
@@ -805,6 +823,7 @@ var DEST = (function(){
       if(!(c && porto)) selCe2.value = "";
       selCli.disabled = ro; selProd.disabled = ro || !!lt;   /* com o documento escolhido, o produto vem dele */
       pintaEscolha(); pintaDocs();
+      if(c && porto) pendencias(dg.querySelector("#pg-ce2-w"), !selCli.value ? [] : ((j.def && j.def.lotes) || []).filter(function(x){ return x.at && x.fl === "Descarga" && norm(x.c) === norm(selCli.value); }));
     }
     function pintaLote(){   /* trocou o cliente: a lista de documentos acompanha; se o escolhido não é dele, sai */
       var at = selCe2.value, x = at ? lote() : null; if(x && norm(x.c) !== norm(selCli.value)) at = "";

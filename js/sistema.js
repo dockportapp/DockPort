@@ -949,12 +949,12 @@ var SIS = (function(){
       if(c.length) outros[o.nome] = c; c.forEach(function(x){ if(x.length === 8) exatos[x] = o.nome; });
     });
     var gl = Object.keys(grupos).sort(), gAtual = r0.grupo || "";
-    var gp = '<option value="">Sem grupo</option>' + gl.map(function(g){ return '<option value="'+esc(g)+'"'+(g === gAtual ? " selected" : "")+'>'+esc(g)+'</option>'; }).join("") + (ro ? "" : '<option value="__novo">+ Novo grupo…</option>');
+    var gp = '<option value="">Sem nome popular (mostra o nome real)</option>' + gl.map(function(g){ return '<option value="'+esc(g)+'"'+(g === gAtual ? " selected" : "")+'>'+esc(g)+'</option>'; }).join("") + (ro ? "" : '<option value="__novo">+ Novo grupo…</option>');
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' produto</h2><div class="fg">'+
       '<label class="w"><span>Nome curto <small>(é o que o público vê)</small>'+(rec ? "" : " *")+'</span><input data-k="nome" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(r0.nome)+'"'+(ro || rec ? " disabled" : "")+'></label>'+
       (rec ? '<small class="pr-dica">O nome não pode ser trocado: o histórico das embarcações usa o nome.</small>' : '<small class="pr-dica">Um produto de cada vez. Sem sacos, granel ou big bag no nome.</small>')+
-      '<label class="w"><span>Grupo <small>(opcional)</small></span><select id="pr-g"'+(ro ? " disabled" : "")+'>'+gp+'</select></label>'+
-      '<label class="w" id="pr-gn" hidden><span>Nome do novo grupo</span><input id="pr-gni" maxlength="40" autocomplete="off" placeholder="Ex.: FERTILIZANTE"></label>'+
+      '<label class="w"><span>Nome popular <small>(o que aparece no Line-up público)</small></span><select id="pr-g"'+(ro ? " disabled" : "")+'>'+gp+'</select></label>'+
+      '<label class="w" id="pr-gn" hidden><span>Novo nome popular</span><input id="pr-gni" maxlength="40" autocomplete="off" placeholder="Ex.: FERTILIZANTE"></label>'+
       '<div class="pr-w ncm-w"><span class="ncm-lab">NCM <small>(Receita Federal'+(rec ? "" : " · pelo menos um")+')</small></span><div class="pr-chips" id="pr-chips"></div>'+
       (ro ? "" : '<input class="ncm-in" id="pr-q" autocomplete="off" maxlength="60" placeholder="Digite o nome ou o código. Ex.: açúcar, 1701"><div class="ncm-res" id="pr-res" hidden></div>')+'</div>'+
       (rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(r0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>Cadastro ativo <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "")+
@@ -1006,7 +1006,7 @@ var SIS = (function(){
       if(rec){ o.id = rec.id; o.ativo = dg.querySelector('[data-k="ativo"]').checked ? "sim" : "nao"; }
       if(!o.nome){ say("cd-msg", "Preencha o nome do produto.", true); nomeIn.focus(); return; }
       if(!rec && !ncms.length){ say("cd-msg", "Escolha pelo menos um NCM: produto novo só nasce de um NCM da Receita Federal.", true); q.focus(); return; }
-      if(sg.value === "__novo" && !g){ say("cd-msg", "Escreva o nome do novo grupo ou escolha “Sem grupo”.", true); return; }
+      if(sg.value === "__novo" && !g){ say("cd-msg", "Escreva o novo nome popular ou escolha “Sem nome popular”.", true); return; }
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
       post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
     };
