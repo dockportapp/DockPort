@@ -1644,7 +1644,7 @@ function abaDocumentos(d, rec){
       return grupo(p.p, (p.s === "E" ? "Embarque" : "Descarga") + " · previsto " + t3(p.t) + " t · em documentos " + t3(soma) + " t", meusP, false, p.p);
     }).join("");
     var resto = l.filter(function(x){ return !usados[normH(x.produto)]; });
-    pane.innerHTML = '<div class="doc-top"><p class="nota">Só os liberados, com saldo, aparecem no Pré-Gate.</p><button type="button" class="btn" data-manual>+ Documento manual</button><button type="button" class="btn pri" data-txt>Importar TXT</button><input type="file" accept=".txt,text/plain" multiple hidden data-arq></div>' +
+    pane.innerHTML = '<div class="doc-top"><p class="nota">Só os liberados, com saldo, aparecem no Pré-Gate.</p><button type="button" class="btn" data-manual>+ Documento manual</button><button type="button" class="btn pri" data-txt>Importar TXT</button><input type="file" accept=".txt,text/plain" multiple hidden data-arq><button type="button" class="btn" data-pasta>Procurar na pasta</button><input type="file" webkitdirectory hidden data-arq-pasta></div>' +
       '<div class="msg" data-msg>' + esc(msg || "") + '</div>' +
       (manual ? '<h3>' + (atual ? "Editar documento" : "Novo documento") + '</h3><div class="fg">' +
       lista("tipo_doc", "Tipo", a.tipo_doc || "DUIMP", ["DUIMP", "DI", "DTA", "DUE", "DSI"]) +
@@ -1675,6 +1675,13 @@ function abaDocumentos(d, rec){
     var arq = pane.querySelector("[data-arq]");
     pane.querySelector("[data-txt]").onclick = function(){ arq.click(); };
     arq.onchange = function(){ lerArquivos(Array.prototype.slice.call(arq.files)); };
+    var pasta = pane.querySelector("[data-arq-pasta]");
+    pane.querySelector("[data-pasta]").onclick = function(){ pasta.click(); };
+    pasta.onchange = function(){
+      var l = Array.prototype.filter.call(pasta.files, function(f){ return /\.txt$/i.test(f.name); });
+      if(!l.length) return pinta("Nenhum arquivo TXT nessa pasta.");
+      lerArquivos(l, true);
+    };
     var n = pane.querySelector("[data-novo]"); if(n) n.onclick = function(){ atual = null; manual = false; pinta(); };
     var sv = pane.querySelector("[data-salvar]"); if(sv) sv.onclick = salva;
   }
@@ -1746,31 +1753,47 @@ function abaDocumentos(d, rec){
     var achou = ps.filter(function(p){ return normH(p.p).split(/[^a-z0-9]+/i).some(function(w){ return w.length > 3 && d.indexOf(w) >= 0; }); });
     return achou.length === 1 ? achou[0].p : "";
   }
-  function lerArquivos(arqs){
+  /* compara o nome do navio sem acento, espaço, pontuação e prefixo M/V, MV, M/T ou MT */
+  function chaveNavio(n){ return normH(String(n || "").trim().replace(/^(m\s*[\/.]\s*[vt]\.?|mv|mt)\s+/i, "")).replace(/[^a-z0-9]/gi, ""); }
+  function lerArquivos(arqs, daPasta){
     if(!arqs.length) return;
     Promise.all(arqs.map(function(a){ return a.arrayBuffer().then(function(b){ var r = lerTxt(decodifica(b)); r.arq = a.name; return r; }); })).then(function(rs){
-      var ces = [], avisos = [], vistos = {}, viagem = "";
+      var ces = [], avisos = [], vistos = {}, viagem = "", achados = [];
+      /* vários arquivos (ou uma pasta): fica só com os do navio em edição, pelo nome gravado dentro do TXT */
+      if(daPasta || rs.length > 1){
+        var todos = rs, chave = chaveNavio(navio);
+        rs = todos.filter(function(r){ return r.ces.length && chaveNavio(r.navio) === chave; });
+        if(!rs.length){
+          var outros = {}; todos.forEach(function(r){ if(r.ces.length && r.navio) outros[r.navio] = 1; });
+          var nomes = Object.keys(outros).sort();
+          return pinta("Nenhum dos " + todos.length + " arquivo(s) é do navio " + navio + "." + (nomes.length ? " Navios encontrados: " + nomes.slice(0, 15).join(", ") + (nomes.length > 15 ? "…" : "") + "." : ""));
+        }
+        achados = rs.map(function(r){ return r.arq + (r.viagem ? " (viagem " + r.viagem + ")" : ""); });
+        var vgs = {}; rs.forEach(function(r){ if(r.viagem) vgs[r.viagem] = 1; });
+        if(Object.keys(vgs).length > 1) avisos.push("Atenção: há arquivos de viagens diferentes deste navio. Marque só os CEs da escala atual.");
+      }
       J.itens.forEach(function(x){ vistos[String(x.nome).replace(/^0+/, "")] = 1; });
       rs.forEach(function(r){
         if(!r.ces.length) avisos.push(r.arq + ": nenhum CE encontrado.");
         if(r.navio && normH(r.navio) !== normH(navio)) avisos.push("Atenção: " + r.arq + " é do navio " + r.navio + ", e não de " + navio + ".");
         viagem = viagem || r.viagem;
-        r.ces.forEach(function(c){ var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); ces.push(c); });
+        r.ces.forEach(function(c){ c.arq = r.arq; var k = c.ce.replace(/^0+/, ""); if(vistos[k]) c.ja = true; vistos[k] = 1; c.produto = adivinha(c); ces.push(c); });
       });
       var ult = meus().pop() || {};
-      previa = {ces: ces, avisos: avisos, viagem: ult.viagem || viagem}; manual = false; pinta();
+      previa = {ces: ces, avisos: avisos, achados: achados, viagem: ult.viagem || viagem}; manual = false; pinta();
     }, function(){ pinta("Não consegui ler o arquivo."); });
   }
   function pintaPrevia(){
     var nomes = produtosNavio().map(function(p){ return p.p; }), novos = previa.ces.filter(function(c){ return !c.ja; });
     pane.innerHTML = '<h3>Conferir importação</h3>' + previa.avisos.map(function(a){ return '<p class="msg bad">' + esc(a) + '</p>'; }).join("") +
+      (previa.achados.length ? '<p class="nota"><b>Arquivo(s) deste navio:</b> ' + esc(previa.achados.join(", ")) + '</p>' : "") +
       '<div class="fg"><label><span>Viagem *</span><input data-vg value="' + esc(previa.viagem) + '" maxlength="20"></label></div><ul class="doc-l">' +
-      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli].join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
+      previa.ces.map(function(c, i){ return '<li class="doc-r"><label class="doc-ck"><input type="checkbox" data-i="' + i + '"' + (c.ja ? " disabled" : " checked") + '></label><div class="doc-i"><b>CE ' + esc(c.ce) + '</b><span>' + esc(["BL " + c.bl, t3(c.peso) + " t", "NCM " + c.ncm, c.nomeCli, previa.achados.length > 1 ? c.arq : ""].filter(Boolean).join(" · ")) + (c.ja ? " · já cadastrado" : "") + '</span></div><div class="doc-f">' + (c.ja ? "" : sel('data-p="' + i + '" aria-label="Produto"', nomes, c.produto, "Produto…")) + '</div></li>'; }).join("") +
       '</ul><label class="cd-chk"><input type="checkbox" data-cli checked><span>Cadastrar como Cliente o consignatário que ainda não existe</span></label><div class="msg" data-msg></div><div class="doc-b"><button type="button" class="btn" data-canc>Cancelar</button><button type="button" class="btn pri" data-imp' + (novos.length ? "" : " disabled") + '>Importar</button></div>';
     pane.querySelector("[data-canc]").onclick = function(){ previa = null; pinta(); };
     pane.querySelector("[data-imp]").onclick = function(){
       var bt = this, msg = pane.querySelector("[data-msg]"), vg = pane.querySelector("[data-vg]").value.trim();
-      var lotes = Array.prototype.map.call(pane.querySelectorAll("[data-i]:checked"), function(el){ var i = el.getAttribute("data-i"), c = Object.assign({}, previa.ces[i]); c.produto = pane.querySelector('[data-p="' + i + '"]').value; delete c.desc; return c; });
+      var lotes = Array.prototype.map.call(pane.querySelectorAll("[data-i]:checked"), function(el){ var i = el.getAttribute("data-i"), c = Object.assign({}, previa.ces[i]); c.produto = pane.querySelector('[data-p="' + i + '"]').value; delete c.desc; delete c.arq; return c; });
       if(!vg || !lotes.length){ msg.textContent = vg ? "Marque ao menos um CE." : "Informe a viagem."; msg.className = "msg bad"; return; }
       bt.disabled = true; msg.className = "msg"; msg.textContent = "Importando…";
       post({acao: "duimp_importar", embarcacao: navio, viagem: vg, lotes: lotes, cadastrarCli: pane.querySelector("[data-cli]").checked}).then(function(j){
