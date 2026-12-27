@@ -432,7 +432,63 @@ function normLinha_(l) {
   l = l || {};
   var n = function (v) { var x = toNum(v); return x === '' ? '' : Math.round(x * 1000) / 1000; };
   var e = (Array.isArray(l.e) ? l.e : []).map(embSigla_).filter(function (x, j, a) { return x && a.indexOf(x) === j; }).sort(function (a, b) { return embOrdem_(a) - embOrdem_(b); });
-  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80), n: ncm8_(l.n)};
+  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80), n: ncm8_(l.n),
+    w: l.wx ? 'S' : (/^[SAN]$/.test(String(l.w)) ? String(l.w) : ''), wx: l.wx ? 1 : '', wpor: txt_(l.wpor, 60), wem: txt_(l.wem, 30), wq: txt_(l.wq, 60), tol: n(l.tol), src: PESO_ORIGENS_.indexOf(l.src) >= 0 ? l.src : ''};
+}
+/* "Vai pesar?" por produto: w = S (tudo) | A (só amostra) | N (não) | '' (não informado: como era antes). wx = exigência do porto (só administrador/coordenador),
+   wpor/wem = quem marcou e quando; wq = quem pediu a amostra; tol = diferença (%) que gera aviso; src = como foi medido o que não passa na balança. */
+var PESO_CAMPOS_ = ['w', 'wx', 'wpor', 'wem', 'wq', 'tol', 'src'];
+var PESO_ORIGENS_ = ['contagem', 'documento', 'medicao'];
+function sigPes_(L) { return JSON.stringify(L.filter(function (l) { return PESO_CAMPOS_.some(function (k) { return l[k] !== '' && l[k] != null; }); }).map(function (l) { return [l.id].concat(PESO_CAMPOS_.map(function (k) { return l[k]; })); })); }
+/* O que a tela mandou x o que estava gravado: quem não manda o campo não apaga; a exigência do porto só muda por administrador ou coordenador. */
+function pesoConfere_(u, cru, Ln, Lo) {
+  var porto = !!(u.admin || u.etapas.indexOf('coordenador') >= 0), velha = {}, novas = {}, veio = {};
+  Lo.forEach(function (l) { velha[l.id] = l; });
+  (Array.isArray(cru) ? cru : []).forEach(function (l) { if (l && l.id) veio[String(l.id)] = l; });
+  Ln.forEach(function (l) {
+    novas[l.id] = 1;
+    var v = velha[l.id], r = veio[l.id];
+    if (v && r && r.w === undefined) PESO_CAMPOS_.forEach(function (k) { l[k] = v[k]; });
+    if (!porto) { l.wx = v ? v.wx : ''; l.wpor = v ? v.wpor : ''; l.wem = v ? v.wem : ''; }
+    else if (l.wx) { l.wpor = v && v.wx ? v.wpor : u.nome; l.wem = v && v.wx ? v.wem : agora_(); }
+    else { l.wpor = ''; l.wem = ''; }
+    if (l.wx) l.w = 'S';
+  });
+  if (!porto && Lo.some(function (l) { return l.wx && !novas[l.id]; })) throw erro('Este produto tem pesagem exigida pelo porto: só o administrador ou o coordenador pode removê-lo.');
+}
+/* Movimento que é da descarga (D) ou do embarque (E) de um navio. */
+function sentidoMov_(m) {
+  var op = String(m.oper || '');
+  if (op) return /^Embarcação →/.test(op) ? 'D' : /→ Embarcação/.test(op) ? 'E' : '';
+  return m.destino !== 'Embarcação' ? '' : m.finalidade === 'Descarga de Produtos' ? 'D' : m.finalidade === 'Embarque de Produtos' ? 'E' : '';
+}
+/* Linhas do navio atracado em que entra uma pesagem: mesmo produto e sentido; com mais de uma, o cliente decide. */
+function linhasDoMov_(m, L) {
+  var s = sentidoMov_(m), p = chaveProd_(produtoPadrao_(m.produto));
+  var c = L.filter(function (l) { return l.s === s && chaveProd_(produtoPadrao_(l.p)) === p; });
+  if (c.length > 1) { var x = c.filter(function (l) { return l.cli && norm(l.cli) === norm(m.cliente); }); if (x.length) c = x; }
+  return c;
+}
+/* Só derivado das pesagens (nada é gravado aqui): m = toneladas pesadas dos produtos marcados "Sim, tudo"; am = comparação das pesagens de teste. */
+function pesoCalc_(o, L) {
+  var out = {};
+  if (!L.some(function (l) { return l.w === 'S' || l.w === 'A'; })) return out;
+  var navio = norm(o.navio), ini = parseData(fmtData(o.atrac).slice(0, 10));
+  cadItensBase_('movimentos').forEach(function (m) {
+    var kg = Number(m.liquido) || 0;
+    if (kg <= 0 || norm(m.embarcacao) !== navio) return;
+    var em = parseData(m.pes1_em || m.ent_em);
+    if (ini && em && em < ini) return;   /* escala anterior do mesmo navio */
+    var c = linhasDoMov_(m, L);
+    if (c.length !== 1) { c.forEach(function (l) { (out[l.id] = out[l.id] || {}).amb = 1; }); return; }
+    var l = c[0], r = out[l.id] = out[l.id] || {};
+    if (m.teste === 'Sim') {
+      if (l.w !== 'A') return;
+      var a = r.am = r.am || {n: 0, un: 0, d: 0, r: 0}, un = Number(m.teste_un) || 0;
+      a.n++; a.un += un; a.r += kg; a.d += Math.round(un * (Number(l.pu) || 0) * 1000);
+    } else if (l.w === 'S') r.m = Math.round(((r.m || 0) + kg / 1000) * 1000) / 1000;
+  });
+  return out;
 }
 function ncm8_(v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); return d.length === 8 ? d : ''; }   /* NCM de 8 dígitos (Receita Federal); vazio se não for válido */
 function normLinhas_(arr, desat) {
@@ -456,11 +512,11 @@ function linhasDe_(o) {
   return L.map(normLinha_);
 }
 function somaLinhas_(L, k) { var t = 0, tem = false; L.forEach(function (l) { if (l[k] !== '') { t += l[k]; tem = true; } }); return tem ? Math.round(t * 1000) / 1000 : ''; }
-function sigEstr_(L) { return JSON.stringify(L.map(function (l) { var c = {}; Object.keys(l).forEach(function (k) { if (k !== 'm') c[k] = l[k]; }); return c; })); }
+function sigEstr_(L) { return JSON.stringify(L.map(function (l) { var c = {}; Object.keys(l).forEach(function (k) { if (k !== 'm' && PESO_CAMPOS_.indexOf(k) < 0) c[k] = l[k]; }); return c; })); }
 function sigMov_(L) { return JSON.stringify(L.filter(function (l) { return l.m !== ''; }).map(function (l) { return [l.id, l.m]; })); }   /* só conta quem tem toneladas movimentadas: produto novo, sem movimentação, não é mudança de movimentação */
 function fmtBR_(x) { var p = String(x).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
 function resumoLinhas_(L) {
-  return L.map(function (l) { return (l.s === 'D' ? '↓' : l.s === 'E' ? '↑' : '?') + ' ' + l.p + (l.e.length ? '-' + l.e.join('+') : '') + (l.t !== '' ? ' ' + l.t + ' t' : '') + (l.m !== '' ? ' (mov. ' + l.m + ' t)' : '') + (l.cli ? ' · cliente ' + l.cli : '') + (l.op ? ' · ' + l.op : ''); }).join(' | ') || '—';
+  return L.map(function (l) { return (l.s === 'D' ? '↓' : l.s === 'E' ? '↑' : '?') + ' ' + l.p + (l.e.length ? '-' + l.e.join('+') : '') + (l.t !== '' ? ' ' + l.t + ' t' : '') + (l.m !== '' ? ' (mov. ' + l.m + ' t)' : '') + (l.cli ? ' · cliente ' + l.cli : '') + (l.op ? ' · ' + l.op : '') + (l.w ? ' · pesa: ' + {S: 'tudo', A: 'só amostra', N: 'não'}[l.w] : '') + (l.wx ? ' (exigência do porto)' : ''); }).join(' | ') || '—';
 }
 function distintos_(L, k) { var v = []; L.forEach(function (l) { if (l[k] && v.indexOf(l[k]) < 0) v.push(l[k]); }); return v; }
 /* Valores das colunas antigas, calculados a partir das linhas. Só devolve o que deve ser (re)escrito. */
@@ -482,8 +538,8 @@ function derivarCarga_(L, atual) {
 }
 function compactaLinha_(l, publico) {
   var c = {id: l.id, s: l.s, p: l.p};
-  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od', 'n'].forEach(function (k) {
-    var v = l[k]; if (k === 'cli' && publico) return;   /* o cliente só vai para quem entrou */
+  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od', 'n', 'mb', 'am', 'amb'].concat(PESO_CAMPOS_).forEach(function (k) {
+    var v = l[k]; if (publico && (k === 'cli' || k === 'mb' || k === 'am' || k === 'amb' || PESO_CAMPOS_.indexOf(k) >= 0)) return;   /* o cliente só vai para quem entrou */
     if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; c[k] = v;
   });
   return c;
@@ -644,6 +700,13 @@ function lista_(publico, dias, u) {
     if (o.sit === 'desatracados') { var dt = o.desatrac instanceof Date ? o.desatrac : (o.atrac instanceof Date ? o.atrac : null); if (dt && +dt < lim) return; }   /* histórico antigo fica na planilha, mas não vai para a página */
     var tAlt = +new Date(String(o.reg_alt || '')); if (tAlt > ultAlt) ultAlt = tAlt;   /* data de alteração gravada na própria embarcação */
     var a = paraApi_(o);
+    if (o.sit === 'atracados') {   /* o que a balança já pesou entra sozinho no movimentado */
+      try {
+        var pc = pesoCalc_(o, a.cargas);
+        a.cargas.forEach(function (l) { var c = pc[l.id]; if (!c) return; if (c.m > 0) { l.m = c.m; l.mb = 1; } if (c.am) l.am = c.am; if (c.amb) l.amb = 1; });
+        var sm = somaLinhas_(a.cargas, 'm'); if (sm !== '') a.ton_movimentada = sm;
+      } catch (x) { }
+    }
     if (publico) INTERNOS.forEach(function (k) { delete a[k]; });
     if (publico && a.cargas && a.cargas.length) {   /* nem as linhas nem o texto antigo da carga levam o nome real */
       a.cargas = linhasPopulares_(a.cargas, pop);
@@ -893,8 +956,16 @@ function salvar_(u, reg) {
   if (voltou && !u.admin && !(sitAtual === 'previstos' && sitNova === 'rascunhos')) throw erro('Só administradores podem voltar uma embarcação para uma etapa anterior.');
   var atual = o ? paraApi_(o) : {}, mudouSit = !!(sitAtual && sitAtual !== sitNova), trocas = [], mexidos = [];
   var Ln = null, Lo = o ? linhasDe_(o) : [];
+  if (!Object.prototype.hasOwnProperty.call(reg, 'cargas') && mudouSit && sitNova === 'desatracados' && Lo.some(function (l) { return l.w === 'S'; })) reg.cargas = linhasDe_(o);   /* na saída, o total da balança fica gravado */
   if (Object.prototype.hasOwnProperty.call(reg, 'cargas')) {   /* produtos: quem só tem "movimentação" mexe nas toneladas movimentadas, não na estrutura (produto, cliente, operador...) */
     Ln = normLinhas_(reg.cargas, sitNova === 'desatracados');
+    pesoConfere_(u, reg.cargas, Ln, Lo);
+    var Lp = Lo;
+    if (sitAtual === 'atracados') {   /* produto "pesa tudo": vale a balança, não o que a tela mandou */
+      var pc = pesoCalc_(o, Ln);
+      Lp = Lo.map(function (x) { var c = {}; Object.keys(x).forEach(function (k) { c[k] = x[k]; }); if (pc[c.id] && pc[c.id].m > 0) c.m = pc[c.id].m; return c; });
+      Ln.forEach(function (l) { if (pc[l.id] && pc[l.id].m > 0) { l.m = pc[l.id].m; Lp.forEach(function (x) { if (x.id === l.id) x.m = l.m; }); } });
+    }
     Ln.forEach(function (l) {   /* lista fechada: produto fora do catálogo só passa se já era daquela embarcação (registro antigo) */
       if (noCatalogo_(l.p) || Lo.some(function (x) { return x.p === l.p; })) return;
       var m = nomeProdutoOk_(l.p);
@@ -905,7 +976,8 @@ function salvar_(u, reg) {
     var velhosO = Lo.map(function (x) { return x.op; }).concat(String(atual.operador || '').split(' / '));   /* lista fechada de operadores: o que já era da embarcação continua valendo */
     Ln.forEach(function (l) { l.op = operadorGarantir_(l.op, velhosO); });
     if (sigEstr_(Ln) !== sigEstr_(Lo) && !perm.todos && !perm.set.cargas) throw erro('Você não tem permissão para alterar "Produtos" nesta etapa.');
-    if (sigMov_(Ln) !== sigMov_(Lo) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
+    if (sigMov_(Ln) !== sigMov_(Lp) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
+    if (sigPes_(Ln) !== sigPes_(Lo) && !perm.todos && !perm.set.cargas && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Vai pesar?" nesta etapa.');
   }
   TODOS.forEach(function (k) {
     if (k === 'cargas' || !Object.prototype.hasOwnProperty.call(reg, k)) return;
@@ -923,7 +995,7 @@ function salvar_(u, reg) {
     Object.keys(Dv).forEach(function (k) { reg[k] = Dv[k]; });
     ['cargas'].concat(Object.keys(Dv)).forEach(function (k) {
       var novo, velho;
-      if (k === 'cargas') { novo = sigEstr_(Ln) + sigMov_(Ln); velho = sigEstr_(Lo) + sigMov_(Lo); }
+      if (k === 'cargas') { novo = sigEstr_(Ln) + sigMov_(Ln) + sigPes_(Ln); velho = sigEstr_(Lo) + sigMov_(Lo) + sigPes_(Lo); }
       else { novo = normCampo_(k, reg[k]); velho = o ? normCampo_(k, atual[k]) : ''; }
       var forcar = k === 'ton_movimentada' && mudouSit && novo !== '' && String(o[colDe_(k, sitNova)]) === '';
       if (novo === velho && !forcar) return;
@@ -1888,7 +1960,10 @@ var CAD_ = {
     /* instalação escolhida quando o destino é "Instalação portuária" ou "Instalação de terceiros" (nome da área em Cadastros > Áreas); quem valida é movAntes_ */
     {k: 'instalacao', h: 'Instalação', r: 'Instalação de destino (escolhida no Pré-Gate, a partir de Cadastros > Áreas)', max: 100, ro: 1, sec: 'Entrada'},
     /* quando o Portão Principal registrou a passagem do veículo (só o servidor grava, ver movAntes_) */
-    {k: 'ent_reg_em', h: 'Entrada registrada em', r: 'Data e hora do registro de entrada', t: 'datahora', ro: 1, sec: 'Entrada'}])},
+    {k: 'ent_reg_em', h: 'Entrada registrada em', r: 'Data e hora do registro de entrada', t: 'datahora', ro: 1, sec: 'Entrada'},
+    /* pesagem de teste (amostra): não soma no movimentado nem no saldo; quem valida é movAntes_ */
+    {k: 'teste', h: 'Pesagem de teste', r: 'Pesagem de teste (amostra, não conta no total)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
+    {k: 'teste_un', h: 'Unidades no teste', r: 'Unidades levadas na pesagem de teste', t: 'num', sec: 'Pesagem'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -2205,6 +2280,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
     var operMudou = !!velha && String(velha[pos.indexOf('oper')]) !== String(novo.oper);
   }
   if (novo.embarcacao) novo.embarcacao = embLineupValor_(novo.embarcacao, velha ? txt_(velha[pos.indexOf('embarcacao')], 80) : '');   /* a embarcação da entrada é a do Line-up (o que a entrada já tinha continua aceito) */
+  testeConfere_(novo, velha, pos);
   var qd = String(novo.docs || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); novo.doc_qtd = qd.length || '';   /* a quantidade é sempre a contagem da lista de documentos */
   var agora = agoraBr_();
   if (!velha && !novo.ent_em) novo.ent_em = agora;
@@ -2289,6 +2365,16 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
     var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data de ' + p[1] + ' não pode ser antes da entrada.');
   });
 }
+/* Pesagem de teste só para produto marcado "Só amostra" (senão um caminhão sairia do total oficial). Confere quando a marca é posta ou o produto/navio muda. */
+function testeConfere_(novo, velha, pos) {
+  if (novo.teste !== 'Sim') { novo.teste = ''; novo.teste_un = ''; return; }
+  if (!(novo.teste_un > 0)) throw erro('Pesagem de teste: informe quantas unidades o veículo leva.');
+  if (velha && ['teste', 'embarcacao', 'produto', 'cliente'].every(function (k) { return String(velha[pos.indexOf(k)] || '') === String(novo[k] || ''); })) return;
+  var navio = norm(novo.embarcacao), p = chaveProd_(produtoPadrao_(novo.produto)), ok = !!navio && !!p && ler_().itens.some(function (o) {
+    return o.sit !== 'desatracados' && norm(o.navio) === navio && linhasDe_(o).some(function (l) { return l.w === 'A' && chaveProd_(produtoPadrao_(l.p)) === p; });
+  });
+  if (!ok) throw erro('Pesagem de teste: este produto não está marcado como "Só amostra" nesta embarcação (Line-up › Operação).');
+}
 /* Pesagem sem passar pelos registros do Portão Principal. Só age na gravação em que o peso é lançado.
    1ª pesagem sem registro de entrada: bal_ent_auto ligado = registra a entrada sozinho; desligado = não deixa pesar.
    Pesagem de saída (2ª ou saída vazia): bal_sai_auto ligado = autoriza e registra a saída; desligado = fica para o Portão Principal. */
@@ -2365,7 +2451,7 @@ function cadValor_(c, v) {
 }
 function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já pesado */
   /* só conta o que sai do navio: a retirada do armazém com o mesmo CE não desconta de novo */
-  var kg = movs.reduce(function (s, m) { return m.ce === d.nome && (m.destino === 'Embarcação' || (!m.destino && /^Embarcação →/.test(m.oper || ''))) ? s + (Number(m.liquido) || 0) : s; }, 0);
+  var kg = movs.reduce(function (s, m) { return m.ce === d.nome && m.teste !== 'Sim' && (m.destino === 'Embarcação' || (!m.destino && /^Embarcação →/.test(m.oper || ''))) ? s + (Number(m.liquido) || 0) : s; }, 0);
   return Math.round(Number(d.qtd) * 1000 - kg) / 1000;
 }
 function diOpcoes_() {
@@ -2482,9 +2568,9 @@ function saldoDecl_(d, novo, velha, pos, vals, lotes) {
   var decl = Math.max.apply(null, irm.map(function (x) { return Number(x.peso_bru_decl) || 0; })) || irm.reduce(function (t, x) { return t + (Number(x.qtd) || 0) * 1000; }, 0);
   var usado = 0;
   vals.forEach(function (row) {
-    if (row !== velha && ces.indexOf(String(row[pos.indexOf('ce')])) >= 0 && /→ Fora do porto \((Descarga|Expedição)\)/.test(String(row[pos.indexOf('oper')]))) usado += Number(row[pos.indexOf('liquido')]) || 0;
+    if (row !== velha && String(row[pos.indexOf('teste')] || '') !== 'Sim' && ces.indexOf(String(row[pos.indexOf('ce')])) >= 0 && /→ Fora do porto \((Descarga|Expedição)\)/.test(String(row[pos.indexOf('oper')]))) usado += Number(row[pos.indexOf('liquido')]) || 0;
   });
-  var este = novo.peso1 !== '' && novo.peso2 !== '' ? Math.abs(Number(novo.peso1) - Number(novo.peso2)) : 0;
+  var este = novo.teste !== 'Sim' && novo.peso1 !== '' && novo.peso2 !== '' ? Math.abs(Number(novo.peso1) - Number(novo.peso2)) : 0;
   return decl > 0 && (este ? usado + este > decl : usado >= decl) ? 'A saída passa do saldo da DI/DUIMP ' + d.di + ': declarado ' + decl + ' kg, já saíram ' + usado + ' kg.' : '';
 }
 /* Confere na pesagem, na autorização e no registro de saída (inclusive a saída automática da balança). Veículo vazio não leva carga. */
@@ -2514,7 +2600,7 @@ function docFmt_(tipo, num) {
 function fluxoDi_(d, movs) {
   var rec = 0, sai = 0, emb = d.fluxo === 'Embarque';
   movs.forEach(function (m) {
-    if (m.ce !== d.nome) return; var kg = Number(m.liquido) || 0, op = String(m.oper || '');
+    if (m.ce !== d.nome || m.teste === 'Sim') return; var kg = Number(m.liquido) || 0, op = String(m.oper || '');
     if (emb) { if (/^Fora do porto → Armazém/.test(op)) rec += kg; else if (op === 'Armazém do porto → Embarcação' || /^Fora do porto → Embarcação \(Embarque\)/.test(op)) sai += kg; }
     else { if (/^Embarcação →/.test(op)) rec += kg; if (op === 'Embarcação → Fora do porto (Descarga)' || /^Armazém do porto → Fora do porto \(Expedição\)/.test(op)) sai += kg; }
   });
@@ -2972,10 +3058,10 @@ function naviosPregate_() {
   try {
     ler_().itens.forEach(function (o) {
       var n = String(o.navio).trim(); if (!(o.sit in ord) || !n || vistos[norm(n)]) return;
-      vistos[norm(n)] = 1; out.push({n: n, s: SIT_ROT[o.sit], o: ord[o.sit], nor: itemNoronha_(o), ext: navioExterior_(n)});
+      vistos[norm(n)] = 1; out.push({n: n, s: SIT_ROT[o.sit], o: ord[o.sit], nor: itemNoronha_(o), ext: navioExterior_(n), ps: linhasDe_(o).filter(function (l) { return l.w; }).map(function (l) { return {p: l.p, s: l.s, c: l.cli, w: l.w}; })});
     });
   } catch (x) { }
-  return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s, nor: x.nor, ext: x.ext}; });
+  return out.sort(function (a, b) { return a.o - b.o || (a.n < b.n ? -1 : 1); }).map(function (x) { return {n: x.n, s: x.s, nor: x.nor, ext: x.ext, ps: x.ps}; });
 }
 /* Instalações para o destino do Pré-Gate, tiradas de Cadastros > Áreas (só as ativas; área com "Zona primária = Não" fica de fora).
    terc = área com contrato (arrendada ou cedida: campo "Possui contrato" = Sim); porto = as demais, do próprio porto.

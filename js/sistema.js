@@ -16,7 +16,7 @@ var DESC = (function(){
   function t(v){ return Number(v || 0).toLocaleString("pt-BR", {maximumFractionDigits:3}) + " t"; }
   function doNavio(m, ce){ return m.ce === ce && (m.destino === "Embarcação" || (!m.destino && /^Embarcação →/.test(m.oper || ""))); }
   function feito(itens, ce){ return itens.filter(function(m){ return doNavio(m, ce) && Number(m.liquido) > 0; }); }
-  function soma(a){ return a.reduce(function(s, m){ return s + (Number(m.liquido) || 0); }, 0) / 1000; }
+  function soma(a){ return a.reduce(function(s, m){ return s + (m.teste === "Sim" ? 0 : Number(m.liquido) || 0); }, 0) / 1000; }   /* pesagem de teste não conta */
   /* Armazém do porto: quem diz para onde a carga foi é o tipo de operação escolhido na Balança */
   function entrou(m){ return /→ Armazém do porto/.test(m.oper || "") && !/^Armazém/.test(m.oper); }
   function saiu(m){ return /^Armazém do porto → (Fora|Embarcação)/.test(m.oper || ""); }
@@ -25,7 +25,7 @@ var DESC = (function(){
     var a = itens.filter(function(m){ return m.ce === ce && Number(m.liquido) > 0; }), e = soma(a.filter(entrou)), r = soma(a.filter(saiu));
     return {ent:e, ret:r, saldo:Math.round((e - r) * 1000) / 1000, tem:!!(e || r)};
   }
-  function rumo(m){ return /^Fora do porto → Embarcação/.test(m.oper || "") ? "Embarque" : direto(m) ? "Direto para fora" : saiu(m) ? "Retirada do armazém" : entrou(m) ? "Para o armazém" : "A definir na Balança"; }
+  function rumo(m){ return m.teste === "Sim" ? "Pesagem de teste (não conta)" : /^Fora do porto → Embarcação/.test(m.oper || "") ? "Embarque" : direto(m) ? "Direto para fora" : saiu(m) ? "Retirada do armazém" : entrou(m) ? "Para o armazém" : "A definir na Balança"; }
   function arred(v){ return Math.round(v * 1000) / 1000; }
 
   /* ---------- dados (com um cache curto, para o Line-up e a edição não pedirem tudo de novo) ---------- */

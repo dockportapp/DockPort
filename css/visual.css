@@ -5177,3 +5177,23 @@ html body .sis .pg .pg-tab.po-tab thead th.c-acts:not(#_){z-index:3;background:v
 .doc-acao{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px;border-radius:12px;background:#0f2a43;color:#fff}
 .doc-acao[hidden]{display:none}
 .doc-acao span{margin-right:auto;font-weight:700}
+
+/* Operação: um cartão por produto ("Vai pesar?") */
+.mv-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mv-kpi small{display:block;font-size:11.5px;color:var(--muted)}
+.mv-kpi b{font-size:15px}
+.mv-bar{height:8px;margin-top:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.mv-bar i{display:block;height:100%;background:var(--blue)}
+.mv-q>span{display:block;margin-bottom:4px;font-size:12.5px;font-weight:600}
+.mv-q .seg2 button:disabled{cursor:default;opacity:.6}
+.mv-q .seg2 button[aria-pressed="true"]:disabled{opacity:1}
+dialog .fg label.mv-chk,dialog .fg .ln-r label.mv-chk,.mv-chk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:0;padding:2px 0;border:0;background:none;box-shadow:none;font-size:13px;text-align:left}
+dialog .fg label.mv-chk input,dialog .fg .ln-r label.mv-chk input,.mv-chk input{width:18px;height:18px;min-height:0;flex:none;margin:0;padding:0}
+dialog .ln-r .mv-t,.mv-r .mv-t{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:6px}
+.mv-bal,.mv-am{margin:0;font-size:13px}
+.mv-al{margin:6px 0 0;padding:6px 8px;border-left:4px solid #C99400;font-size:13px}
+.mv-amx>*+*{margin-top:8px}
+.bl-tag{display:block;font-weight:700;color:var(--blue)}
+#pg-peso>.fg{margin:0}
+dialog .ln-r .mv-t>*,.mv-r .mv-t>*{flex:0 0 auto;width:auto;margin:0}
+dialog .fg #pg-peso,#pg-peso{grid-column:1/-1}

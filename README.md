@@ -371,3 +371,14 @@ Os nomes antigos citados neste README são agora seções dentro destes arquivos
 ## Balança
 
 - Mesmo visual do Pré-Gate: lista em tabela (30 por vez), filtros por etapa e busca. **Pesar** abre a janela de pesagem (leitura automática ou digitada) e imprime o ticket; digitar a placa e Enter abre direto.
+
+## Vai pesar? (pesagem por produto e amostra)
+
+Em **Line-up › Operação** há um cartão por produto/cliente com **Sim, tudo · Só amostra · Não**. Sem escolha, nada muda em relação a antes.
+
+- **Sim, tudo**: enquanto a embarcação está atracada, o movimentado vem das pesagens concluídas (mesmo navio, produto e sentido; com produto repetido, o cliente decide). Na desatracação o total fica gravado.
+- **Só amostra / Não**: a quantidade é digitada, com a forma de medição (contagem, documento ou medição técnica).
+- **O porto exige a pesagem**: só administrador ou coordenador marca e desmarca; fica gravado quem e quando.
+- **Pesagem de teste** (Pré-Gate ou Balança, só para produto "Só amostra"): não soma no movimentado nem no saldo do lote. O cartão compara unidades × peso unitário com a balança e avisa acima da diferença máxima (padrão 2%). O total oficial não muda sozinho.
+
+Colunas novas no fim de `MOVIMENTOS`: `Pesagem de teste`, `Unidades no teste`. **Atualização**: publicar o `Code.gs` novo (nova versão da implantação).

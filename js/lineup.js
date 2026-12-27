@@ -1611,7 +1611,7 @@ function cargaRotulos(r){
    só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; a embarcação só passa a ter "linhas" depois do toItem (edit.js). */
 function numStr(x){ return (x === "" || x == null) ? "" : qtdFmt(String(x).replace(".", ",")); }
 function linhaFront(l){   /* formato da API (embalagens em siglas, números) -> formato da tela (índices, textos formatados) */
-  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), teu:numStr(l.teu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || "", n:l.n || ""};
+  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), teu:numStr(l.teu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || "", n:l.n || "", w:l.w || "", wx:l.wx || "", wpor:l.wpor || "", wem:l.wem || "", wq:l.wq || "", tol:numStr(l.tol), src:l.src || "", mb:l.mb || "", am:l.am || null, amb:l.amb || ""};
 }
 function linhasDe(s){   /* sem lista vinda da API (leitura direta da planilha), monta a partir do texto da carga */
   if(s.linhas) return s.linhas;

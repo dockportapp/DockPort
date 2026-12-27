@@ -620,12 +620,12 @@ function bloco(id, sit, opt){
       secLotes = {t:"Lotes importados (ANTAQ / DUIMP)", g:"lotes", c:[["_p_lotes","Lotes cadastrados ou importados desta embarcação",{t:"painel",w:1,ro:1}]]};
     if(!opt.sem_prod) secs.push({t:"Operação e produto(s)", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:[["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produto(s)",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]].concat(paxCampos("pax"))});   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
     if(atr){
-      secs.push({t:"Movimentação lançada manualmente", g:"carga", c:[["ton_movimentada", des ? "Toneladas finais, por produto" : "Toneladas movimentadas, por produto", des ? {t:"mov",w:1,comp:1} : {t:"mov",w:1}]]});
+      secs.push({t:opt.curta ? "Movimentação por produto" : "Movimentação lançada manualmente", g:"carga", c:[["ton_movimentada", des ? "Toneladas finais, por produto" : opt.curta ? "Um cartão para cada produto" : "Toneladas movimentadas, por produto", des ? {t:"mov",w:1,comp:1} : {t:"mov",w:1}]]});
       if(opt.painel) secs.push({t:"Pesagens automáticas (Balança)", g:"auto", c:[["_p_balanca","Pesagens da Balança ligadas a esta embarcação",{t:"painel",w:1,ro:1}]]});
       if(opt.painel) secs.push(secLotes);
-      secs.push({t:"Horários e equipamento", g:"hor", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]});
+      secs.push({t:"Horários e equipamento", g:"hor", opc:1, fechado:opt.curta, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]});
       secs.push(secPax());
-      if(!des) secs.push({t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]});
+      if(!des) secs.push({t:"Previsão de saída e observações", fe:1, opc:1, fechado:opt.curta, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]});
     }
     if(!atr && opt.painel && sit !== "rascunhos") secs.push(secLotes);   /* os lotes podem ser cadastrados antes de a embarcação atracar */
     return {id:"operacao", t:"Operação", secs:secs};
@@ -779,7 +779,7 @@ function infoCard(t){   /* título do cartão -> [cor, ícone] */
 function cardHtml(titulo, campos, rec, ctx, o){
   o = o || {};
   var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
-  var aberto = !o.fe || cheio || (o.man && ctx.avanco), ic = infoCard(titulo);
+  var aberto = !o.fechado && (!o.fe || cheio || (o.man && ctx.avanco)), ic = infoCard(titulo);
   var gr = function(f){ return (f[2] && f[2].g) || ""; };
   var emMan = function(f){ return !!o.subt && gr(f) === "man"; }, emPax = function(f){ return !!o.subp && gr(f) === "pax"; };
   var base = campos.filter(function(f){ return !emMan(f) && !emPax(f); }), man = campos.filter(emMan), px = campos.filter(emPax);
@@ -816,7 +816,7 @@ function abrirForm(cfg){
     b.secs = b.secs.map(function(sc){
       var c = sc.c.filter(ok);
       if(sc.subp && !c.some(function(f){ return !(f[2] && f[2].g === "pax"); })) c = [];   /* quem só mexe nos números fica com o cartão próprio da etapa */
-      return {t:sc.t, subt:sc.subt, subp:sc.subp, g:sc.g, nota:sc.nota, man:sc.man, fe:sc.fe, opc:sc.opc, c:c.filter(novoPax)};
+      return {t:sc.t, subt:sc.subt, subp:sc.subp, g:sc.g, nota:sc.nota, man:sc.man, fe:sc.fe, opc:sc.opc, fechado:sc.fechado, c:c.filter(novoPax)};
     }).filter(function(sc){ return sc.c.length; });
     if(b.mais) b.mais = b.mais.filter(ok);
     return b;
@@ -938,7 +938,7 @@ function abrirForm(cfg){
   /* --- produtos: uma linha por produto (sentido, tipo, toneladas, cliente, operador, origem/destino) --- */
   var lnBox = q("#ln"), lnTot = q("#ln_tot"), mvBox = q("#mv"), mvTot = q("#mv_tot");
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
-  var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od, n:l.n || ""}; });
+  var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od, n:l.n || "", w:l.w || "", wx:l.wx || "", wpor:l.wpor || "", wem:l.wem || "", wq:l.wq || "", tol:l.tol || "", src:l.src || "", mb:l.mb || "", am:l.am || null, amb:l.amb || ""}; });
   function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:"", n:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
   function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou cadastre o nome genérico."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
@@ -948,7 +948,7 @@ function abrirForm(cfg){
   function opVelho(txt){ if(!opsVelhos){ opsVelhos = {}; ((s && s.linhas) || []).forEach(function(l){ opsVelhos[opqNorm(l.op)] = 1; }); String(rec.operador || "").split(" / ").forEach(function(x){ opsVelhos[opqNorm(x)] = 1; }); } return !!opsVelhos[opqNorm(txt)]; }
   function opOficial(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length) return t; var a = opqAcha(t); return a ? opDisp(a) : t; }
   function opForaCad(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length || opVelho(t)) return false; var a = opqAcha(t); return !a || String(a.ativo).toLowerCase() === "nao"; }   /* fora do cadastro ou inativo (o que já era da embarcação passa) */
-  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:opOficial(l.op), od:l.od.trim(), n:l.n || ""}; }
+  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:opOficial(l.op), od:l.od.trim(), n:l.n || "", w:l.w || "", wx:l.wx ? 1 : "", wq:String(l.wq || "").trim(), tol:l.tol ? qtdNum(l.tol) : "", src:l.src || ""}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
   function opVal(){ return modo === "PASS" ? "PASSAGEIROS" : modo === "SERV" ? F("servico").value.trim().toUpperCase() : (lnBox ? opLabel(lnValidas()) : (rec.operacao || "")); }
   function somaL(sent, campo){ var t = 0; lnValidas().forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return Math.round(t * 1000) / 1000; }
@@ -1121,18 +1121,45 @@ function abrirForm(cfg){
     if(foco){ var ins = lnBox.querySelectorAll(".ln-p"); if(ins.length) ins[ins.length - 1].focus(); }
     ncmTextoPendente();
   }
-  function mvDraw(){   /* toneladas movimentadas: um campo por produto (e, na saída, completa o que faltar de operador e origem/destino) */
+  /* "Vai pesar?" por produto. Porto = administrador ou coordenador (o servidor confere de novo, pesoConfere_). */
+  function ehPorto(){ return !!(EDIT.admin || tem("coordenador")); }
+  var PESA = [["S","Sim, tudo"], ["A","Só amostra"], ["N","Não"]], MEDIDA = [["contagem","Contagem"], ["documento","Documento (NF, BL, packing list)"], ["medicao","Medição técnica"]];
+  function kgTxt(v){ return Math.round(v).toLocaleString("pt-BR") + " kg"; }
+  function mvNumeros(l){
+    var t = qtdNum(l.t), m = qtdNum(l.m), p = t > 0 ? Math.min(100, m / t * 100) : 0;
+    return '<div class="mv-kpi"><span><small>Previsto</small><b>'+(t > 0 ? esc(num(t))+' t' : "—")+'</b></span><span><small>Movimentado</small><b>'+esc(num(m))+' t</b></span><span><small>Saldo</small><b>'+(t > 0 ? esc(num(Math.round((t - m) * 1000) / 1000))+' t' : "—")+'</b></span></div>'+
+      (t > 0 ? '<div class="mv-bar" role="img" aria-label="'+Math.round(p)+'% movimentado"><i style="width:'+p.toFixed(1)+'%"></i></div>' : "");
+  }
+  function mvAmostra(l){
+    var a = l.am;
+    if(!a || !a.n) return '<p class="meta">Nenhuma pesagem de teste concluída. No Pré-Gate ou na Balança, marque o caminhão como <b>Pesagem de teste</b>.</p>';
+    var h = '<p class="mv-am"><b>'+a.n+(a.n > 1 ? ' pesagens' : ' pesagem')+' de teste</b> · '+esc(num(a.un))+' un · balança '+kgTxt(a.r);
+    if(!(a.d > 0)) return h + '<br><span class="meta">Informe o peso unitário do produto para ver a diferença.</span></p>';
+    var dif = a.r - a.d, pc = dif / a.d * 100, tol = l.tol === "" ? 2 : qtdNum(l.tol), sinal = dif > 0 ? "+" : "";
+    h += ' · declarado '+kgTxt(a.d)+'<br>Diferença '+sinal+kgTxt(dif)+' ('+sinal+pc.toFixed(1).replace(".", ",")+'%)';
+    if(qtdNum(l.m) > 0) h += ' · pelo peso médio, o movimentado seria '+esc(num(Math.round(qtdNum(l.m) * a.r / a.d * 1000) / 1000))+' t';
+    return h + '</p>' + (Math.abs(pc) > tol ? '<p class="mv-al" role="alert">Diferença acima de '+esc(num(tol))+'%. Confira antes de fechar a operação.</p>' : "");
+  }
+  function mvDraw(){   /* um cartão por produto: previsto x movimentado, "vai pesar?" e a quantidade (na saída, completa o que faltar de operador e origem/destino) */
     if(!mvBox) return;
     var L = []; LIN.forEach(function(l, i){ if(l.p.trim()) L.push([l, i]); });
-    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (cartão Operação e produto(s), nesta mesma aba) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
+    if(!L.length){ mvBox.innerHTML = '<p class="meta">Cadastre os produtos desta embarcação (cartão Operação e produto(s), em Editar) para informar as toneladas movimentadas.</p>'; if(mvTot) mvTot.textContent = ""; return; }
     mvBox.innerHTML = L.map(function(x){
-      var l = x[0], i = x[1], falta = "";
+      var l = x[0], i = x[1], falta = "", daBal = l.w === "S" && l.mb;
       if(mvComp && podeEstr){
         if(!l.op.trim()) falta += '<label><span>Operador</span><input class="mv-o" data-i="'+i+'" list="dl_operador" autocomplete="off" maxlength="80" value=""></label>';
         if(!l.od.trim()) falta += '<label><span>'+(l.s === "E" ? "Destino" : "Origem")+' da carga</span><input class="mv-d" data-i="'+i+'" list="dl_origem_destino" autocomplete="off" maxlength="80" value=""></label>';
       }
-      return '<div class="ln-r mv-r"><div class="mv-t">'+iconeSent(l)+'<b>'+esc(rotLinha(l))+'</b>'+(qtdNum(l.t) > 0 ? ' <span class="meta">(previsto '+esc(num(qtdNum(l.t)))+' t)</span>' : "")+'</div>'+
-        '<div class="cg-q'+(falta ? "" : " one")+'"><label><span>Toneladas movimentadas'+(mvComp ? ' <small>(vazio = 0)</small>' : "")+'</span><input class="mv-m" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.m)+'"></label></div>'+(falta ? '<div class="cg-q">'+falta+'</div>' : "")+'</div>';
+      var seg = '<div class="mv-q"><span>Vai pesar na balança?</span><div class="seg2" role="group" aria-label="Vai pesar '+esc(rotLinha(l))+'">'+PESA.map(function(p){ return '<button type="button" data-w="'+p[0]+'" data-i="'+i+'" aria-pressed="'+(l.w === p[0])+'"'+(l.wx ? " disabled" : "")+'>'+p[1]+'</button>'; }).join("")+'</div></div>';
+      var porto = l.wx ? '<p class="mv-al">Pesagem exigida pelo porto'+(l.wpor ? ' · marcada por '+esc(l.wpor) : "")+(l.wem ? ' em '+esc(new Date(l.wem).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"})) : "")+'</p>' : "";
+      if(ehPorto()) porto += '<label class="mv-chk"><input type="checkbox" class="mv-x" data-i="'+i+'"'+(l.wx ? " checked" : "")+'> O porto exige a pesagem</label>';
+      var qtd;
+      if(l.w === "S") qtd = '<p class="mv-bal">'+(daBal ? 'O movimentado vem <b>sozinho da balança</b>. Não precisa digitar.' : 'O movimentado virá <b>sozinho da balança</b>, depois da 1ª e 2ª pesagem.')+'</p>';
+      else qtd = '<div class="cg-q'+(l.w ? "" : " one")+'"><label><span>Movimentado até agora (t)'+(mvComp ? ' <small>(vazio = 0)</small>' : "")+'</span><input class="mv-m" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.m)+'"></label>'+
+        (l.w ? '<label><span>Como foi medido</span><select class="mv-src" data-i="'+i+'"><option value="">Selecione…</option>'+MEDIDA.map(function(m){ return '<option value="'+m[0]+'"'+(l.src === m[0] ? " selected" : "")+'>'+m[1]+'</option>'; }).join("")+'</select></label>' : "")+'</div>';
+      var am = l.w !== "A" ? "" : '<div class="mv-amx"><div class="cg-q"><label><span>Quem pediu a amostra</span><input class="mv-wq" data-i="'+i+'" maxlength="60" autocomplete="off" placeholder="Ex.: cliente" value="'+esc(l.wq)+'"></label><label><span>Avisar se diferença passar de (%)</span><input class="mv-tol" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="2" value="'+esc(l.tol)+'"></label></div>'+mvAmostra(l)+'</div>';
+      return '<div class="ln-r mv-r" data-r="'+i+'"><div class="mv-t">'+iconeSent(l)+'<b>'+esc(rotLinha(l))+'</b>'+(l.cli ? ' <span class="meta">· '+esc(l.cli)+'</span>' : "")+'</div>'+
+        '<div class="mv-n">'+mvNumeros(l)+'</div>'+seg+porto+qtd+am+(l.amb ? '<p class="mv-al">Há pesagens que servem para mais de um cartão deste produto: informe o cliente em cada um.</p>' : "")+(falta ? '<div class="cg-q">'+falta+'</div>' : "")+'</div>';
     }).join("");
     mvSync();
   }
@@ -1216,16 +1243,26 @@ function abrirForm(cfg){
   if(mvBox){
     mvBox.addEventListener("input", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
-      if(el.classList.contains("mv-m")){ var m = qtdLimpa(el.value, true); if(m !== el.value) el.value = m; l.m = m; mvSync(); }
+      if(el.classList.contains("mv-m")){ var m = qtdLimpa(el.value, true); if(m !== el.value) el.value = m; l.m = m; el.closest(".mv-r").querySelector(".mv-n").innerHTML = mvNumeros(l); mvSync(); }
+      else if(el.classList.contains("mv-wq")) l.wq = el.value;
+      else if(el.classList.contains("mv-tol")){ var tl = qtdLimpa(el.value, true); if(tl !== el.value) el.value = tl; l.tol = tl; }
       else if(el.classList.contains("mv-o")) l.op = el.value;
       else if(el.classList.contains("mv-d")) l.od = el.value;
     });
     mvBox.addEventListener("change", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
       if(el.classList.contains("mv-m")){ el.value = l.m = qtdFmt(el.value); mvSync(); }
+      else if(el.classList.contains("mv-src")) l.src = el.value;
+      else if(el.classList.contains("mv-tol")) mvDraw();
+      else if(el.classList.contains("mv-x")){ l.wx = el.checked ? 1 : ""; if(el.checked) l.w = "S"; l.wpor = l.wem = ""; mvDraw(); }
       else if(el.classList.contains("mv-o") || el.classList.contains("mv-d")){ if(el.classList.contains("mv-d")) portoConferir(el); lnDraw(); }
     });
   }
+  if(mvBox) mvBox.addEventListener("click", function(e){
+    var b = e.target.closest("[data-w]"); if(!b || b.disabled) return;
+    var l = LIN[+b.getAttribute("data-i")]; if(!l) return;
+    l.w = b.getAttribute("data-w"); sujo = true; ack = ""; limparAvisos(); mvDraw();
+  });
   if(lnBox){ if(modo === "CARGA" && !LIN.length) LIN.push(novaLinha()); lnDraw(); }
   lnSync();
 
@@ -1288,7 +1325,7 @@ function abrirForm(cfg){
     if(F("nacionalidade") && F("nacionalidade").value) F("nacionalidade").dispatchEvent(new Event("input"));
     if(!F("navio").value && r.navio) F("navio").value = r.navio;
     if(seg && !LIN.some(function(l){ return l.p.trim(); })){   /* nenhum produto digitado ainda: sugere os da última visita (sem as toneladas movimentadas) */
-      if((r.cargas || []).length){ LIN = r.cargas.map(function(l){ var x = linhaFront(l); x.id = novaLinha().id; x.m = ""; if(cfg.dup) x.t = ""; return x; }); modo = "CARGA"; aplicarOp(); lnDraw(); lnSync(); pre.push("produtos"); }
+      if((r.cargas || []).length){ LIN = r.cargas.map(function(l){ var x = linhaFront(l); x.id = novaLinha().id; x.m = ""; x.w = x.wx = x.wpor = x.wem = x.wq = x.tol = x.src = x.mb = x.amb = ""; x.am = null; if(cfg.dup) x.t = ""; return x; }); modo = "CARGA"; aplicarOp(); lnDraw(); lnSync(); pre.push("produtos"); }
       else if(r.operacao && ehPass(r.operacao)){ modo = "PASS"; aplicarOp(); pre.push("operação"); }
       else if(r.operacao && !comCarga(r.operacao)){ modo = "SERV"; F("servico").value = r.operacao; aplicarOp(); pre.push("operação"); }
     }
@@ -1469,7 +1506,7 @@ function abrirForm(cfg){
     }
     if((lnBox || mvBox) && modo !== "SERV" && modo !== "PASS"){   /* toneladas movimentadas de cada produto: confere com o previsto e com o último registro */
       lnValidas().forEach(function(l){
-        var t = qtdNum(l.t), m = l.m === "" ? null : qtdNum(l.m), nm = rotLinha(l), ant = s && s.linhas ? s.linhas.filter(function(x){ return x.id === l.id; })[0] : null;
+        var t = qtdNum(l.t), m = l.m === "" || l.w === "S" ? null : qtdNum(l.m), nm = rotLinha(l), ant = s && s.linhas ? s.linhas.filter(function(x){ return x.id === l.id; })[0] : null;
         if(m !== null && t > 0 && m > t * 1.1) avs.push("As toneladas movimentadas de " + nm + " (" + num(m) + ") passam 10% da prevista (" + num(t) + "). Confira.");
         if(m !== null && ant && s && sitKey(s) === "atracados" && qtdNum(ant.m) > 0 && m < qtdNum(ant.m)) avs.push("O valor de " + nm + " é menor que o último registrado (" + num(qtdNum(ant.m)) + " t). Confira.");
       });
@@ -2100,10 +2137,12 @@ function avancar(s, tipo){
     cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"desatracados", toast:"Desatracação registrada. Abrindo a ficha para imprimir.", ficha:"desatracacao"}]; cfg.herda = true; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "desatracacao"); };
   }
   else if(tipo === "operacao"){
-    cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados", {sem_prod:1, painel:1});
-    var pv = +s.rec.ton_prevista || 0, mv = +s.rec.ton_movimentada || 0;
+    cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados", {sem_prod:1, curta:1});
     if(ehServico(s.rec.operacao)){ b2.secs.forEach(function(sc){ sc.c = sc.c.filter(function(f){ return f[0] !== "ton_movimentada" && f[2].t !== "painel"; }); }); b2.secs = b2.secs.filter(function(sc){ return sc.c.length; }); }
-    else if(pv > 0) b2.info = "Previsto <b>"+num(pv)+" t</b> · movimentado <b>"+num(mv)+" t</b> · saldo <b>"+num(pv - mv)+" t</b> ("+Math.min(100, Math.round(mv / pv * 100))+"%).";
+    else {
+      b2.info = '<button type="button" class="lk" data-ver-op>Ver pesagens e lotes desta embarcação</button>';
+      cfg.aposAbrir = function(d){ var bv = d.querySelector("[data-ver-op]"); if(bv) bv.onclick = function(){ if(confirm("Sair sem salvar o que foi preenchido aqui?")){ d.close(); SIS.descarga(s.navio); } }; };
+    }
     cfg.blocos = [b2]; cfg.acoes = [{rot:"Salvar operação", sit:"atracados", pri:1, toast:"Operação atualizada."}];
   }
   if(tipo !== "operacao"){

@@ -304,6 +304,21 @@ function docsDe(j, navio, finalidade){   /* só longo curso / Mercosul (ext), no
   var k = String(navio || "").trim().toLowerCase(), fl = /^Embarque/.test(finalidade || "") ? "Embarque" : "Descarga";
   return k ? ((j.def && j.def.lotes) || []).filter(function(x){ return x.at && x.ext && x.fl === fl && x.e.trim().toLowerCase() === k; }) : [];
 }
+/* "Vai pesar?" do produto nesta embarcação (marcado no Line-up › Operação): "S", "A" (só amostra), "N" ou "" (não informado ou cartões divergentes) */
+function pesoDe(j, navio, produto, cliente, finalidade, oper){
+  var k = function(t){ t = String(t || "").trim(); return (typeof prodPadrao === "function" ? prodPadrao(t) : t).toUpperCase(); };
+  var nv = ((j.def && j.def.navios) || []).filter(function(n){ return String(n.n).trim().toUpperCase() === String(navio || "").trim().toUpperCase(); })[0];
+  if(!nv || !produto) return "";
+  var s = /^Embarque/.test(finalidade || "") || /→ Embarcação/.test(oper || "") ? "E" : "D";
+  var c = (nv.ps || []).filter(function(x){ return x.s === s && k(x.p) === k(produto); });
+  if(c.length > 1){ var d = c.filter(function(x){ return String(x.c).trim().toUpperCase() === String(cliente || "").trim().toUpperCase(); }); if(d.length) c = d; }
+  return c.length && c.every(function(x){ return x.w === c[0].w; }) ? c[0].w : "";
+}
+var PESO_TXT = {S:"Este produto <b>pesa tudo</b>: o movimentado vem da balança.", A:"Este produto é pesado <b>só por amostra</b>.", N:"Este produto <b>não precisa pesar</b>: a quantidade é lançada no Line-up › Operação."};
+function campoTeste(marcado, un){
+  return '<label class="w mv-chk"><input type="checkbox" data-k="teste" value="Sim"'+(marcado ? " checked" : "")+'> Pesagem de teste (não soma no total)</label>'+
+    '<label class="w"><span>Unidades neste veículo (se for teste)</span><input data-k="teste_un" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(un || "")+'"></label>';
+}
 function textoDoc(x){ return [x.d ? "Doc. " + x.d : "Sem número de documento", x.c, x.p, "CE " + x.v, x.sit].filter(Boolean).join(" · "); }
 var BAL = (function(){
   var LOTE = 30, F = {q:"", aba:"pesar", ord:"ent", dir:-1, max:LOTE, aberta:""}, J, ROOT, REC;
@@ -412,6 +427,7 @@ var BAL = (function(){
       lib.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === ceAtual ? " selected" : "") + '>' + esc(textoDoc(x)) + '</option>'; }).join("") + '</select></label>';
     var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+(passo === 1 && PORTO.bal_ent_auto === false && !o.ent_reg_em && !/Desembarque de veículo/.test(o.finalidade || "") ? '<p class="bl-dica"><b>Entrada ainda não registrada no Portão Principal.</b> A pesagem só será salva depois desse registro.</p>' : "")+'<div class="fg bl-ctl">'+
       (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+campoDoc+
+      (function(){ var w = pesoDe(J, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper || operDe(o)); return (w ? '<p class="w bl-dica">'+PESO_TXT[w]+'</p>' : "") + (w === "A" || o.teste === "Sim" ? campoTeste(o.teste === "Sim", o.teste_un) : ""); })()+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
@@ -425,7 +441,8 @@ var BAL = (function(){
     if(d.querySelector("#bl-vz")) d.querySelector("#bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")){ d.close(); vazio(o); } };
     d.querySelector("#bl-ok").onclick = function(){
       var p = +d.querySelector("#bl-p").value.replace(/\D/g, ""), m = {};
-      Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.value.trim(); });
+      Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.type === "checkbox" ? (el.checked ? "Sim" : "") : el.value.trim(); });
+      if(m.teste === "Sim" && !(+m.teste_un > 0)) return say("bl-m", "Informe quantas unidades o veículo leva no teste.", true);
       if(!p) return say("bl-m", "Informe o peso.", true);
       if(campoDoc && !m.ce) return say("bl-m", "Escolha o documento da carga.", true);
       if(passo === 1){
@@ -494,7 +511,7 @@ var BAL = (function(){
         return '<tr data-id="'+esc(o.id)+'" class="'+(s[1] ? "s-" + s[1] : "")+(ab ? " aberta" : "")+'">'+
           '<td class="c-placa"><b>'+esc(o.placa || "—")+'</b>'+(o.carreta ? '<small>'+esc(o.carreta)+'</small>' : "")+'</td>'+
           '<td class="c-num">'+esc(o.nome)+'</td><td class="c-ent">'+esc(ent.indexOf(hoje) === 0 ? ent.slice(11) : ent)+'</td>'+
-          '<td class="c-mot">'+esc(o.motorista || "—")+'</td><td class="c-transp">'+esc(o.transp || "—")+'</td><td class="c-prod">'+esc(o.produto || "—")+'</td>'+
+          '<td class="c-mot">'+esc(o.motorista || "—")+'</td><td class="c-transp">'+esc(o.transp || "—")+'</td><td class="c-prod">'+esc(o.produto || "—")+(o.teste === "Sim" ? '<small class="bl-tag">Pesagem de teste</small>' : pesoDe(J, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper) === "N" ? '<small class="bl-tag">Não precisa pesar</small>' : "")+'</td>'+
           '<td class="c-liq">'+num(o.peso1)+'</td><td class="c-liq">'+num(o.peso2)+'</td><td class="c-liq"><b>'+num(o.liquido)+'</b></td>'+
           '<td class="c-sit"><span class="chip '+s[1]+'">'+esc(s[0])+'</span></td><td class="c-acts"><div>'+b+'</div></td></tr>'+
           (ab ? '<tr class="pg-acoes"><td colspan="11"><div>'+b+'</div></td></tr>' : "");
@@ -547,7 +564,7 @@ var BAL = (function(){
         toast("Esta entrada é antiga e não tem destino. Use Editar para informar o destino e a finalidade e tente de novo.", true);
         return;
       }
-      var novo = copia(o, {id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", sai_em:"", gate_sai:"", solicit:""});
+      var novo = copia(o, {teste:"", teste_un:"", id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", sai_em:"", gate_sai:"", solicit:""});
       if(vira && !taraNova){ novo.peso1 = o.peso1; if(peso2) novo.peso2 = peso2; else novo.vazio = "Sim"; }
       var aberta = grupo(o);
       if(aberta === "saida") return say("bl-m", "Registre antes a saída da viagem atual.", true);
@@ -728,6 +745,7 @@ var DEST = (function(){
         '<label id="pg-cli-w" hidden><span id="pg-cli-t">Cliente</span><select data-k="cliente" id="pg-cli"' + dis + '>' + opcoes(col(j, "cliente").op || [], r0.cliente || "", "Selecione…") + '</select></label>' +
         '<label class="w" id="pg-ce2-w" hidden><span>Documento</span><select data-k="ce" id="pg-ce2"' + dis + '>' + lotesPorto(j, r0.cliente, r0.ce) + '</select></label>' +
         '<label id="pg-prod-w" hidden><span>Produto</span><select data-k="produto" id="pg-prod"' + dis + '>' + opcoes(col(j, "produto").op || [], r0.produto || "", "Selecione…") + '</select></label>' +
+        '<div class="w" id="pg-peso" hidden><p class="bl-dica"></p><div class="fg" id="pg-teste">' + campoTeste(r0.teste === "Sim" && !dup, dup ? "" : r0.teste_un) + '</div></div>' +
         '<label class="w"><span>Observações</span><textarea class="cd-ta" data-k="obs" maxlength="300"' + dis + '>' + esc(r0.obs) + '</textarea></label>' +
       '</div></div>' +
       '<div class="msg" id="pg-msg"></div><div class="btns"><button class="btn" type="button" data-x>' + (ro ? "Fechar" : "Cancelar") + '</button>' + (ro ? "" : '<button class="btn pri" type="button" id="pg-ok">Salvar</button>') + '</div>', true);
@@ -812,6 +830,12 @@ var DEST = (function(){
       box.hidden = !l.length;
       box.innerHTML = l.length ? '<b>Documentos da carga (longo curso / Mercosul)</b><ul>' + l.map(function(x){ return '<li>' + esc(textoDoc(x)) + '</li>'; }).join("") + '</ul>' : "";
     }
+    function pintaPeso(){   /* o que foi marcado no Line-up para este produto */
+      var box = dg.querySelector("#pg-peso"), w = cargaNavio() ? pesoDe(j, selEmb.value, selProd.value, selCli.value, S.f) : "";
+      box.hidden = !w; box.querySelector("p").innerHTML = w ? PESO_TXT[w] : "";
+      dg.querySelector("#pg-teste").hidden = w !== "A";
+    }
+    selProd.addEventListener("change", pintaPeso); selCli.addEventListener("change", pintaPeso);
     function poeOpcao(sl, v){ if(!v) return; if(!Array.prototype.some.call(sl.options, function(o){ return o.value === v; })){ var o = document.createElement("option"); o.value = v; o.textContent = v; sl.appendChild(o); } sl.value = v; }
     function lote(){ return (col(j, "ce").lbl || []).filter(function(x){ return x.v === selCe2.value; })[0]; }
     function pintaCarga(){   /* escolhe o cliente; em instalação portuária aparecem os documentos dele; o documento escolhido define o produto */
@@ -822,7 +846,7 @@ var DEST = (function(){
       dg.querySelector("#pg-prod-w > span").textContent = cn && !noronha() ? "Produto *" : "Produto";
       if(!(c && porto)) selCe2.value = "";
       selCli.disabled = ro; selProd.disabled = ro || !!lt;   /* com o documento escolhido, o produto vem dele */
-      pintaEscolha(); pintaDocs();
+      pintaEscolha(); pintaDocs(); pintaPeso();
       if(c && porto) pendencias(dg.querySelector("#pg-ce2-w"), !selCli.value ? [] : ((j.def && j.def.lotes) || []).filter(function(x){ return x.at && x.fl === "Descarga" && norm(x.c) === norm(selCli.value); }));
     }
     function pintaLote(){   /* trocou o cliente: a lista de documentos acompanha; se o escolhido não é dele, sai */
@@ -1265,7 +1289,7 @@ var PORT = (function(){
     d.querySelector("#dp-ok").onclick = function(){
       var bt = this; bt.disabled = true; say("dp-m", "Salvando…");
       var reg = {}; Object.keys(o).forEach(function(k){ reg[k] = o[k]; });
-      ["id", "nome", "ent_em", "peso1", "pes1_em", "peso2", "pes2_em", "liquido", "vazio", "virou", "aut", "aut_em", "conf", "sai_em", "gate_sai", "solicit", "orig1", "orig2"].forEach(function(k){ reg[k] = ""; });
+      ["id", "nome", "ent_em", "peso1", "pes1_em", "peso2", "pes2_em", "liquido", "vazio", "virou", "aut", "aut_em", "conf", "sai_em", "gate_sai", "solicit", "orig1", "orig2", "teste", "teste_un"].forEach(function(k){ reg[k] = ""; });
       post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ d.close(); SIS.guarda(r); atualiza(r); toast("Entrada duplicada."); }, function(x){ bt.disabled = false; say("dp-m", x.message, true); });
     };
   }
