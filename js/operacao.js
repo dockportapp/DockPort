@@ -436,6 +436,8 @@ var BAL = (function(){
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
+    /* o tipo de operação vem da entrada autorizada e não se altera na Balança; só fica aberto se a entrada não permitir defini-lo */
+    var so = d.querySelector('[data-k="oper"]'); if(so && so.value) so.disabled = true;
     var sb = d.querySelector('[data-k="bal'+passo+'"]');
     var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
     if(sb) sb.addEventListener("change", escolhe);
