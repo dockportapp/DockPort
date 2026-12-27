@@ -324,7 +324,7 @@ var SIS = (function(){
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var ABAS = ["todas","rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
   /* Armazenagem: uma única janela (js/armazem.js); estas são as abas dela */
-  var ARM_ = [["arm-estoque","Armazenagem"],["arm-enderecos","Armazenagem"],["arm-etiquetas","Armazenagem"],["arm-historico","Armazenagem"]];
+  var ARM_ = [["arm-estoque","Armazenagem"],["arm-enderecos","Armazenagem"],["arm-etiquetas","Armazenagem"],["arm-aduaneiro","Armazenagem"],["arm-historico","Armazenagem"]];
   var SECOES = [
     {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["empresas","Empresas"],["embarcacoes","Embarcações"],
@@ -344,8 +344,7 @@ var SIS = (function(){
       ["atracados","Operações de Cais","Previstas, fundeadas e atracadas, cada uma na sua aba"],
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }]]},
-    {id:"armazens", direto:"arm-estoque", nome:"Armazenagem", desc:"Estoque, endereços, etiquetas e histórico dos armazéns.", ic:ic('<path d="M2.5 11 5.6 7.4 12 5.2l6.4 2.2 3.1 3.6"/><path d="M4.8 10.2V20M19.2 10.2V20"/><path d="M2.5 20h19"/><rect x="8" y="12.8" width="8" height="7.2"/><path d="M8 16.4h8"/><path d="M9.4 9.7h.01M12 9.7h.01M14.6 9.7h.01"/>'), itens:ARM_},
-    {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
+    {id:"armazens", direto:"arm-estoque", nome:"Armazenagem", desc:"Estoque, planta, etiquetas, rotinas aduaneiras e histórico dos armazéns.", ic:ic('<path d="M2.5 11 5.6 7.4 12 5.2l6.4 2.2 3.1 3.6"/><path d="M4.8 10.2V20M19.2 10.2V20"/><path d="M2.5 20h19"/><rect x="8" y="12.8" width="8" height="7.2"/><path d="M8 16.4h8"/><path d="M9.4 9.7h.01M12 9.7h.01M14.6 9.7h.01"/>'), itens:ARM_},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["desatracados","Histórico de Embarcações","Embarcações desatracadas, que já deixaram o cais (consulta, filtro e impressão)"],
       ["mv-terminal","Trânsito de Veículos no Porto","Quais caminhões estão dentro do porto agora (consulta)"],
@@ -1272,7 +1271,7 @@ var SIS = (function(){
     function tiposMarcados(){ var g = dg.querySelector('[data-km="tipos"]'); return g ? Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }) : []; }
     function tpOk(c, tipos){ return !c.tp || c.tp.some(function(t){ return tipos.indexOf(t) >= 0; }); }
     if(ent === "areas" && rec && EDIT.admin && /armaz|p[aá]tio/i.test(rec.tipo)){   /* posições do armazém/pátio (js/armazem.js) */
-      var bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.textContent = "Posições (ruas, blocos, níveis)";
+      var bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.textContent = "Planta e posições";
       bp.onclick = function(){ ARM.posicoes(rec.nome); }; dg.querySelector(".btns").prepend(bp);
     }
     var pb = dg.querySelector('[data-k="proibida"]'), pm = dg.querySelector('[data-k="proib_motivo"]');   /* o motivo só se preenche com a proibição marcada */

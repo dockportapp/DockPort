@@ -1,5 +1,6 @@
 /* Armazenagem: estoque por lote (vem dos documentos e pesagens), endereços, etiquetas e histórico */
 window.ARM = (function(){
+  var CSS = '<style>.arm-t{overflow:auto}.arm-t table{width:100%;border-collapse:collapse;font-size:13px}.arm-t th,.arm-t td{padding:6px 8px;border-bottom:1px solid #8884;text-align:left}.arm-b{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.arm-b input,.arm-b select{width:auto;max-width:100%}.arm-e{min-width:92px;padding:8px;border:0;border-radius:6px;color:#fff;cursor:pointer}.arm-livre{background:#2e7d4f}.arm-parcial{background:#a86b00}.arm-ocupado{background:#2c5f9e}.arm-bloqueado{background:#a33}.arm-planta{overflow:auto;border:3px solid #8888;border-radius:8px;padding:10px;margin-bottom:14px}.arm-rua{display:flex;gap:4px;align-items:center}.arm-rua>b{min-width:36px}.arm-rua .arm-e{flex:none;min-width:64px}.arm-corredor{height:18px;margin:4px 0 4px 40px;border-top:1px dashed #8886;border-bottom:1px dashed #8886}.arm-img{position:relative;touch-action:pan-y;user-select:none}.arm-img img{display:block;width:100%}.arm-img .arm-e{position:absolute;min-width:0;padding:0;font-size:11px;overflow:hidden;opacity:.82;border:1px solid #fff}.arm-img.marcando{touch-action:none;cursor:crosshair}</style>';
   var el, tela_, J;
   function q(s){ return el.querySelector(s); }
   function n(v){ return (Number(v) || 0).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
@@ -8,9 +9,86 @@ window.ARM = (function(){
   function lote(id){ return J.lotes.filter(function(l){ return l.id === id; })[0] || {}; }
   function ops(lista, v, t){ return lista.map(function(x){ return '<option value="' + esc(x[v]) + '">' + esc(t(x)) + '</option>'; }).join(""); }
   function enviar(b, ok){ b.acao = b.acao || "arm_lista"; return post(b).then(function(j){ J = j; desenha(); if(ok) toast(ok); }, function(e){ toast(e.message, true); }); }
+  /* planta baixa vista de cima: cada linha é uma rua, cada quadro um bloco (somando os níveis), com o corredor entre as ruas */
+  function planta(lista){
+    var ruas = {}, cmp = function(a, b){ return a.localeCompare(b, "pt-BR", {numeric:true}); };
+    lista.forEach(function(e){ var r = ruas[e.rua] = ruas[e.rua] || {}; (r[e.bloco] = r[e.bloco] || []).push(e); });
+    return '<div class="arm-planta">' + Object.keys(ruas).sort(cmp).map(function(r){
+      return '<div class="arm-rua"><b>' + esc(r) + '</b>' + Object.keys(ruas[r]).sort(cmp).map(function(b){
+        var p = ruas[r][b], qtd = 0, cap = 0, usos = [];
+        p.forEach(function(e){ qtd += e.qtd; if(e.status !== "bloqueado") cap += e.cap; if(e.uso !== "Normal" && usos.indexOf(e.uso) < 0) usos.push(e.uso); });
+        var st = !cap ? "bloqueado" : !qtd ? "livre" : qtd < cap ? "parcial" : "ocupado";
+        return '<button type="button" class="arm-e arm-' + st + '" data-pl="' + esc([p[0].area, r, b].join("|")) + '" title="' + st + '">' + esc(b) + '<br>' + qtd + "/" + cap + (usos.length ? '<br>' + esc(usos.join(", ")) : "") + '</button>';
+      }).join("") + '</div>';
+    }).join('<div class="arm-corredor"></div>') + '</div>';
+  }
+  /* imagem da planta com os blocos marcados por cima (posições em % da imagem) */
+  function desenho(img, marcas, lista, marcando){
+    return '<div class="arm-img' + (marcando ? " marcando" : "") + '"><img src="' + esc(img) + '" alt="Planta baixa" draggable="false">' + Object.keys(marcas).map(function(k){
+      var p = lista.filter(function(e){ return e.rua + "|" + e.bloco === k; }), m = marcas[k]; if(!p.length) return "";
+      var qtd = 0, cap = 0; p.forEach(function(e){ qtd += e.qtd; if(e.status !== "bloqueado") cap += e.cap; });
+      var st = !cap ? "bloqueado" : !qtd ? "livre" : qtd < cap ? "parcial" : "ocupado";
+      return '<button type="button" class="arm-e arm-' + st + '" data-pl="' + esc(p[0].area + "|" + k) + '" title="' + st + '" style="left:' + Number(m[0]) + '%;top:' + Number(m[1]) + '%;width:' + Number(m[2]) + '%;height:' + Number(m[3]) + '%">' + esc(k.replace("|", " ")) + '<br>' + qtd + "/" + cap + '</button>';
+    }).join("") + '</div>';
+  }
+  function carregarPlantas(){
+    [].forEach.call(el.querySelectorAll("[data-planta]"), function(div){
+      var area = div.getAttribute("data-planta");
+      post({acao:"arm_planta", area:area}).then(function(j){
+        if(!j.img) return;
+        var l = J.enderecos.filter(function(e){ return e.area === area; }), fora = l.filter(function(e){ return !j.marcas[e.rua + "|" + e.bloco]; });
+        div.innerHTML = desenho(j.img, j.marcas, l) + (fora.length ? '<p>Blocos ainda não marcados na planta:</p>' + planta(fora) : "");
+      }, function(e){ toast(e.message, true); });
+    });
+  }
+  /* reduz a imagem antes de enviar, para caber na planilha */
+  function reduzir(arquivo, ok){
+    var r = new FileReader();
+    r.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var lado = 1600, c = document.createElement("canvas"), url;
+        do { var f = Math.min(1, lado / Math.max(im.width, im.height)); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f);
+          var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+          url = c.toDataURL("image/jpeg", 0.8); lado *= 0.8; } while(url.length > 880000);
+        ok(url);
+      };
+      im.onerror = function(){ toast("Envie a planta em imagem (JPG ou PNG).", true); };
+      im.src = r.result;
+    };
+    r.readAsDataURL(arquivo);
+  }
+  function editor(d, area){
+    var img = "", marcas = {}, lista = [], novaImg = false, ini = null;
+    var $d = function(id){ return d.querySelector("#" + id); };
+    function pinta(){
+      var sel = $d("pm-s").value, blocos = lista.map(function(e){ return e.rua + "|" + e.bloco; }).filter(function(k, i, a){ return a.indexOf(k) === i; }).sort();
+      $d("pm-s").innerHTML = blocos.map(function(k){ return '<option value="' + esc(k) + '">' + esc(k.replace("|", " ")) + (marcas[k] ? " ✓" : "") + '</option>'; }).join("");
+      if(blocos.indexOf(sel) >= 0) $d("pm-s").value = sel;
+      $d("pm-d").innerHTML = img ? desenho(img, marcas, lista, true) : "<p>Nenhuma imagem enviada.</p>";
+    }
+    function carrega(){ post({acao:"arm_planta", area:area}).then(function(j){ img = j.img; marcas = j.marcas; pinta(); }, function(e){ say("ps-m", e.message, true); }); }
+    $d("pm-f").onchange = function(){ if(this.files[0]) reduzir(this.files[0], function(u){ img = u; novaImg = true; marcas = {}; pinta(); say("ps-m", "Imagem carregada. Marque os blocos e salve."); }); };
+    var ponto = function(e, box){ var r = box.getBoundingClientRect(), p = function(v){ return Math.max(0, Math.min(100, v * 100)); }; return [p((e.clientX - r.left) / r.width), p((e.clientY - r.top) / r.height)]; };
+    $d("pm-d").onpointerdown = function(e){ var box = e.target.closest(".arm-img"); if(!box || !$d("pm-s").value) return; e.preventDefault(); ini = ponto(e, box); box.setPointerCapture(e.pointerId); };
+    $d("pm-d").onpointerup = function(e){
+      var box = d.querySelector("#pm-d .arm-img"); if(!ini || !box) return;
+      var f = ponto(e, box), w = Math.abs(f[0] - ini[0]), h = Math.abs(f[1] - ini[1]);
+      marcas[$d("pm-s").value] = w < 2 || h < 2 ? [Math.min(ini[0], 90), Math.min(ini[1], 92), 10, 8] : [Math.min(ini[0], f[0]), Math.min(ini[1], f[1]), w, h];
+      ini = null; pinta();
+    };
+    $d("pm-x").onclick = function(){ delete marcas[$d("pm-s").value]; pinta(); };
+    $d("pm-ok").onclick = function(){
+      if(!img) return say("ps-m", "Envie a imagem da planta primeiro.", true);
+      var bt = this; bt.disabled = true; say("ps-m", "Salvando…");
+      post({acao:"arm_planta_salvar", area:area, img:novaImg ? img : "", marcas:marcas}).then(function(){ bt.disabled = false; novaImg = false; say("ps-m", "Planta salva."); }, function(e){ bt.disabled = false; say("ps-m", e.message, true); });
+    };
+    carrega();
+    return function(l){ lista = l; pinta(); };
+  }
   function tela(alvo, qual){
     el = alvo; tela_ = qual;
-    el.innerHTML = '<style>.arm-t{overflow:auto}.arm-t table{width:100%;border-collapse:collapse;font-size:13px}.arm-t th,.arm-t td{padding:6px 8px;border-bottom:1px solid #8884;text-align:left}.arm-b{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.arm-b input,.arm-b select{width:auto;max-width:100%}.arm-e{min-width:92px;padding:8px;border:0;border-radius:6px;color:#fff;cursor:pointer}.arm-livre{background:#2e7d4f}.arm-parcial{background:#a86b00}.arm-ocupado{background:#2c5f9e}.arm-bloqueado{background:#a33}</style><div>Carregando…</div>';
+    el.innerHTML = '' + CSS + '<div>Carregando…</div>';
     enviar({});
   }
   function desenha(){
@@ -18,25 +96,40 @@ window.ARM = (function(){
     if(tela_ === "arm-estoque"){
       var est = J.lotes.filter(function(l){ return l.saldo > 0; }), travado = est.filter(function(l){ return /Amarelo|Vermelho|Cinza/.test(l.canal); });
       h = '<p><b>' + est.length + '</b> lote(s) em estoque · <b>' + n(est.reduce(function(s, l){ return s + l.saldo; }, 0)) + ' t</b> · <b>' + travado.length + '</b> em canal amarelo, vermelho ou cinza</p><div class="arm-b"><input id="arm-f" placeholder="Buscar documento, cliente, NCM, navio…"></div>' +
-        tab(["Lote / mercadoria","Cliente","Documento","Canal / status","Saldo (t)","Alertas"], est.map(function(l){ return tr([esc(l.nome) + '<br>' + esc(l.produto) + (l.ncm ? " · " + esc(l.ncm) : ""), esc(l.cliente) + '<br>' + esc(l.navio), esc(l.di), esc(l.canal || "—") + '<br>' + esc(l.status), n(l.saldo), esc(l.alerta)]); }));
+        tab(["Lote / mercadoria","Cliente","Documento","Canal / status","Saldo (t)","Alertas"], est.map(function(l){ return tr([esc(l.nome) + '<br>' + esc(l.produto) + (l.ncm ? " · " + esc(l.ncm) : ""), esc(l.cliente) + '<br>' + esc(l.navio), esc((l.tipo_doc ? l.tipo_doc + " " : "") + l.di), esc(l.canal || "—") + '<br>' + esc(l.status), n(l.saldo), esc(l.alerta)]); }));
     } else if(tela_ === "arm-enderecos"){
       h = '<p>Toque numa posição para ver o conteúdo ou bloquear. As posições são criadas em Cadastros &gt; Áreas, abrindo o armazém ou pátio.</p>';
-      var g = {};
-      J.enderecos.forEach(function(e){ var k = e.area + " · " + e.rua + " · " + e.bloco; (g[k] = g[k] || []).push(e); });
-      Object.keys(g).sort().forEach(function(k){ h += '<h3>' + esc(k) + '</h3><div class="arm-b">' + g[k].map(function(e){ return '<button class="arm-e arm-' + e.status + '" data-e="' + esc(e.codigo) + '">N' + esc(e.nivel) + " · " + e.qtd + "/" + e.cap + '<br>' + e.status + (e.uso !== "Normal" ? '<br>' + esc(e.uso) : "") + '</button>'; }).join("") + '</div>'; });
+      h += '<p>Verde: livre · amarelo: parcial · azul: ocupado · vermelho: bloqueado.</p>';
+      if(!J.areas.length) h += '<p><b>Nenhum armazém ou pátio encontrado.</b> Em Cadastros &gt; Áreas, salve a área com o Tipo principal "Armazém" ou "Pátio".</p>';
+      J.areas.forEach(function(a){
+        var l = J.enderecos.filter(function(e){ return e.area === a.nome; });
+        h += '<h3>' + esc(a.nome) + '</h3>' + (J.comPlanta && J.comPlanta.indexOf(a.nome) >= 0 ? '<div data-planta="' + esc(a.nome) + '">' + (l.length ? planta(l) : "") + '</div>' : l.length ? planta(l) : '<p>Ainda sem planta: nenhuma posição criada.</p>') + (EDIT.admin ? '<div class="arm-b"><button type="button" class="btn" data-pos="' + esc(a.nome) + '">Planta e posições</button></div>' : "");
+      });
       h += '<div id="e-d"></div>';
     } else if(tela_ === "arm-etiquetas"){
       h = '<div class="arm-b"><select id="v-l">' + ops(J.lotes, "id", function(l){ return l.nome + " · " + l.cliente + " · " + l.produto; }) + '</select><select id="v-t"><option>Volume</option><option>Palete</option><option>Contêiner</option><option>Big Bag</option></select><input id="v-q" type="number" min="1" max="200" value="1" title="Quantidade de etiquetas"><input id="v-p" type="number" min="0" placeholder="kg por unidade"><input id="v-c" placeholder="Nº do contêiner"><button class="btn pri" data-a="gerar">Gerar etiquetas</button></div>' +
         '<div class="arm-b">Marcadas: <select id="v-e">' + ops(J.enderecos.filter(function(e){ return e.status === "livre" || e.status === "parcial"; }), "codigo", function(e){ return e.codigo + (e.uso !== "Normal" ? " (" + e.uso + ")" : ""); }) + '</select><button class="btn" data-a="mover">Endereçar</button><button class="btn" data-a="avaria">Registrar avaria</button><button class="btn dng" data-a="expedir">Dar saída</button><button class="btn" data-a="imprimir">Imprimir 10×15</button></div><div class="arm-b"><input id="arm-f" placeholder="Buscar etiqueta, contêiner, documento…"></div>' +
         tab(["","Etiqueta","Lote / documento","Tipo","Endereço","Peso (kg)","Situação"], J.volumes.map(function(v){ var l = lote(v.lote); return tr(['<input type="checkbox" value="' + esc(v.codigo) + '">', esc(v.codigo) + (v.conteiner ? '<br>' + esc(v.conteiner) : ""), esc(l.nome) + '<br>' + esc(l.di), esc(v.tipo), esc(v.endereco || "—"), n(v.peso), esc(v.status) + (v.avaria ? '<br>⚠ ' + esc(v.avaria) : "")]); }));
+    } else if(tela_ === "arm-aduaneiro"){
+      h = '<div class="arm-b"><select id="r-t"><option value="Bloqueio">Bloquear mercadoria</option><option value="Amostra">Retirada de amostra</option><option value="Desdobramento">Desdobrar lote</option><option value="Entreposto">Registrar entreposto</option></select><select id="r-l">' + ops(J.lotes, "id", function(l){ return l.nome + " · " + l.cliente + " · " + l.produto; }) + '</select></div>' +
+        '<div class="arm-b"><input id="r-n" placeholder="Órgão, dono da parte ou beneficiário"><input id="r-q" type="number" min="0" step="0.001" placeholder="Quantidade"><label>Vencimento <input id="r-v" type="date"></label><input id="r-o" placeholder="Motivo ou observação"><button class="btn pri" data-a="rotina">Registrar</button></div>' +
+        '<p>Amostra: quantidade na unidade coletada. Desdobramento: toneladas (não altera o saldo do lote).</p><div class="arm-b"><input id="arm-f" placeholder="Buscar lote, rotina, nome…"></div>' +
+        tab(["Rotina","Lote","Nome / quantidade","Vencimento","Observação","Registro","Situação"], J.rotinas.map(function(r){ return tr([esc(r.tipo), esc(lote(r.lote).nome), esc(r.nome) + (r.qtd ? '<br>' + esc(r.qtd) : ""), esc(r.venc.split("-").reverse().join("/")), esc(r.obs), esc(r.data) + '<br>' + esc(r.usuario), r.fim ? "Encerrado " + esc(r.fim) + '<br>' + esc(r.fimPor) + ": " + esc(r.fimMotivo) : r.tipo === "Amostra" ? "Registrada" : '<button type="button" class="btn" data-a="encerrar" data-id="' + esc(r.id) + '">' + (r.tipo === "Bloqueio" ? "Desbloquear" : "Encerrar") + '</button>']); }));
     } else h = '<div class="arm-b"><input id="arm-f" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = '<div class="arm-b" role="tablist">' + [["arm-estoque","Estoque"],["arm-enderecos","Endereços e mapa"],["arm-etiquetas","Etiquetas e movimentação"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="btn' + (a[0] === tela_ ? " pri" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '">' + a[1] + '</button>'; }).join("") + '</div>' + h;
+    el.lastChild.innerHTML = '<div class="arm-b" role="tablist">' + [["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas e movimentação"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="btn' + (a[0] === tela_ ? " pri" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '">' + a[1] + '</button>'; }).join("") + '</div>' + h;
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tr"), function(r, i){ if(i) r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
+    if(tela_ === "arm-enderecos") carregarPlantas();
   }
   function clique(ev){
     var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
+    var cp = ev.target.closest("[data-pos]"); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
+    var pl = ev.target.closest("[data-pl]");
+    if(pl){   /* bloco da planta: mostra os níveis dele */
+      q("#e-d").innerHTML = '<h3>' + esc(pl.getAttribute("data-pl").split("|").join(" · ")) + '</h3><div class="arm-b">' + J.enderecos.filter(function(x){ return [x.area, x.rua, x.bloco].join("|") === pl.getAttribute("data-pl"); }).map(function(x){ return '<button type="button" class="arm-e arm-' + x.status + '" data-e="' + esc(x.codigo) + '">Nível ' + esc(x.nivel) + '<br>' + x.qtd + "/" + x.cap + '</button>'; }).join("") + '</div>';
+      return;
+    }
     if(p){
       var e = J.enderecos.filter(function(x){ return x.codigo === p.getAttribute("data-e"); })[0];
       q("#e-d").innerHTML = '<h3>' + esc(e.codigo) + '</h3>' + tab(["Etiqueta","Cliente","Tipo"], J.volumes.filter(function(v){ return v.endereco === e.codigo; }).map(function(v){ return tr([esc(v.codigo), esc(lote(v.lote).cliente), esc(v.tipo)]); })) + '<button class="btn" data-a="bloq" data-c="' + esc(e.codigo) + '">' + (e.status === "bloqueado" ? "Desbloquear" : "Bloquear para manutenção") + '</button>';
@@ -44,6 +137,8 @@ window.ARM = (function(){
     }
     if(!b) return;
     var a = b.getAttribute("data-a"), v = function(id){ return q(id).value; };
+    if(a === "rotina") return enviar({acao:"arm_rotina", tipo:v("#r-t"), lote:v("#r-l"), nome:v("#r-n"), qtd:v("#r-q"), venc:v("#r-v"), obs:v("#r-o")}, "Registrado.");
+    if(a === "encerrar"){ var mot = (prompt("Motivo:") || "").trim(); if(mot) enviar({acao:"arm_encerrar", id:b.getAttribute("data-id"), obs:mot}, "Encerrado."); return; }
     if(a === "bloq") return enviar({acao:"arm_bloquear", codigo:b.getAttribute("data-c")}, "Posição atualizada.");
     if(a === "gerar") return enviar({acao:"arm_gerar", lote:v("#v-l"), tipo:v("#v-t"), qtd:v("#v-q"), peso:v("#v-p"), conteiner:v("#v-c")}, "Etiquetas geradas.");
     var ids = [].map.call(el.querySelectorAll("td input:checked"), function(c){ return c.value; });
@@ -65,15 +160,17 @@ window.ARM = (function(){
   /* cadastro das posições: aberto dentro de Cadastros > Áreas */
   function posicoes(area){
     var campo = function(id, t){ return '<label><span>' + t + '</span><input id="' + id + '" type="number" min="1" value="1"></label>'; };
-    var d = dlg('<h2>Posições · ' + esc(area) + '</h2><p id="ps-t">Carregando…</p><div class="fg">' + campo("ps-r", "Ruas (corredores)") + campo("ps-b", "Blocos por rua") + campo("ps-n", "Níveis (altura)") + campo("ps-c", "Volumes por posição") +
-      '<label><span>Finalidade</span><select id="ps-u"><option>Normal</option><option>Avaria</option><option>Retido</option><option>Vistoria</option></select></label></div><div class="msg" id="ps-m"></div><div class="btns"><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ps-ok">Criar posições</button></div>');
+    var d = dlg(CSS + '<h2>Planta baixa · ' + esc(area) + '</h2><p id="ps-t">Carregando…</p><div class="fg">' + campo("ps-r", "Ruas (corredores)") + campo("ps-b", "Blocos por rua") + campo("ps-n", "Níveis (altura)") + campo("ps-c", "Volumes por posição") +
+      '<label><span>Finalidade</span><select id="ps-u"><option>Normal</option><option>Avaria</option><option>Retido</option><option>Vistoria</option></select></label></div><h3>Imagem da planta</h3><div class="arm-b"><input id="pm-f" type="file" accept="image/png,image/jpeg"></div><div class="arm-b">Escolha o bloco e arraste sobre a imagem: <select id="pm-s"></select><button type="button" class="btn" id="pm-x">Tirar bloco</button><button type="button" class="btn pri" id="pm-ok">Salvar planta</button></div><div id="pm-d"></div><div class="msg" id="ps-m"></div><div class="btns"><button type="button" class="btn" data-x>Fechar</button><button type="button" class="btn pri" id="ps-ok">Criar posições</button></div>', true);
     var v = function(id){ return d.querySelector("#" + id).value; };
-    var conta = function(j){ d.querySelector("#ps-t").textContent = j.enderecos.filter(function(e){ return e.area === area; }).length + " posição(ões) já cadastrada(s). As que já existem não são alteradas."; };
+    var conta = function(j){ var l = j.enderecos.filter(function(e){ return e.area === area; }); d.querySelector("#ps-t").textContent = l.length + " posição(ões) já cadastrada(s). As que já existem não são alteradas."; marcar(l); };
+    var marcar = editor(d, area);
     post({acao:"arm_lista"}).then(conta, function(e){ say("ps-m", e.message, true); });
     d.querySelector("#ps-ok").onclick = function(){
       var bt = this; bt.disabled = true; say("ps-m", "Criando…");
       post({acao:"arm_enderecos", area:area, ruas:v("ps-r"), blocos:v("ps-b"), niveis:v("ps-n"), cap:v("ps-c"), uso:v("ps-u")}).then(function(j){ bt.disabled = false; conta(j); say("ps-m", "Pronto."); }, function(e){ bt.disabled = false; say("ps-m", e.message, true); });
     };
+    return d;
   }
   return {tela:tela, posicoes:posicoes};
 })();
