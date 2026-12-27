@@ -3589,12 +3589,13 @@ function cadExcluir_(u, b) {
 }
 
 /* ---- Armazenagem: endereços, etiquetas e histórico. Os lotes e saldos vêm dos documentos (CAD_DUIMP) e pesagens. ---- */
-var ARM_CAB_ = {ARM_ENDERECOS: ['Código', 'Área', 'Rua', 'Bloco', 'Nível', 'Capacidade', 'Bloqueado'],
+var ARM_CAB_ = {ARM_ENDERECOS: ['Código', 'Área', 'Rua', 'Bloco', 'Nível', 'Capacidade', 'Bloqueado', 'Finalidade'],
   ARM_VOLUMES: ['Etiqueta', 'Lote (id)', 'Tipo', 'Contêiner', 'Peso (kg)', 'Endereço', 'Situação', 'Avaria'],
   ARM_MOVIMENTOS: ['Data', 'Usuário', 'Etiqueta', 'Movimento', 'Origem', 'Destino', 'Observação']};
 function armAba_(nome) {
   var s = ss_().getSheetByName(nome);
   if (!s) { s = ss_().insertSheet(nome); s.appendRow(ARM_CAB_[nome]); s.setFrozenRows(1); }
+  else s.getRange(1, 1, 1, ARM_CAB_[nome].length).setValues([ARM_CAB_[nome]]);   /* aba de versão anterior ganha o cabeçalho novo */
   return s;
 }
 function armLer_(nome) { var s = armAba_(nome), n = s.getLastRow(); return n > 1 ? s.getRange(2, 1, n - 1, ARM_CAB_[nome].length).getValues().map(function (r) { return r.map(String); }) : []; }
@@ -3616,10 +3617,16 @@ function armazem_(u, b) {
     var mov = function (et, tipo, de, para, obs) { movs.push([agora, u.nome, et, tipo, de, para, obs || '']); };
     var ocupa = function (c) { return vols.filter(function (v) { return v[5] === c && v[6] !== 'Expedida'; }).length; };
     if (op === 'arm_enderecos') {
-      var area = T(b.area), rua = T(b.rua).toUpperCase(), bloco = T(b.bloco).toUpperCase(), niveis = Math.min(20, parseInt(b.niveis, 10) || 0), cap = parseInt(b.cap, 10) || 0;
-      if (!area || !rua || !bloco || niveis < 1 || cap < 1) throw erro('Informe área, rua, bloco, níveis e capacidade.');
-      var novos = [];
-      for (var i = 1; i <= niveis; i++) { var cod = [area, rua, bloco, 'N' + i].join('-'); if (!ends.some(function (e) { return e[0] === cod; })) novos.push([cod, area, rua, bloco, String(i), String(cap), '']); }
+      if (!u.admin) throw erro('Só o administrador cadastra posições.');
+      var area = T(b.area), int = function (v) { return parseInt(v, 10) || 0; };
+      var ruas = int(b.ruas), blocos = int(b.blocos), niveis = int(b.niveis), cap = int(b.cap), uso = ['Normal', 'Avaria', 'Retido', 'Vistoria'].indexOf(b.uso) >= 0 ? b.uso : 'Normal';
+      if (!area || ruas < 1 || blocos < 1 || niveis < 1 || cap < 1) throw erro('Informe ruas, blocos, níveis e capacidade.');
+      if (ruas > 99 || blocos > 99 || niveis > 20 || ruas * blocos * niveis > 500) throw erro('Crie no máximo 500 posições por vez.');
+      var novos = [], p2 = function (x) { return ('0' + x).slice(-2); };
+      for (var r = 1; r <= ruas; r++) for (var bl = 1; bl <= blocos; bl++) for (var nv = 1; nv <= niveis; nv++) {
+        var rua = 'R' + p2(r), bloco = 'B' + p2(bl), cod = [area, rua, bloco, 'N' + nv].join('-');
+        if (!ends.some(function (e) { return e[0] === cod; })) novos.push([cod, area, rua, bloco, String(nv), String(cap), '', uso]);
+      }
       armGravar_('ARM_ENDERECOS', ends.length + 2, novos); ends = ends.concat(novos);
     } else if (op === 'arm_bloquear') {
       ends.forEach(function (e, i) { if (e[0] === b.codigo) { e[6] = e[6] ? '' : 'sim'; armGravar_('ARM_ENDERECOS', i + 2, [e]); mov('', e[6] ? 'Bloqueio' : 'Desbloqueio', e[0], '', ''); } });
@@ -3653,7 +3660,7 @@ function armazem_(u, b) {
     return {ok: true,
       lotes: cadItens_('duimps').map(function (d) { return {id: d.id, nome: d.nome, cliente: d.cliente, produto: d.produto, ncm: d.ncm, di: d.di, navio: d.embarcacao, canal: d.canal || '', status: d.status_adu || '', saldo: Number(d.saldo_armazem) || 0, alerta: (d.alertas || []).map(function (a) { return a.txt; }).join(' ')}; }),
       areas: cadItensBase_('areas').filter(function (a) { return /armaz|p[aá]tio/i.test(a.tipo) && a.ativo !== 'nao'; }).map(function (a) { return {nome: a.nome}; }),
-      enderecos: ends.map(function (e) { var n = ocupa(e[0]), c = Number(e[5]); return {codigo: e[0], area: e[1], rua: e[2], bloco: e[3], nivel: e[4], cap: c, qtd: n, status: e[6] ? 'bloqueado' : !n ? 'livre' : n < c ? 'parcial' : 'ocupado'}; }),
+      enderecos: ends.map(function (e) { var n = ocupa(e[0]), c = Number(e[5]); return {codigo: e[0], area: e[1], rua: e[2], bloco: e[3], nivel: e[4], uso: e[7] || 'Normal', cap: c, qtd: n, status: e[6] ? 'bloqueado' : !n ? 'livre' : n < c ? 'parcial' : 'ocupado'}; }),
       volumes: vols.map(function (v) { return {codigo: v[0], lote: v[1], tipo: v[2], conteiner: v[3], peso: v[4], endereco: v[5], status: v[6], avaria: v[7]}; }),
       movs: hist.concat(movs).slice(-500).reverse()};
   } finally { lock.releaseLock(); }
