@@ -1644,7 +1644,7 @@ var PORT = (function(){
     /* só com a 1ª pesagem ainda não há líquido: mostra o peso no lugar certo (recebimento entra cheio; retirada entra vazio) */
     var pesos = b !== "" ? P("Peso Bruto", kg(b)) + P("Tara", kg(t)) + P("Peso Líquido", kg(o.liquido))
       : P(o.tipo === "Recebimento" ? "Peso Bruto" : o.tipo === "Retirada" ? "Tara" : "1ª pesagem", kg(o.peso1)) + (o.vazio ? P("Saída", "Vazio") : "");
-    var hoje = new Date().toLocaleDateString("pt-BR"), logo = PORTO.logo || CFG_LOGO_PADRAO;
+    var hoje = new Date().toLocaleDateString("pt-BR"), logo = logoPorto("azul");
     var via = function(n){
       return '<section class="tk-via">' +
         '<div class="tk-top"><img src="' + esc(logo) + '" alt="' + esc(PORTO.nome) + '"><div><div class="tk-faixa">PESAGEM DE ' + (saiu ? "SAÍDA" : "ENTRADA") + ' DE CARGA</div><div class="tk-num">ENTRADA Nº ' + esc(o.nome) + '</div></div></div>' +
@@ -1659,7 +1659,7 @@ var PORT = (function(){
     var css = '<style>' +
       '.tk{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:11px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.tk b{font-weight:700}.tk-via{padding:0 0 8px;margin:0 0 9px;border-bottom:2px dashed #000}.tk-via:last-child{border-bottom:0;margin:0}' +
-      '.tk-top{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}.tk-top img{display:block;max-width:125px;max-height:48px;margin:0 auto;object-fit:contain}' +
+      '.tk-top{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}.tk-top img{display:block;max-width:125px;max-height:78px;margin:0 auto;object-fit:contain}' +
       '.tk-faixa{background:#c0c0c0;text-align:center;font-weight:700;font-size:13px;letter-spacing:.14em;padding:2px 4px}.tk-num{text-align:center;font-weight:700;font-size:15px;letter-spacing:.06em;padding-top:2px}' +
       '.tk-dados{display:grid;grid-template-columns:1fr 215px;gap:8px;border-top:1px solid #000;margin-top:4px;padding-top:2px;min-height:96px}' +
       '.tk-l{display:grid;grid-template-columns:96px 1fr}.tk-l span{font-weight:700}.tk-l b{overflow-wrap:anywhere}' +
@@ -1698,10 +1698,10 @@ var PORT = (function(){
     var atr = o.embarcacao ? o.embarcacao + (o.viagem ? " / " + o.viagem : "") : "";
     var conts = [1, 2, 3, 4].map(function(n){ return '<div class="ae-ct"><span>Container '+n+' :</span><i></i><i class="m"></i>-<i class="p"></i><span class="lc">Lacre : <b>'+esc(n === 1 ? o.lacre || "" : "")+'</b></span></div>'; }).join("");
     var docTipo = o.doc_tipo || (o.di ? "Documento da carga" : ""), docNum = [o.di, o.docs].filter(function(v, i, a){ return v && a.indexOf(v) === i; }).join("; ");
-    var logo = PORTO.logo || CFG_LOGO_PADRAO;
+    var logo = logoPorto("azul");
     var html = '<style>'+
       '.ae{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:13px;line-height:1.45}.ae b{font-weight:700}'+
-      '.ae-top{display:flex;gap:16px;align-items:flex-start}.ae-marca{width:190px;text-align:center}.ae-marca img{display:block;margin:0 auto 6px;max-width:170px;max-height:80px}.ae-marca b{font-size:14px}'+
+      '.ae-top{display:flex;gap:16px;align-items:flex-start}.ae-marca{width:190px;text-align:center}.ae-marca img{display:block;margin:0 auto 6px;max-width:170px;max-height:125px}.ae-marca b{font-size:14px}'+
       '.ae-tit{flex:1;text-align:center;font-weight:700}.ae-tit .a{font-size:21px}.ae-tit .b{font-size:18px;margin-top:4px}.ae-tit .c{font-size:13px;margin-top:2px}'+
       '.ae-meio{display:flex;gap:16px;margin-top:16px}.ae-campos{flex:1;min-width:0}.ae-reg{width:170px;text-align:center}.ae-qr{width:130px;height:130px;image-rendering:pixelated}.ae-num{font-size:36px;font-weight:800;line-height:1.1}'+
       '.ae-l{display:flex;gap:8px;margin:2px 0}.ae-l>span{flex:none;width:128px}.ae-l>b{min-width:0;overflow-wrap:anywhere}'+
@@ -1710,7 +1710,7 @@ var PORT = (function(){
       '.ae-aviso{margin:14px 0 8px}.ae-obs{border-top:1px solid #000;padding-top:6px;min-height:62px;overflow-wrap:anywhere}'+
       '.ae-ass{margin-top:12px}.ae-linhas{display:flex;justify-content:space-between;gap:60px;margin-top:52px}.ae-linhas div{flex:1;border-top:1px solid #000;text-align:center;padding-top:3px}'+
       '</style><div class="ae">'+
-      '<div class="ae-top"><div class="ae-marca"><img src="'+esc(logo)+'" alt=""><b>'+esc(PORTO.nome)+'</b></div>'+
+      '<div class="ae-top"><div class="ae-marca"><img src="'+esc(logo)+'" alt="'+esc(PORTO.nome)+'">'+(PORTO.logos ? '' : '<b>'+esc(PORTO.nome)+'</b>')+'</div>'+
         '<div class="ae-tit"><div class="a">AUTORIZAÇÃO DE ENTRADA / SAÍDA</div><div class="b">'+esc(t[0])+'</div><div class="c">'+esc(t[1])+'</div></div></div>'+
       '<div class="ae-meio"><div class="ae-campos">'+
         L("Data Registro", o.ent_em, 1)+L("Transportadora", o.transp, 1)+L("Placas", placas, 1)+L("Tipo de veículo", o.tipo_veic)+

@@ -5203,3 +5203,19 @@ html body .sis .pg #pg-passos{display:flex;flex-wrap:nowrap!important;overflow-x
 html body .sis .pg #pg-passos .pg-b{flex:0 0 auto;white-space:nowrap;border-radius:10px}
 html body .sis .pg #pg-passos .pg-b[aria-pressed="false"]{opacity:.78}
 html body .sis .pg #pg-passos .pg-b[aria-pressed="true"]{opacity:1;font-weight:800}
+
+/* ===== Logotipos oficiais do porto ===== */
+/* fundo: o símbolo toma a tela inteira; 118vmax deixa a moldura branca do arquivo fora da tela */
+@media screen{
+html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca.marca-cheia body::before,
+html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca.marca-cheia body :is(.gate,.sis)::before{background:var(--marca) center/118vmax no-repeat;opacity:.14;filter:blur(3px)}
+}
+/* menu do sistema: no computador fica o símbolo + nome; na gaveta do celular, o logo com nome em branco */
+.sis-brand .sis-nome-img{display:none}
+@media screen and (max-width:860px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand.com-nome>:is(img,div){display:none !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .sis .sis-nav .sis-brand.com-nome .sis-nome-img{display:block;flex:1 1 auto;min-width:0;min-height:116px;height:116px;background:var(--logo-nome) center/contain no-repeat !important}
+}
+/* impressos: a versão com nome precisa de mais altura para o texto ser lido */
+html:not(#a#b#c#d#e#f#g#h#i#j#k) :is(#print-area,.dp-page) .phl img.lg-nome{width:auto;height:21mm;max-width:none;max-height:none}
+html:not(#a#b#c#d#e#f#g#h#i#j#k) .fch-logo img.lg-nome{width:auto;height:18mm}

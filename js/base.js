@@ -48,7 +48,12 @@ document.addEventListener("click", function(e){
 var PORTOS_SISTEMA = {
   a: {
     id: "a", slug: "recife", sigla: "A", ativo: true, nome: "Porto do Recife S.A.",   /* nome de partida; o administrador altera em Configurações */
-    logoPadrao: "assets/logo/logo.png",
+    logoPadrao: "assets/logo/Logo_Porto_apenas_simbolo.svg",
+    logos: {   /* logotipos oficiais (fixos): com "logos", o logo enviado em Configurações é ignorado */
+      simbolo: "assets/logo/Logo_Porto_apenas_simbolo.svg",   /* onde o nome do porto já está escrito ao lado, e no fundo */
+      azul: "assets/logo/Logo_Porto_texto_azul.svg",          /* com nome, para fundo claro */
+      branco: "assets/logo/Logo_Porto_texto_branco.svg"       /* com nome, para fundo escuro */
+    },
     sheetId: "18vmDSZnUBPpipbPieAi2Yhd0MKxVnV4hh362W7nPuq8",
     api: "https://script.google.com/macros/s/AKfycby_VvHYJ5asfHmQl6Hy_ddD90TXkhn7aq74Q-1kHbYInf8ZtIvcYvlNNvpWHaOBzuEJxg/exec",
     endereco: "Praça Comunidade Luso-Brasileira, 70, Bairro do Recife, Recife/PE — CEP: 50030-280",
@@ -74,6 +79,8 @@ var PORTOS_SISTEMA = {
   }
 };
 var PORTO_PADRAO = "a";
+/* Logo do porto na versão pedida ("simbolo", "azul" ou "branco"). Porto sem "logos" usa sempre o mesmo logo. */
+function logoPorto(v){ return (PORTO.logos && PORTO.logos[v]) || PORTO.logo || CFG_LOGO_PADRAO; }
 /* Portos em uso (ativo diferente de false). Só eles aparecem no login e respondem pelo endereço. */
 function PORTOS_ATIVOS(){ return Object.keys(PORTOS_SISTEMA).filter(function(k){ return PORTOS_SISTEMA[k].ativo !== false; }); }
 function portoAtivo(k){ return !!(k && Object.prototype.hasOwnProperty.call(PORTOS_SISTEMA, k) && PORTOS_SISTEMA[k].ativo !== false); }

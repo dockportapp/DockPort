@@ -803,7 +803,7 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
   var ord = FSORT.filter(function(o){ return o[0] && o[0] === f.sort; })[0];
   var filtros = chips.length ? chips.map(function(c){ return '<span class="pf">' + esc(c) + '</span>'; }).join("") : '<span class="pf-0">nenhum — lista completa</span>';
   var atual = (document.getElementById("stamp") || {}).textContent;
-  var h = '<div class="ph"><div class="phl"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt="'+esc(PORTO.nome)+'"></div><div class="pht"><h1>Line-up de embarcações — ' + esc(rotuloAba(id)) + '</h1>' +
+  var h = '<div class="ph"><div class="phl"><img class="lg-nome" src="'+logoPorto("azul")+'" alt="'+esc(PORTO.nome)+'"></div><div class="pht"><h1>Line-up de embarcações — ' + esc(rotuloAba(id)) + '</h1>' +
     '<p>MEP — Movimentação de embarcações no '+PORTO.nome+'</p></div>' +
     '<div class="phd">Impresso em <b>' + agoraBR() + '</b>' + (atual && atual !== "—" ? '<br>Dados atualizados em <b>' + esc(atual) + '</b>' : '') + '</div></div>' +
     '<div class="pm"><div><b>Relação impressa:</b> ' + items.length + (items.length !== all.length ? ' de ' + all.length : '') + ' embarcaç' + (items.length === 1 ? 'ão' : 'ões') + ' · aba ' + esc(rotuloAba(id)) + (ord ? ' · ordenação: ' + esc(ord[1]) : '') + '</div>' +
@@ -1024,7 +1024,7 @@ function fchHtml(r, tipo, sit){
   function f(rot, val, un, st){ return '<div class="fch-f"' + (st ? ' style="' + st + '"' : '') + '><span class="fch-l">' + rot + '</span><span class="fch-v">' + esc(val || "") + (val && un ? '<em>' + un + '</em>' : '') + '</span></div>'; }
   function row(cols, html){ return '<div class="fch-r" style="grid-template-columns:' + cols + '">' + html + '</div>'; }
   function cl(rot, v){ return '<div class="fch-c"><span class="fch-cl">' + rot + '</span><span class="fch-cv">' + esc(fchM(v)) + (fchM(v) ? '<em>m</em>' : '') + '</span><span class="fch-cv fch-cs">' + esc(fchPes(v)) + (fchPes(v) ? '<em>pés</em>' : '') + '</span></div>'; }
-  var logo = '<div class="fch-logo"><img src="'+(PORTO.logo || CFG_LOGO_PADRAO)+'" alt=""></div>';
+  var logo = '<div class="fch-logo"><img class="lg-nome" src="'+logoPorto("azul")+'" alt=""></div>';
   return '<section class="fch">' +
     '<div class="fch-h">' + logo + '<div class="fch-ht"><h1>MANOBRAS DE ACOSTAGEM</h1><p>Ficha de ' + (des ? 'desatracação' : 'atracação') + ' · Coordenação de Operações</p></div>' +
       '<div class="fch-bd ' + (des ? 'fch-bd-d' : '') + '"><small>MANOBRA</small><b>' + (des ? 'DESATRACAÇÃO' : 'ATRACAÇÃO') + '</b></div></div>' +

@@ -2345,6 +2345,12 @@ var MARCA_SRC = "", MARCA_W = 0, MARCA_H = 0, MARCA_T = 0;
 function cfgMarca(src){
   if(!src || src === MARCA_SRC) return;
   MARCA_SRC = src;
+  if(PORTO.logos){   /* símbolo oficial: cobre a tela inteira (css/visual.css, .marca-cheia) */
+    var h = document.documentElement;
+    h.style.setProperty("--marca", 'url("' + new URL(src, document.baseURI).href + '")');
+    h.classList.add("tem-marca", "marca-cheia");
+    return;
+  }
   var img = new Image();
   img.onload = function(){
     if(MARCA_SRC !== src) return;   /* já trocou de logo */
@@ -2395,6 +2401,7 @@ function cfgLogoPor(src){
 var CFG_LOGO_DOCK = "assets/logo/logo.png";   /* logo do DockPort: só entra se o porto não tiver logo nenhum (nem enviado em Configurações, nem logoPadrao próprio) */
 function cfgLogo(v){   /* a imagem só é baixada quando a versão muda; depois vem do aparelho */
   var ch = "dp_logo_" + PORTO.id;
+  if(PORTO.logos){ try{ localStorage.removeItem(ch); }catch(e){} cfgLogoPor(PORTO.logos.simbolo); return; }
   if(!v){ try{ localStorage.removeItem(ch); }catch(e){} cfgLogoPor(CFG_LOGO_PADRAO); return; }
   var c = null; try{ c = JSON.parse(localStorage.getItem(ch) || "null"); }catch(e){}
   if(c && c.v === v && c.data){ cfgLogoPor(c.data); return; }
@@ -2425,6 +2432,7 @@ function cfgAplicar(c, desativado){   /* chamado a cada leitura do servidor */
   /* logo do porto já na abertura, sem passar pelo do DockPort: 1) o último guardado neste aparelho; 2) o logoPadrao próprio do porto;
      3) o enviado em Configurações, buscado agora mesmo (sem esperar a leitura do line-up); 4) só se nada existir, o do DockPort */
   (function(){
+    if(PORTO.logos){ cfgLogoPor(PORTO.logos.simbolo); return; }
     var guardado = null; try{ guardado = JSON.parse(localStorage.getItem("dp_logo_" + PORTO.id) || "null"); }catch(e){}
     function reserva(){ if(document.querySelector("img[data-logo-pend]")) cfgLogoPor(CFG_LOGO_PADRAO); }
     if(guardado && guardado.data) cfgLogoPor(guardado.data);
@@ -2476,9 +2484,9 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   function pn(id, conteudo){ var vis = sis ? id === abaIni : id === "dados"; return '<section class="cf-pn" data-pn="' + id + '"' + (vis ? "" : " hidden") + '>' + conteudo + '</section>'; }
   var abas = sis ? '<div class="cf-abas" role="tablist" aria-label="Assuntos">' + ABAS.map(function(a){ return '<button type="button" role="tab" class="pg-b cf-aba' + (a[0] === abaIni ? " on" : "") + '" data-aba="' + a[0] + '" aria-selected="' + (a[0] === abaIni ? "true" : "false") + '">' + a[1] + '</button>'; }).join("") + '</div>' : "";
   var d = dlg('<div class="cf pg cf-pg"><header class="pg-topo"><h2>' + (sis ? 'Configurações do sistema' : 'Dados e informações do porto') + '</h2></header>' + abas +
-    pn("dados", '<div class="cf-card"><h3 class="cf-sec">Logotipo</h3>' + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(PORTO.logo || CFG_LOGO_PADRAO) + '"><div><b>Logotipo</b><small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
+    pn("dados", '<div class="cf-card"><h3 class="cf-sec">Logotipo</h3>' + '<div class="cf-logo"><img id="cf-img" alt="Logotipo do porto" src="' + cfgEsc(logoPorto("azul")) + '"><div><b>Logotipo</b>' + (PORTO.logos ? '<small>Este porto usa o logotipo oficial, fixo no sistema.</small>' : '<small>PNG, JPG ou WebP. A imagem é reduzida automaticamente.</small>' +
     '<div class="btns"><button class="btn" id="cf-esc" type="button">Escolher imagem</button><button class="btn ghost" id="cf-rem" type="button">Usar o logotipo padrão</button></div>' +
-    '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>' + '</div>' +
+    '<input type="file" id="cf-file" accept="image/png,image/jpeg,image/webp" hidden>') + '</div></div>' + '</div>' +
       '<div class="cf-card"><h3 class="cf-sec">Identificação</h3>' + '<div class="fg">' + campo("nome", "Nome do porto *", PORTO.nome, 'maxlength="60"', true) +
       campo("endereco", "Endereço", PORTO.endereco || "", 'maxlength="200"', true) +
       campo("telefones", "Telefone", PORTO.telefones || "", 'maxlength="120" inputmode="tel"') +
@@ -2517,13 +2525,13 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   d.addEventListener("close", function(){ if(balCfg) balCfg.encerra(); });
   if(sis && abaIni === "balanca") balLiga();
   var img = d.querySelector("#cf-img"), file = d.querySelector("#cf-file");
-  d.querySelector("#cf-esc").onclick = function(){ file.click(); };
-  file.onchange = function(){
+  if(file) d.querySelector("#cf-esc").onclick = function(){ file.click(); };
+  if(file) file.onchange = function(){
     var f = file.files && file.files[0]; if(!f) return; say("cfmsg", "Preparando a imagem…");
     cfgImagem(f).then(function(url){ novoLogo = url; tirarLogo = false; img.src = url; say("cfmsg", "Logotipo novo escolhido. Ele só vale depois de salvar."); }, function(e){ say("cfmsg", e.message, true); });
     file.value = "";
   };
-  d.querySelector("#cf-rem").onclick = function(){ novoLogo = null; tirarLogo = true; img.src = CFG_LOGO_PADRAO; say("cfmsg", "O logotipo padrão volta a valer depois de salvar."); };
+  if(file) d.querySelector("#cf-rem").onclick = function(){ novoLogo = null; tirarLogo = true; img.src = CFG_LOGO_PADRAO; say("cfmsg", "O logotipo padrão volta a valer depois de salvar."); };
   /* cores: prévia ao vivo, paletas prontas e conferência de contraste */
   var padraoPorto = PORTO.cores || CORES.PADRAO, ini = CFG_ATUAL.cores || padraoPorto, corP = ini.principal.toUpperCase(), corD = ini.destaque.toUpperCase();
   var cP = d.querySelector("#cf-cp"), hP = d.querySelector("#cf-hp"), cD = d.querySelector("#cf-cd"), hD = d.querySelector("#cf-hd"), btOk = d.querySelector("#cf-ok"), av = d.querySelector("#cf-av");
