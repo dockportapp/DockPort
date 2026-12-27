@@ -1526,7 +1526,10 @@ function permMov_(u, novo, velha, pos, registrar) {
   var peso = ['peso1', 'peso2'].some(function (k) { return novo[k] !== '' && novo[k] != null && (!velha || Number(novo[k]) !== toNum(antes(k))); });
   if (peso) exige('x_pes', 'pesar');
   if (!velha) { if (!peso) exige('x_aut', 'autorizar entradas'); }
-  else if (['placa', 'motorista', 'transp', 'destino', 'finalidade', 'cliente', 'produto', 'embarcacao'].some(mudou)) exige('x_aut', 'alterar a autorização de entrada');
+  else if (['placa', 'motorista', 'transp', 'destino', 'finalidade', 'cliente', 'produto', 'embarcacao'].some(mudou)) {
+    exige('x_aut', 'alterar a autorização de entrada');
+    if (!ehPregate_(u) && ['placa', 'motorista', 'transp', 'destino', 'finalidade', 'cliente', 'produto', 'embarcacao'].some(function (k) { return antes(k) !== '' && mudou(k); })) throw erro('Só o Pré-Gate pode editar uma entrada de veículo.');
+  }
   if (registrar) exige('x_ent', 'registrar a entrada');
   if (velha && (mudou('aut') || (novo.gate_sai && mudou('gate_sai')))) exige('x_sai', 'autorizar ou registrar a saída');
 }
@@ -2244,7 +2247,7 @@ function placaValor_(v, antiga, rotulo) {
 function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   var iNome = pos.indexOf('nome');
   if (velha) novo.nome = String(velha[iNome]);   /* o número da entrada nunca muda */
-  else { var max = 0; vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
+  else { var max = maiorExcluido_(iNome); vals.forEach(function (row) { var n = parseInt(row[iNome], 10); if (n > max) max = n; }); novo.nome = String(max + 1); }
   if (!velha || String(velha[pos.indexOf('motorista')]) !== String(novo.motorista) || String(velha[pos.indexOf('mot_cpf')]) !== String(novo.mot_cpf)) motoristaLiberado_(novo);
   [['placa', 'Placa do veículo'], ['carreta', 'Placa da carreta'], ['bitrem', 'Placa do bi-trem']].forEach(function (p) { novo[p[0]] = placaValor_(novo[p[0]], velha ? velha[pos.indexOf(p[0])] : '', p[1]); });
   var carga = novo.destino === 'Embarcação' && novo.finalidade === 'Descarga de Produtos';   /* carga que sai do navio: exige lote liberado e com saldo */
@@ -3249,7 +3252,7 @@ function cadListaMonta_(u, b) {
     extra = {total: total, achados: achados, q: String(b.q == null ? '' : b.q).slice(0, 60), limite: lim, pag: pag, paginas: paginas, paises: paises, sempais: cp[''] || 0, letras: cl, f: {q: String(b.q == null ? '' : b.q).slice(0, 60), pais: pf, letra: le, fil: fil, pag: pag}};
     itens = itens.slice((pag - 1) * lim, pag * lim);
   }
-  return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+  return {ok: true, def: cadDefApi_(b.ent), itens: itens, extra: extra, podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: entNorm_(b.ent) === 'movimentos' ? ehPregate_(u) : !!u.admin}; }
 /* grava uma linha de cadastro como texto puro (nada que comece com = vira fórmula), com o mínimo de chamadas à planilha */
 function gravarTexto_(s, n, linha, cols) {
   if (n > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), n - s.getMaxRows());
@@ -3542,8 +3545,28 @@ function movCadastros_(u, novo) {
     }
   } finally { lock.releaseLock(); }
 }
+/* Entrada de veículo: só o Pré-Gate (ou o administrador) edita a autorização e exclui. */
+function ehPregate_(u) { return !!u.admin || (!!u.etapas && u.etapas.indexOf('pregate') >= 0 && pode_(u, 'x_aut')); }
+/* Exclusão para auditoria: a linha sai de MOVIMENTOS (some do sistema e dos saldos, que são calculados sobre ela) e fica guardada em MOVIMENTOS_EXCLUIDOS. */
+var ABA_MOV_EXC = 'MOVIMENTOS_EXCLUIDOS';
+function guardaExcluido_(u, s, linha, d) {
+  var x = ss_().getSheetByName(ABA_MOV_EXC) || ss_().insertSheet(ABA_MOV_EXC), n = d.cols.length;
+  if (x.getMaxColumns() < n + 2) x.insertColumnsAfter(x.getMaxColumns(), n + 2 - x.getMaxColumns());
+  x.getRange(1, 1, 1, n + 2).setValues([['Excluído em', 'Excluído por'].concat(d.cols.map(function (c) { return c.h; }))]); x.setFrozenRows(1);
+  var r = x.getLastRow() + 1;
+  if (r > x.getMaxRows()) x.insertRowsAfter(x.getMaxRows(), r - x.getMaxRows());
+  s.getRange(linha, 1, 1, n).copyTo(x.getRange(r, 3, 1, n));
+  x.getRange(r, 1, 1, 2).setNumberFormat('@').setValues([[agoraBr_(), u.nome]]);
+}
+/* número de entrada já usado por registro excluído não se repete */
+function maiorExcluido_(iNome) {
+  var x = ss_().getSheetByName(ABA_MOV_EXC), max = 0;
+  if (x && x.getLastRow() > 1) x.getRange(2, iNome + 3, x.getLastRow() - 1, 1).getValues().forEach(function (row) { var n = parseInt(row[0], 10); if (n > max) max = n; });
+  return max;
+}
 function cadExcluir_(u, b) {
-  if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
+  if (entNorm_(b.ent) === 'movimentos') { if (!ehPregate_(u)) throw erro('Só o Pré-Gate pode excluir uma entrada de veículo.'); }
+  else if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
   var ent = entNorm_(b.ent), d = cadDef_(ent); if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Exclua em Cadastros > Empresas.'); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -3554,6 +3577,7 @@ function cadExcluir_(u, b) {
     var nome = vals[achou][iNome];
     if (ent === 'duimps') { var nUso = cadItensBase_('movimentos').filter(function (m) { return String(m.ce) === String(nome); }).length; if (nUso) throw erro('O lote ' + nome + ' já tem ' + nUso + ' entrada(s) de veículo e não pode ser excluído. Desmarque \"Cadastro ativo\" para tirá-lo da lista.'); }
     if (ent === 'berco') cadItens_('cais').forEach(function (cais) { if (String(cais.bercos || '').split(/[\s,;]+/).indexOf(String(nome)) >= 0) throw erro('O berço ' + nome + ' está no cais \"' + cais.nome + '\". Tire-o do cais antes de excluir.'); });
+    if (ent === 'movimentos') { guardaExcluido_(u, s, achou + 2, d); SpreadsheetApp.flush(); }   /* primeiro guarda, depois apaga */
     s.deleteRow(achou + 2); cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
   } finally { lock.releaseLock(); }

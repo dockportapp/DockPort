@@ -535,10 +535,8 @@ var BAL = (function(){
         if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Imprimir o ticket de pesagem", g === "feitos" ? "pri bl-pesar" : "", "Ticket");
         b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
         if(pode){
-          b += I("ed", o, BICO_EDIT, "Editar", "", "Editar");
           b += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
         }
-        if(J.podeExcluir) b += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
         return '<tr data-id="'+esc(o.id)+'" class="'+(s[1] ? "s-" + s[1] : "")+(ab ? " aberta" : "")+'">'+
           '<td class="c-placa"><b>'+esc(o.placa || "—")+'</b>'+(o.carreta ? '<small>'+esc(o.carreta)+'</small>' : "")+'</td>'+
           '<td class="c-num">'+esc(o.nome)+'</td><td class="c-ent">'+esc(ent.indexOf(hoje) === 0 ? ent.slice(11) : ent)+'</td>'+
@@ -552,8 +550,7 @@ var BAL = (function(){
     var fora = J.itens.filter(function(o){ return (o.sai_em || o.virou) && achou(o); }).sort(function(a, b){ return quando(b.sai_em || b.ent_em) - quando(a.sai_em || a.ent_em); });
     $("bl-hist").innerHTML = tabelaHistorico(fora, F.hmax, F.haberta, function(o){
       var ic = PORT.ico, h = (o.peso1 !== "" ? I("tk", o, ic.ticket, "Imprimir o ticket de pesagem", "", "Ticket") : "") + I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
-      if(pode) h += I("ed", o, BICO_EDIT, "Editar", "", "Editar") + I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
-      if(J.podeExcluir) h += I("ex", o, BICO_LIXO, "Excluir", "dng", "Excluir");
+      if(pode) h += I("nv", o, BICO_COPIA, ehVira(o) && o.peso1 !== "" ? "Nova viagem (Vira): reaproveita a tara" : "Duplicar a entrada (copiar os dados do veículo)", "", ehVira(o) && o.peso1 !== "" ? "Nova viagem" : "Duplicar");
       return h;
     });
   }
@@ -563,8 +560,6 @@ var BAL = (function(){
     if(PEND[o.id] && a !== "tk" && a !== "re") return toast("Aguarde: esta pesagem ainda está sendo salva.");
     if(a === "tk") return PORT.ticket(o);
     if(a === "re") return PORT.entrada(o);
-    if(a === "ed") return SIS.formMov(o.id, "Pesagem");
-    if(a === "ex"){ if(confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) post({acao:"cad_excluir", ent:"movimentos", id:o.id}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); }); return; }
     if(a === "nv") return PORT.duplicar(o);   /* já pesado: regra da Vira/duplicar abaixo; ainda sem peso: cópia simples (portaria.js) */
     pesar(o.id);   /* 1ª ou 2ª pesagem: abre a janela de pesagem */
   }
@@ -1283,13 +1278,13 @@ var PORT = (function(){
         else if(passo(o) === "saida") h += b("autorizar", IC.ok, "Autorizar a saída", "pri rotulo", "Autorizar saída");
         else if(podeAc("x_lib") && passo(o) !== "entrada") h += b("autorizar", IC.ok, "Liberar a saída sem pesagem (administrador)", "rotulo", "Liberar sem pesar");
       }
-      h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
+      if(foco === "Entrada" && S.j.podeExcluir) h += b("editar", BICO_EDIT, "Editar a entrada", "pri", "Editar");   /* editar e excluir: só no Pré-Gate */
     }
     if(pode && ETAPAS[S.item].hoje && SIS.podeBalanca() && /^p[12]$/.test(passo(o)) && !semPeso(o)) h = b("balanca", IC.peso, "Abrir a pesagem", "pri rotulo", passo(o) === "p1" ? "1ª pesagem" : "2ª pesagem") + h;
     h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
     if(o.peso1 !== "") h += b("ticket", IC.ticket, "Imprimir o ticket de pesagem", foco === "Ticket" ? "pri" : "", "Ticket");
     if(pode && foco !== "Portão") h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
-    if(S.j.podeExcluir) h += b("excluir", BICO_LIXO, "Excluir a entrada", "dng", "Excluir");
+    if(foco === "Entrada" && S.j.podeExcluir) h += b("excluir", BICO_LIXO, "Excluir a entrada", "dng", "Excluir");
     return h;
   }
   function acaoLinha(e){
@@ -1306,7 +1301,7 @@ var PORT = (function(){
     else if(a === "excluir") excluir(o);
   }
   function excluir(o){
-    if(!confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) return;
+    if(!confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Ela sai do sistema, fica guardada no banco para auditoria e o saldo volta para a origem.")) return;
     post({acao:"cad_excluir", ent:ENT, id:o.id}).then(function(j){ SIS.guarda(j); atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); });
   }
   /* Duplicar: nova entrada com os mesmos dados do veículo. Já pesado: segue a regra da Balança (Vira reaproveita a tara; as demais viram nova entrada). */
