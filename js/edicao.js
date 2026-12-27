@@ -2507,7 +2507,6 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
       '<label class="chk"><input type="checkbox" id="cf-pub"' + (CFG_ATUAL.publico === false ? "" : " checked") + '><span><b>Permitir a consulta pública do line-up</b> — quem tem o link vê as embarcações sem entrar com usuário e senha</span></label></div>') +
     pn("balanca", '<div class="cf-card"><h3 class="cf-sec">Balança e Portão Principal</h3>' +
       '<label class="chk"><input type="checkbox" id="cf-bent"' + (CFG_ATUAL.bal_ent_auto === false ? "" : " checked") + '><span><b>Guarda não controla a entrada pelo sistema</b> — vale a autorização impressa; a entrada é registrada sozinha na 1ª pesagem. Desmarque quando a Guarda Portuária passar a registrar as entradas: surge a etapa “Aguardando entrada” e a Balança só pesa depois dela.</span></label>' +
-      '<label class="chk"><input type="checkbox" id="cf-bsai"' + (CFG_ATUAL.bal_sai_auto === false ? "" : " checked") + '><span><b>Autorizar e registrar a saída ao pesar a saída</b> — a 2ª pesagem (ou a saída vazia) já libera e registra a saída. Desmarcado, o veículo depende do Portão Principal.</span></label>' +
       '</div>' +
       '<div class="cf-card"><h3 class="cf-sec">Faixa de peso</h3><div class="fg">' + campo("peso_min", "Peso mínimo", PORTO.peso_min || "", 'inputmode="numeric"') + campo("peso_max", "Peso máximo", PORTO.peso_max || "", 'inputmode="numeric"') + '</div></div>' +
       '<div class="cf-card"><h3 class="cf-sec">Balanças e leitura automática</h3><div id="cf-bal"></div></div>') +
@@ -2560,7 +2559,7 @@ function openConfig(parte, aba){   /* "dados" (do porto), "sistema" ou "balanca"
   d.querySelector("#cf-padrao").onclick = function(){ corP = padraoPorto.principal.toUpperCase(); corD = padraoPorto.destaque.toUpperCase(); ajustou = false; pintaCores(); say("cfmsg", "As cores padrão voltam a valer depois de salvar."); };
   pintaCores();
   d.querySelector("#cf-ok").onclick = function(){
-    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked, bal_ent_auto: d.querySelector("#cf-bent").checked, bal_sai_auto: d.querySelector("#cf-bsai").checked};
+    var c = {acao: "cfg_salvar", publico: d.querySelector("#cf-pub").checked, bal_ent_auto: d.querySelector("#cf-bent").checked};
     var igual = corP === padraoPorto.principal.toUpperCase() && corD === padraoPorto.destaque.toUpperCase();
     if(!CORES.legivel(corP)){ say("cfmsg", "Escolha uma cor principal mais escura.", true); return; }
     c.cor_principal = igual ? "" : corP; c.cor_destaque = igual ? "" : corD;   /* vazio = volta às cores padrão do porto */

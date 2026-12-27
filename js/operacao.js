@@ -455,7 +455,7 @@ var BAL = (function(){
     var lib = docs.filter(function(x){ return x.sit === "Liberada"; }), ceAtual = o.ce || (lib.length === 1 ? lib[0].v : "");
     var campoDoc = !docs.length ? "" : '<label class="w"><span>Documento da carga *</span><select data-k="ce"><option value="">' + (lib.length ? "Selecione…" : "Nenhum documento liberado para este navio") + '</option>' +
       lib.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === ceAtual ? " selected" : "") + '>' + esc(textoDoc(x)) + '</option>'; }).join("") + '</select></label>';
-    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+(passo === 1 && PORTO.bal_ent_auto === false && !o.ent_reg_em && !/Desembarque de veículo/.test(o.finalidade || "") ? '<p class="bl-dica"><b>Entrada ainda não registrada no Portão Principal.</b> A pesagem só será salva depois desse registro.</p>' : "")+'<div class="fg bl-ctl">'+
+    var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem")+' · '+esc(o.placa)+'</h2>'+dados+(passo === 1 && PORTO.bal_ent_auto === false && !o.ent_reg_em && !/Desembarque de veículo/.test(o.finalidade || "") ? '<p class="bl-dica"><b>Entrada ainda não registrada no Portão Principal.</b> A pesagem só será salva depois desse registro.</p>' : "")+'<div class="fg bl-ctl">'+
       (passo === 1 && !operFixa ? sel("oper", "Tipo de operação *", "", lista("oper")) : "")+campoDoc+
       (function(){ var w = pesoDe(J, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper || operDe(o)); return (w ? '<p class="w bl-dica">'+PESO_TXT[w]+'</p>' : "") + (w === "A" || o.teste === "Sim" ? campoTeste(o.teste === "Sim", o.teste_un) : ""); })()+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
@@ -530,7 +530,7 @@ var BAL = (function(){
         var g = grupo(o), b = "", ic = PORT.ico, s = situacao(o), ab = F.aberta === o.id, ent = String(o.ent_em || "—");
         if(pode && !PEND[o.id]){
           if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri bl-pesar", "Pesar");
-          if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri bl-pesar", "Pesar saída"); }
+          if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a 2ª pesagem", "pri bl-pesar", "2ª pesagem"); }
         }
         if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Imprimir o ticket de pesagem", g === "feitos" ? "pri bl-pesar" : "", "Ticket");
         b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");

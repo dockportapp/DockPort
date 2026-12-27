@@ -2392,12 +2392,11 @@ function testeConfere_(novo, velha, pos) {
 }
 /* Pesagem sem passar pelos registros do Portão Principal. Só age na gravação em que o peso é lançado.
    1ª pesagem sem registro de entrada: bal_ent_auto ligado = registra a entrada sozinho; desligado = não deixa pesar.
-   Pesagem de saída (2ª ou saída vazia): bal_sai_auto ligado = autoriza e registra a saída; desligado = fica para o Portão Principal. */
+   A saída é autorizada e registrada somente no Portão Principal. */
 function balPortao_(novo, velha, pos, vals, agora) {
   var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
   var primeira = novo.peso1 !== '' && antes('peso1') === '';
-  var saida = (novo.peso2 !== '' || !!novo.vazio) && antes('peso2') === '' && antes('vazio') === '';
-  if (!primeira && !saida) return;
+  if (!primeira) return;
   var cfg = cfgLer_(), vira = /\(Vira\)/.test(novo.oper || '');
   if (primeira && !novo.ent_reg_em && FIN_SO_BALANCA_.indexOf(novo.finalidade) < 0) {   /* quem desce do navio não passa pelo portão na entrada */
     if (!velha && vira) {   /* nova viagem do Vira: o veículo já está no porto */
@@ -2407,8 +2406,7 @@ function balPortao_(novo, velha, pos, vals, agora) {
     } else if (cfg.bal_ent_auto) novo.ent_reg_em = agora;
     else throw erro('A entrada da placa ' + novo.placa + ' ainda não foi registrada no Portão Principal. A pesagem só é permitida depois desse registro.');
   }
-  /* no Vira o veículo continua no porto, a não ser que encerre saindo vazio. Saída negada pelo Portão nunca é liberada sozinha. */
-  if (saida && cfg.bal_sai_auto && !novo.sai_em && novo.aut !== 'Não autorizada' && !(vira && !novo.vazio)) { novo.aut = 'Autorizada'; novo.sai_em = agora; }
+  /* A pesagem NUNCA autoriza nem registra a saída: isso é feito somente no Portão Principal. */
 }
 /* Carga não sai sem as duas pesagens. Exceções: produto marcado "Só amostra" ou "Não precisa pesar" (Line-up › Operação),
    bobina (controlada por unidade, salvo se marcada "pesa tudo") e liberação do administrador com motivo. */
