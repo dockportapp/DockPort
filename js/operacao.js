@@ -1654,22 +1654,28 @@ var PORT = (function(){
   function ticket(o){
     var e = escalaDe(o.embarcacao), b = bruto(o), t = tara(o), saiu = o.peso2 !== "" || !!o.vazio;
     var kg = function(v){ return v === "" || v == null ? "" : nf(v); };
-    var L = function(r, v){ return '<div class="tk-l"><span>' + r + ' :</span><b>' + esc(v || "") + '</b></div>'; };
-    var P = function(r, v){ return '<div class="tk-p"><span>' + r + ' :</span><b>' + esc(v) + '</b></div>'; };
+    var L = function(r, v){ return '<div class="tk-l"><span>' + r + ' :</span><b>' + esc(v || "Não informado") + '</b></div>'; };   /* nenhum item do ticket fica em branco */
+    var P = function(r, v){ return '<div class="tk-p"><span>' + r + ' :</span><b>' + esc(v || "-") + '</b></div>'; };
     var viagem = o.viagem || e.viagem, navio = o.embarcacao ? o.embarcacao + (viagem ? " / " + viagem : "") : "";
-    /* só com a 1ª pesagem ainda não há líquido: mostra o peso no lugar certo (recebimento entra cheio; retirada entra vazio) */
+    /* só com a 1ª pesagem ainda não há líquido: mostra o peso no lugar certo (recebimento entra cheio; retirada entra vazio) e "-" no que falta */
+    var p1 = kg(o.peso1);
     var pesos = b !== "" ? P("Peso Bruto", kg(b)) + P("Tara", kg(t)) + P("Peso Líquido", kg(o.liquido))
-      : P(o.tipo === "Recebimento" ? "Peso Bruto" : o.tipo === "Retirada" ? "Tara" : "1ª pesagem", kg(o.peso1)) + (o.vazio ? P("Saída", "Vazio") : "");
+      : o.tipo === "Recebimento" || o.tipo === "Retirada" ? P("Peso Bruto", o.tipo === "Recebimento" ? p1 : "") + P("Tara", o.tipo === "Retirada" ? p1 : "") + P("Peso Líquido", "")
+      : P("1ª pesagem", p1) + P("2ª pesagem", "") + P("Peso Líquido", "");
+    if(o.vazio) pesos += P("Saída", "Vazio");
+    /* "de carga" só quando há carga; abaixo do título vai o tipo de entrada */
+    var titulo = "PESAGEM DE " + (saiu ? "SAÍDA" : "ENTRADA") + (o.produto || o.tipo ? " DE CARGA" : "");
+    var tipoEnt = /aferi/i.test(o.oper || "") ? "Pesagem de aferição" : txtDest(o) || o.oper || "Tipo de entrada não informado";
     var hoje = new Date().toLocaleDateString("pt-BR"), logo = logoPorto("azul");
     var via = function(n){
       return '<section class="tk-via">' +
-        '<div class="tk-top"><img src="' + esc(logo) + '" alt="' + esc(PORTO.nome) + '"><div><div class="tk-faixa">PESAGEM DE ' + (saiu ? "SAÍDA" : "ENTRADA") + ' DE CARGA</div><div class="tk-num">ENTRADA Nº ' + esc(o.nome) + '</div></div></div>' +
+        '<div class="tk-top"><img src="' + esc(logo) + '" alt="' + esc(PORTO.nome) + '"><div><div class="tk-faixa">' + titulo + '</div><div class="tk-tipo">' + esc(tipoEnt.toUpperCase()) + '</div><div class="tk-num">ENTRADA Nº ' + esc(o.nome) + '</div></div></div>' +
         '<div class="tk-dados"><div>' +
           L("Motorista", o.motorista) + L("Transportadora", o.transp) + L("Veículo", [o.placa, o.carreta, o.bitrem].filter(Boolean).join(" / ")) +
           L("Cliente", o.cliente) + L("Mercadoria", o.produto) + L("Embarcação / Viagem", navio) + L("Atracação CBO", e.cbo) +
-        '</div><div class="tk-datas"><div>Entrada em <b>' + esc(o.ent_em || "") + '</b></div>' + (saiu ? '<div>Saída em <b>' + esc(o.sai_em || o.pes2_em || "") + '</b></div>' : "") + '</div></div>' +
+        '</div><div class="tk-datas"><div>Entrada em <b>' + esc(o.ent_em || "-") + '</b></div><div>Saída em <b>' + esc((saiu && (o.sai_em || o.pes2_em)) || "-") + '</b></div>' + '</div></div>' +
         '<div class="tk-quadros"><div><h4>Dados de Pesagem</h4>' + pesos + '</div>' +
-          '<div><h4>Dados da Carga</h4><div class="tk-p">CARGA</div>' + P("Tamanho", "") + P("Tara", "0") + P("Lacres", o.lacre || "") + '</div></div>' +
+          '<div><h4>Dados da Carga</h4>' + P("Carga", o.produto) + P("Tamanho", "") + P("Tara", "") + P("Lacres", o.lacre) + '</div></div>' +
         '<div class="tk-pe"><span>DockPort · Impresso em ' + hoje + '</span><span>Impressão ' + n + ' de 3</span></div></section>';
     };
     var css = '<style>' +
@@ -1678,10 +1684,11 @@ var PORT = (function(){
       '.tk-top{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}.tk-top img{display:block;max-width:125px;max-height:78px;margin:0 auto;object-fit:contain}' +
       '.tk-faixa{background:#c0c0c0;text-align:center;font-weight:700;font-size:13px;letter-spacing:.14em;padding:2px 4px}.tk-num{text-align:center;font-weight:700;font-size:15px;letter-spacing:.06em;padding-top:2px}' +
       '.tk-dados{display:grid;grid-template-columns:1fr 215px;gap:8px;border-top:1px solid #000;margin-top:4px;padding-top:2px;min-height:96px}' +
+      '.tk-tipo{text-align:center;font-weight:700;font-size:12px;letter-spacing:.06em;padding-top:2px}' +
       '.tk-l{display:grid;grid-template-columns:96px 1fr}.tk-l span{font-weight:700}.tk-l b{overflow-wrap:anywhere}' +
       '.tk-datas{text-align:right}.tk-datas b{font-size:12px}' +
       '.tk-quadros{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}.tk-quadros h4{margin:0 0 2px;padding:0;text-align:center;font:400 11px Arial,Helvetica,sans-serif;border-bottom:1px solid #000;color:#000}' +
-      '.tk-p{display:grid;grid-template-columns:90px 70px;min-height:15px}.tk-p b{text-align:right}' +
+      '.tk-p{display:grid;grid-template-columns:90px minmax(0,160px);min-height:15px}.tk-p b{text-align:right}' +
       '.tk-pe{display:flex;justify-content:space-between;border-top:1px solid #000;margin-top:3px;font-size:9px}' +
       '</style>';
     if(!window.DockPrint){ toast("O visualizador de impressão não carregou. Atualize a página.", true); return; }
