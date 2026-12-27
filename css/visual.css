@@ -5197,3 +5197,9 @@ dialog .ln-r .mv-t,.mv-r .mv-t{display:flex;flex-direction:row;flex-wrap:wrap;al
 #pg-peso>.fg{margin:0}
 dialog .ln-r .mv-t>*,.mv-r .mv-t>*{flex:0 0 auto;width:auto;margin:0}
 dialog .fg #pg-peso,#pg-peso{grid-column:1/-1}
+
+/* Operação: barra de etapas (Pré-Gate e Portão) */
+html body .sis .pg #pg-passos{display:flex;flex-wrap:nowrap!important;overflow-x:auto;gap:8px;padding:6px;border-radius:14px;background:rgba(0,0,0,.22)}
+html body .sis .pg #pg-passos .pg-b{flex:0 0 auto;white-space:nowrap;border-radius:10px}
+html body .sis .pg #pg-passos .pg-b[aria-pressed="false"]{opacity:.78}
+html body .sis .pg #pg-passos .pg-b[aria-pressed="true"]{opacity:1;font-weight:800}

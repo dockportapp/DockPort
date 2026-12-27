@@ -2418,6 +2418,25 @@ function exigePesagem_(u, novo, velha, pos) {
   if (/^BOBINA/.test(p) && w.indexOf('S') < 0) return;
   throw erro('Carga não pode sair sem pesagem: faça a 1ª e a 2ª pesagem na Balança (exceção só com liberação do administrador).');
 }
+/* Cliente, transportadora e produto: valor novo ou alterado tem de existir no cadastro (ou no Line-up / documentos, para cliente e produto).
+   Lista vazia não trava; registro antigo que não mudou continua editável. */
+function vinculos_(novo, velha, pos) {
+  var mudou = function (k) { return String(novo[k] || '').trim() && (!velha || String(velha[pos.indexOf(k)] || '') !== String(novo[k])); };
+  if (!mudou('cliente') && !mudou('transp') && !mudou('produto')) return;
+  var emp = [], prod = cadItensBase_('produtos').map(function (x) { return x.nome; }), cli = [];
+  cadItensBase_('empresas').forEach(function (x) { emp.push(x.nome, x.curto); });
+  cadItensBase_('duimps').forEach(function (x) { cli.push(x.cliente); prod.push(x.produto); });
+  ler_().itens.forEach(function (n) { linhasDe_(n).forEach(function (l) { cli.push(l.c); prod.push(l.p); }); });
+  var confere = function (k, rot, lista, chave) {
+    if (!mudou(k)) return;
+    var L = lista.filter(String).map(chave);
+    if (L.length && L.indexOf(chave(novo[k])) < 0) throw erro(rot + ' "' + novo[k] + '" não está cadastrado. Cadastre em Configurações e Cadastros antes de continuar.');
+  };
+  var nome = function (s) { return chaveProd_(s); };
+  confere('transp', 'Transportadora', emp, nome);
+  confere('cliente', 'Cliente', emp.concat(cli), nome);
+  confere('produto', 'Produto', prod.concat(PRODUTOS_PADRAO), function (s) { return chaveProd_(produtoPadrao_(s)); });
+}
 function cadValor_(c, v) {
   if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
   if (c.t === 'ativo') return norm(v) === 'nao' ? 'nao' : 'sim';
@@ -3340,7 +3359,7 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
-    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); exigePesagem_(u, novo, alvo >= 0 ? vals[alvo] : null, pos); chaveNova = chavePorto_(novo.nome); }
+    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); exigePesagem_(u, novo, alvo >= 0 ? vals[alvo] : null, pos); vinculos_(novo, alvo >= 0 ? vals[alvo] : null, pos); chaveNova = chavePorto_(novo.nome); }
     if (ent === 'embarcacoes') {   /* o IMO não se repete; o nome só se repete se os IMOs forem diferentes ou, sem IMO, as bandeiras */
       var iImo = pos.indexOf('imo'), iBan = pos.indexOf('nacionalidade'), iAnt = pos.indexOf('anteriores');
       vals.forEach(function (row, i) {

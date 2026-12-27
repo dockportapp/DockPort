@@ -1231,7 +1231,8 @@ var PORT = (function(){
       if(foco === "Portão" && !o.sai_em && !o.virou){   /* Portão Principal: registra a entrada, autoriza e registra a saída na própria linha */
         if(!o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
         if(o.aut === "Autorizada") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri rotulo", "Registrar saída");
-        else h += b("autorizar", IC.ok, "Autorizar a saída", "rotulo", "Autorizar saída");
+        else if(passo(o) === "saida") h += b("autorizar", IC.ok, "Autorizar a saída", "pri rotulo", "Autorizar saída");
+        else if(S.j.podeExcluir && passo(o) !== "entrada") h += b("autorizar", IC.ok, "Liberar a saída sem pesagem (administrador)", "rotulo", "Liberar sem pesar");
       }
       h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
     }
@@ -1412,6 +1413,7 @@ var PORT = (function(){
   var PASSOS = [["","Todos"],["entrada","1. Aguardando entrada"],["p1","2. 1ª pesagem"],["p2","3. 2ª pesagem"],["saida","4. Saída"],["saiu","Saíram"]];
   function semPeso(o){
     var w = pesoDe(S.j, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper);
+    if(!/^(Embarque|Descarga|Desembarque|Entrega|Retirada de carga|Transferência|Pesagem)/.test(o.finalidade || "")) return true;   /* serviços, reparo, passageiros etc. não têm carga */
     return !!o.lib_motivo || w === "N" || w === "A" || (w !== "S" && /^BOBINA/i.test(o.produto || ""));
   }
   function passo(o){
