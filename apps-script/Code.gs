@@ -2446,7 +2446,7 @@ function vinculos_(novo, velha, pos) {
     if (L.length && L.indexOf(chave(novo[k])) < 0) throw erro(rot + ' "' + novo[k] + '" não está cadastrado. Cadastre em Configurações e Cadastros antes de continuar.');
   };
   var nome = function (s) { return chaveProd_(s); };
-  confere('transp', 'Transportadora', emp, nome);
+  if (String(novo.transp || '').trim().toUpperCase() !== 'AVULSO') confere('transp', 'Transportadora', emp, nome);   /* AVULSO = sem transportadora */
   confere('cliente', 'Cliente', emp.concat(cli), nome);
   confere('produto', 'Produto', prod.concat(PRODUTOS_PADRAO), function (s) { return chaveProd_(produtoPadrao_(s)); });
 }
