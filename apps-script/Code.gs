@@ -1963,7 +1963,8 @@ var CAD_ = {
     {k: 'ent_reg_em', h: 'Entrada registrada em', r: 'Data e hora do registro de entrada', t: 'datahora', ro: 1, sec: 'Entrada'},
     /* pesagem de teste (amostra): não soma no movimentado nem no saldo; quem valida é movAntes_ */
     {k: 'teste', h: 'Pesagem de teste', r: 'Pesagem de teste (amostra, não conta no total)', t: 'sel', o: ['Sim'], sec: 'Pesagem'},
-    {k: 'teste_un', h: 'Unidades no teste', r: 'Unidades levadas na pesagem de teste', t: 'num', sec: 'Pesagem'}])},
+    {k: 'teste_un', h: 'Unidades no teste', r: 'Unidades levadas na pesagem de teste', t: 'num', sec: 'Pesagem'},
+    {k: 'lib_motivo', h: 'Liberado sem pesagem (motivo)', r: 'Liberação sem pesagem: motivo (só administrador)', max: 200, sec: 'Autorização de saída'}])},
   clientes: {aba: 'CAD_CLIENTES', legado: 'Cliente', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -2346,7 +2347,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
     var ip = pos.indexOf(p[0]), io = pos.indexOf(p[1]);
     if (novo[p[0]] === '') novo[p[1]] = '';
     else if (velha && novo[p[0]] === toNum(velha[ip])) novo[p[1]] = io >= 0 ? txt_(velha[io], 20) : '';
-    else novo[p[1]] = novo[p[1]] === 'Balança' ? 'Balança' : 'Manual';
+    else if (novo[p[1]] !== 'Balança') throw erro('Lançamento manual de peso desativado: o peso vem somente da balança.');
   });
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;
@@ -2394,6 +2395,24 @@ function balPortao_(novo, velha, pos, vals, agora) {
   }
   /* no Vira o veículo continua no porto, a não ser que encerre saindo vazio. Saída negada pelo Portão nunca é liberada sozinha. */
   if (saida && cfg.bal_sai_auto && !novo.sai_em && novo.aut !== 'Não autorizada' && !(vira && !novo.vazio)) { novo.aut = 'Autorizada'; novo.sai_em = agora; }
+}
+/* Carga não sai sem as duas pesagens. Exceções: produto marcado "Só amostra" ou "Não precisa pesar" (Line-up › Operação),
+   bobina (controlada por unidade, salvo se marcada "pesa tudo") e liberação do administrador com motivo. */
+function exigePesagem_(u, novo, velha, pos) {
+  var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
+  novo.lib_motivo = String(novo.lib_motivo || '').trim();
+  if (novo.lib_motivo !== antes('lib_motivo') && !u.admin) throw erro('Só o administrador pode liberar saída sem pesagem.');
+  var saindo = (novo.aut === 'Autorizada' && antes('aut') !== 'Autorizada') || (!!novo.sai_em && antes('sai_em') === '');
+  if (!saindo || novo.lib_motivo || (novo.peso1 !== '' && novo.peso2 !== '')) return;
+  var comCarga = ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Pesagem'];
+  if (comCarga.indexOf(novo.finalidade) < 0) return;
+  var navio = norm(novo.embarcacao), p = chaveProd_(produtoPadrao_(novo.produto)), w = [];
+  if (navio && p) ler_().itens.forEach(function (o) {
+    if (o.sit !== 'desatracados' && norm(o.navio) === navio) linhasDe_(o).forEach(function (l) { if (chaveProd_(produtoPadrao_(l.p)) === p) w.push(l.w); });
+  });
+  if (w.length && w.every(function (x) { return x === 'A' || x === 'N'; })) return;
+  if (/^BOBINA/.test(p) && w.indexOf('S') < 0) return;
+  throw erro('Carga não pode sair sem pesagem: faça a 1ª e a 2ª pesagem na Balança (exceção só com liberação do administrador).');
 }
 function cadValor_(c, v) {
   if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
@@ -3317,7 +3336,7 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
-    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); chaveNova = chavePorto_(novo.nome); }
+    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); exigePesagem_(u, novo, alvo >= 0 ? vals[alvo] : null, pos); chaveNova = chavePorto_(novo.nome); }
     if (ent === 'embarcacoes') {   /* o IMO não se repete; o nome só se repete se os IMOs forem diferentes ou, sem IMO, as bandeiras */
       var iImo = pos.indexOf('imo'), iBan = pos.indexOf('nacionalidade'), iAnt = pos.indexOf('anteriores');
       vals.forEach(function (row, i) {

@@ -1218,7 +1218,7 @@ var SIS = (function(){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" || (c.k === "vocacao" && ent === "cais") ? " w" : "";
       if(c.t === "seq") return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(rec ? rec0[c.k] : "[Auto]")+'" disabled></label>';   /* número automático (servidor) */
-      if(c.ro) return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(c.t === "num" ? fmtNum(v) : v)+'" disabled></label>';   /* calculado pelo servidor */
+      if(c.ro || /^(peso[12]|orig[12]|lib_motivo)$/.test(c.k)) return '<label><span>'+esc(c.r)+'</span><input data-k="'+c.k+'" value="'+esc(c.t === "num" && c.ro ? fmtNum(v) : v)+'" disabled></label>';   /* calculado pelo servidor */
       if(c.t === "datahora") return '<label><span>'+esc(c.r)+'</span><input type="datetime-local" data-k="'+c.k+'" value="'+esc(dhIso(v))+'"'+(ro ? " disabled" : "")+'></label>';
       if(c.t === "cabmod") return "";   /* aparece dentro do bloco de cabeços */
       if(c.t === "cabecos" || c.t === "defensas" || c.t === "bercos" || c.t === "prods" || c.t === "trechos") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';

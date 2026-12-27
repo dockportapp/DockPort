@@ -129,37 +129,27 @@ var BALAUTO = (function () {
   /* el = <input> do peso; op.info = elemento de texto do estado; op.ignoraArmado = pode repetir o veículo que ainda está na balança (veículo rodando, 2ª pesagem).
      Devolve {origem(): "Balança"|"Manual", consumiu(), fim()}. */
   function vinculaPeso(el, op) {
-    op = op || {}; var c = {auto: false, travado: false, manual: false, valor: 0, bal: null}, ph0 = el.placeholder;
-    el.addEventListener("input", function (e) { if (e.isTrusted) { c.manual = true; c.auto = false; c.travado = false; el.classList.remove("bal-auto"); } });
-    function libera() { if (el.dataset.balBloq === "1") { el.disabled = false; el.placeholder = ph0; el.classList.remove("bal-bloqueado"); delete el.dataset.balBloq; } }
-    function trava(ph) { el.dataset.balBloq = "1"; el.disabled = true; el.placeholder = ph; el.classList.add("bal-bloqueado"); }
+    op = op || {}; var c = {auto: false, travado: false, valor: 0, bal: null};
+    el.readOnly = true;   /* sem lançamento manual: o campo só recebe a leitura da balança */
     var fim = false;
     assina(function () {
       if (fim || !document.body.contains(el)) return false;
       var b = lendo(), r = resumo(), a = B.amostra;
-      if (c.bal !== (b ? b.id : null)) {   /* trocou de balança: o peso da anterior não vale */
-        if (c.auto || c.travado) el.value = "";
-        c.bal = b ? b.id : null; c.auto = c.travado = false; el.classList.remove("bal-auto");
-      }
+      if (c.bal !== (b ? b.id : null)) { el.value = ""; c.bal = b ? b.id : null; c.auto = c.travado = false; }   /* trocou de balança */
       if (op.info) { op.info.textContent = b ? r.t + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "") : ""; op.info.className = "ba-mini " + r.cor; op.info.hidden = !b; }
-      if (!b || B.estado !== "ok") { libera(); return; }   /* desligada ou sem sinal: digitação liberada */
-      var min = b.opcoes.pesoMin, estavel = a && a.valido && a.estavel, vazio = el.value.trim() === "";
+      var min = b && b.opcoes.pesoMin, ok = b && B.estado === "ok", estavel = ok && a && a.valido && a.estavel;
       if (estavel && a.peso < min && c.auto) c.travado = true;   /* o veículo saiu da balança: congela o valor */
-      var pode = op.ignoraArmado || !(b.id in B.gasto);
-      if (estavel && a.peso >= min && pode && !c.manual && !c.travado && (vazio || c.auto)) { el.value = fmt(a.peso); c.auto = true; c.valor = a.peso; }
-      el.classList.toggle("bal-auto", c.auto || c.travado);
-      var proprio = el.value.trim() !== "" && !c.auto && !c.travado;   /* o que o operador digitou (sem sinal) continua editável */
-      if (proprio) libera();
-      else trava(a && a.valido && !a.estavel ? "AUTO · pesando…" : !pode && a && a.peso >= min ? "AUTO · retire o veículo anterior da balança" : "AUTO · aguardando a balança");
+      var pode = op.ignoraArmado || !(b && b.id in B.gasto);
+      if (estavel && a.peso >= min && pode && !c.travado) { el.value = fmt(a.peso); c.auto = true; c.valor = a.peso; }
+      el.classList.toggle("bal-auto", c.auto);
+      el.placeholder = !ok ? "Sem sinal da balança" : !pode && a && a.peso >= min ? "Retire o veículo anterior" : "Aguardando a balança";
     });
     return {
-      origem: function () { return (c.auto || c.travado) && String(el.value).replace(/\D/g, "") === String(c.valor) ? "Balança" : "Manual"; },
+      origem: function () { return c.auto && el.value ? "Balança" : ""; },
       consumiu: function () { if (c.bal) B.gasto[c.bal] = c.valor; },   /* o próximo preenchimento só depois que a balança esvaziar */
       fim: function () { fim = true; }
     };
   }
-
-  /* ---------- cadastro das balanças (Configurações do sistema › Balança) ---------- */
   function visivel(t) { return t.replace(/[\x00-\x1f\x7f]/g, function (ch) { return "⟨" + ch.charCodeAt(0).toString(16).padStart(2, "0") + "⟩"; }); }
   /* host = onde o cadastro é montado. Devolve {salva(): true se ficou gravado, encerra()} */
   function configurar(host) {
@@ -431,19 +421,18 @@ var BAL = (function(){
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
-      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(passo === 2 ? '<button type="button" class="btn" id="bl-vz">Saída vazia</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
+      '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
     var sb = d.querySelector('[data-k="bal'+passo+'"]');
     var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
     if(sb) sb.addEventListener("change", escolhe);
     escolhe();
     var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
     d.addEventListener("close", function(){ auto.fim(); });
-    if(d.querySelector("#bl-vz")) d.querySelector("#bl-vz").onclick = function(){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")){ d.close(); vazio(o); } };
     d.querySelector("#bl-ok").onclick = function(){
       var p = +d.querySelector("#bl-p").value.replace(/\D/g, ""), m = {};
       Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.type === "checkbox" ? (el.checked ? "Sim" : "") : el.value.trim(); });
       if(m.teste === "Sim" && !(+m.teste_un > 0)) return say("bl-m", "Informe quantas unidades o veículo leva no teste.", true);
-      if(!p) return say("bl-m", "Informe o peso.", true);
+      if(!p || !auto.origem()) return say("bl-m", "Sem leitura da balança. Confira a conexão e o veículo.", true);
       if(campoDoc && !m.ce) return say("bl-m", "Escolha o documento da carga.", true);
       if(passo === 1){
         var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
@@ -458,7 +447,6 @@ var BAL = (function(){
       d.close(); pesarFundo(atual, m);
     };
   }
-  function vazio(o){ gravar(copia(o, {vazio:"Sim", peso2:"", pes2_em:""})).then(function(){ toast("Saída vazia registrada."); }, function(x){ toast(x.message, true); }); }
   function chave(t){ return String(t == null ? "" : t).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
   function quando(t){ var m = /^(\d\d)\/(\d\d)\/(\d{4})(?: (\d\d):(\d\d))?/.exec(t || ""); return m ? +(m[3] + m[2] + m[1] + (m[4] || "00") + (m[5] || "00")) : 0; }
   function situacao(o){
@@ -499,7 +487,7 @@ var BAL = (function(){
         var g = grupo(o), b = "", ic = PORT.ico, s = situacao(o), ab = F.aberta === o.id, ent = String(o.ent_em || "—");
         if(pode && !PEND[o.id]){
           if(g === "pesar") b += I("p1", o, ic.peso, "Registrar a 1ª pesagem", "pri bl-pesar", "Pesar");
-          if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri bl-pesar", "Pesar saída"); b += I("vz", o, ic.vazio, "Registrar saída vazia (sem 2ª pesagem)", "", "Vazio"); }
+          if(g === "saida"){ b += I("p2", o, ic.peso, "Registrar a saída (2ª pesagem)", "pri bl-pesar", "Pesar saída"); }
         }
         if(o.peso1 !== "") b += I("tk", o, ic.ticket, "Imprimir o ticket de pesagem", g === "feitos" ? "pri bl-pesar" : "", "Ticket");
         b += I("re", o, ic.reg, "Autorização de entrada", "", "Autorização");
@@ -527,7 +515,6 @@ var BAL = (function(){
     if(a === "re") return PORT.entrada(o);
     if(a === "ed") return SIS.formMov(o.id, "Pesagem");
     if(a === "ex"){ if(confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Não dá para desfazer.")) post({acao:"cad_excluir", ent:"movimentos", id:o.id}).then(function(j){ J = j; SIS.guarda(j); PORT.atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); }); return; }
-    if(a === "vz"){ if(confirm("Saída vazia para " + o.placa + " (sem 2ª pesagem)?")) vazio(o); return; }
     if(a === "nv") return PORT.duplicar(o);   /* já pesado: regra da Vira/duplicar abaixo; ainda sem peso: cópia simples (portaria.js) */
     pesar(o.id);   /* 1ª ou 2ª pesagem: abre a janela de pesagem */
   }
@@ -556,25 +543,25 @@ var BAL = (function(){
   /* Vira reaproveita a tara e pede só o peso carregado; as demais operações abrem nova entrada para pesar tara nova. */
   function viagem(o){
     var vira = ehVira(o);
-    var d = dlg('<h2>'+(vira ? "Nova viagem (Vira)" : "Duplicar entrada")+' · '+esc(o.placa)+'</h2><p>'+(vira ? "Tara reaproveitada: <b>"+kg(o.peso1)+"</b>. Informe o peso carregado, ou deixe em branco para encerrar saindo vazio." : "Cria uma nova entrada com os mesmos dados, para pesar de novo.")+'</p>'+
-      (vira ? '<div class="fg"><label class="w bl-peso"><span>Peso carregado (kg)</span><input id="bl-p" inputmode="numeric" autocomplete="off"></label></div>' : "")+
+    var d = dlg('<h2>'+(vira ? "Nova viagem (Vira)" : "Duplicar entrada")+' · '+esc(o.placa)+'</h2><p>'+(vira ? "Tara reaproveitada: <b>"+kg(o.peso1)+"</b>. O peso carregado é lido na balança." : "Cria uma nova entrada com os mesmos dados, para pesar de novo.")+'</p>'+
+      
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+(vira ? '<button type="button" class="btn" id="bl-nt">Pesar tara nova</button>' : "")+'<button type="button" class="btn pri" id="bl-ok">Confirmar</button></div>');
-    function criar(peso2, taraNova){
+    function criar(taraNova){
       if(!o.destino && J.def.destinos){   /* entrada antiga, de antes do cadastro de destino: a nova viagem precisa de destino e finalidade */
         toast("Esta entrada é antiga e não tem destino. Use Editar para informar o destino e a finalidade e tente de novo.", true);
         return;
       }
-      var novo = copia(o, {teste:"", teste_un:"", id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", sai_em:"", gate_sai:"", solicit:""});
-      if(vira && !taraNova){ novo.peso1 = o.peso1; if(peso2) novo.peso2 = peso2; else novo.vazio = "Sim"; }
+      var novo = copia(o, {teste:"", teste_un:"", id:"", nome:"", ent_em:"", peso1:"", pes1_em:"", peso2:"", pes2_em:"", liquido:"", vazio:"", virou:"", aut:"", aut_em:"", conf:"", lib_motivo:"", orig2:"", sai_em:"", gate_sai:"", solicit:""});
+      if(vira && !taraNova){ novo.peso1 = o.peso1; }
       var aberta = grupo(o);
       if(aberta === "saida") return say("bl-m", "Registre antes a saída da viagem atual.", true);
       Array.prototype.forEach.call(d.querySelectorAll("button"), function(x){ x.disabled = true; }); say("bl-m", "Salvando…");
       (aberta ? gravar(copia(o, {virou:"Sim"})) : Promise.resolve()).then(function(){ return gravar(novo); }).then(function(j){
-        d.close(); toast("Nova viagem criada."); if(peso2) PORT.ticket(j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0]);
+        d.close(); toast("Nova viagem criada."); if(vira && !taraNova){ J = j; pesar(j.itens.slice().sort(function(a, b){ return +b.nome - +a.nome; })[0].id); }
       }, function(x){ Array.prototype.forEach.call(d.querySelectorAll("button"), function(y){ y.disabled = false; }); say("bl-m", x.message, true); });
     }
-    d.querySelector("#bl-ok").onclick = function(){ var el = d.querySelector("#bl-p"); criar(el ? +el.value.replace(/\D/g, "") : 0); };
-    if(vira) d.querySelector("#bl-nt").onclick = function(){ criar(0, true); };
+    d.querySelector("#bl-ok").onclick = function(){ criar(); };
+    if(vira) d.querySelector("#bl-nt").onclick = function(){ criar(true); };
   }
   return {desenha:desenha, viagem:function(o, j){ J = j; viagem(o); }};
 })();
@@ -1538,19 +1525,20 @@ var PORT = (function(){
     var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+resumoVeic(o)+
       (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>'+(o.aut_motivo ? ": " + esc(o.aut_motivo) : "")+'.</p>' : "")+
       (pode ? '<label class="au-gate" id="au-mot" hidden><span>Motivo de não autorizar *</span><input id="au-motivo" maxlength="200" autocomplete="off" placeholder="Ex.: documentação pendente" value="'+esc(o.aut_motivo || "")+'"></label>' : "")+
+      (pode && S.j.podeExcluir && (o.peso1 === "" || o.peso2 === "") ? '<label class="au-gate"><span>Liberar sem pesagem (só administrador): motivo</span><input id="au-lib" maxlength="200" autocomplete="off" value="'+esc(o.lib_motivo || "")+'"></label>' : "")+
       '<div class="msg" id="au-msg"></div>'+
       '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
       (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');
     dg.onclick = function(e){
       var bt = e.target.closest("button[data-v]"); if(!bt) return;
       var v = bt.getAttribute("data-v");
-      if(v === "Autorizada") return salvaDecisao(dg, o, {aut:v, aut_motivo:""}, "Saída autorizada.");
+      if(v === "Autorizada") return salvaDecisao(dg, o, Object.assign($("au-lib") ? {lib_motivo:$("au-lib").value.trim()} : {}, {aut:v, aut_motivo:""}), "Saída autorizada.");
       if($("au-mot").hidden){   /* 1º toque em "Não autorizar": pede o motivo; o 2º confirma */
         $("au-mot").hidden = false; bt.textContent = "Confirmar: não autorizar"; $("au-motivo").focus(); return;
       }
       var mt = $("au-motivo").value.trim();
       if(!mt){ say("au-msg", "Informe o motivo de não autorizar a saída.", true); $("au-motivo").focus(); return; }
-      salvaDecisao(dg, o, {aut:v, aut_motivo:mt}, "Saída marcada como não autorizada.");
+      salvaDecisao(dg, o, Object.assign($("au-lib") ? {lib_motivo:$("au-lib").value.trim()} : {}, {aut:v, aut_motivo:mt}), "Saída marcada como não autorizada.");
     };
   }
   /* Registro de Entrada (Portão Principal): confirma que o veículo passou pelo portão; o servidor grava a data e a hora */
