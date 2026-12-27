@@ -204,7 +204,8 @@ var CORES = (function(){
       while(i < pontos.length - 2 && L > pontos[i + 1].l) i++;
       var a = pontos[i], b = pontos[i + 1], x = 0, y = 1;
       for(var n = 0; n < 20; n++){ var m = (x + y) / 2; if(claridade(mistura(a.h, b.h, m)) < L) x = m; else y = m; }
-      tons.push(mistura(a.h, b.h, (x + y) / 2));
+      var tom = mistura(a.h, b.h, (x + y) / 2);
+      tons.push(padrao && L >= 86 ? mistura(tom, "#FFFFFF", .55) : tom);   /* tema DockPort: os azuis bem claros ficam quase brancos */
     }
     return tons;
   }
@@ -251,6 +252,7 @@ var CORES = (function(){
     var el = document.documentElement;
     if(NOMES){ NOMES.forEach(function(k){ el.style.removeProperty(k); }); NOMES = null; }
     atual = null;
+    el.classList.toggle("tema-outro", ok(p) && ok(d) && !eIgual(p, d));   /* no tema DockPort, os fundos claros partem do azul claro do logotipo (--tinta no CSS) */
     el.classList.toggle("tema-win", String(p).toUpperCase() === CINZA.principal && String(d).toUpperCase() === CINZA.destaque);
     var meta = document.querySelector('meta[name="theme-color"]');
     if(!ok(p) || !ok(d) || eIgual(p, d)){ if(meta) meta.setAttribute("content", LOGO.escuro); return; }
