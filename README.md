@@ -341,6 +341,15 @@ A tela mostra a movimentação em **3 origens, sempre nesta ordem**: **1 Lançad
 
 **Ainda por vir** (planejado): edição simplificada (essenciais + "mais detalhes"), edição rápida pelo cartão, agenda de berços, condições para atracar, mudança de berço no histórico e pesagem opcional no Pré-Gate. Importação do Porto Sem Papel (arquivo ou texto colado, sem API): em espera até haver um exemplo.
 
+## Cadastro de Embarcações (Cadastros > Embarcações)
+
+Aba `CAD_EMBARCACOES`: nome, IMO (opcional), bandeira, tipo, comprimento, calado máximo, DWT, arqueação bruta e nomes anteriores. A `BANCO` continua com as escalas e não ganha colunas.
+
+- A aba é criada sozinha na primeira leitura por um usuário logado, preenchida com os navios que já estão na `BANCO` (rascunhos ficam de fora).
+- Ao salvar uma escala publicada, um navio novo entra no cadastro. Num navio já cadastrado só são preenchidos campos vazios; para corrigir um dado, edite o cadastro.
+- Renomear no cadastro guarda o nome antigo. As escalas passadas não mudam.
+- Homônimos são separados pelo IMO (ou, sem IMO, pela bandeira).
+
 ## Onde fica cada código (arquivos agrupados)
 
 Os nomes antigos citados neste README são agora seções dentro destes arquivos (procure por `#### nome.js` ou `#### nome.css`):

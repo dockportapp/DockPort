@@ -653,7 +653,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: publico ? undefined : gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosUso_(d.itens), paises: paisesExtras_(), cais: caisPublicos_(pop), cfg: cfg, mapa: mapaLer_()};
+  return {ok: true, porto: PORTO_ID, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), grupos: publico ? undefined : gruposProdutos_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosUso_(d.itens), paises: paisesExtras_(), embarcacoes: publico ? undefined : embLista_(), cais: caisPublicos_(pop), cfg: cfg, mapa: mapaLer_()};
 }
 /* Estrutura física dos CAIS, PÚBLICA: berços do cais, comprimento, retroárea, vocação, cabeços (na ordem do cais) e defensas (fixas ou móveis),
    cadastrados em Cadastros > Cais. O Cais é o pai; os berços são os filhos (um cais tem vários berços; um berço pertence a um cais só).
@@ -873,7 +873,8 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
     var nn = norm(f('navio')), im = f('imo');
     d.itens.forEach(function (x) {
       if ((o && x.id === o.id) || x.sit === 'desatracados') return;
-      if (norm(x.navio) === nn || (im && String(x.imo).trim() === im)) throw erro('Já existe "' + String(x.navio).trim() + '" em andamento (' + SIT_ROT[x.sit] + '). Abra esse registro em vez de criar outro.');
+      var xi = String(x.imo).trim();
+      if ((norm(x.navio) === nn && !(im && xi && im !== xi)) || (im && xi === im)) throw erro('Já existe "' + String(x.navio).trim() + '" em andamento (' + SIT_ROT[x.sit] + '). Abra esse registro em vez de criar outro.');
     });
   }
 }
@@ -959,6 +960,10 @@ function salvar_(u, reg) {
     marcarAtualizacao_(u, agora);
     cacheLimpa_();
     log_(u, o ? 'alterou' : 'cadastrou', id, f('navio'), SIT[sitNova], trocas.join(' | '));
+    var doNavio = ['navio', 'imo'].concat(EMB_CAMPOS_);
+    if (sitNova !== 'rascunhos' && (!o || mudouSit || mexidos.some(function (k) { return doNavio.indexOf(k) >= 0; }))) {
+      try { embDaEscala_(u, f); } catch (e) { log_(u, 'falha no cadastro de embarcações', id, f('navio'), SIT[sitNova], String(e.message || e)); }
+    }
     if (mudouSit && sitNova === 'desatracados') { try { marcarRetificacao_(id); cacheLimpa_(); } catch (e) { log_(u, 'falha ao marcar retificação', id, f('navio'), SIT[sitNova], String(e.message || e)); } }
     return {ok: true, id: id, navio: navioSalvo_(d, o ? o.r : nr, sitNova)};
   } finally { lock.releaseLock(); }
@@ -1595,6 +1600,19 @@ var FINALIDADES_ANTIGAS_ = {'Embarque de carga': 'Embarque de Produtos', 'Descar
 var DESTINOS_ANTIGOS_ = {'Balança/aferição': 'Balança', 'Armazém do porto': DEST_PORTO_, 'Pátio do porto': DEST_PORTO_, 'Armazém de terceiros': DEST_TERC_, 'Pátio de terceiros': DEST_TERC_,
   'Instalação portuária (pátio/armazém)': DEST_PORTO_, 'Instalação portuária (Pátio/Cais/armazém/Administração)': DEST_PORTO_, 'Instalação de terceiros (pátio/armazém)': DEST_TERC_};   /* nomes intermediários, caso alguma entrada já tenha sido gravada com eles */
 var CAD_ = {
+  /* EMBARCAÇÕES: só o que é do NAVIO. As escalas (datas, berço, agência, operador, cargas, manobras) continuam na aba BANCO.
+     As chaves são as mesmas do Line-up. IMO é opcional; dois navios podem ter o mesmo nome (o IMO ou a bandeira os diferencia).
+     "anteriores" é preenchido pelo servidor quando o nome é trocado. A aba nasce preenchida com o que já existe na BANCO (só leitura dela). */
+  embarcacoes: {aba: 'CAD_EMBARCACOES', rot: 'Embarcações', un: 'embarcação', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome da embarcação', req: 1, l: 1, max: 60},
+    {k: 'imo', h: 'IMO', r: 'IMO', l: 1, max: 12, ph: 'Só números (opcional)'},
+    {k: 'nacionalidade', h: 'Bandeira', r: 'Bandeira (país)', l: 1, max: 60},
+    {k: 'tipo_embarcacao', h: 'Tipo de embarcação', r: 'Tipo de embarcação', t: 'sel', o: TIPOS_EMB, l: 1},
+    {k: 'comprimento', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
+    {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
+    {k: 'dwt', h: 'DWT (t)', r: 'Porte bruto - DWT (t)', t: 'num'},
+    {k: 'gt', h: 'Arqueação Bruta (GT)', r: 'Arqueação bruta (GT)', t: 'num'},
+    {k: 'anteriores', h: 'Nomes anteriores', r: 'Nomes anteriores', max: 300, ro: 1, l: 1}], fimCols_())},
   /* EMPRESAS: cadastro geral. Uma empresa pode ter mais de um tipo (marcação múltipla em "tipos").
      Para acrescentar um campo que só vale para certos tipos, ponha tp: [tipos...] no campo e escreva-o na lista do FIM (depois de fimCols_()),
      para não mudar a posição das colunas da planilha que já existe. Ex.: {k: 'licenca', h: 'Vencimento da licença', r: 'Vencimento da licença', t: 'data', tp: ['Controle de pragas', 'Resíduos sólidos e/ou oleosos']}
@@ -1986,7 +2004,80 @@ function cadAba_(ent) {
     s.appendRow(d.cols.map(function (c) { return o[c.k] === undefined ? '' : o[c.k]; }));
   });
   if (ent === 'berco') cadSemeiaBercos_(s, d);
+  if (ent === 'embarcacoes') embSemeia_(s, d);
   return s;
+}
+/* ---------- cadastro de Embarcações ---------- */
+var EMB_CAMPOS_ = ['nacionalidade', 'tipo_embarcacao', 'comprimento', 'calado', 'dwt', 'gt'];
+function embImo_(v) { var i = String(v == null ? '' : v).replace(/\D/g, ''); return /^\d{6,7}$/.test(i) ? i : ''; }
+function embAnt_(o) { return String(o.anteriores || '').split(';').map(function (x) { return norm(x); }).filter(Boolean); }
+/* Acha o navio na lista. Com IMO, o IMO decide; um registro de mesmo nome ainda sem IMO é o mesmo navio.
+   Sem IMO, vale o nome atual e, se não houver, um nome anterior. Devolve -1 = não existe; -2 = há mais de um (não dá para saber qual). */
+function embAcha_(L, nome, imo) {
+  var n = norm(nome), i;
+  if (imo) for (i = 0; i < L.length; i++) if (embImo_(L[i].imo) === imo) return i;
+  var atual = [], velho = [];
+  L.forEach(function (o, j) { if (imo && embImo_(o.imo)) return; if (norm(o.nome) === n) atual.push(j); else if (embAnt_(o).indexOf(n) >= 0) velho.push(j); });
+  var c = atual.length ? atual : velho;
+  return !c.length ? -1 : c.length === 1 ? c[0] : -2;
+}
+/* Primeira abertura: um registro por navio do histórico. A escala mais recente manda no nome; campo vazio é completado pelas anteriores. */
+function embSemeia_(s, d) {
+  var itens = ler_().itens.filter(function (o) { return o.sit !== 'rascunhos'; });
+  var quando = function (o) { var x = o.desatrac || o.atrac || o.chegada_conf || o.prev_chegada; if (x instanceof Date) return +x; var p = ms_(fmtData(x)); return p || 0; };
+  itens.sort(function (a, b) { return quando(b) - quando(a); });
+  itens.sort(function (a, b) { return (embImo_(b.imo) ? 1 : 0) - (embImo_(a.imo) ? 1 : 0); });   /* primeiro os que têm IMO (a ordem por data se mantém) */
+  var L = [];
+  itens.forEach(function (o) {
+    var nome = txt_(o.navio, 60), imo = embImo_(o.imo); if (!nome) return;
+    var i = embAcha_(L, nome, imo);
+    if (i === -2) return;   /* escala sem IMO de um nome que tem homônimos: não dá para saber de quem é */
+    var e;
+    if (i < 0) { e = {nome: nome, imo: imo, anteriores: ''}; L.push(e); }
+    else {
+      e = L[i];
+      if (norm(e.nome) !== norm(nome) && embAnt_(e).indexOf(norm(nome)) < 0) e.anteriores = (e.anteriores ? e.anteriores + '; ' : '') + nome;
+    }
+    EMB_CAMPOS_.forEach(function (k) { if (e[k] == null || e[k] === '') e[k] = embCampo_(k, o[k]); });
+  });
+  if (!L.length) return;
+  L.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+  var linhas = L.map(function (e) {
+    e.id = 'c' + Utilities.getUuid().slice(0, 8); e.ativo = 'sim'; e.por = 'sistema'; e.em = agora_();
+    return d.cols.map(function (c) { return e[c.k] == null ? '' : e[c.k]; });
+  });
+  if (linhas.length + 1 > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), linhas.length + 1 - s.getMaxRows());
+  d.cols.forEach(function (c, j) { if (c.t !== 'num') s.getRange(2, j + 1, linhas.length, 1).setNumberFormat('@'); });
+  s.getRange(2, 1, linhas.length, d.cols.length).setValues(linhas);
+}
+function embCampo_(k, v) { if (k === 'nacionalidade' || k === 'tipo_embarcacao') return txt_(v, 60); var n = toNum(v); return n === '' || n <= 0 ? '' : n; }
+/* Depois de salvar uma escala publicada: navio novo entra no cadastro; no que já existe, só são preenchidos os campos VAZIOS (nada é trocado). */
+function embDaEscala_(u, f) {
+  var nome = txt_(f('navio'), 60), imo = embImo_(f('imo')); if (!nome) return;
+  var lock = LockService.getScriptLock(), meu = !lock.hasLock(); if (meu) lock.waitLock(20000);
+  try {
+    var d = cadDef_('embarcacoes'), s = cadAba_('embarcacoes'), pos = d.cols.map(function (c) { return c.k; }), n = s.getLastRow();
+    var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [];
+    var L = vals.map(function (row) { var o = {}; pos.forEach(function (k, j) { o[k] = row[j]; }); return o; });
+    var i = embAcha_(L, nome, imo); if (i === -2) return;
+    if (i < 0) {
+      var reg = {id: 'c' + Utilities.getUuid().slice(0, 8), nome: nome, imo: imo, ativo: 'sim', por: u.nome, em: agora_()};
+      EMB_CAMPOS_.forEach(function (k) { reg[k] = embCampo_(k, f(k)); });
+      gravarTexto_(s, n + 1, d.cols.map(function (c) { return reg[c.k] == null ? '' : reg[c.k]; }), d.cols);
+      log_(u, 'cadastrou embarcação (automático)', '', nome, '', 'Embarcações: ' + nome + (imo ? ' · IMO ' + imo : ''));
+      return;
+    }
+    var novos = {imo: imo}; EMB_CAMPOS_.forEach(function (k) { novos[k] = embCampo_(k, f(k)); });
+    Object.keys(novos).forEach(function (k) {
+      if (novos[k] === '' || String(L[i][k] == null ? '' : L[i][k]) !== '') return;
+      var rg = s.getRange(i + 2, pos.indexOf(k) + 1); if (d.cols[pos.indexOf(k)].t !== 'num') rg.setNumberFormat('@'); rg.setValue(novos[k]);
+    });
+  } finally { if (meu) lock.releaseLock(); }
+}
+function embLista_() {
+  try { return cadItens_('embarcacoes').filter(function (o) { return o.ativo !== 'nao' && o.nome; }).map(function (o) {
+    var x = {id: o.id, nome: o.nome, imo: o.imo, anteriores: o.anteriores}; EMB_CAMPOS_.forEach(function (k) { x[k] = o[k]; }); return x;
+  }); } catch (e) { return []; }
 }
 /* Ao criar a aba de berços, traz os que já estavam digitados nos cais. */
 function cadSemeiaBercos_(s, d) {
@@ -3116,6 +3207,13 @@ function cadSalvar_(u, b) {
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um porto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
   }
   if (ent === 'berco') novo.nome = bercoNome_(novo.nome);
+  if (ent === 'embarcacoes') {
+    novo.nome = novo.nome.replace(/\s+/g, ' ').trim();
+    novo.imo = String(novo.imo || '').replace(/\D/g, '');
+    if (novo.imo && !/^\d{6,7}$/.test(novo.imo)) throw erro('IMO inválido: use só números (6 ou 7 dígitos).');
+    var fx = {comprimento: [5, 450], calado: [0.5, 25], dwt: [100, 600000], gt: [10, 400000]};
+    Object.keys(fx).forEach(function (k) { if (novo[k] !== '' && (novo[k] < fx[k][0] || novo[k] > fx[k][1])) throw erro(ROTULO[k] + ' fora do normal (' + novo[k] + '). Confira o valor e a vírgula.'); });
+  }
   if (ent === 'cais') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste cais (e "entre" só vale para cabeços vizinhos) */
     var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
     defs.forEach(function (x) {
@@ -3134,7 +3232,19 @@ function cadSalvar_(u, b) {
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
     if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); chaveNova = chavePorto_(novo.nome); }
-    vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    if (ent === 'embarcacoes') {   /* o IMO não se repete; o nome só se repete se os IMOs forem diferentes ou, sem IMO, as bandeiras */
+      var iImo = pos.indexOf('imo'), iBan = pos.indexOf('nacionalidade'), iAnt = pos.indexOf('anteriores');
+      vals.forEach(function (row, i) {
+        if (i === alvo) return;
+        var im = embImo_(row[iImo]), ban = norm(row[iBan]);
+        if (novo.imo && im === novo.imo) throw erro('O IMO ' + novo.imo + ' já é da embarcação "' + txt_(row[iNome], 80) + '".');
+        if (chavePorto_(row[iNome]) === chaveNova && !(novo.imo && im) && !(ban && novo.nacionalidade && ban !== norm(novo.nacionalidade))) throw erro('Já existe a embarcação "' + txt_(row[iNome], 80) + '"' + (im ? ' (IMO ' + im + ')' : '') + '. Se for outro navio com o mesmo nome, informe o IMO dos dois ou bandeiras diferentes.');
+      });
+      var ants = alvo >= 0 ? String(vals[alvo][iAnt] || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+      var antigoNome = alvo >= 0 ? String(vals[alvo][iNome]).trim() : '';
+      if (antigoNome && norm(antigoNome) !== norm(novo.nome)) ants.push(antigoNome);   /* renomeada: o nome antigo fica guardado; as escalas passadas não mudam */
+      novo.anteriores = ants.filter(function (x, i, a) { return norm(x) !== norm(novo.nome) && a.map(norm).indexOf(norm(x)) === i; }).join('; ');
+    } else vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
     if (ent === 'cais' && novo.bercos) {   /* o berço é filho de UM cais só: o nome não pode estar na lista de outro cais */
       var iBer = pos.indexOf('bercos'), meusB = novo.bercos.split(', ');
       vals.forEach(function (row, i) {

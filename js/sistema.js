@@ -314,6 +314,7 @@ var SIS = (function(){
     berco:'<path d="M3 4v16M7 13h14l-3 5H9zM10 13V8h6l2 5"/>',
     areas:'<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
     equipamentos:'<path d="M5 21V4h15M5 9l5-5M17 4v7M14.5 11h5v4h-5zM2.5 21h9"/>',
+    embarcacoes:'<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6M12 9V5"/>',
     motoristas:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.5 3.5-7 7.5-7s7.5 2.5 7.5 7"/>',
     veiculos:'<path d="M2.5 6h11v10h-11zM13.5 9h4l4 4v3h-8"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
     tiposdocumento:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',
@@ -328,13 +329,13 @@ var SIS = (function(){
   ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
   var SECOES = [
     {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
-      ["empresas","Empresas"],
+      ["empresas","Empresas"],["embarcacoes","Embarcações"],
       ["embalagens","Embalagens"],["produtos","Produtos"],["tiposcontainer","Tipos de contêiner"],
       ["paises","Países"],["portos","Portos"],
       ["cais","Cais"],["berco","Berços"],["areas","Áreas"],["equipamentos","Equipamentos"],
       ["motoristas","Motoristas"],["veiculos","Veículos"],
       ["tiposdocumento","Tipos de documento"],["tiposocorrencia","Tipos de ocorrência"]],
-      grp:{empresas:"Empresas",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"},
+      grp:{empresas:"Empresas",embarcacoes:"Navegação",embalagens:"Cargas",produtos:"Cargas",tiposcontainer:"Cargas",paises:"Localidades",portos:"Localidades",cais:"Infraestrutura",berco:"Infraestrutura",areas:"Infraestrutura",equipamentos:"Infraestrutura",motoristas:"Logística",veiculos:"Logística",tiposdocumento:"Documentos e ocorrências",tiposocorrencia:"Documentos e ocorrências"},
       icones:IC_CAD, colunas:["empresas","paises","motoristas"]},   /* colunas: o item que abre cada coluna do painel (computador) */
     {id:"mapa", oculta:true, direto:"editor", nome:"Mapa do porto", desc:"Monta o mapa a partir dos cadastros de infraestrutura já feitos (administrador).", ver:function(){ return !!EDIT.admin; }, ic:ic('<path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'), itens:[
       ["editor","Editor do mapa","Organiza os dados cadastrados: cais, berços, cabeços, defensas, áreas, armazéns e pátios", function(){ return !!EDIT.admin; }]]},
@@ -368,7 +369,7 @@ var SIS = (function(){
   var VERSAO = "1.0 · dezembro de 2026";
   var st = {sec:"", item:"", aberta:"", cache:{}, busca:"", tp:""}, montado = false, el = {};
 
-  var FEM = {empresas:1, areas:1, embalagens:1, gates:1, movimentos:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
+  var FEM = {empresas:1, embarcacoes:1, areas:1, embalagens:1, gates:1, movimentos:1};   /* cadastros de nome feminino ("Nova área", "Nenhuma empresa cadastrada"); ao criar um cadastro feminino novo, acrescente aqui */
   function gn(ent){ return FEM[ent] ? ["Nova", "Nenhuma", "cadastrada"] : ["Novo", "Nenhum", "cadastrado"]; }
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function setores(){   /* quem só tem Pré-Gate, Balança e/ou Portão vê apenas o próprio setor */
@@ -1285,7 +1286,7 @@ var SIS = (function(){
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
-    function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); else if(ent === "duimps" && st.item === "descarga") ir("acostagem", "descarga"); else if(window.PORT && PORT.ativa(st.item)) PORT.atualiza(r); }
+    function fim(r){ st.cache[ent] = r; if(ent === "embarcacoes" && window.embCadAplicar) embCadAplicar(r.itens); dg.close(); if(st.item === ent) cadTela(ent); else if(ent === "duimps" && st.item === "descarga") ir("acostagem", "descarga"); else if(window.PORT && PORT.ativa(st.item)) PORT.atualiza(r); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), tm = tiposMarcados(), falta = d.cols.filter(function(c){ return c.req && tpOk(c, tm) && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }

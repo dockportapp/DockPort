@@ -147,9 +147,20 @@ function proximoCbo(){
 }
 var TIPOS_EMB = ["Graneleiro", "Petroleiro / Químico", "Carga geral", "Porta-contêineres", "Passageiros / Cruzeiro", "Rebocador / Apoio", "Draga", "Pesquisa", "Militar", "Outros"];
 var FIXOS_NAVIO = [["nacionalidade","bandeira"],["imo","IMO"],["comprimento","comprimento"],["tipo_embarcacao","tipo de embarcação"],["dwt","DWT"],["gt","GT"],["calado","calado"],["agencia","agência"],["operador","operador"]];
+/* ---- Cadastro de Embarcações (Cadastros > Embarcações): o que é do navio. Vem do servidor para quem entrou. ---- */
+var EMB_CAD = [];
+function embCadAplicar(l){ if(!l) return; EMB_CAD = l.filter(function(e){ return e.ativo !== "nao" && e.nome; }); }
+function embPorImo(imo){ return imo ? EMB_CAD.filter(function(e){ return String(e.imo || "") === imo; })[0] || null : null; }
+function embPorNome(nome){   /* pelo nome atual; se não houver, por um nome anterior */
+  var n = normH(nome); if(!n) return [];
+  var a = EMB_CAD.filter(function(e){ return normH(e.nome) === n; });
+  return a.length ? a : EMB_CAD.filter(function(e){ return String(e.anteriores || "").split(";").some(function(x){ return normH(x) === n; }); });
+}
+function embRotulo(e){ return [e.imo ? "IMO " + e.imo : "sem IMO", e.nacionalidade, e.comprimento ? String(e.comprimento).replace(".", ",") + " m" : ""].filter(Boolean).join(" · "); }
 function achaNavio(nome, imo, base){   /* o que o banco já sabe dessa embarcação: escala mais recente (ou a escala "base", se pedida) + dados fixos que faltem nela, completados com escalas anteriores */
   var n = normH(nome), hits = [];
   todosRegistros().forEach(function(r){ if((n && normH(r.navio) === n) || (imo && String(r.imo||"") === imo)) hits.push(r); });
+  if(imo) hits = hits.filter(function(r){ return !r.imo || String(r.imo) === imo; });   /* homônimo com outro IMO é outro navio */
   if(!hits.length) return null;
   function t(r){ var d = parseDate(r.saida || r.chegada); return d ? +d : 0; }
   hits.sort(function(a, b){ return t(b) - t(a); });
@@ -165,7 +176,8 @@ function emAndamento(nome, imo, idSelf){   /* mesma embarcação já ativa em ou
   var n = normH(nome), hit = null;
   TABS.forEach(function(t){ if(t.id === "desatracados") return; listOf(t.id).forEach(function(s){
     if(s.id === idSelf || hit) return;
-    if((n && normH(s.navio) === n) || (imo && String(s.imo||"") === imo)) hit = s;
+    var si = String(s.imo||"");
+    if((n && normH(s.navio) === n && !(imo && si && imo !== si)) || (imo && si === imo)) hit = s;
   }); });
   return hit;
 }
@@ -294,7 +306,7 @@ function carregarSug(){
   pintarSug(montarSug(todosRegistros()));          /* já mostra o que a página tem na tela */
   if(SUG_CACHE) return;
   post({acao:"lista", dias:3650}).then(function(j){     /* depois completa com o banco inteiro, inclusive o histórico antigo */
-    SUG_CACHE = j.navios || []; if(j.portos) catalogoPortosAplicar(j.portos); pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} } if(NOVO_DL){ try{ NOVO_DL(); }catch(e){} }
+    SUG_CACHE = j.navios || []; embCadAplicar(j.embarcacoes); if(j.portos) catalogoPortosAplicar(j.portos); pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} } if(NOVO_DL){ try{ NOVO_DL(); }catch(e){} }
     setTimeout(function(){ SUG_CACHE = null; }, 120000);
   }, function(){});
 }
@@ -329,6 +341,7 @@ function refreshApi(){
     if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
     if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
     if(typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(j.portos);   /* lista fechada de portos */
+    if(typeof embCadAplicar === "function") embCadAplicar(j.embarcacoes);   /* cadastro de embarcações */
     if(typeof paisesAplicar === "function") paisesAplicar(j.paises);   /* países cadastrados à parte (além da lista padrão) */
     if(typeof mapaAplicar === "function") mapaAplicar(j.mapa);   /* desenho do cais (imagem, linha, berços) */
     if(typeof caisAplicar === "function") caisAplicar(j.cais);   /* cais cadastrados: seus berços, cabeços e defensas (mapa ampliado) */
@@ -1231,11 +1244,22 @@ function abrirForm(cfg){
   }
 
   /* --- nome conhecido: preenche os dados fixos da embarcação e avisa se já está em andamento --- */
+  var escolhida = "";   /* id escolhido quando há mais de um navio com o nome digitado */
   function conhecer(){
     var nm = F("navio") ? F("navio").value.trim() : "", im = F("imo") ? F("imo").value.trim() : "";
     var hn = q("#h_navio"), en = q("#e_navio"); if(!hn) return;
     hn.textContent = ""; en.innerHTML = ""; if(F("navio")) F("navio").closest("label").classList.remove("err");
     if(!nm && !im) return;
+    /* homônimos (ou nome antigo): a pessoa escolhe antes de preencher */
+    var porNome = s ? [] : embPorNome(nm), reg = s ? null : embPorImo(im);
+    if(!s && !reg && !im){
+      reg = porNome.filter(function(e){ return e.id === escolhida; })[0] || (porNome.length === 1 && normH(porNome[0].nome) === normH(nm) ? porNome[0] : null);
+      if(!reg && porNome.length){
+        hn.innerHTML = (porNome.length > 1 ? "Há mais de uma embarcação com este nome. Qual delas? " : "Este é um nome antigo. É esta embarcação? ") +
+          porNome.map(function(e){ return '<button type="button" class="lk" data-emb="'+esc(e.id)+'">'+esc(e.nome + " (" + embRotulo(e) + ")")+'</button>'; }).join(" · ");
+        return;
+      }
+    }
     var dup = (cfg.acoes[0].sit !== "desatracados") ? emAndamento(nm, im, ctx.id) : null;
     if(dup){
       F("navio").closest("label").classList.add("err");
@@ -1243,10 +1267,24 @@ function abrirForm(cfg){
       return;
     }
     if(s) return;   /* só preenche automaticamente em cadastro novo */
-    var r = achaNavio(nm, im, cfg.dup && cfg.dup.rec); if(!r) return;
-    var cp = {nacionalidade:r.nacionalidade, imo:r.imo, comprimento:r.comprimento, tipo_embarcacao:r.tipo_embarcacao, dwt:r.dwt, gt:r.gt, calado:r.calado, agencia:r.agencia, operador:r.operador}, pre = [], nomes = {};
+    var pre = [], nomes = {}, renomeada = "";
     FIXOS_NAVIO.forEach(function(f){ nomes[f[0]] = f[1]; });
-    Object.keys(cp).forEach(function(k){ var el = F(k), val = cp[k] == null ? "" : String(cp[k]); if(el && !el.value && val){ el.value = String(val).replace(".", ","); pre.push(nomes[k] || k); } });
+    function por(k, val){ var el = F(k); val = val == null ? "" : String(val); if(el && !el.value && val){ el.value = k === "imo" ? val : val.replace(".", ","); pre.push(nomes[k] || k); } }
+    if(reg){
+      if(cfg.dup && F("navio") && normH(F("navio").value) !== normH(reg.nome)){ renomeada = F("navio").value; F("navio").value = reg.nome; }   /* nova escala usa o nome atual; as antigas guardam o da época */
+      if(!F("navio").value) F("navio").value = reg.nome;
+      ["imo","nacionalidade","comprimento","tipo_embarcacao","dwt","gt","calado"].forEach(function(k){ por(k, reg[k]); });   /* o cadastro vale mais que o histórico */
+      if(!im) im = String(reg.imo || "");
+    }
+    var r = achaNavio(nm, im, cfg.dup && cfg.dup.rec);
+    if(!r){
+      if(F("nacionalidade") && F("nacionalidade").value) F("nacionalidade").dispatchEvent(new Event("input"));
+      aplicarPorte();
+      hn.textContent = reg ? "Dados do cadastro de Embarcações. Confira." : (nm && EMB_CAD.length ? "Embarcação nova: depois de publicada, ela entra no cadastro de Embarcações." : "");
+      return;
+    }
+    var cp = {nacionalidade:r.nacionalidade, imo:r.imo, comprimento:r.comprimento, tipo_embarcacao:r.tipo_embarcacao, dwt:r.dwt, gt:r.gt, calado:r.calado, agencia:r.agencia, operador:r.operador};
+    Object.keys(cp).forEach(function(k){ por(k, cp[k]); });
     if(F("nacionalidade") && F("nacionalidade").value) F("nacionalidade").dispatchEvent(new Event("input"));
     if(!F("navio").value && r.navio) F("navio").value = r.navio;
     if(seg && !LIN.some(function(l){ return l.p.trim(); })){   /* nenhum produto digitado ainda: sugere os da última visita (sem as toneladas movimentadas) */
@@ -1254,9 +1292,20 @@ function abrirForm(cfg){
       else if(r.operacao && ehPass(r.operacao)){ modo = "PASS"; aplicarOp(); pre.push("operação"); }
       else if(r.operacao && !comCarga(r.operacao)){ modo = "SERV"; F("servico").value = r.operacao; aplicarOp(); pre.push("operação"); }
     }
+    aplicarPorte();
     var dd = parseDate(r.saida || r.chegada);
-    hn.textContent = "Já esteve no porto" + (dd ? " em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + (pre.length ? ". Preenchemos: " + pre.join(", ") + " — confira se ainda estão certos." : ".");
+    hn.textContent = "Já esteve no porto" + (dd ? " em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + (pre.length ? ". Preenchemos: " + pre.join(", ") + " — confira se ainda estão certos." : ".") + (renomeada ? " Nome atualizado: antes se chamava " + renomeada + "." : reg && normH(reg.nome) !== normH(F("navio").value) ? " No cadastro, este IMO é " + reg.nome + "." : "");
   }
+  (function(){ var hn = q("#h_navio"); if(!hn) return;
+    hn.addEventListener("mousedown", function(e){ if(e.target.closest("[data-emb]")) e.preventDefault(); });   /* o campo não perde o foco antes do clique */
+    hn.addEventListener("click", function(e){
+      var b = e.target.closest("[data-emb]"); if(!b) return; e.preventDefault();
+      var reg = EMB_CAD.filter(function(x){ return x.id === b.getAttribute("data-emb"); })[0]; if(!reg) return;
+      escolhida = reg.id; F("navio").value = reg.nome;
+      ["imo","nacionalidade","comprimento","tipo_embarcacao","dwt","gt","calado"].forEach(function(k){ var el = F(k); if(el) el.value = k === "imo" ? String(reg[k] || "") : String(reg[k] == null ? "" : reg[k]).replace(".", ","); });
+      sujo = true; conhecer(); contar();
+    });
+  })();
   if(F("nacionalidade")){
     var fpv = function(fix){
       var el = F("nacionalidade"), p = acharPais(el.value), box = E("fp_nacionalidade");
@@ -1521,33 +1570,47 @@ function abrirNovo(){
   if(op.length === 1){ novo(op[0][0]); return; }
   var CURTO = {rascunhos:"Previsão", previstos:"Prevista", fundeados:"Já chegou", atracados:"Já atracou", desatracados:"Já saiu"};
   var d = dlg('<h2>Nova embarcação</h2>'+
-    '<div class="nv-hist"><label><span>Embarcação já esteve no porto? (Se não, ignore)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Nome ou IMO"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info"></p></div>'+
+    '<div class="nv-hist"><label><span>Embarcação já cadastrada? (Se não, ignore)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Nome ou IMO"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info"></p></div>'+
     '<p class="nv-leg">Situação</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'" title="'+esc(x[2])+'"><b>'+esc(CURTO[x[0]] || x[1])+'</b></button>'; }).join("")+'</div>'+
     '<div class="btns"><button class="btn" data-x type="button">Cancelar</button></div>');
   var inp = d.querySelector("#nv_busca"), info = d.querySelector("#nv_info"), DICA = info.textContent;
-  function achar(){ var v = inp.value.trim(); if(!v) return null; var isImo = /^\d{7}$/.test(v); return achaNavio(isImo ? "" : v, isImo ? v : ""); }
+  var VARIOS = {varios:1};
+  function achar(){
+    var v = inp.value.trim(); if(!v) return null;
+    var m = /^(.*?) · IMO (\d{6,7})$/.exec(v), imo = m ? m[2] : /^\d{6,7}$/.test(v) ? v : "", nome = m ? m[1] : imo ? "" : v;
+    var regs = imo ? [embPorImo(imo)].filter(Boolean) : embPorNome(nome);
+    if(regs.length > 1) return VARIOS;
+    var reg = regs[0], r = achaNavio(reg ? reg.nome : nome, imo || (reg ? String(reg.imo || "") : ""));
+    if(!reg) return r ? {navio:r.navio, imo:r.imo, nacionalidade:r.nacionalidade, rec:r} : null;
+    return {navio:reg.nome, imo:reg.imo, nacionalidade:reg.nacionalidade, rec:r};
+  }
   NOVO_DL = function(){
-    d.querySelector("#nv_dl").innerHTML = embarcacoesConhecidas().map(function(r){
-      var dt = parseDate(r.saida || r.chegada);
-      return '<option value="'+esc(r.navio)+'" label="'+esc((r.imo ? "IMO " + r.imo + " · " : "") + (r.nacionalidade ? r.nacionalidade + " · " : "") + "última escala " + (dt ? fmt(r.saida || r.chegada).split(" · ")[0] : "sem data"))+'"></option>';
+    var itens = [], vistos = {}, qtd = {};
+    EMB_CAD.forEach(function(e){ itens.push({navio:e.nome, imo:e.imo, nacionalidade:e.nacionalidade}); vistos[normH(e.nome)] = 1; if(e.imo) vistos["i" + e.imo] = 1; });
+    embarcacoesConhecidas().forEach(function(r){ if(!(r.imo ? vistos["i" + r.imo] : vistos[normH(r.navio)]) && !embPorNome(r.navio).length) itens.push(r); });
+    itens.forEach(function(x){ var k = normH(x.navio); qtd[k] = (qtd[k] || 0) + 1; });
+    d.querySelector("#nv_dl").innerHTML = itens.map(function(x){
+      var h = achaNavio(x.navio, String(x.imo || "")), dt = h ? parseDate(h.saida || h.chegada) : null, val = qtd[normH(x.navio)] > 1 && x.imo ? x.navio + " · IMO " + x.imo : x.navio;
+      return '<option value="'+esc(val)+'" label="'+esc((x.imo ? "IMO " + x.imo + " · " : "") + (x.nacionalidade ? x.nacionalidade + " · " : "") + (dt ? "última escala " + fmt(h.saida || h.chegada).split(" · ")[0] : "sem escala"))+'"></option>';
     }).join("");
   };
   NOVO_DL(); carregarSug();   /* completa a lista com o histórico inteiro assim que ele chega */
   d.addEventListener("close", function(){ NOVO_DL = null; });
   inp.addEventListener("input", function(){
-    var r = achar(), dt = r ? parseDate(r.saida || r.chegada) : null;
+    var r = achar(), dt = r && r.rec ? parseDate(r.rec.saida || r.rec.chegada) : null;
     info.classList.remove("err");
     info.textContent = !inp.value.trim() ? DICA
-      : r ? r.navio + (r.nacionalidade ? " · " + r.nacionalidade : "") + (dt ? " · última escala em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + ". Agora toque em uma das opções abaixo."
-      : "Não achei essa embarcação no histórico. Confira o nome ou deixe em branco para cadastrar do zero.";
+      : r === VARIOS ? "Há mais de uma embarcação com este nome. Escolha na lista ou digite o IMO."
+      : r ? r.navio + (r.nacionalidade ? " · " + r.nacionalidade : "") + (dt ? " · última escala em " + fmt(r.rec.saida || r.rec.chegada).split(" · ")[0] : "") + ". Agora toque em uma das opções abaixo."
+      : "Não achei essa embarcação. Confira o nome ou deixe em branco para cadastrar do zero.";
   });
   d.addEventListener("click", function(e){
     var b = e.target.closest("[data-novo]"); if(!b) return;
     var sit = b.getAttribute("data-novo");
     if(inp.value.trim()){
       var r = achar();
-      if(!r){ info.classList.add("err"); info.textContent = "Não achei essa embarcação no histórico. Confira o nome ou apague o campo para cadastrar do zero."; inp.focus(); return; }
-      d.close(); novo(sit, {nome:r.navio, imo:r.imo || "", rec:r}); return;
+      if(!r || r === VARIOS){ info.classList.add("err"); info.textContent = r ? "Há mais de uma embarcação com este nome. Escolha na lista ou digite o IMO." : "Não achei essa embarcação. Confira o nome ou apague o campo para cadastrar do zero."; inp.focus(); return; }
+      d.close(); novo(sit, {nome:r.navio, imo:r.imo || "", rec:r.rec}); return;
     }
     d.close(); novo(sit);
   });
