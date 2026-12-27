@@ -5225,3 +5225,26 @@ html:not(#a#b#c#d#e#f#g#h#i#j#k) .fch-logo img.lg-nome{width:auto;height:18mm}
 /* ===== Cadastros em caixa alta (js/base.js converte o valor; aqui é a exibição) ===== */
 :is(input:not([type]),input[type=text],textarea,select):not(#gate *):not(.cf-pg *):not([data-c]):not(#atx):not([autocapitalize=none]):not([type=email]):not([inputmode=email]):not([inputmode=url]):not([autocomplete*=password]):not([autocomplete=username]){text-transform:uppercase}
 :is(input,textarea)::placeholder{text-transform:none}
+
+/* ===== Abas do Line-up: cada situação com cara de botão, mesmo sem estar selecionada ===== */
+@media screen{
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas{gap:var(--g,5px) !important;--g:5px;background:transparent !important;overflow:visible !important;padding:0 0 3px !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab]{border:1.5px solid transparent !important;border-radius:12px !important;font-weight:800 !important;cursor:pointer}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab][aria-selected="false"],
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .folder .tabs .tab[aria-selected="false"]{background:color-mix(in srgb,var(--blue,#36577d) 15%,#fff) !important;border:1.5px solid color-mix(in srgb,var(--blue,#36577d) 55%,#fff) !important;box-shadow:0 3px 0 color-mix(in srgb,var(--blue,#36577d) 55%,#fff) !important;color:color-mix(in srgb,var(--blue,#36577d) 70%,#000) !important;font-weight:800 !important;transition:background-color .15s ease !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab][aria-selected="false"] *,
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .folder .tabs .tab[aria-selected="false"] *{color:inherit !important;opacity:1 !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab][aria-selected="false"]:hover,
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .folder .tabs .tab[aria-selected="false"]:hover{background:color-mix(in srgb,var(--blue,#36577d) 28%,#fff) !important}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab]:focus-visible{outline:2px solid var(--blue,#36577d);outline-offset:2px}
+/* o destaque que desliza acompanha o espaço entre os botões */
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas .sis-ind{border-radius:12px;bottom:3px;left:calc((100% + var(--g)) / var(--n,5) * var(--i,0));right:calc((100% + var(--g)) / var(--n,5) * (var(--n,5) - var(--i,0) - 1))}
+}
+@media screen and (min-width:861px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas{--g:10px}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab]{font-size:13px !important;padding:10px 4px !important}
+}
+@media screen and (max-width:400px){
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas{--g:4px}
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l#m#n#o#p#q#r#s#t#u#v#w#x#y#z#_) body .sis .sis-abas [data-lab]{font-size:9.5px !important;letter-spacing:-.02em !important;padding-left:0 !important;padding-right:0 !important}
+}
