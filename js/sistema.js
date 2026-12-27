@@ -326,6 +326,7 @@ var SIS = (function(){
   /* Armazenagem: os itens dos armazéns e, como submenu, os de Contêineres */
   var ARM_ = ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"]),
       CNT_ = ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]), GRP_ARM = {};
+  ARM_ = [["arm-estoque","Posição de Estoque","Lotes com saldo, canal da Receita e alertas"],["arm-enderecos","Endereços e Mapa","Posições do armazém e do pátio: livres, ocupadas e bloqueadas"],["arm-etiquetas","Etiquetas","Gerar, imprimir, endereçar e dar saída"],["arm-historico","Histórico","Quem movimentou o quê e quando"]].concat(ARM_.filter(function(x){ return !/etiquetas|posicao-de-estoque/.test(x[0]); }));
   ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
   var SECOES = [
     {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
@@ -563,6 +564,7 @@ var SIS = (function(){
     if(s === "acostagem" && i === "duimps") return ir("acostagem", "atracados");   /* rota antiga: os lotes agora ficam na Operação de descarga de cada embarcação */
     if(s === "edi" && i === "antaq-conf"){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return ANTAQ.tela(el.in); }
     if(s === "edi" && /^imp-/.test(i || "")){ if(!IMPDOC.pode()) return inicio(); titulo(itemNome(x, i), false); return IMPDOC.tela(i, el.in, titulo); }   /* importação de documentos: js/importador-docs.js */
+    if(/^arm-/.test(i || "")){ titulo(itemNome(x, i), false); return ARM.tela(el.in, i); }   /* js/armazem.js */
     if(s === "cadastros" && i) return cadastro(i);
     if(s === "sobre") return sobre();
     if(s === "pregate" || s === "portao") return pregateTela(i);

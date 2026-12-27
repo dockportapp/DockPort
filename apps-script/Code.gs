@@ -3588,6 +3588,77 @@ function cadExcluir_(u, b) {
   return cadLista_(u, {ent: ent});
 }
 
+/* ---- Armazenagem: endereços, etiquetas e histórico. Os lotes e saldos vêm dos documentos (CAD_DUIMP) e pesagens. ---- */
+var ARM_CAB_ = {ARM_ENDERECOS: ['Código', 'Área', 'Rua', 'Bloco', 'Nível', 'Capacidade', 'Bloqueado'],
+  ARM_VOLUMES: ['Etiqueta', 'Lote (id)', 'Tipo', 'Contêiner', 'Peso (kg)', 'Endereço', 'Situação', 'Avaria'],
+  ARM_MOVIMENTOS: ['Data', 'Usuário', 'Etiqueta', 'Movimento', 'Origem', 'Destino', 'Observação']};
+function armAba_(nome) {
+  var s = ss_().getSheetByName(nome);
+  if (!s) { s = ss_().insertSheet(nome); s.appendRow(ARM_CAB_[nome]); s.setFrozenRows(1); }
+  return s;
+}
+function armLer_(nome) { var s = armAba_(nome), n = s.getLastRow(); return n > 1 ? s.getRange(2, 1, n - 1, ARM_CAB_[nome].length).getValues().map(function (r) { return r.map(String); }) : []; }
+function armGravar_(nome, linha, linhas) {
+  if (!linhas.length) return;
+  var s = armAba_(nome), fim = linha + linhas.length - 1;
+  if (fim > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), fim - s.getMaxRows());
+  s.getRange(linha, 1, linhas.length, linhas[0].length).setNumberFormat('@').setValues(linhas);   /* texto puro: nada vira fórmula */
+}
+function armazem_(u, b) {
+  var op = b.acao, T = function (v) { return String(v == null ? '' : v).trim().slice(0, 120); };
+  if (op !== 'arm_lista') {
+    cadPodeEditar_(u);
+    if (!u.admin && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0 || ACOES_.indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ends = armLer_('ARM_ENDERECOS'), vols = armLer_('ARM_VOLUMES'), movs = [], agora = agoraBr_();
+    var mov = function (et, tipo, de, para, obs) { movs.push([agora, u.nome, et, tipo, de, para, obs || '']); };
+    var ocupa = function (c) { return vols.filter(function (v) { return v[5] === c && v[6] !== 'Expedida'; }).length; };
+    if (op === 'arm_enderecos') {
+      var area = T(b.area), rua = T(b.rua).toUpperCase(), bloco = T(b.bloco).toUpperCase(), niveis = Math.min(20, parseInt(b.niveis, 10) || 0), cap = parseInt(b.cap, 10) || 0;
+      if (!area || !rua || !bloco || niveis < 1 || cap < 1) throw erro('Informe área, rua, bloco, níveis e capacidade.');
+      var novos = [];
+      for (var i = 1; i <= niveis; i++) { var cod = [area, rua, bloco, 'N' + i].join('-'); if (!ends.some(function (e) { return e[0] === cod; })) novos.push([cod, area, rua, bloco, String(i), String(cap), '']); }
+      armGravar_('ARM_ENDERECOS', ends.length + 2, novos); ends = ends.concat(novos);
+    } else if (op === 'arm_bloquear') {
+      ends.forEach(function (e, i) { if (e[0] === b.codigo) { e[6] = e[6] ? '' : 'sim'; armGravar_('ARM_ENDERECOS', i + 2, [e]); mov('', e[6] ? 'Bloqueio' : 'Desbloqueio', e[0], '', ''); } });
+    } else if (op === 'arm_gerar') {
+      var q = parseInt(b.qtd, 10) || 0;
+      if (q < 1 || q > 200) throw erro('Gere de 1 a 200 etiquetas por vez.');
+      if (!cadItensBase_('duimps').some(function (d) { return d.id === b.lote; })) throw erro('Escolha o lote.');
+      var gerados = [];
+      for (var k = 1; k <= q; k++) { var et = 'ET' + ('000000' + (vols.length + k)).slice(-7); gerados.push([et, T(b.lote), T(b.tipo), T(b.conteiner).toUpperCase(), String(Number(b.peso) || 0), '', 'Etiquetada', '']); mov(et, 'Etiquetagem', '', '', ''); }
+      armGravar_('ARM_VOLUMES', vols.length + 2, gerados); vols = vols.concat(gerados);
+    } else if (op === 'arm_mover') {
+      var ids = b.ids || [], sel = vols.filter(function (v) { return ids.indexOf(v[0]) >= 0; });
+      if (!sel.length || sel.some(function (v) { return v[6] === 'Expedida'; })) throw erro('Marque etiquetas que ainda não saíram.');
+      var dest = null;
+      if (b.op === 'mover') {
+        dest = ends.filter(function (e) { return e[0] === b.endereco; })[0];
+        if (!dest || dest[6]) throw erro('Posição inexistente ou bloqueada.');
+        if (ocupa(dest[0]) + sel.filter(function (v) { return v[5] !== dest[0]; }).length > Number(dest[5])) throw erro('Não cabe: a posição ' + dest[0] + ' tem capacidade para ' + dest[5] + '.');
+      }
+      if (b.op === 'avaria' && !T(b.obs)) throw erro('Descreva a avaria.');
+      vols.forEach(function (v, i) {
+        if (ids.indexOf(v[0]) < 0) return;
+        var de = v[5];
+        if (b.op === 'mover') { v[5] = dest[0]; v[6] = 'Alocada'; mov(v[0], de ? 'Transferência' : 'Endereçamento', de, dest[0]); }
+        else if (b.op === 'avaria') { v[7] = T(b.obs); mov(v[0], 'Avaria', de, '', v[7]); }
+        else if (b.op === 'expedir') { v[5] = ''; v[6] = 'Expedida'; mov(v[0], 'Saída', de, ''); }
+        armGravar_('ARM_VOLUMES', i + 2, [v]);
+      });
+    }
+    var hist = armLer_('ARM_MOVIMENTOS'); armGravar_('ARM_MOVIMENTOS', hist.length + 2, movs);
+    return {ok: true,
+      lotes: cadItens_('duimps').map(function (d) { return {id: d.id, nome: d.nome, cliente: d.cliente, produto: d.produto, ncm: d.ncm, di: d.di, navio: d.embarcacao, canal: d.canal || '', status: d.status_adu || '', saldo: Number(d.saldo_armazem) || 0, alerta: (d.alertas || []).map(function (a) { return a.txt; }).join(' ')}; }),
+      areas: cadItensBase_('areas').filter(function (a) { return /armaz|p[aá]tio/i.test(a.tipo) && a.ativo !== 'nao'; }).map(function (a) { return {nome: a.nome}; }),
+      enderecos: ends.map(function (e) { var n = ocupa(e[0]), c = Number(e[5]); return {codigo: e[0], area: e[1], rua: e[2], bloco: e[3], nivel: e[4], cap: c, qtd: n, status: e[6] ? 'bloqueado' : !n ? 'livre' : n < c ? 'parcial' : 'ocupado'}; }),
+      volumes: vols.map(function (v) { return {codigo: v[0], lote: v[1], tipo: v[2], conteiner: v[3], peso: v[4], endereco: v[5], status: v[6], avaria: v[7]}; }),
+      movs: hist.concat(movs).slice(-500).reverse()};
+  } finally { lock.releaseLock(); }
+}
+
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.acao === 'logo') return json(logoLer_());
@@ -3634,6 +3705,7 @@ function doPost(e) {
       case 'cad_salvar': return json(cadSalvar_(u, b));
       case 'duimp_importar': return json(duimpImportar_(u, b));
       case 'importar_documentos': return json(importarDocumentos_(u, b));   /* XML SDPv2, CCT Siscomex e NF-e/CT-e: simulação e gravação (ver importarDocumentos_) */
+      case 'arm_lista': case 'arm_enderecos': case 'arm_bloquear': case 'arm_gerar': case 'arm_mover': return json(armazem_(u, b));
       case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
