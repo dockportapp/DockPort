@@ -390,5 +390,7 @@ Colunas novas no fim de `MOVIMENTOS`: `Pesagem de teste`, `Unidades no teste`. *
 - O tema **DockPort** usa só os azuis do logotipo do Porto do Recife (`#163E68`, `#1B4A7C`, `#6B9FD0`, `#9AC6E8`), o branco e variações mais claras ou mais escuras deles.
 - Toda cor das telas vem de uma escala única: `var(--t0)` (mais escuro) a `var(--t100)` (branco) no CSS, e `CORES.cor(NN)` no JavaScript. **Não escreva cores soltas.**
 - Os outros temas são calculados pela mesma regra, a partir da cor principal e da cor de destaque de cada um (`js/base.js`, seção cores.js).
+- **Cinza Windows**: tema só de tons de cinza, com barras claras e texto escuro (`.tema-win` em `css/visual.css`).
+- Nomes: "Line-up" é a consulta do público; dentro do sistema o módulo se chama **Operações de Cais**.
 - Exceções fixas em qualquer tema: vermelho (excluir, sair, erro), âmbar (atenção) e verde (concluído).
 - Ficam como são: fotos e mapa, logotipos, bandeiras, ícones de sites externos e os impressos em preto e branco (ticket e autorização).

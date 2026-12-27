@@ -304,7 +304,7 @@ function pesoDe(j, navio, produto, cliente, finalidade, oper){
   if(c.length > 1){ var d = c.filter(function(x){ return String(x.c).trim().toUpperCase() === String(cliente || "").trim().toUpperCase(); }); if(d.length) c = d; }
   return c.length && c.every(function(x){ return x.w === c[0].w; }) ? c[0].w : "";
 }
-var PESO_TXT = {S:"Este produto <b>pesa tudo</b>: o movimentado vem da balança.", A:"Este produto é pesado <b>só por amostra</b>.", N:"Este produto <b>não precisa pesar</b>: a quantidade é lançada no Line-up › Operação."};
+var PESO_TXT = {S:"Este produto <b>pesa tudo</b>: o movimentado vem da balança.", A:"Este produto é pesado <b>só por amostra</b>.", N:"Este produto <b>não precisa pesar</b>: a quantidade é lançada em Operações de Cais › Operação."};
 function campoTeste(marcado, un){
   return '<label class="w mv-chk"><input type="checkbox" data-k="teste" value="Sim"'+(marcado ? " checked" : "")+'> Pesagem de teste (não soma no total)</label>'+
     '<label class="w"><span>Unidades neste veículo (se for teste)</span><input data-k="teste_un" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(un || "")+'"></label>';
@@ -527,7 +527,7 @@ var BAL = (function(){
      e ele só sai do porto depois da autorização no Portão Principal. Destino e finalidade já vêm definidos (lista do servidor: def.finBalanca). */
   function desembarcado(){
     var d = dlg('<h2>Veículo desembarcado</h2><p class="dp-lead">Tipo de entrada: <b>Embarcação → '+esc(J.def.finBalanca[0])+'</b></p><div class="fg">'+
-      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", [])+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+sel("embarcacao", "Embarcação (do Line-up)", "", (J.def.navios || []).map(function(x){ return x.n; }))+
+      campo("placa", "Placa *", "")+campo("motorista", "Motorista", "", [])+campo("transp", "Transportadora (ou AVULSO)", "", ["AVULSO"].concat(lista("transp")))+sel("embarcacao", "Embarcação (das Operações de Cais)", "", (J.def.navios || []).map(function(x){ return x.n; }))+
       '</div><div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn pri" id="bl-ok">Criar e pesar</button></div>');
     post({acao:"pregate_listas"}).then(function(r){ var dl = d.querySelector("#bl-motorista"); if(dl) dl.innerHTML = (r.motoristas || []).slice(0, 500).map(function(x){ return '<option value="'+esc(x.n)+'">'; }).join(""); }, function(){});   /* motoristas do cadastro */
     d.querySelector("#bl-ok").onclick = function(){
@@ -654,7 +654,7 @@ var DEST = (function(){
   function norm(t){ return String(t || "").trim().toLowerCase(); }
   function navios(j, atual){
     var l = (j.def && j.def.navios) || [], tem = !atual || l.some(function(x){ return norm(x.n) === norm(atual); });
-    return '<option value="">Selecione…</option>' + (tem ? "" : '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora do line-up)</option>') +
+    return '<option value="">Selecione…</option>' + (tem ? "" : '<option value="' + esc(atual) + '" selected>' + esc(atual) + ' (fora das Operações de Cais)</option>') +
       l.map(function(x){ return '<option value="' + esc(x.n) + '"' + (norm(x.n) === norm(atual) ? " selected" : "") + '>' + esc(x.n) + (x.s ? " · " + esc(x.s) : "") + '</option>'; }).join("");
   }
   /* documentos (lotes liberados e com saldo) da embarcação escolhida; vêm do servidor em def.cols[ce].lbl (cada um com e = embarcação) */

@@ -158,8 +158,10 @@ var CORES = (function(){
   var PADRAO = {principal: LOGO.principal, destaque: LOGO.destaque};
   /* Temas: a cor principal (escura, cabeçalho e botões) e a de destaque (clara). Qualquer cor escolhida é suavizada para estes limites (HSL). */
   var LIM = {p: {s: .42, l0: .14, l1: .38}, d: {s: .38, l0: .58, l1: .82}};
+  var CINZA = {principal: "#4A4A4A", destaque: "#9E9E9E"};   /* este tema, além dos tons de cinza, usa barras claras (css/visual.css, .tema-win) */
   var PRESETS = [
     {nome: "Azul DockPort", p: PADRAO.principal, d: PADRAO.destaque},
+    {nome: "Cinza Windows", p: CINZA.principal, d: CINZA.destaque},
     {nome: "Marinho e areia", p: "#2B4568", d: "#C9B88E"},
     {nome: "Petróleo", p: "#2F6068", d: "#A8C5C7"},
     {nome: "Sálvia", p: "#3A5F4E", d: "#B2C4B0"},
@@ -249,6 +251,7 @@ var CORES = (function(){
     var el = document.documentElement;
     if(NOMES){ NOMES.forEach(function(k){ el.style.removeProperty(k); }); NOMES = null; }
     atual = null;
+    el.classList.toggle("tema-win", String(p).toUpperCase() === CINZA.principal && String(d).toUpperCase() === CINZA.destaque);
     var meta = document.querySelector('meta[name="theme-color"]');
     if(!ok(p) || !ok(d) || eIgual(p, d)){ if(meta) meta.setAttribute("content", LOGO.escuro); return; }
     var ic = icones(), v = vars(p, d);

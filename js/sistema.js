@@ -186,7 +186,7 @@ var DESC = (function(){
     var vis = ops, outras = [];
     var chips = vis.map(function(o){
       var pv = previstoD(o);
-      return '<button type="button" class="ds-chip' + (o.k === sel ? " on" : "") + '" data-k="' + esc(o.k) + '" aria-pressed="' + (o.k === sel) + '"><i class="ds-pt ds-' + o.grupo.charAt(0).toLowerCase() + '" aria-hidden="true"></i><b>' + esc(o.rot) + '</b><small>' + (o.grupo === "Outras com lotes" ? "Fora do Line-up" : o.grupo.slice(0, -1)) + (pv ? " · ↓ " + t(pv) : "") + '</small></button>';
+      return '<button type="button" class="ds-chip' + (o.k === sel ? " on" : "") + '" data-k="' + esc(o.k) + '" aria-pressed="' + (o.k === sel) + '"><i class="ds-pt ds-' + o.grupo.charAt(0).toLowerCase() + '" aria-hidden="true"></i><b>' + esc(o.rot) + '</b><small>' + (o.grupo === "Outras com lotes" ? "Fora das Operações de Cais" : o.grupo.slice(0, -1)) + (pv ? " · ↓ " + t(pv) : "") + '</small></button>';
     }).join("");
     var mais = outras.length ? '<label class="ds-mais">Outras com lotes <select id="ds-outras"><option value="">Escolher…</option>' + outras.map(function(x){ return '<option value="' + esc(x.k) + '"' + (x.k === sel ? " selected" : "") + '>' + esc(x.rot) + '</option>'; }).join("") + '</select></label>' : "";
     return '<div class="ds-fila" role="group" aria-label="Viagens da embarcação">' + chips + mais + '</div>';
@@ -220,16 +220,16 @@ var DESC = (function(){
     var movs = M.itens.filter(function(m){ return ls.some(function(d){ return (!lote || lote === d.nome) && (doNavio(m, d.nome) || (m.ce === d.nome && (entrou(m) || saiu(m)))); }) || (!lote && soltas.indexOf(m) >= 0); }).reverse();
     var rv = recorte("ds-movs", movs, (o ? o.k : "") + "|" + lote, desenha);
     var prevD = o && o.s && typeof somaSent === "function" ? somaSent(o.s, "D") : 0, somaL = ls.reduce(function(s, d){ return s + (Number(d.qtd) || 0); }, 0);
-    var avisoL = prevD > 0 && Math.abs(prevD - somaL) > 0.5 ? '<p class="cd-note">Os lotes somam <b>' + t(somaL) + '</b>, e a descarga prevista no Line-up é de <b>' + t(prevD) + '</b>. Confira se faltam lotes ou se a previsão precisa de ajuste.</p>' : "";
+    var avisoL = prevD > 0 && Math.abs(prevD - somaL) > 0.5 ? '<p class="cd-note">Os lotes somam <b>' + t(somaL) + '</b>, e a descarga prevista nas Operações de Cais é de <b>' + t(prevD) + '</b>. Confira se faltam lotes ou se a previsão precisa de ajuste.</p>' : "";
 
     var corpo;
     if(!o){
-      corpo = '<div class="cd-vazio"><b>' + (foco ? "Esta embarcação não tem descarga programada" : "Nenhuma embarcação escolhida") + '</b>' + (foco ? "Cadastre um lote aqui ou informe um produto de <b>descarga</b> na aba Operação da embarcação." : "Abra a operação de descarga pelo botão <b>Descarga</b> do cartão da embarcação, no Line-up.") + (pEd && foco ? '<div class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button></div>' : "") + '</div>';
+      corpo = '<div class="cd-vazio"><b>' + (foco ? "Esta embarcação não tem descarga programada" : "Nenhuma embarcação escolhida") + '</b>' + (foco ? "Cadastre um lote aqui ou informe um produto de <b>descarga</b> na aba Operação da embarcação." : "Abra a operação de descarga pelo botão <b>Descarga</b> do cartão da embarcação, em Operações de Cais.") + (pEd && foco ? '<div class="ds-acoes"><button type="button" class="btn pri" id="ds-novo">+ Novo lote</button></div>' : "") + '</div>';
     } else {
       var quem = '<div class="ds-quem"><b>' + esc(o.navio) + '</b><span>' + esc(o.grupo.toLowerCase().replace(/s$/, "")) + (o.s && o.s.cais ? " · berço " + esc(o.s.cais) : "") + (o.s && o.s.cbo ? " · CBO " + esc(o.s.cbo) : "") + (o.viagem ? " · viagem " + esc(o.viagem) : "") + '</span></div>';
       corpo = quem + (navExterna(o, ls) ? htmlExterna(o, ls) : "") + (o.atracada ? "" : '<p class="cd-note">Esta embarcação ainda não está atracada (' + esc(o.grupo.toLowerCase()) + '). Dá para cadastrar e importar os lotes agora; a descarga só começa quando ela atracar.</p>') +
         /* 1) manual */
-        (o.s ? '<h3><span class="ds-n">1</span>Lançado manualmente <small>toneladas por produto, no Line-up</small></h3>' + htmlManual(o, o.atracada) : "") +
+        (o.s ? '<h3><span class="ds-n">1</span>Lançado manualmente <small>toneladas por produto, em Operações de Cais</small></h3>' + htmlManual(o, o.atracada) : "") +
         /* 2) automático */
         '<h3><span class="ds-n">2</span>Lançado automaticamente <small>pesagens da Balança</small></h3>' +
         (soltas.length ? '<div class="ds-kpi">' + kpi("Descarga pesada (sem lote)", t(soma(pesadas.filter(function(m){ return !emb(m); })))) + kpi("Embarque pesado (sem lote)", t(soma(pesadas.filter(emb)))) + kpi("Viagens sem lote", pesadas.length) + '</div>' : '<p class="meta">Nenhuma pesagem sem lote. As pesagens de cada lote aparecem em <b>Importado</b>, logo abaixo.</p>') +
@@ -342,8 +342,8 @@ var SIS = (function(){
     {id:"pregate", direto:"mv-entrada", nome:"Pré-Gate", desc:"Triagem e fila de veículos antes da entrada no terminal.", ic:ic('<path d="M2.5 8.5h6.6"/><path d="M3.8 8.5V20M7.8 8.5V20"/><path d="M5.8 11.6v2.4"/><rect x="11.5" y="3.5" width="10.5" height="13.5" rx="2"/><rect x="13.9" y="6.3" width="5.7" height="3.4" rx=".6"/><path d="M14.3 13.4h.01M19.2 13.4h.01"/><path d="M14 17v3M19.5 17v3"/><path d="M2.5 20h19"/>'), itens:[["mv-entrada","Autorização de Entrada","Autorização de entrada de veículo no terminal (Portão Principal)"]]},
     {id:"portao", direto:"mv-portao", nome:"Portão Principal", desc:"Controle de entrada e saída de veículos no portão do terminal.", ic:ic('<rect x="3.5" y="4" width="17" height="3.2"/><path d="M5.2 7.2V20M18.8 7.2V20"/><path d="M2.5 20h19"/><rect x="10.2" y="13.6" width="3.6" height="6.4"/><path d="M10.2 15 7.8 12.6M13.8 15l2.4-2.4"/>'), itens:[["mv-portao","Portão Principal","Registrar a entrada e a saída dos veículos"]]},
     {id:"balanca", direto:"mv-balanca", nome:"Balança", desc:"Pesagem de veículos.", ic:ic('<rect x="3" y="3.8" width="10.5" height="10.2"/><path d="M13.5 7.2h3.6l3.4 3.8V14h-7"/><circle cx="7.4" cy="15.7" r="1.6"/><circle cx="17" cy="15.7" r="1.6"/><path d="M2.5 21.2 4.6 19.2h14.8l2.1 2z"/>'), itens:[["mv-balanca","Operação de pesagem","Escolha a autorização de entrada e registre a 1ª e a 2ª pesagem"]] },
-    {id:"acostagem", direto:"atracados", nome:"Line-up", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{atracados:"Line-up", comunicado:"Line-up", editor:"Line-up"}, itens:[
-      ["atracados","Line-up de embarcações","Previstas, fundeadas e atracadas, cada uma na sua aba"],
+    {id:"acostagem", direto:"atracados", nome:"Operações de Cais", desc:"Gestão das embarcações: previsão, fundeio, atracação, operação de descarga e desatracação.", ic:ic('<path d="M3 15h18l-2 4H5z"/><path d="M6 15V9h8l3 6"/><path d="M12 9V5"/>'), grp:{atracados:"Operações de Cais", comunicado:"Operações de Cais", editor:"Operações de Cais"}, itens:[
+      ["atracados","Operações de Cais","Previstas, fundeadas e atracadas, cada uma na sua aba"],
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }]]},
     {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M2.5 11 5.6 7.4 12 5.2l6.4 2.2 3.1 3.6"/><path d="M4.8 10.2V20M19.2 10.2V20"/><path d="M2.5 20h19"/><rect x="8" y="12.8" width="8" height="7.2"/><path d="M8 16.4h8"/><path d="M9.4 9.7h.01M12 9.7h.01M14.6 9.7h.01"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
@@ -402,7 +402,7 @@ var SIS = (function(){
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="cfg-dados" id="sis-bd" hidden>Dados e informações do porto</button><button type="button" data-a="cfg-sis" id="sis-bs" hidden>Configurações do sistema</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
-      '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-faixa" id="sis-faixa" hidden></div><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
+      '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir Operações de Cais</button></header><div class="sis-faixa" id="sis-faixa" hidden></div><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
     el.root = d; el.menu = $("sis-menu"); el.in = $("sis-in"); el.sub = $("sis-faixa"); el.h = $("sis-h"); el.body = $("sis-body");
     $("sis-mn").onclick = function(){ d.classList.toggle("open"); };
@@ -584,7 +584,7 @@ var SIS = (function(){
     var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
     if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
     var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Line-up" data-t="' + k + '" style="--n:' + A.length + ';--i:' + A.map(function(a){ return a[0]; }).indexOf(k) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
+    return '<div class="sis-abas" role="tablist" aria-label="Operações de Cais" data-t="' + k + '" style="--n:' + A.length + ';--i:' + A.map(function(a){ return a[0]; }).indexOf(k) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
       '</div>';
   }
   function ligaAbasLU(){
@@ -644,7 +644,7 @@ var SIS = (function(){
   function aba(){ return st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0 ? st.item : "atracados"; }   /* etapa do Line-up em exibição (ou a padrão) */
   function lineup(tab){
     var hist = tab === "desatracados" && st.sec === "relatorios";
-    titulo(hist ? "Histórico de Embarcações" : "Line-up de embarcações", hist);
+    titulo(hist ? "Histórico de Embarcações" : "Operações de Cais", hist);
     window.LU_MODO = hist ? "hist" : "lineup";   /* o que a barra de abas do Line-up mostra (js/app.js) */
     el.in.innerHTML = hist ? "" : abasLU(tab); if(!hist) ligaAbasLU(); el.root.classList.add("lu");
     lineupPara(el.in);
@@ -1655,9 +1655,9 @@ var IMPDOC = (function(){
   function lineupInfo(l){
     var el = S.d.querySelector("#idoc-lu"); if(!el) return;
     var A = S.dados.atracacao;
-    if(!l.achou){ el.innerHTML = '<p class="cd-note">Nenhuma embarcação do Line-up tem o IMO ' + E(A.imo || "—") + ': escolha a embarcação abaixo.</p>'; return; }
+    if(!l.achou){ el.innerHTML = '<p class="cd-note">Nenhuma embarcação das Operações de Cais tem o IMO ' + E(A.imo || "—") + ': escolha a embarcação abaixo.</p>'; return; }
     var dif = A.berco && l.cais && String(A.berco).replace(/^0+/, "") !== String(l.cais).replace(/^0+/, "");
-    el.innerHTML = '<p class="cd-note">Line-up: <b>' + E(l.navio) + '</b> (IMO ' + E(A.imo) + ')' + (l.situacao ? ' · ' + E(l.situacao) : "") + (dif ? ' · <span class="idoc-av">berço do arquivo (' + E(A.berco) + ') difere do Line-up (' + E(l.cais) + '): confira a atracação</span>' : "") + '</p>';
+    el.innerHTML = '<p class="cd-note">Operações de Cais: <b>' + E(l.navio) + '</b> (IMO ' + E(A.imo) + ')' + (l.situacao ? ' · ' + E(l.situacao) : "") + (dif ? ' · <span class="idoc-av">berço do arquivo (' + E(A.berco) + ') difere das Operações de Cais (' + E(l.cais) + '): confira a atracação</span>' : "") + '</p>';
     var sel = S.d.querySelector("#idoc-emb"); if(sel && !sel.value){ Array.prototype.forEach.call(sel.options, function(o){ if(sem(o.value) === sem(l.navio)) sel.value = o.value; }); }
   }
   function confirmar(){
@@ -1698,7 +1698,7 @@ var IMPDOC = (function(){
         '<b>' + s.cargas.length + '</b> cargas · <b>' + t3(tot) + ' t</b> </p><div id="idoc-lu"></div>' + avisosHtml(avisos) +
         (Object.keys(desc).length ? '<details class="idoc-det"><summary>Códigos de carga reconhecidos</summary>' + Object.keys(desc).map(function(k){ return '<div><b>' + E(k) + '</b> ' + E(desc[k]) + '</div>'; }).join("") + '</details>' : "") +
         '<h3 class="idoc-h">Confira e corrija os lotes</h3>' + edHtml(s.cargas, COLS_SDP, function(c){ return c.ncm_txt ? c.ncm_txt.slice(0, 40) : ""; }) +
-        '<div class="fg" data-sim><label><span>Embarcação (Line-up) *</span><select id="idoc-emb"><option value="">— escolha —</option>' + nav.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
+        '<div class="fg" data-sim><label><span>Embarcação (Operações de Cais) *</span><select id="idoc-emb"><option value="">— escolha —</option>' + nav.map(function(n){ return '<option>' + E(n) + '</option>'; }).join("") + '</select></label>' +
         '<label><span>Viagem *</span><input id="idoc-vg" maxlength="20" placeholder="ex.: 281/26" autocomplete="off" value="' + E((A.viagem || A.numero || "").slice(0, 20)) + '"></label></div>' +
         '<p class="cd-note">Viagem: vem preenchida com o nº da viagem do arquivo ou, se não houver, com o nº da atracação da ANTAQ (já existe antes de atracar). Pode trocar. Depois que o lote tiver entrada de veículo, a viagem não muda mais.</p>' +
         '';

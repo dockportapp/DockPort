@@ -803,7 +803,7 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
   var ord = FSORT.filter(function(o){ return o[0] && o[0] === f.sort; })[0];
   var filtros = chips.length ? chips.map(function(c){ return '<span class="pf">' + esc(c) + '</span>'; }).join("") : '<span class="pf-0">nenhum — lista completa</span>';
   var atual = (document.getElementById("stamp") || {}).textContent;
-  var h = '<div class="ph"><div class="phl"><img class="lg-nome" src="'+logoPorto("azul")+'" alt="'+esc(PORTO.nome)+'"></div><div class="pht"><h1>Line-up de embarcações — ' + esc(rotuloAba(id)) + '</h1>' +
+  var h = '<div class="ph"><div class="phl"><img class="lg-nome" src="'+logoPorto("azul")+'" alt="'+esc(PORTO.nome)+'"></div><div class="pht"><h1>' + nomeModulo() + ' — ' + esc(rotuloAba(id)) + '</h1>' +
     '<p>MEP — Movimentação de embarcações no '+PORTO.nome+'</p></div>' +
     '<div class="phd">Impresso em <b>' + agoraBR() + '</b>' + (atual && atual !== "—" ? '<br>Dados atualizados em <b>' + esc(atual) + '</b>' : '') + '</div></div>' +
     '<div class="pm"><div><b>Relação impressa:</b> ' + items.length + (items.length !== all.length ? ' de ' + all.length : '') + ' embarcaç' + (items.length === 1 ? 'ão' : 'ões') + ' · aba ' + esc(rotuloAba(id)) + (ord ? ' · ordenação: ' + esc(ord[1]) : '') + '</div>' +
@@ -814,7 +814,7 @@ function imprimirRelacao(semFiltro){   /* semFiltro: imprime a aba inteira, sem 
     '<div class="pfoot">' + esc(CONFIG.endereco || "") + ' · Telefone: ' + esc(CONFIG.telefones || "") + ' · ' + esc(CONFIG.setor || "") + '</div>';
   /* visualizador do sistema (js/impressao.js): folhas em paisagem, quebra de página, imprimir / PDF / compartilhar */
   if(window.DockPrint){
-    DockPrint.abrir({titulo:"Line-up de embarcações — " + rotuloAba(id), arquivo:"lineup-" + id, orientacao:"paisagem", html:h, cabecalho:false, subtitulo:""});
+    DockPrint.abrir({titulo:nomeModulo() + " — " + rotuloAba(id), arquivo:"lineup-" + id, orientacao:"paisagem", html:h, cabecalho:false, subtitulo:""});
     return;
   }
   var pa = document.getElementById("print-area"); pa.innerHTML = h;
@@ -1037,7 +1037,7 @@ function fchHtml(r, tipo, sit){
     '<div class="fch-r fch-ro" style="grid-template-columns:1fr">' + f("Observações", r.observacoes) + '</div>' +
     '<div class="fch-s"><div class="fch-sg"><i></i><span>ACOSTAGEM</span></div><div class="fch-sg"><i></i><span>COORDENADOR DE OPERAÇÕES</span></div>' +
       '<div class="fch-cb"><span class="fch-cbl">CBO · CARIMBO</span><span class="fch-cbv">' + esc(r.cbo || "") + '</span></div></div>' +
-    '<div class="fch-ft"><span>Line-up '+PORTO.nome+'</span><span>Impresso em ' + agoraBR() + '</span></div>' +
+    '<div class="fch-ft"><span>'+(EDIT.on ? 'Operações de Cais · ' : 'Line-up ')+PORTO.nome+'</span><span>Impresso em ' + agoraBR() + '</span></div>' +
   '</section>';
 }
 
@@ -1902,6 +1902,8 @@ function refreshBanco(){
 function nomeAba(id){ return (CONFIG.banco && !CONFIG.api) ? CONFIG.banco.sheet : ((CONFIG.tabs[id] || {}).sheet || "BANCO"); }
 
 /* === INTERFACE === */
+/* "Line-up" é o nome da consulta do público; para o porto, logado, o mesmo lugar é a gestão das Operações de Cais */
+function nomeModulo(){ return EDIT.on ? "Operações de Cais" : "Line-up de embarcações"; }
 var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 var HEADS = {
   rascunhos:["Berço","Embarcação","Carga","Agência","Datas","Tonelagem prevista"],
@@ -1913,7 +1915,7 @@ var HEADS = {
 };
 var EMPTY = {
   rascunhos:"Nenhum rascunho. Use \"+ Nova embarcação\" para começar uma previsão; ela só vai para o público quando você publicar no MEP.",
-  todas:"Nenhuma embarcação no Line-up no momento.",
+  todas:"Nenhuma embarcação no momento.",
   atracados:"Nenhuma embarcação atracada no momento.",
   previstos:"Nenhuma embarcação prevista no momento.",
   fundeados:"Nenhuma embarcação fundeada no momento.",
