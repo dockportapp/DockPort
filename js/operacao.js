@@ -1229,7 +1229,7 @@ var PORT = (function(){
     var pode = S.j.podeEditar, h = "", b = function(a, ic, n, c, r){ return bi("act", a, ic, n, c, r, o.id); };
     if(pode){
       if(foco === "Portão" && !o.sai_em && !o.virou){   /* Portão Principal: registra a entrada, autoriza e registra a saída na própria linha */
-        if(!o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
+        if(controlaEntrada() && !o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
         if(o.aut === "Autorizada") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri rotulo", "Registrar saída");
         else if(passo(o) === "saida") h += b("autorizar", IC.ok, "Autorizar a saída", "pri rotulo", "Autorizar saída");
         else if(S.j.podeExcluir && passo(o) !== "entrada") h += b("autorizar", IC.ok, "Liberar a saída sem pesagem (administrador)", "rotulo", "Liberar sem pesar");
@@ -1411,6 +1411,8 @@ var PORT = (function(){
   function icoPG(d){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   /* Sequência única da operação (descarga e embarque na mesma tela): cada veículo está em uma etapa só */
   var PASSOS = [["","Todos"],["entrada","1. Aguardando entrada"],["p1","2. 1ª pesagem"],["p2","3. 2ª pesagem"],["saida","4. Saída"],["saiu","Saíram"]];
+  /* Controle de entrada pela guarda: opcional (Configurações › Balança) */
+  function controlaEntrada(){ return PORTO.bal_ent_auto === false; }
   function semPeso(o){
     var w = pesoDe(S.j, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper);
     if(!/^(Embarque|Descarga|Desembarque|Entrega|Retirada de carga|Transferência|Pesagem)/.test(o.finalidade || "")) return true;   /* serviços, reparo, passageiros etc. não têm carga */
@@ -1421,7 +1423,7 @@ var PORT = (function(){
     if(o.sai_em || o.virou) return "saiu";
     if(s === "1ª pesagem feita") return "p2";
     if(s !== "No terminal") return "saida";
-    if(!o.ent_reg_em && !/^Desembarque de veículo/.test(o.finalidade || "")) return "entrada";
+    if(controlaEntrada() && !o.ent_reg_em && !/^Desembarque de veículo/.test(o.finalidade || "")) return "entrada";
     return semPeso(o) ? "saida" : "p1";
   }
   function doMov(o){ var m = S.f.mov; return !m || (m === "D" ? /^(Descarga|Desembarque)/ : /^Embarque/).test(o.finalidade || ""); }
@@ -1429,7 +1431,7 @@ var PORT = (function(){
     var box = $("pg-passos"); if(!box) return;
     var n = {}, base = S.j.itens.filter(doMov); base.forEach(function(o){ var p = passo(o); n[p] = (n[p] || 0) + 1; });
     var bt = function(attr, v, rot, on){ return '<button type="button" class="pg-b' + (on ? " on" : "") + '" aria-pressed="' + on + '" ' + attr + '="' + v + '">' + rot + '</button>'; };
-    box.innerHTML = PASSOS.map(function(p){ return bt("data-passo", p[0], p[1] + " (" + (p[0] ? n[p[0]] || 0 : base.length) + ")", (S.f.etapa || "") === p[0]); }).join("") +
+    box.innerHTML = PASSOS.filter(function(p){ return p[0] !== "entrada" || controlaEntrada(); }).map(function(p, i){ if(!controlaEntrada() && p[0]) p = [p[0], p[1].replace(/^\d\./, function(){ return /^\d/.test(p[1]) ? i + "." : ""; })]; return bt("data-passo", p[0], p[1] + " (" + (p[0] ? n[p[0]] || 0 : base.length) + ")", (S.f.etapa || "") === p[0]); }).join("") +
       '<span style="flex:1"></span>' + [["","Descarga e embarque"],["D","Descarga"],["E","Embarque"]].map(function(m){ return bt("data-mov", m[0], m[1], (S.f.mov || "") === m[0]); }).join("");
     box.onclick = function(e){
       var b = e.target.closest("button"); if(!b) return;
