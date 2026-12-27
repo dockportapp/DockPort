@@ -325,9 +325,9 @@ function campoTeste(marcado, un){
 }
 function textoDoc(x){ return [x.d ? "Doc. " + x.d : "Sem número de documento", x.c, x.p, "CE " + x.v, x.sit].filter(Boolean).join(" · "); }
 var BAL = (function(){
-  var LOTE = 30, F = {q:"", aba:"pesar", ord:"ent", dir:-1, max:LOTE, aberta:""}, J, ROOT, REC;
+  var LOTE = 30, F = {q:"", aba:"todos", ord:"ent", dir:-1, max:LOTE, aberta:""}, J, ROOT, REC;
   var $ = function(id){ return document.getElementById(id); };
-  var ABAS = [["pesar","Aguardando 1ª pesagem"],["saida","Aguardando 2ª pesagem"],["feitos","Pesagem concluída"],["todos","Todas"]];
+  var ABAS = [["todos","Todas"]];   /* lista única: a situação de cada veículo aparece no próprio registro */
   function saiuHoje(o){ var n = new Date(), p = function(x){ return ("0" + x).slice(-2); }; return String(o.sai_em || "").indexOf(p(n.getDate()) + "/" + p(n.getMonth() + 1) + "/" + n.getFullYear()) === 0; }
   function grupo(o){
     if(o.virou) return "";
@@ -425,7 +425,7 @@ var BAL = (function(){
     var operFixa = passo === 1 ? operDe(o) : "";   /* vem da entrada autorizada: aparece junto dos dados e não se altera na Balança */
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
       dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+dado(passo === 1 ? "Tipo de operação" : "Operação", passo === 1 ? operFixa : o.oper)+
-      (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
+      (passo === 2 ? '<div class="bl-ref"><dt>1ª pesagem</dt><dd>'+esc(kg(o.peso1))+'</dd></div>' : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
     var docs = passo === 1 && !o.ce && /^(Embarque|Descarga) de Produtos$/.test(o.finalidade || "") && o.destino === "Embarcação" && !noronhaCarga(J, o.embarcacao, o.cliente) ? docsDe(J, o.embarcacao, o.finalidade) : [];
     var lib = docs.filter(function(x){ return x.sit === "Liberada"; }), ceAtual = o.ce || (lib.length === 1 ? lib[0].v : "");
     var campoDoc = !docs.length ? "" : '<label class="w"><span>Documento da carga *</span><select data-k="ce"><option value="">' + (lib.length ? "Selecione…" : "Nenhum documento liberado para este navio") + '</option>' +
@@ -434,9 +434,10 @@ var BAL = (function(){
       (passo === 1 && !operFixa ? sel("oper", "Tipo de operação *", "", lista("oper")) : "")+campoDoc+
       (function(){ var w = pesoDe(J, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper || operDe(o)); return (w ? '<p class="w bl-dica">'+PESO_TXT[w]+'</p>' : "") + (w === "A" || o.teste === "Sim" ? campoTeste(o.teste === "Sim", o.teste_un) : ""); })()+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
-      '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
+      '<label class="bl-peso"><span>Peso da '+passo+'ª pesagem *</span><span class="bl-visor"><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"><i aria-hidden="true">kg</i></span></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
+    d.classList.add("bl-jan");
     var sb = d.querySelector('[data-k="bal'+passo+'"]');
     var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
     if(sb) sb.addEventListener("change", escolhe);
