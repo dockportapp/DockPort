@@ -1300,9 +1300,18 @@ var PORT = (function(){
     else if(a === "duplicar"){ if(S.item === "mv-entrada") formEntrada("", {copia: o}); else duplicar(o); }   /* Pré-Gate: abre o cadastro preenchido; nada é gravado sozinho */
     else if(a === "excluir") excluir(o);
   }
+  /* exclusão só com motivo: ele é gravado no banco, junto com quem excluiu e quando */
   function excluir(o){
-    if(!confirm("Excluir a entrada nº " + o.nome + " (" + o.placa + ")? Ela sai do sistema, fica guardada no banco para auditoria e o saldo volta para a origem.")) return;
-    post({acao:"cad_excluir", ent:ENT, id:o.id}).then(function(j){ SIS.guarda(j); atualiza(j); toast("Excluído."); }, function(x){ toast(x.message, true); });
+    if(!S.j.motivoExclusao) return toast("Para excluir, atualize o Apps Script (Code.gs) e publique uma nova versão.", true);
+    var d = dlg('<h2>Excluir entrada · '+esc(o.placa)+'</h2><p>A entrada nº <b>'+esc(o.nome)+'</b> sai do sistema, fica guardada no banco para auditoria e o saldo volta para a origem.</p>'+
+      '<label class="au-gate"><span>Motivo da exclusão *</span><input id="ex-motivo" maxlength="200" autocomplete="off" placeholder="Ex.: lançamento em duplicidade"></label>'+
+      '<div class="msg" id="ex-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn dng" id="ex-ok">Excluir</button></div>');
+    d.querySelector("#ex-ok").onclick = function(){
+      var bt = this, campo = d.querySelector("#ex-motivo"), motivo = campo.value.trim();
+      if(!motivo){ say("ex-m", "Informe o motivo da exclusão.", true); campo.focus(); return; }
+      bt.disabled = true; say("ex-m", "Excluindo…");
+      post({acao:"cad_excluir", ent:ENT, id:o.id, motivo:motivo}).then(function(j){ d.close(); SIS.guarda(j); atualiza(j); toast("Excluído."); }, function(x){ bt.disabled = false; say("ex-m", x.message, true); });
+    };
   }
   /* Duplicar: nova entrada com os mesmos dados do veículo. Já pesado: segue a regra da Balança (Vira reaproveita a tara; as demais viram nova entrada). */
   function duplicar(o){
