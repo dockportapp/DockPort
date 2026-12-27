@@ -422,22 +422,21 @@ var BAL = (function(){
     if(PEND[o.id]) return toast("Aguarde: esta pesagem ainda está sendo salva.");
     var g = grupo(o), passo = g === "pesar" ? 1 : g === "saida" ? 2 : 0, rodando = /\(rodando\)/.test(o.finalidade || "");
     if(!passo || !J.podeEditar) return;
+    var operFixa = passo === 1 ? operDe(o) : "";   /* vem da entrada autorizada: aparece junto dos dados e não se altera na Balança */
     var dados = '<dl class="au-res bl-dados">'+dado("Entrada nº", o.nome)+dado("Placa", (o.placa || "") + (o.carreta ? " / " + o.carreta : ""))+dado("Motorista", o.motorista)+dado("Transportadora", o.transp)+
-      dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+(passo === 1 ? "" : dado("Operação", o.oper))+
+      dado("Cliente", o.cliente)+dado("Produto", o.produto)+dado("Documento", o.di)+dado("Embarcação", o.embarcacao)+dado("Tipo de entrada", PORT.txt(o))+dado(passo === 1 ? "Tipo de operação" : "Operação", passo === 1 ? operFixa : o.oper)+
       (passo === 2 ? dado("1ª pesagem", kg(o.peso1)) : "")+'</dl>' + (window.DESC ? DESC.resumo(J, o) : "");
     var docs = passo === 1 && !o.ce && /^(Embarque|Descarga) de Produtos$/.test(o.finalidade || "") && o.destino === "Embarcação" && !noronhaCarga(J, o.embarcacao, o.cliente) ? docsDe(J, o.embarcacao, o.finalidade) : [];
     var lib = docs.filter(function(x){ return x.sit === "Liberada"; }), ceAtual = o.ce || (lib.length === 1 ? lib[0].v : "");
     var campoDoc = !docs.length ? "" : '<label class="w"><span>Documento da carga *</span><select data-k="ce"><option value="">' + (lib.length ? "Selecione…" : "Nenhum documento liberado para este navio") + '</option>' +
       lib.map(function(x){ return '<option value="' + esc(x.v) + '"' + (x.v === ceAtual ? " selected" : "") + '>' + esc(textoDoc(x)) + '</option>'; }).join("") + '</select></label>';
     var d = dlg('<h2>'+(passo === 1 ? "1ª pesagem" : "2ª pesagem (saída)")+' · '+esc(o.placa)+'</h2>'+dados+(passo === 1 && PORTO.bal_ent_auto === false && !o.ent_reg_em && !/Desembarque de veículo/.test(o.finalidade || "") ? '<p class="bl-dica"><b>Entrada ainda não registrada no Portão Principal.</b> A pesagem só será salva depois desse registro.</p>' : "")+'<div class="fg bl-ctl">'+
-      (passo === 1 ? sel("oper", "Tipo de operação *", operDe(o), lista("oper")) : "")+campoDoc+
+      (passo === 1 && !operFixa ? sel("oper", "Tipo de operação *", "", lista("oper")) : "")+campoDoc+
       (function(){ var w = pesoDe(J, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper || operDe(o)); return (w ? '<p class="w bl-dica">'+PESO_TXT[w]+'</p>' : "") + (w === "A" || o.teste === "Sim" ? campoTeste(o.teste === "Sim", o.teste_un) : ""); })()+
       sel("bal"+passo, "Balança", o["bal"+passo] || o.bal1 || (lista("bal1").indexOf(BALAUTO.nomeAtual()) >= 0 ? BALAUTO.nomeAtual() : lista("bal1").length === 1 ? lista("bal1")[0] : ""), lista("bal1"))+
       '<label class="bl-peso"><span>Peso '+(passo === 1 ? "(1ª pesagem)" : "(2ª pesagem)")+' em kg *</span><input id="bl-p" inputmode="numeric" autocomplete="off" placeholder="0"></label>'+
       '<p class="w ba-mini" id="bl-aut" hidden></p></div>'+(passo === 2 && rodando ? '<p class="bl-dica">Veículo rodando: pode repetir o mesmo peso da 1ª pesagem (líquido 0).</p>' : "")+
       '<div class="msg" id="bl-m"></div><div class="btns"><button type="button" class="btn" data-x>Cancelar</button>'+'<button type="button" class="btn pri" id="bl-ok">Salvar e imprimir ticket</button></div>', true);
-    /* o tipo de operação vem da entrada autorizada e não se altera na Balança; só fica aberto se a entrada não permitir defini-lo */
-    var so = d.querySelector('[data-k="oper"]'); if(so && so.value) so.disabled = true;
     var sb = d.querySelector('[data-k="bal'+passo+'"]');
     var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
     if(sb) sb.addEventListener("change", escolhe);
@@ -451,7 +450,8 @@ var BAL = (function(){
       if(!p || !auto.origem()) return say("bl-m", d.querySelector("#bl-p").readOnly ? "Aguarde a leitura da balança." : "Informe o peso.", true);
       if(campoDoc && !m.ce) return say("bl-m", "Escolha o documento da carga.", true);
       if(passo === 1){
-        var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
+        var op = operFixa || m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
+        m.oper = op;
         if(/^Fora/.test(op)) m.tipo = "Recebimento"; else if(/→/.test(op)) m.tipo = "Retirada";
       }
       var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
