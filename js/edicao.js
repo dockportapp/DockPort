@@ -61,6 +61,10 @@ function dlg(html, larga){
 }
 
 /* ---- Quem pode o quê (a tela só espelha; quem decide é o servidor) ---- */
+/* mesma regra do servidor (pode_) */
+function podeAc(a){ if(EDIT.admin) return true; var t = EDIT.etapas || []; return t.indexOf("x_def") >= 0 ? t.indexOf(a) >= 0 : a !== "x_lib"; }
+var ACOES_USU = [["x_aut","Autorizar entrada"],["x_ent","Registrar entrada no portão"],["x_pes","Pesar"],["x_sai","Autorizar e registrar saída"],["x_lib","Liberar sem pesagem (sensível)"]];
+var USU_LISTA = [];
 function tem(e){ return EDIT.etapas.indexOf(e) >= 0; }
 function rotSit(k){ return ({rascunhos:"Rascunho", previstos:"Prevista", fundeados:"Fundeada", atracados:"Atracada", desatracados:"Desatracada"})[k] || ""; }   /* nome da etapa para mostrar; o valor gravado na planilha (Previsto, Fundeado...) não muda */
 function sitKey(s){ var x = SITS.filter(function(y){ return y[1] === s.rec.situacao; })[0]; return x ? x[0] : ""; }
@@ -496,6 +500,7 @@ function openUsuarios(){
   dlg('<h2>Usuários do sistema</h2><div class="btns utop"><button class="btn pri" id="un" type="button">+ Novo usuário</button></div><div id="ul" class="ulist">Carregando…</div><div class="msg" id="umsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
   var lista = [];
   function pintar(){
+    USU_LISTA = lista;
     var r = recorte("usuarios", lista, "", pintar);
     E("ul").innerHTML = lista.length ? r.ver.map(function(u){
       var eu = u.login === EDIT.usuario;
@@ -540,19 +545,27 @@ function formUsuario(u, depois){
     '<label class="w"><span>E-mail</span><input id="u-mail" type="email" autocomplete="off" maxlength="120" value="'+esc(u0.email)+'" placeholder="nome@dockport.example"></label>'+
     '<label class="w"><span>Login (para entrar no sistema) *</span><input id="u-login" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" value="'+esc(u0.login)+'"'+(novo ? ' placeholder="Ex.: maria.souza"' : ' disabled')+'></label>'+
     (novo ? '<label class="w"><span>Senha provisória * (mínimo 6 caracteres)</span><div class="inl"><input id="u-pw" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="u-gera" type="button">Gerar</button></div></label>' : '')+
-    '</div><div class="fl2">Etapas pelas quais a pessoa é responsável</div><div class="chks" id="u-et">'+chk+'</div>'+
+    '</div><div class="fl2">O que a pessoa pode fazer no movimento de veículos</div><div class="inl" style="flex-wrap:wrap;gap:8px"><button class="btn" type="button" id="u-todos">Selecionar todos</button><button class="btn" type="button" id="u-limpar">Limpar</button><select id="u-copiar"><option value="">Carregar acessos de…</option>' + USU_LISTA.map(function(x){ return '<option value="' + esc(x.login) + '">' + esc(x.nome) + '</option>'; }).join("") + '</select></div><div class="chks">' + ACOES_USU.map(function(x){ var t = u0.etapas, on = t.indexOf("x_def") >= 0 ? t.indexOf(x[0]) >= 0 : !novo && x[0] !== "x_lib"; return '<label class="chk"><input type="checkbox" name="et" value="' + x[0] + '"' + (on ? " checked" : "") + '><span>' + x[1] + '</span></label>'; }).join("") + '</div><div class="fl2">Etapas pelas quais a pessoa é responsável</div><div class="chks" id="u-et">'+chk+'</div>'+
     '<label class="chk adm"><input type="checkbox" id="u-adm"'+(u0.admin ? " checked" : "")+'><span><b>Administrador</b> — pode tudo, inclusive excluir embarcações e gerenciar usuários</span></label>'+
     '<div class="msg" id="fumsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="u-ok" type="button">'+(novo ? "Cadastrar usuário" : "Salvar alterações")+'</button></div>', true);
   function travar(){ var a = E("u-adm").checked; Array.prototype.forEach.call(d.querySelectorAll('input[name="et"]'), function(c){ c.disabled = a; }); }
   E("u-adm").onchange = travar; travar();
+  var marcas = function(f){ Array.prototype.forEach.call(d.querySelectorAll('input[name="et"]'), function(c){ if(!c.disabled) f(c); }); };
+  E("u-todos").onclick = function(){ marcas(function(c){ if(/^x_/.test(c.value) && c.value !== "x_lib") c.checked = true; }); };   /* a ação sensível é marcada à mão */
+  E("u-limpar").onclick = function(){ marcas(function(c){ c.checked = false; }); };
+  E("u-copiar").onchange = function(){
+    var de = this.value, x = USU_LISTA.filter(function(y){ return y.login === de; })[0]; if(!x) return;
+    var legado = x.etapas.indexOf("x_def") < 0;
+    marcas(function(c){ c.checked = x.etapas.indexOf(c.value) >= 0 || (legado && /^x_/.test(c.value) && c.value !== "x_lib"); });
+  };
   if(novo) E("u-gera").onclick = function(){ E("u-pw").value = senhaAleatoria(); };
   E("u-ok").onclick = function(){
     var et = Array.prototype.map.call(d.querySelectorAll('input[name="et"]:checked'), function(c){ return c.value; });
-    var b = {acao:"usuario_salvar", novo:novo, login:E("u-login").value.trim(), nome:E("u-nome").value.trim(), cargo:E("u-cargo").value.trim(), email:E("u-mail").value.trim(), telefone:E("u-tel").value.trim(), etapas:et, admin:E("u-adm").checked, senha:novo ? E("u-pw").value : ""};
+    var b = {acao:"usuario_salvar", novo:novo, login:E("u-login").value.trim(), nome:E("u-nome").value.trim(), cargo:E("u-cargo").value.trim(), email:E("u-mail").value.trim(), telefone:E("u-tel").value.trim(), etapas:et.concat("x_def"), admin:E("u-adm").checked, senha:novo ? E("u-pw").value : ""};
     if(!b.nome){ say("fumsg", "Escreva o nome da pessoa.", true); return; }
     if(!b.login){ say("fumsg", "Escreva o login.", true); return; }
     if(novo && b.senha.length < 6){ say("fumsg", "A senha provisória precisa ter pelo menos 6 caracteres.", true); return; }
-    if(!b.admin && !et.length){ say("fumsg", "Marque pelo menos uma etapa ou marque Administrador.", true); return; }
+    if(!b.admin && !et.filter(function(k){ return !/^x_/.test(k); }).length){ say("fumsg", "Marque pelo menos uma etapa ou marque Administrador.", true); return; }
     E("u-ok").disabled = true; say("fumsg", "Salvando…");
     post(b).then(function(j){ d.close(); toast(novo ? "Usuário cadastrado." : "Usuário atualizado."); if(depois) depois(j); refresh(); },
       function(e){ E("u-ok").disabled = false; say("fumsg", e.message, true); });

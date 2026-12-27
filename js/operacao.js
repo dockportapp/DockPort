@@ -1226,13 +1226,13 @@ var PORT = (function(){
   }
   /* botões das listas desta tela: o azul é o PRÓXIMO PASSO da etapa; o resto é comum a todas (Editar, Registro, Ticket, Duplicar, Excluir) */
   function botoesLinha(o, foco){
-    var pode = S.j.podeEditar, h = "", b = function(a, ic, n, c, r){ return bi("act", a, ic, n, c, r, o.id); };
+    var pode = S.j.podeEditar, h = "", b = function(a, ic, n, c, r){ var x = {entrar:"x_ent", balanca:"x_pes", saida:"x_sai", autorizar:"x_sai"}[a]; if(x && !podeAc(x) && !(a === "autorizar" && podeAc("x_lib"))) return ""; return bi("act", a, ic, n, c, r, o.id); };
     if(pode){
       if(foco === "Portão" && !o.sai_em && !o.virou){   /* Portão Principal: registra a entrada, autoriza e registra a saída na própria linha */
         if(controlaEntrada() && !o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
         if(o.aut === "Autorizada") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri rotulo", "Registrar saída");
         else if(passo(o) === "saida") h += b("autorizar", IC.ok, "Autorizar a saída", "pri rotulo", "Autorizar saída");
-        else if(S.j.podeExcluir && passo(o) !== "entrada") h += b("autorizar", IC.ok, "Liberar a saída sem pesagem (administrador)", "rotulo", "Liberar sem pesar");
+        else if(podeAc("x_lib") && passo(o) !== "entrada") h += b("autorizar", IC.ok, "Liberar a saída sem pesagem (administrador)", "rotulo", "Liberar sem pesar");
       }
       h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
     }
@@ -1444,7 +1444,7 @@ var PORT = (function(){
     S.root.innerHTML = '<div class="pg">' +
       '<header class="pg-topo"><h2>' + esc(cfg.tit) + '</h2><div class="pg-cmds">' +
         '<button class="pg-b" id="pg-bbusca" type="button" aria-expanded="' + !!f.q + '" aria-controls="mv-q">' + icoPG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') + '<span>Pesquisar</span></button>' +
-        (S.j.podeEditar && S.item !== "mv-portao" ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
+        (S.j.podeEditar && podeAc("x_aut") && S.item !== "mv-portao" ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
       '</div></header>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
       '<div id="pg-passos" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"></div><div class="pg-barra"><span id="mv-n"></span></div>' +
@@ -1548,7 +1548,7 @@ var PORT = (function(){
     var dg = dlg('<h2>Autorizar saída</h2><p class="dp-lead">Entrada nº <b>'+esc(o.nome)+'</b> · confira o veículo e decida.</p>'+resumoVeic(o)+
       (o.aut === "Não autorizada" ? '<p class="au-aviso">Esta saída está marcada como <b>não autorizada</b>'+(o.aut_motivo ? ": " + esc(o.aut_motivo) : "")+'.</p>' : "")+
       (pode ? '<label class="au-gate" id="au-mot" hidden><span>Motivo de não autorizar *</span><input id="au-motivo" maxlength="200" autocomplete="off" placeholder="Ex.: documentação pendente" value="'+esc(o.aut_motivo || "")+'"></label>' : "")+
-      (pode && S.j.podeExcluir && (o.peso1 === "" || o.peso2 === "") ? '<label class="au-gate"><span>Liberar sem pesagem (só administrador): motivo</span><input id="au-lib" maxlength="200" autocomplete="off" value="'+esc(o.lib_motivo || "")+'"></label>' : "")+
+      (pode && podeAc("x_lib") && (o.peso1 === "" || o.peso2 === "") ? '<label class="au-gate"><span>Liberar sem pesagem (só administrador): motivo</span><input id="au-lib" maxlength="200" autocomplete="off" value="'+esc(o.lib_motivo || "")+'"></label>' : "")+
       '<div class="msg" id="au-msg"></div>'+
       '<div class="btns"><button class="btn" type="button" data-x>'+(pode ? "Cancelar" : "Fechar")+'</button>'+
       (pode ? '<button class="btn dng" type="button" data-v="Não autorizada">Não autorizar</button><button class="btn pri" type="button" data-v="Autorizada">Autorizar saída</button>' : "")+'</div>');

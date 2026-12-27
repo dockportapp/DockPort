@@ -771,8 +771,8 @@ function confere_(senha, h) {
   return ok && dif === 0;
 }
 function etapasDe_(txt) {
-  var t = norm(txt), out = [];
-  if (/todas/.test(t)) return ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
+  var t = norm(txt), out = t.match(/x_[a-z]+/g) || [];
+  if (/todas/.test(t)) return ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'].concat(out);
   if (/pre.?gate/.test(t)) out.push('pregate');
   if (/balanca/.test(t)) out.push('balanca');
   if (/portao/.test(t)) out.push('portao');
@@ -1515,7 +1515,21 @@ function excluirParal_(u, b) {
 }
 
 /* ---------- gestão de usuários pelo site (somente administrador) ---------- */
-var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao', 'pregate', 'balanca', 'portao'];
+var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao', 'pregate', 'balanca', 'portao', 'coordenador'];
+var ACOES_ = ['x_def', 'x_aut', 'x_ent', 'x_pes', 'x_sai', 'x_lib'];   /* ações do movimento de veículos, por usuário */
+/* Sem x_def (usuário antigo) continua como antes: faz tudo, menos liberar sem pesagem. */
+function pode_(u, a) { if (u.admin) return true; if (u.etapas.indexOf('x_def') >= 0) return u.etapas.indexOf(a) >= 0; return a !== 'x_lib' && u.etapas.length > 0; }
+function permMov_(u, novo, velha, pos, registrar) {
+  var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
+  var mudou = function (k) { return String(novo[k] == null ? '' : novo[k]) !== antes(k); };
+  var exige = function (a, rot) { if (!pode_(u, a)) throw erro('Seu usuário não tem permissão para ' + rot + '. Peça ao administrador.'); };
+  var peso = ['peso1', 'peso2'].some(function (k) { return novo[k] !== '' && novo[k] != null && (!velha || Number(novo[k]) !== toNum(antes(k))); });
+  if (peso) exige('x_pes', 'pesar');
+  if (!velha) { if (!peso) exige('x_aut', 'autorizar entradas'); }
+  else if (['placa', 'motorista', 'transp', 'destino', 'finalidade', 'cliente', 'produto', 'embarcacao'].some(mudou)) exige('x_aut', 'alterar a autorização de entrada');
+  if (registrar) exige('x_ent', 'registrar a entrada');
+  if (velha && (mudou('aut') || (novo.gate_sai && mudou('gate_sai')))) exige('x_sai', 'autorizar ou registrar a saída');
+}
 function soAdmin_(u) { if (!u.admin) throw erro('Só o administrador pode gerenciar usuários.'); }
 function abaUsu_() {
   var s = ss_().getSheetByName(ABA_USU); if (!s) throw erro('A aba USUARIOS não existe. Rode antes: Line-up > 1. Preparar a planilha.');
@@ -1531,8 +1545,7 @@ function listarUsuarios_(u) {
 }
 function etapasTxt_(arr) {
   var e = ETAPAS_TODAS.filter(function (k) { return (arr || []).indexOf(k) >= 0; });
-  if (e.length === ETAPAS_TODAS.length) return 'todas';
-  return e.map(function (k) { return ETAPA_NOME[k].toLowerCase(); }).join(', ');
+  return e.map(function (k) { return String(ETAPA_NOME[k] || k).toLowerCase(); }).concat((arr || []).filter(function (k) { return ACOES_.indexOf(k) >= 0; })).join(', ');
 }
 function gravarUsuario_(s, r, o) {
   var linha = [o.login, o.nome, o.cargo, o.email, etapasTxt_(o.etapas), o.admin ? 'sim' : 'não', o.ativo ? 'sim' : 'não', o.hash, o.telefone];
@@ -1555,8 +1568,8 @@ function salvarUsuario_(u, b) {
   var cargo = String(b.cargo || '').trim().slice(0, 80);
   var email = String(b.email || '').trim().slice(0, 120); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw erro('O e-mail não parece correto.');
   var tel = String(b.telefone || '').trim().slice(0, 30); if (tel && !/^[\d\s()+.\-]{8,30}$/.test(tel)) throw erro('O telefone deve ter só números, espaços, parênteses e traço. Exemplo: (00) 90000-0000');
-  var etapas = (b.etapas || []).filter(function (k) { return ETAPAS_TODAS.indexOf(k) >= 0; });
-  var adm = !!b.admin; if (!adm && !etapas.length) throw erro('Marque pelo menos uma etapa ou marque Administrador.');
+  var etapas = (b.etapas || []).filter(function (k) { return ETAPAS_TODAS.indexOf(k) >= 0 || ACOES_.indexOf(k) >= 0; });
+  var adm = !!b.admin; if (!adm && !etapas.filter(function (k) { return ACOES_.indexOf(k) < 0; }).length) throw erro('Marque pelo menos uma etapa ou marque Administrador.');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var s = abaUsu_(), all = usuarios_(), ex = all[lg];
@@ -2402,7 +2415,7 @@ function balPortao_(novo, velha, pos, vals, agora) {
 function exigePesagem_(u, novo, velha, pos) {
   var antes = function (k) { return velha ? String(velha[pos.indexOf(k)] == null ? '' : velha[pos.indexOf(k)]) : ''; };
   novo.lib_motivo = String(novo.lib_motivo || '').trim();
-  if (novo.lib_motivo !== antes('lib_motivo') && !u.admin) throw erro('Só o administrador pode liberar saída sem pesagem.');
+  if (novo.lib_motivo !== antes('lib_motivo') && !pode_(u, 'x_lib')) throw erro('Seu usuário não tem permissão para liberar saída sem pesagem.');
   var saindo = (novo.aut === 'Autorizada' && antes('aut') !== 'Autorizada') || (!!novo.sai_em && antes('sai_em') === '');
   if (!saindo || novo.lib_motivo || (novo.peso1 !== '' && novo.peso2 !== '')) return;
   var comCarga = ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Pesagem'];
@@ -3249,7 +3262,7 @@ function gravarTexto_(s, n, linha, cols) {
 }
 function cadSalvar_(u, b) {
   cadPodeEditar_(u);
-  if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
+  if (!u.admin && entNorm_(b.ent) !== 'movimentos' && u.etapas.every(function (e) { return ['pregate', 'balanca', 'portao'].indexOf(e) >= 0 || ACOES_.indexOf(e) >= 0; })) throw erro('Seu acesso é só para o movimento de veículos.');
   var ent = entNorm_(b.ent), d = cadDef_(ent), r = b.registro || {}, novo = {};
   if (d.legado) throw erro('Este cadastro foi unificado em Empresas. Cadastre em Cadastros > Empresas, marcando o tipo "' + d.legado + '".');
   /* registro já salvo com um tipo de veículo da lista antiga continua podendo ser salvo sem trocar o tipo */
@@ -3359,7 +3372,7 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     if (ent === 'paises') { var iA2 = pos.indexOf('a2'); vals.forEach(function (row, i) { if (i !== alvo && String(row[iA2]).toLowerCase() === novo.a2) throw erro('A sigla ' + novo.a2.toUpperCase() + ' já é de outro país cadastrado: "' + txt_(row[iNome], 80) + '".'); }); }
-    if (ent === 'movimentos') { movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); exigePesagem_(u, novo, alvo >= 0 ? vals[alvo] : null, pos); vinculos_(novo, alvo >= 0 ? vals[alvo] : null, pos); chaveNova = chavePorto_(novo.nome); }
+    if (ent === 'movimentos') { permMov_(u, novo, alvo >= 0 ? vals[alvo] : null, pos, r.registrar_entrada); movAntes_(novo, alvo >= 0 ? vals[alvo] : null, pos, vals, r.registrar_entrada); exigePesagem_(u, novo, alvo >= 0 ? vals[alvo] : null, pos); vinculos_(novo, alvo >= 0 ? vals[alvo] : null, pos); chaveNova = chavePorto_(novo.nome); }
     if (ent === 'embarcacoes') {   /* o IMO não se repete; o nome só se repete se os IMOs forem diferentes ou, sem IMO, as bandeiras */
       var iImo = pos.indexOf('imo'), iBan = pos.indexOf('nacionalidade'), iAnt = pos.indexOf('anteriores');
       vals.forEach(function (row, i) {

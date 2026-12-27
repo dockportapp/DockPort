@@ -373,7 +373,7 @@ var SIS = (function(){
   function gn(ent){ return FEM[ent] ? ["Nova", "Nenhuma", "cadastrada"] : ["Novo", "Nenhum", "cadastrado"]; }
   function sec(id){ return SECOES.filter(function(s){ return s.id === id; })[0]; }
   function setores(){   /* quem só tem Pré-Gate, Balança e/ou Portão vê apenas o próprio setor */
-    var e = EDIT.etapas || [];
+    var e = (EDIT.etapas || []).filter(function(k){ return !/^x_/.test(k); });
     return !EDIT.admin && e.length && e.every(function(k){ return /^(pregate|balanca|portao)$/.test(k); }) ? e : null;
   }
   function secoes(){ var so = setores(); return SECOES.filter(function(s){ return !s.oculta && (!s.ver || s.ver()) && (!so || so.indexOf(s.id) >= 0 || s.id === "sobre"); }); }
