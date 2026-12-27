@@ -5208,7 +5208,9 @@ html body .sis .pg #pg-passos .pg-b[aria-pressed="true"]{opacity:1;font-weight:8
 /* fundo: o símbolo toma a tela inteira; 118vmax deixa a moldura branca do arquivo fora da tela */
 @media screen{
 html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca.marca-cheia body::before,
-html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca.marca-cheia body :is(.gate,.sis)::before{background:var(--marca) center/118vmax no-repeat;opacity:.14;filter:blur(3px)}
+html:not(#a#b#c#d#e#f#g#h#i#j#k).tem-marca.marca-cheia body :is(.gate,.sis)::before{background:var(--marca) center/118vmax no-repeat;opacity:.19;filter:blur(1.5px)}
+/* fundo um pouco mais claro, ainda na cor do tema */
+html:not(#a#b#c#d#e#f#g#h#i#j#k#l).marca-cheia{--rf-fundo:color-mix(in srgb,var(--blue,var(--c-36577d,#36577d)) 44%,var(--c-070c13,#070c13)) !important}
 }
 /* menu do sistema: no computador fica o símbolo + nome; na gaveta do celular, o logo com nome em branco */
 .sis-brand .sis-nome-img{display:none}
