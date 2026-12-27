@@ -471,6 +471,7 @@ var BAL = (function(){
     ["sit", "Situação", function(o){ return situacao(o)[0]; }]
   ];
   function cartoes(){
+    if(!$("bl-l")) return;   /* pesagem aberta pela tela da operação */
     var t = F.q.trim().toUpperCase(), tp = chave(t), pode = J.podeEditar, c = COLS.filter(function(x){ return x[0] === F.ord; })[0];
     var its = J.itens.filter(function(o){
       if(t) return [o.nome, o.placa, o.carreta, o.motorista, o.transp, o.di, o.solicit, o.cliente].join(" ").toUpperCase().indexOf(t) >= 0 || (tp && chave(o.placa).indexOf(tp) >= 0);
@@ -563,7 +564,7 @@ var BAL = (function(){
     d.querySelector("#bl-ok").onclick = function(){ criar(); };
     if(vira) d.querySelector("#bl-nt").onclick = function(){ criar(true); };
   }
-  return {desenha:desenha, viagem:function(o, j){ J = j; viagem(o); }};
+  return {desenha:desenha, pesar:function(id, j){ J = j; pesar(id); }, viagem:function(o, j){ J = j; viagem(o); }};
 })();
 ;
 
@@ -1103,8 +1104,8 @@ var PORT = (function(){
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
     "mv-regent":   {tit:"Veículos aguardando entrada", lead:"Veículos autorizados no Pré-Gate que ainda não entraram. Registre a entrada quando o veículo passar pelo portão.", foco:"Registro de entrada", so:["No terminal"], semReg:true},
-    "mv-entrada":  {tit:"Trânsito no Porto", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
-    "mv-portao":   {tit:"Trânsito no Porto", foco:"Portão", so:null, hoje:true},
+    "mv-entrada":  {tit:"Operação de descarga e embarque", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
+    "mv-portao":   {tit:"Operação de descarga e embarque", foco:"Portão", so:null, hoje:true},
     "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
     "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-relent":   {tit:"Entradas autorizadas", so:null},
@@ -1244,6 +1245,7 @@ var PORT = (function(){
       }
       h += b("editar", BICO_EDIT, "Editar a entrada", foco === "Entrada" ? "pri" : "", "Editar");
     }
+    if(pode && ETAPAS[S.item].hoje && SIS.podeBalanca() && /^p[12]$/.test(passo(o)) && !semPeso(o)) h = b("balanca", IC.peso, "Abrir a pesagem", "pri rotulo", passo(o) === "p1" ? "1ª pesagem" : "2ª pesagem") + h;
     h += b("registro", IC.reg, "Imprimir a autorização de entrada", "", "Autorização");
     if(o.peso1 !== "") h += b("ticket", IC.ticket, "Imprimir o ticket de pesagem", foco === "Ticket" ? "pri" : "", "Ticket");
     if(pode && foco !== "Portão") h += b("duplicar", BICO_COPIA, "Duplicar a entrada (copiar os dados do veículo)", "", "Duplicar");
@@ -1253,7 +1255,8 @@ var PORT = (function(){
   function acaoLinha(e){
     var bt = e.target.closest("button[data-act]"); if(!bt) return;
     var a = bt.getAttribute("data-act"), o = achar(bt.getAttribute("data-id")); if(!o) return;
-    if(a === "pesar") SIS.formMov(o.id, "Pesagem");
+    if(a === "balanca") BAL.pesar(o.id, S.j);
+    else if(a === "pesar") SIS.formMov(o.id, "Pesagem");
     else if(a === "autorizar") autorizar(o.id);
     else if(a === "entrar") registrarEntrada(o.id);
     else if(a === "saida") registrarSaida(o.id);
@@ -1416,6 +1419,33 @@ var PORT = (function(){
     ["sit", "Situação", function(o){ return rotSit(o); }, "lista", "sit"]
   ];
   function icoPG(d){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  /* Sequência única da operação (descarga e embarque na mesma tela): cada veículo está em uma etapa só */
+  var PASSOS = [["","Todos"],["entrada","1. Aguardando entrada"],["p1","2. 1ª pesagem"],["p2","3. 2ª pesagem"],["saida","4. Saída"],["saiu","Saíram"]];
+  function semPeso(o){
+    var w = pesoDe(S.j, o.embarcacao, o.produto, o.cliente, o.finalidade, o.oper);
+    return !!o.lib_motivo || w === "N" || w === "A" || (w !== "S" && /^BOBINA/i.test(o.produto || ""));
+  }
+  function passo(o){
+    var s = sit(o);
+    if(o.sai_em || o.virou) return "saiu";
+    if(s === "1ª pesagem feita") return "p2";
+    if(s !== "No terminal") return "saida";
+    if(!o.ent_reg_em && !/^Desembarque de veículo/.test(o.finalidade || "")) return "entrada";
+    return semPeso(o) ? "saida" : "p1";
+  }
+  function doMov(o){ var m = S.f.mov; return !m || (m === "D" ? /^(Descarga|Desembarque)/ : /^Embarque/).test(o.finalidade || ""); }
+  function passos(){
+    var box = $("pg-passos"); if(!box) return;
+    var n = {}, base = S.j.itens.filter(doMov); base.forEach(function(o){ var p = passo(o); n[p] = (n[p] || 0) + 1; });
+    var bt = function(attr, v, rot, on){ return '<button type="button" class="pg-b' + (on ? " on" : "") + '" aria-pressed="' + on + '" ' + attr + '="' + v + '">' + rot + '</button>'; };
+    box.innerHTML = PASSOS.map(function(p){ return bt("data-passo", p[0], p[1] + " (" + (p[0] ? n[p[0]] || 0 : base.length) + ")", (S.f.etapa || "") === p[0]); }).join("") +
+      '<span style="flex:1"></span>' + [["","Descarga e embarque"],["D","Descarga"],["E","Embarque"]].map(function(m){ return bt("data-mov", m[0], m[1], (S.f.mov || "") === m[0]); }).join("");
+    box.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.hasAttribute("data-passo")) S.f.etapa = b.getAttribute("data-passo"); else S.f.mov = b.getAttribute("data-mov");
+      PG.max = PG_LOTE; lista();
+    };
+  }
   function telaPG(){
     var cfg = ETAPAS[S.item], f = S.f, foco = document.activeElement, fid = foco && foco.id && S.root.contains(foco) ? foco.id : "", sc = $("pg-rolo"), px = sc ? sc.scrollLeft : 0, py = sc ? sc.scrollTop : 0;
     S.root.innerHTML = '<div class="pg">' +
@@ -1424,7 +1454,7 @@ var PORT = (function(){
         (S.j.podeEditar && S.item !== "mv-portao" ? '<button class="pg-b novo" id="mv-new" type="button">' + icoPG('<path d="M12 5v14M5 12h14"/>') + '<span>Nova entrada</span></button>' : "") +
       '</div></header>' +
       '<div class="pg-busca" id="pg-busca"' + (f.q ? "" : " hidden") + '><input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, motorista, transportadora, carga…" aria-label="Buscar" autocomplete="off" value="' + esc(f.q) + '"></div>' +
-      '<div class="pg-barra"><span id="mv-n"></span></div>' +
+      '<div id="pg-passos" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"></div><div class="pg-barra"><span id="mv-n"></span></div>' +
       '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab' + (S.item === "mv-portao" ? " po-tab" : "") + '"><thead><tr>' +
         COLS.map(function(c){ return '<th class="c-' + c[0] + '" aria-sort="' + (PG.ord === c[0] ? (PG.dir > 0 ? "ascending" : "descending") : "none") + '"><button type="button" data-ord="' + c[0] + '">' + esc(c[1]) + '<i aria-hidden="true">' + (PG.ord === c[0] ? (PG.dir > 0 ? "▲" : "▼") : "↕") + '</i></button></th>'; }).join("") +
         '<th class="c-acts">Ações</th></tr></thead><tbody id="mv-lista"></tbody></table></div><div id="pg-mais"></div></div>';
@@ -1580,7 +1610,12 @@ var PORT = (function(){
     var L = ETAPAS[S.item].leitura;
     if(L) $("mv-cont").innerHTML = '<div class="mv-c"><b>'+dentro+'</b><span>No terminal agora</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "No terminal"; }).length+'</b><span>Aguardando pesagem</span></div><div class="mv-c"><b>'+todos.filter(function(o){ return sit(o) === "Saída autorizada"; }).length+'</b><span>Com saída autorizada</span></div>';
     $("mv-n").textContent = its.length + (its.length === 1 ? " registro" : " registros");
-    if(ETAPAS[S.item].hoje) return linhasPG(its);
+    if(ETAPAS[S.item].hoje){
+      passos();
+      its = its.filter(function(o){ return doMov(o) && (!S.f.etapa || passo(o) === S.f.etapa); });
+      $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");
+      return linhasPG(its);
+    }
     if($("mv-hn")) $("mv-hn").textContent = "(" + its.length + ")";
     if(L && its.length){
       $("mv-n").textContent = its.length + (its.length === 1 ? " veículo" : " veículos");

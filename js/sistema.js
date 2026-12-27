@@ -1355,6 +1355,7 @@ var SIS = (function(){
     }
   }
   return {abas:abas, alvo:alvo, fechouPagina:fechouPagina, abrir:abrir, fechar:fechar, entrou:entrou, sair:saiu, doLineup:doLineup,
+    podeBalanca:function(){ var so = setores(); return !so || so.indexOf("balanca") >= 0; },
     formMov:function(id, foco){ form("movimentos", id, foco); }, guarda:function(j){ st.cache.movimentos = j; }, movs:function(){ return st.cache.movimentos || null; },
     descarga:function(navio){
       if(!(st.sec === "acostagem" && st.item === "descarga")){   /* guarda de onde veio, para o botão "Voltar" */
