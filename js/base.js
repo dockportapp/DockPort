@@ -45,6 +45,22 @@ document.addEventListener("click", function(e){
    cores = (opcional) cores iniciais do porto, antes de o administrador escolher as suas em Configurações:
           cores: {principal: "#1F5A94", destaque: "#8DB4D3"}. Sem esta linha, vale o azul original do DockPort.
    ===================================================================== */
+/* ===== Cadastros em caixa alta: o que se digita nos formulários é gravado em maiúsculas =====
+   Ficam de fora: login, usuário, senha, e-mail, endereços (URL/IP), buscas, Configurações e o comunicado. */
+(function(){
+  var SEL = "input:not([type]), input[type=text], textarea";
+  var FORA = "#gate *, .cf-pg *, [data-c], #atx, [autocapitalize=none], [type=email], [inputmode=email], [inputmode=url], [autocomplete*=password], [autocomplete=username]";
+  function subir(e){
+    var el = e.target;
+    if(e.isComposing || !el || !el.matches || !el.matches(SEL) || el.matches(FORA)) return;   /* teclado do celular: converte ao fechar a palavra */
+    var v = el.value, m = v.toLocaleUpperCase("pt-BR"); if(v === m) return;
+    var a = el.selectionStart, b = el.selectionEnd;
+    el.value = m;
+    if(document.activeElement === el && a != null) el.setSelectionRange(a, b);
+  }
+  ["input", "change", "compositionend"].forEach(function(t){ document.addEventListener(t, subir, true); });   /* captura: roda antes das telas lerem o valor */
+})();
+
 var PORTOS_SISTEMA = {
   a: {
     id: "a", slug: "recife", sigla: "A", ativo: true, nome: "Porto do Recife S.A.",   /* nome de partida; o administrador altera em Configurações */
