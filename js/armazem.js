@@ -30,11 +30,12 @@ window.ARM = (function(){
         '<div class="arm-b">Marcadas: <select id="v-e">' + ops(J.enderecos.filter(function(e){ return e.status === "livre" || e.status === "parcial"; }), "codigo", function(e){ return e.codigo; }) + '</select><button class="btn" data-a="mover">Endereçar</button><button class="btn" data-a="avaria">Registrar avaria</button><button class="btn dng" data-a="expedir">Dar saída</button><button class="btn" data-a="imprimir">Imprimir 10×15</button></div><div class="arm-b"><input id="arm-f" placeholder="Buscar etiqueta, contêiner, documento…"></div>' +
         tab(["","Etiqueta","Lote / documento","Tipo","Endereço","Peso (kg)","Situação"], J.volumes.map(function(v){ var l = lote(v.lote); return tr(['<input type="checkbox" value="' + esc(v.codigo) + '">', esc(v.codigo) + (v.conteiner ? '<br>' + esc(v.conteiner) : ""), esc(l.nome) + '<br>' + esc(l.di), esc(v.tipo), esc(v.endereco || "—"), n(v.peso), esc(v.status) + (v.avaria ? '<br>⚠ ' + esc(v.avaria) : "")]); }));
     } else h = '<div class="arm-b"><input id="arm-f" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = h;
+    el.lastChild.innerHTML = '<div class="arm-b" role="tablist">' + [["arm-estoque","Estoque"],["arm-enderecos","Endereços e mapa"],["arm-etiquetas","Etiquetas e movimentação"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="btn' + (a[0] === tela_ ? " pri" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '">' + a[1] + '</button>'; }).join("") + '</div>' + h;
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tr"), function(r, i){ if(i) r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
   }
   function clique(ev){
+    var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
     if(p){
       var e = J.enderecos.filter(function(x){ return x.codigo === p.getAttribute("data-e"); })[0];

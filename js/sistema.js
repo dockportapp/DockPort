@@ -323,11 +323,8 @@ var SIS = (function(){
   /* telas ainda não construídas: [id, nome, descrição, regra de visibilidade, 1 = em construção] */
   function ec(nomes){ return nomes.map(function(n){ return ["ec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"), n, "Em construção", null, 1]; }); }
   var ABAS = ["todas","rascunhos","previstos","fundeados","atracados","desatracados"];   /* as etapas do Line-up (mesmos ids de TABS em app.js) */
-  /* Armazenagem: os itens dos armazéns e, como submenu, os de Contêineres */
-  var ARM_ = ec(["Armazém Geral","Desova/Descarga","Carregamento","Locação / Remoção","Etiquetas","Posição de Estoque"]),
-      CNT_ = ec(["Repesagem de Container","Solicitação Inspeção M.A.","Posicionamento Inspeção M.A.","Relatório de Containers Vistoriados","Remoção de Container"]), GRP_ARM = {};
-  ARM_ = [["arm-estoque","Posição de Estoque","Lotes com saldo, canal da Receita e alertas"],["arm-enderecos","Endereços e Mapa","Posições do armazém e do pátio: livres, ocupadas e bloqueadas"],["arm-etiquetas","Etiquetas","Gerar, imprimir, endereçar e dar saída"],["arm-historico","Histórico","Quem movimentou o quê e quando"]].concat(ARM_.filter(function(x){ return !/etiquetas|posicao-de-estoque/.test(x[0]); }));
-  ARM_.forEach(function(x){ GRP_ARM[x[0]] = "Armazéns"; }); CNT_.forEach(function(x){ GRP_ARM[x[0]] = "Contêineres"; });
+  /* Armazenagem: uma única janela (js/armazem.js); estas são as abas dela */
+  var ARM_ = [["arm-estoque","Armazenagem"],["arm-enderecos","Armazenagem"],["arm-etiquetas","Armazenagem"],["arm-historico","Armazenagem"]];
   var SECOES = [
     {id:"cadastros", ver:function(){ return !!EDIT.admin; }, nome:"Cadastros", ic:ic('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 8.5h6"/>'), itens:[
       ["empresas","Empresas"],["embarcacoes","Embarcações"],
@@ -347,7 +344,7 @@ var SIS = (function(){
       ["atracados","Operações de Cais","Previstas, fundeadas e atracadas, cada uma na sua aba"],
       ["comunicado","Comunicado geral","Aviso em destaque para quem abre o Line-up", function(){ return typeof podeAviso === "function" && podeAviso(); }],
       ["editor","Mapa do porto","Desenhar e editar o mapa", function(){ return !!EDIT.admin; }]]},
-    {id:"armazens", nome:"Armazenagem", desc:"Armazéns (geral, desova, carregamento, estoque) e Contêineres (repesagem, inspeção M.A. e remoção).", ic:ic('<path d="M2.5 11 5.6 7.4 12 5.2l6.4 2.2 3.1 3.6"/><path d="M4.8 10.2V20M19.2 10.2V20"/><path d="M2.5 20h19"/><rect x="8" y="12.8" width="8" height="7.2"/><path d="M8 16.4h8"/><path d="M9.4 9.7h.01M12 9.7h.01M14.6 9.7h.01"/>'), itens:ARM_.concat(CNT_), grp:GRP_ARM},
+    {id:"armazens", direto:"arm-estoque", nome:"Armazenagem", desc:"Estoque, endereços, etiquetas e histórico dos armazéns.", ic:ic('<path d="M2.5 11 5.6 7.4 12 5.2l6.4 2.2 3.1 3.6"/><path d="M4.8 10.2V20M19.2 10.2V20"/><path d="M2.5 20h19"/><rect x="8" y="12.8" width="8" height="7.2"/><path d="M8 16.4h8"/><path d="M9.4 9.7h.01M12 9.7h.01M14.6 9.7h.01"/>'), itens:ARM_},
     {id:"aduaneiro", nome:"Aduaneiro", desc:"Rotinas aduaneiras e controle de mercadorias.", ic:ic('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'), itens:ec(["Registro de DTA","Desdobramento de Lote","Retirada de Amostras","Classificação de Mercadoria (NCM)","Bloqueio de Mercadoria","Registro de Entreposto","Documento de Saída","Relatórios"])},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["desatracados","Histórico de Embarcações","Embarcações desatracadas, que já deixaram o cais (consulta, filtro e impressão)"],
