@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 405" width="550" height="405">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ac6e8"/>
+      <stop offset="1" stop-color="#6b9fd0"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b4a7c"/>
+      <stop offset="1" stop-color="#163e68"/>
+    </linearGradient>
+    <clipPath id="quadrado">
+      <rect x="148" y="8" width="254" height="254" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <!-- borda branca -->
+  <rect x="140" y="0" width="270" height="270" rx="28" fill="#ffffff"/>
+
+  <g clip-path="url(#quadrado)">
+    <!-- céu -->
+    <rect x="148" y="8" width="254" height="254" fill="url(#ceu)"/>
+    <!-- faixa branca -->
+    <path d="M148 165 L262 82 Q275 74 288 82 L402 165 L402 262 L148 262 Z" fill="#ffffff"/>
+    <!-- parte azul escura -->
+    <path d="M148 182 L262 118 Q275 111 288 118 L402 182 L402 262 L148 262 Z" fill="url(#mar)"/>
+  </g>
+
+  <!-- contorno branco ao redor do quadrado -->
+  <rect x="148" y="8" width="254" height="254" rx="22"
+        fill="none" stroke="#ffffff" stroke-width="8"/>
+
+  <!-- texto -->
+  <text x="275" y="368" text-anchor="middle"
+        font-family="Arial, Helvetica, sans-serif" font-weight="700"
+        font-size="46" fill="#163e68">Porto do Recife S.A.</text>
+</svg>
