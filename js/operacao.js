@@ -1216,7 +1216,7 @@ var PORT = (function(){
     /* Listas (Pré-Gate, Portão): mostra na hora a última lista recebida e atualiza por trás. Balança, ticket e relatórios têm campos sendo preenchidos: esperam a resposta. */
     var guardada = /^mv-(balanca|ticket|rel)/.test(item) ? null : SIS.movs();
     if(guardada){ S.j = guardada; desenha(); }
-    else root.innerHTML = '<div class="cd-vazio">Carregando…</div>';
+    else root.innerHTML = moldura(item, '<div class="cd-vazio">Carregando…</div>');
     busca().then(function(j){
       if(S.item !== item) return;
       var igual = guardada && JSON.stringify(guardada.itens) === JSON.stringify(j.itens);
@@ -1224,9 +1224,14 @@ var PORT = (function(){
     }, function(e){
       if(S.item !== item) return;
       if(guardada) return toast("Não foi possível atualizar a lista: " + e.message, true);
-      root.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="mv-tent">Tentar de novo</button></div></div>';
+      root.innerHTML = moldura(item, '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="mv-tent">Tentar de novo</button></div></div>');
       $("mv-tent").onclick = function(){ tela(root, item); };
     });
+  }
+  /* enquanto carrega, a janela já abre com a mesma moldura da tela pronta (antes aparecia um quadro claro e "pulava") */
+  function moldura(item, corpo){
+    var t = item === "mv-balanca" ? "Balança" : item === "mv-entrada" || item === "mv-portao" ? ETAPAS[item].tit : "";
+    return t ? '<div class="pg"><header class="pg-topo"><h2>' + esc(t) + '</h2></header><div class="pg-rolo">' + corpo + '</div></div>' : corpo;
   }
   function ativa(item){ return /^mv-/.test(item || "") && S.item === item; }
   function atualiza(r){ S.j = r; if(S.item && S.root && S.root.isConnected) desenha(); }   /* resposta que chega depois de trocar de tela só guarda os dados */
