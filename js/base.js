@@ -146,23 +146,20 @@ PORTO_TEXTOS();
 ;
 
 /* ################################ cores.js ################################ */
-/* Cores do porto: o administrador escolhe duas (principal e de destaque) em Configurações e o sistema inteiro
-   (line-up público e área logada) se pinta a partir delas. Sem escolha, valem as cores originais do CSS.
-   Como funciona: cada tom de azul do CSS é escrito como var(--c-xxxxxx, #XXXXXX), ou seja, a cor original é a reserva.
-   Aqui calculamos, para cada tom original, o tom equivalente na paleta escolhida (mesma ideia de matiz, saturação e claridade
-   em relação à cor-base) e gravamos em --c-xxxxxx. Tons de status (verde, laranja, vermelho) e a impressão não mudam. */
+/* Cores do sistema: TODA cor das telas sai de uma única escala, feita só com as cores do tema e suas variações
+   (mais claras ou mais escuras). No tema DockPort são as cores do logotipo do Porto do Recife.
+   - A escala tem um tom para cada claridade de 0 a 100: var(--t0) … var(--t100) (e var(--tNN-rgb) para transparências).
+     Os valores do tema DockPort estão no começo de css/visual.css; os outros temas são calculados aqui.
+   - Ícones em data: URI não aceitam var(): ficam nas variáveis --u… e são repintados aqui.
+   - Exceções (ficam fixas em qualquer tema): vermelho (excluir, sair, erro), âmbar (atenção) e verde (concluído).
+   Regra para código novo: não escreva cor nova. Use var(--tNN) no CSS e CORES.cor(NN) no JavaScript. */
 var CORES = (function(){
-  var PADRAO = {principal: "#1F5A94", destaque: "#8DB4D3"};
-  var PRIM = ["00263D", "004A8F", "0A2A47", "0A2A48", "0A2C4E", "0A2D50", "0B2D50", "0C3459", "0E3254", "0E3556", "0E3A5F", "0E3A60", "0F2A44", "0F3C66", "0F3E6B", "12263A", "122A48", "12385B", "12446D", "14456F", "14507F", "17263A", "1A5A93", "1A5C97", "1B2C42", "1B3A57", "1B3A6B", "1B5189", "1E3F66", "1F3249", "1F4468", "1F5A94", "2A67A3", "2A74B8", "2F6FA7", "385B82", "3F8AD0", "4F83B5", "0060B0", "06141F", "07131E", "0B2A5B", "0D3447", "0E2031", "0E2F4D", "12324B", "143A5E", "16212E", "173044", "1C2B3A", "1C3347", "2B3748", "33475C", "35506B", "35607F", "3A4D61", "3CC4F5", "42586E", "44546A", "46505C", "47617B", "4A6FD0", "4F6379", "4F647A", "51606F", "51657E", "52769B", "55626F", "566577", "566B80", "586578", "586B7E", "5A7189", "5AAEE6", "5B6E82", "5D6E7F", "5D7391", "5E7186", "617082", "66798D", "667A8E", "677B8F", "6A7888", "6A8197", "6B7C93", "7C8DA3", "8399AE", "8896A8", "8A99A8", "8A9AAB", "8A9BAB", "8CA3B8", "8DA0B3", "8DA2B4", "8DB4D3", "8DC3F2", "8FA3BA", "8FB0CF", "93A4B6", "94A3B8", "9AA6B2", "9AA8B8", "9AA9B8", "9ADCF7", "9FB6CC", "9FB8D0", "A9C0D6", "B4C2D3", "B7C9DB", "B9C8D8", "BCCDDF", "BFCEDD", "BFD0E2", "C3D3E4", "C3D6EA", "C4D0DD", "C6D3E1", "C9D3DE", "C9D7E5", "C9D8E8", "C9D9E8", "C9D9EA", "CBD7E4", "CBD8E5", "CFDBE6", "CFDDEC", "D3DEE9", "D5DFEA", "D5E0EB", "D5E3F1", "D6E3F0", "D7E2ED", "D8E0E8", "D8E4F0", "DAE4EE", "DCE3EC", "DCE5EE", "DCE6F0", "DCE7F3", "DDE8F3", "E1E8EF", "E1E9F1", "E2ECF6", "E3EAF2", "E3ECF5", "E4E9EF", "E4EBF2", "E4ECF3", "E4EEF8", "E4EFFA", "E6EBF0", "E6EDF4", "E6EEF5", "E6EEF7", "E6F0FA", "E6F1FB", "E7ECF2", "E7EDF4", "E8EEF6", "E8F1FA", "E8F2FB", "E9EEF3", "E9F0F7", "EAF0F6", "EAF2FA", "EBF1F8", "EDF1F5", "EDF3F8", "EEF0F3", "EEF1F4", "EEF2F6", "EEF3F9", "EEF4FB", "F1F4F8", "F1F5F9", "F1F6FB", "F2F5F9", "F3F5F8", "F3F7FB", "C2D4E7", "C3D5E6", "DAE6F2", "DFEAF5", "E8EEF5", "E9F2FA", "EAF1F8", "EEF4FA", "F0F5FA", "F2F6FA"];
-  var ACENTO = ["A6DCF2", "B3C8DD", "B7CBE0", "B9CDE2"];
-  /* tons de azul que o CSS usa além das listas acima (inclusive os de transparência, em RGB) */
-  var EXTRA = "05090D 070C13 0B121B 0B1520 0C1421 10151B 10202F 10303A 111C2B 111D29 14222F 14467A 151A20 162231 17212F 182637 1B232B 1B2533 22344F 253A57 263E59 2B4363 2C3B4A 31486A 325072 35557A 36577D 3A434C 3A4D5F 3B4650 3D4A57 416895 4A678C 4D5B68 4D7CB2 55868D 5B6876 5B6B7C 5D6B80 5D7288 66758A 88A8CC 8FA4BD 8FA6C4 91AECF 93A6B6 9FADBF AAB4BD AEB8C1 AEB8C2 AEBDD0 B4BEC7 B7C5D8 B9C1C8 B9C2CB C3CAD1 C5D1E0 CDD4DA CFD6DD D3DFEC D5DEEA D9DEE3 D9E1EA DDE3E8 DDE3EA DDE4ED DDE4EE DFE4E8 DFE8F2 E3E6EB E3E8EC E3E9F1 E4E8EC E5EEF8 E6F0F9 E7E9ED E8EDF2 E9EBEE E9EDF0 ECEFF2 EDF1F6 EEF0F4 EEF1F3 EEF1F5 EEF2F7 F1F4F6 F3F5F7 F3F8FD F4F7FB F4F8FB F4F8FC F5F7FA F5F8FC F6F7F9 F6F8FA F6F8FB F6F9FC F6FAFD F6FAFE F7F9FA F7F9FB F7FAFD F8F9FA F8FAFB F8FAFC F8FAFD FAFBFC FAFBFD FBFCFD".split(" ");
-  var TRANSP = "020C18 041426 050A12 050F19 05101E 051220 061422 061424 071A2F 08101C 0A101C 0A1828 0C1421 101828 131F2D 14202C 14202D 152134 172434 192738 19283A 1B2C3F 1C2D40 35557A 35557B 779BC4 91AECF".split(" ");
-  /* Visual premium: só tons sóbrios e suaves (estilo Pantone: dessaturados, nunca neon). Qualquer cor escolhida é "domada" para dentro destes limites.
-     p = cor principal (escura, vira cabeçalho e botões); d = cor de destaque (clara, vira frisos e detalhes). s = saturação máxima, l0..l1 = faixa de claridade (HSL). */
+  var LOGO = {escuro: "#163E68", principal: "#1B4A7C", destaque: "#6B9FD0", claro: "#9AC6E8"};   /* os quatro azuis do logotipo */
+  var PADRAO = {principal: LOGO.principal, destaque: LOGO.destaque};
+  /* Temas: a cor principal (escura, cabeçalho e botões) e a de destaque (clara). Qualquer cor escolhida é suavizada para estes limites (HSL). */
   var LIM = {p: {s: .42, l0: .14, l1: .38}, d: {s: .38, l0: .58, l1: .82}};
   var PRESETS = [
-    {nome: "Azul DockPort", p: "#1F5A94", d: "#8DB4D3"},
+    {nome: "Azul DockPort", p: PADRAO.principal, d: PADRAO.destaque},
     {nome: "Marinho e areia", p: "#2B4568", d: "#C9B88E"},
     {nome: "Petróleo", p: "#2F6068", d: "#A8C5C7"},
     {nome: "Sálvia", p: "#3A5F4E", d: "#B2C4B0"},
@@ -191,16 +188,25 @@ var CORES = (function(){
     return hex([f(0) * 255, f(8) * 255, f(4) * 255]);
   }
   function mistura(a, b, t){ var x = rgb(a), y = rgb(b); return hex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); }
-  function lum(h){ var c = rgb(h).map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function lum(h){ var c = rgb(h).map(function(v){ v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function claridade(h){ var y = lum(h); return y > .008856 ? 116 * Math.pow(y, 1 / 3) - 16 : 903.3 * y; }   /* L* (0 a 100), a claridade que o olho percebe */
   function contraste(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
-  /* tom original -> tom na paleta nova: leva junto a diferença de matiz, a proporção de saturação e a diferença de claridade da cor-base */
-  function leva(orig, base0, base1){
-    var o = hsl(orig), a = hsl(base0), b = hsl(base1);
-    var sat = a[1] > .02 ? o[1] * (b[1] / a[1]) : o[1];
-    var dl = o[2] > .8 ? 0 : (b[2] - a[2]) * (o[2] > .62 ? .5 : 1);
-    return deHsl(o[0] + (b[0] - a[0]), Math.min(sat, Math.max(o[1], b[1])), o[2] + dl);
+  /* a escala do tema: do preto ao branco passando pelas cores do tema, um tom para cada claridade */
+  function escala(p, d){
+    p = p.toUpperCase(); d = d.toUpperCase();
+    var padrao = p === PADRAO.principal && d === PADRAO.destaque;
+    var escuro = padrao ? LOGO.escuro : mistura(p, "#000000", .17), claro = padrao ? LOGO.claro : mistura(d, "#FFFFFF", .34);
+    var pontos = ["#000000", escuro, p, d, claro, "#FFFFFF"].map(function(h){ return {h: h, l: claridade(h)}; }).sort(function(a, b){ return a.l - b.l; });
+    var tons = [];
+    for(var L = 0, i = 0; L <= 100; L++){
+      while(i < pontos.length - 2 && L > pontos[i + 1].l) i++;
+      var a = pontos[i], b = pontos[i + 1], x = 0, y = 1;
+      for(var n = 0; n < 20; n++){ var m = (x + y) / 2; if(claridade(mistura(a.h, b.h, m)) < L) x = m; else y = m; }
+      tons.push(mistura(a.h, b.h, (x + y) / 2));
+    }
+    return tons;
   }
-  /* leva qualquer cor para a faixa sóbria do papel ("p" principal, "d" destaque). O azul padrão do DockPort é aceito como está. */
+  /* leva qualquer cor para a faixa sóbria do papel ("p" principal, "d" destaque). As cores do logotipo são aceitas como estão. */
   function domar(h, papel){
     h = String(h).toUpperCase();
     if(h === (papel === "p" ? PADRAO.principal : PADRAO.destaque)) return h;
@@ -209,38 +215,51 @@ var CORES = (function(){
     return r;
   }
   function eIgual(p, d){ return String(p).toUpperCase() === PADRAO.principal && String(d).toUpperCase() === PADRAO.destaque; }
-  /* todas as variáveis CSS da paleta (nome -> valor) */
+  /* variáveis CSS de um tema (nome -> valor) */
   function vars(p, d){
-    var v = {}, P = hsl(p), D = hsl(d);
-    PRIM.forEach(function(h){ v["--c-" + h.toLowerCase()] = leva("#" + h, PADRAO.principal, p); });
-    ACENTO.forEach(function(h){ v["--c-" + h.toLowerCase()] = leva("#" + h, PADRAO.destaque, d); });
-    EXTRA.forEach(function(h){ v["--c-" + h.toLowerCase()] = leva("#" + h, PADRAO.principal, p); });
-    TRANSP.forEach(function(h){ v["--c-" + h.toLowerCase() + "-rgb"] = rgb(leva("#" + h, PADRAO.principal, p)).join(","); });
+    var v = {}, tons = escala(p, d);
+    tons.forEach(function(h, L){ v["--t" + L] = h; v["--t" + L + "-rgb"] = rgb(h).join(","); });
     v["--blue"] = p.toUpperCase(); v["--blue-rgb"] = rgb(p).join(",");
-    v["--blue-dk-rgb"] = rgb(leva("#1B5189", PADRAO.principal, p)).join(",");
-    v["--blue-soft"] = mistura(p, "#FFFFFF", .92);
-    v["--head"] = leva("#12446D", PADRAO.principal, p);
-    v["--foot"] = leva("#0E2F4D", PADRAO.principal, p);
-    v["--focus"] = leva("#2F6FA7", PADRAO.principal, p);
-    v["--head-muted"] = v["--foot-ink"] = deHsl(P[0], Math.min(.4, P[1] * .6), .86);
     v["--sun"] = d.toUpperCase();
-    v["--sun-soft"] = mistura(d, "#FFFFFF", .86);
-    v["--sun-ink"] = deHsl(D[0], clamp(D[1] * .9, .3, .6), .33);
-    v["--on-blue"] = "#FFFFFF";
     return v;
   }
   function texto(p, d){ var v = vars(p, d); return Object.keys(v).map(function(k){ return k + ":" + v[k]; }).join(";"); }
-  var NOMES = null;
-  function aplicar(p, d){   /* p e d vazios (ou iguais ao padrão) = volta às cores originais do CSS */
+  var atual = null, NOMES = null, ICONES = null, padraoTons = null;
+  function tons(){ return atual || padraoTons || (padraoTons = escala(PADRAO.principal, PADRAO.destaque)); }
+  function cor(L){ return tons()[L]; }   /* tom do tema em uso, para o que é desenhado pelo JavaScript */
+  /* variáveis --u… (ícones em data: URI) definidas na folha de estilo */
+  function icones(){
+    if(ICONES) return ICONES;
+    var cs = window.getComputedStyle(document.documentElement), achou = [];
+    for(var i = 1; ; i++){ var v = cs.getPropertyValue("--u" + i); if(!v) break; achou.push(v.trim()); }
+    if(achou.length) ICONES = achou;
+    return achou;
+  }
+  /* símbolo do porto no fundo da tela, redesenhado nas cores do tema (mesmas formas de Logo_Porto_apenas_simbolo.svg) */
+  function marcaDoTema(p, d){
+    var claro = mistura(d, "#FFFFFF", .34), escuro = mistura(p, "#000000", .17);
+    function grad(id, a, b){ return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>'; }
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 -10 290 290" width="290" height="290"><defs>' + grad("c", claro, d) + grad("m", p, escuro) +
+      '<clipPath id="q"><rect x="148" y="8" width="254" height="254" rx="22"/></clipPath></defs><rect x="140" width="270" height="270" rx="28" fill="#fff"/>' +
+      '<g clip-path="url(#q)"><path d="M148 8H402V262H148Z" fill="url(#c)"/><path d="M148 165L262 82Q275 74 288 82L402 165V262H148Z" fill="#fff"/><path d="M148 182L262 118Q275 111 288 118L402 182V262H148Z" fill="url(#m)"/></g>' +
+      '<rect x="148" y="8" width="254" height="254" rx="22" fill="none" stroke="#fff" stroke-width="8"/></svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  }
+  function aplicar(p, d){   /* p e d vazios (ou iguais ao padrão) = volta às cores do logotipo, definidas no CSS */
     var el = document.documentElement;
     if(NOMES){ NOMES.forEach(function(k){ el.style.removeProperty(k); }); NOMES = null; }
+    atual = null;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if(!ok(p) || !ok(d) || eIgual(p, d)){ if(meta) meta.setAttribute("content", "#12446D"); return; }
-    var v = vars(p, d); NOMES = Object.keys(v);
+    if(!ok(p) || !ok(d) || eIgual(p, d)){ if(meta) meta.setAttribute("content", LOGO.escuro); return; }
+    var ic = icones(), v = vars(p, d);
+    atual = escala(p, d);
+    ic.forEach(function(u, i){ v["--u" + (i + 1)] = u.replace(/%23([0-9a-f]{6})/gi, function(_, h){ return "%23" + atual[Math.round(claridade("#" + h))].slice(1); }); });
+    v["--marca-tema"] = marcaDoTema(p, d);
+    NOMES = Object.keys(v);
     NOMES.forEach(function(k){ el.style.setProperty(k, v[k]); });
-    if(meta) meta.setAttribute("content", v["--head"]);
+    if(meta) meta.setAttribute("content", p.toUpperCase());
   }
-  return {PADRAO: PADRAO, PRESETS: PRESETS, domar: domar, ok: ok, contraste: contraste, vars: vars, texto: texto, aplicar: aplicar, eIgual: eIgual,
+  return {LOGO: LOGO, PADRAO: PADRAO, PRESETS: PRESETS, domar: domar, ok: ok, contraste: contraste, claridade: claridade, escala: escala, cor: cor, vars: vars, texto: texto, aplicar: aplicar, eIgual: eIgual,
           /* a cor principal precisa aguentar texto branco (botões, cabeçalho) */
           legivel: function(p){ return ok(p) && contraste(p, "#FFFFFF") >= 4.5; }};
 })();

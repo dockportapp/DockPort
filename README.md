@@ -382,3 +382,13 @@ Em **Line-up › Operação** há um cartão por produto/cliente com **Sim, tudo
 - **Pesagem de teste** (Pré-Gate ou Balança, só para produto "Só amostra"): não soma no movimentado nem no saldo do lote. O cartão compara unidades × peso unitário com a balança e avisa acima da diferença máxima (padrão 2%). O total oficial não muda sozinho.
 
 Colunas novas no fim de `MOVIMENTOS`: `Pesagem de teste`, `Unidades no teste`. **Atualização**: publicar o `Code.gs` novo (nova versão da implantação).
+
+---
+
+## Cores
+
+- O tema **DockPort** usa só os azuis do logotipo do Porto do Recife (`#163E68`, `#1B4A7C`, `#6B9FD0`, `#9AC6E8`), o branco e variações mais claras ou mais escuras deles.
+- Toda cor das telas vem de uma escala única: `var(--t0)` (mais escuro) a `var(--t100)` (branco) no CSS, e `CORES.cor(NN)` no JavaScript. **Não escreva cores soltas.**
+- Os outros temas são calculados pela mesma regra, a partir da cor principal e da cor de destaque de cada um (`js/base.js`, seção cores.js).
+- Exceções fixas em qualquer tema: vermelho (excluir, sair, erro), âmbar (atenção) e verde (concluído).
+- Ficam como são: fotos e mapa, logotipos, bandeiras, ícones de sites externos e os impressos em preto e branco (ticket e autorização).

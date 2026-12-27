@@ -1154,7 +1154,7 @@ function corOk_(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c || '')); }
 /* Visual premium: só tons suaves e sóbrios (o mesmo limite de js/cores.js). O azul padrão do DockPort é aceito como está. */
 function corSobria_(c, papel) {
   c = String(c).toUpperCase();
-  if (c === (papel === 'p' ? '#1F5A94' : '#8DB4D3')) return true;
+  if (c === (papel === 'p' ? '#1B4A7C' : '#6B9FD0')) return true;
   var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16) / 255; });
   var mx = Math.max(v[0], v[1], v[2]), mn = Math.min(v[0], v[1], v[2]), l = (mx + mn) / 2, s = mx === mn ? 0 : (l > 0.5 ? (mx - mn) / (2 - mx - mn) : (mx - mn) / (mx + mn));
   return papel === 'p' ? (s <= 0.43 && l >= 0.13 && l <= 0.39) : (s <= 0.39 && l >= 0.57 && l <= 0.83);
