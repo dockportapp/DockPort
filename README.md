@@ -239,7 +239,7 @@ O SISPLAN OFF (app Electron do computador da balança) lia o indicador **Toledo 
 - Com a leitura **ligada e conectada**, o campo de peso fica **travado e verde** (vem da balança). **Sem sinal**, ele é liberado para digitar. **Desligada**, tudo continua manual.
 - Depois de uma pesagem automática, o próximo preenchimento só acontece depois que a balança **esvaziar** (abaixo de 500 kg, ajustável), para não pegar o veículo anterior. Veículo *rodando* (2ª pesagem) pode repetir o peso.
 - A faixa esperada (Configuração da balança: peso mínimo/máximo) continua valendo e pede confirmação.
-- **Origem do peso**: cada pesagem grava **Balança** ou **Manual** (colunas novas `Origem da 1ª pesagem` e `Origem da 2ª pesagem` no fim de `MOVIMENTOS`, criadas sozinhas). Aparece como etiqueta nos cartões da Balança e no ticket. O servidor (`movAntes_`) só aceita "Balança" quando o peso foi lançado naquela gravação; peso editado à mão vira "Manual".
+- **Origem do peso**: cada pesagem grava **Balança** ou **Manual** (colunas novas `Origem da 1ª pesagem` e `Origem da 2ª pesagem` no fim de `MOVIMENTOS`, criadas sozinhas). Aparece como etiqueta nos cartões da Balança e no ticket. O servidor (`movAntes_`) só aceita "Balança" quando o peso foi lançado naquela gravação; peso digitado na janela de pesagem (sem sinal) é gravado como "Manual".
 
 **Cadastro e ativação** (só o **administrador**, em **Configurações do sistema › Balança**): cadastre quantas balanças forem precisas; cada uma tem nome, chave **Leitura automática ativada**, conexão, IP/porta ou serial, endereço da ponte, bloco do peso, quadros iguais e limite de balança vazia. A tela de pesagem não liga nem desliga nada.
 

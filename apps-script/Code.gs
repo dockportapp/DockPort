@@ -2356,12 +2356,12 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (novo.vazio && !(velha && velha[pos.indexOf('vazio')])) novo.vazio = '';   /* saída vazia desativada: só vale o que já estava gravado */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   /* Origem do peso: "Balança" (lido do indicador pela tela de pesagem) ou "Manual" (digitado). A tela informa; aqui só se aceita "Balança" quando o peso
-     foi lançado NESTA gravação. Peso que não mudou mantém a origem de antes (registro antigo fica em branco); peso editado à mão vira "Manual". */
+     foi lançado NESTA gravação. Peso que não mudou mantém a origem de antes (registro antigo fica em branco); peso digitado (tela sem sinal da balança) chega como "Manual". */
   [['peso1', 'orig1'], ['peso2', 'orig2']].forEach(function (p) {
     var ip = pos.indexOf(p[0]), io = pos.indexOf(p[1]);
     if (novo[p[0]] === '') novo[p[1]] = '';
     else if (velha && novo[p[0]] === toNum(velha[ip])) novo[p[1]] = io >= 0 ? txt_(velha[io], 20) : '';
-    else if (novo[p[1]] !== 'Balança') throw erro('Lançamento manual de peso desativado: o peso vem somente da balança.');
+    else if (novo[p[1]] !== 'Balança' && novo[p[1]] !== 'Manual') throw erro('Informe o peso pela janela de pesagem da Balança.');
   });
   if (novo.peso1 !== '' && !novo.pes1_em) novo.pes1_em = agora;
   if (novo.peso2 !== '' && !novo.pes2_em) novo.pes2_em = agora;

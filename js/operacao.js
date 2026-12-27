@@ -67,6 +67,8 @@ var BALAUTO = (function () {
   function lendo() { var b = atual(); return b && (B.teste || b.ativa) ? b : null; }
   function norm(t) { return String(t || "").trim().toUpperCase(); }
 
+  var ESPERA_SINAL = 6000;   /* ms "conectando" antes de liberar a digitação */
+
   /* ---------- o leitor (um só por aba) ---------- */
   function ajusta() {
     var b = lendo();
@@ -129,25 +131,37 @@ var BALAUTO = (function () {
   /* el = <input> do peso; op.info = elemento de texto do estado; op.ignoraArmado = pode repetir o veículo que ainda está na balança (veículo rodando, 2ª pesagem).
      Devolve {origem(): "Balança"|"Manual", consumiu(), fim()}. */
   function vinculaPeso(el, op) {
-    op = op || {}; var c = {auto: false, travado: false, valor: 0, bal: null};
-    el.readOnly = true;   /* sem lançamento manual: o campo só recebe a leitura da balança */
+    op = op || {}; var c = {auto: false, travado: false, valor: 0, bal: null, livre: false, espera: null};
+    el.readOnly = true;
     var fim = false;
-    assina(function () {
-      if (fim || !document.body.contains(el)) return false;
+    function solta() { clearTimeout(c.espera); c.espera = null; }
+    function pinta() {
+      if (fim || !document.body.contains(el)) { solta(); return false; }
       var b = lendo(), r = resumo(), a = B.amostra;
-      if (c.bal !== (b ? b.id : null)) { el.value = ""; c.bal = b ? b.id : null; c.auto = c.travado = false; }   /* trocou de balança */
-      if (op.info) { op.info.textContent = b ? r.t + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "") : ""; op.info.className = "ba-mini " + r.cor; op.info.hidden = !b; }
+      if (c.bal !== (b ? b.id : null)) { el.value = ""; c.bal = b ? b.id : null; c.auto = c.travado = c.livre = false; solta(); }   /* trocou de balança */
       var min = b && b.opcoes.pesoMin, ok = b && B.estado === "ok", estavel = ok && a && a.valido && a.estavel;
+      /* SEM SINAL libera a digitação e continua liberada durante as tentativas de reconexão (senão o campo travaria no meio da digitação); só a leitura de volta trava de novo */
+      if (ok) { if (c.livre) { el.value = ""; c.livre = false; } solta(); }   /* o sinal voltou: o que foi digitado não vale */
+      else if (!b || B.estado === "erro" || B.estado === "sem_dados") { c.livre = true; solta(); }
+      else if (!c.livre && !c.espera) c.espera = setTimeout(function () { c.espera = null; c.livre = true; pinta(); }, ESPERA_SINAL);   /* conexão que não responde também é sem sinal */
       if (estavel && a.peso < min && c.auto) c.travado = true;   /* o veículo saiu da balança: congela o valor */
       var pode = op.ignoraArmado || !(b && b.id in B.gasto);
       if (estavel && a.peso >= min && pode && !c.travado) { el.value = fmt(a.peso); c.auto = true; c.valor = a.peso; }
+      var manual = c.livre && !c.auto;   /* peso já lido da balança continua travado, mesmo que o sinal caia depois */
+      el.readOnly = !manual;
       el.classList.toggle("bal-auto", c.auto);
-      el.placeholder = !ok ? "Sem sinal da balança" : !pode && a && a.peso >= min ? "Retire o veículo anterior" : "Aguardando a balança";
-    });
+      el.placeholder = manual ? "Digite o peso" : !pode && a && a.peso >= min ? "Retire o veículo anterior" : "Aguardando a balança";
+      if (op.info) {
+        op.info.textContent = c.auto && !ok ? r.t : manual ? (b ? "Sem sinal da balança (" + (b.nome || "sem nome") + "): digite o peso." : "Sem leitura automática: digite o peso.") : r.t + (r.peso ? " · " + r.peso + (r.est ? " · " + r.est : "") : "");
+        op.info.className = "ba-mini " + (manual ? "erro" : r.cor); op.info.hidden = false;
+      }
+    }
+    el.addEventListener("input", function () { if (!el.readOnly) el.value = el.value.replace(/\D/g, ""); });
+    assina(pinta);
     return {
-      origem: function () { return c.auto && el.value ? "Balança" : ""; },
+      origem: function () { return !el.value ? "" : c.auto ? "Balança" : el.readOnly ? "" : "Manual"; },
       consumiu: function () { if (c.bal) B.gasto[c.bal] = c.valor; },   /* o próximo preenchimento só depois que a balança esvaziar */
-      fim: function () { fim = true; }
+      fim: function () { fim = true; solta(); }
     };
   }
   function visivel(t) { return t.replace(/[\x00-\x1f\x7f]/g, function (ch) { return "⟨" + ch.charCodeAt(0).toString(16).padStart(2, "0") + "⟩"; }); }
@@ -426,13 +440,13 @@ var BAL = (function(){
     var escolhe = function(){ BALAUTO.usa(sb ? sb.value : "", lista("bal1").length); };
     if(sb) sb.addEventListener("change", escolhe);
     escolhe();
-    var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* peso vindo da balança: preenche e trava o campo; também pode ser digitado */
+    var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* com sinal: peso da balança, campo travado; sem sinal: campo liberado para digitar */
     d.addEventListener("close", function(){ auto.fim(); });
     d.querySelector("#bl-ok").onclick = function(){
       var p = +d.querySelector("#bl-p").value.replace(/\D/g, ""), m = {};
       Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.type === "checkbox" ? (el.checked ? "Sim" : "") : el.value.trim(); });
       if(m.teste === "Sim" && !(+m.teste_un > 0)) return say("bl-m", "Informe quantas unidades o veículo leva no teste.", true);
-      if(!p || !auto.origem()) return say("bl-m", "Sem leitura da balança. Confira a conexão e o veículo.", true);
+      if(!p || !auto.origem()) return say("bl-m", d.querySelector("#bl-p").readOnly ? "Aguarde a leitura da balança." : "Informe o peso.", true);
       if(campoDoc && !m.ce) return say("bl-m", "Escolha o documento da carga.", true);
       if(passo === 1){
         var op = m.oper; if(!op) return say("bl-m", "Escolha o tipo de operação.", true);
