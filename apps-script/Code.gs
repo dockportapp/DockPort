@@ -2340,6 +2340,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (retPorto && (!velha || novo.destino !== deAnt || novo.finalidade !== fiAnt || novo.instalacao !== inAnt) && !novo.ce && !String(novo.cliente || '').trim())
     throw erro('Retirada de carga em instalação portuária: escolha o cliente (ou o documento) que vai retirar a carga.');
   novo.tipo = /^Fora/.test(novo.oper) ? 'Recebimento' : novo.oper.indexOf('→') >= 0 ? 'Retirada' : '';   /* sentido da carga sai da operação (aferição e serviços não têm) */
+  if (novo.vazio && !(velha && velha[pos.indexOf('vazio')])) novo.vazio = '';   /* saída vazia desativada: só vale o que já estava gravado */
   if (novo.vazio) novo.peso2 = novo.pes2_em = '';
   /* Origem do peso: "Balança" (lido do indicador pela tela de pesagem) ou "Manual" (digitado). A tela informa; aqui só se aceita "Balança" quando o peso
      foi lançado NESTA gravação. Peso que não mudou mantém a origem de antes (registro antigo fica em branco); peso editado à mão vira "Manual". */
@@ -2406,10 +2407,13 @@ function exigePesagem_(u, novo, velha, pos) {
   if (!saindo || novo.lib_motivo || (novo.peso1 !== '' && novo.peso2 !== '')) return;
   var comCarga = ['Embarque de Produtos', 'Descarga de Produtos', FIN_EMB_, FIN_DESEMB_, 'Entrega de carga', 'Retirada de carga', 'Transferência/remanejamento de carga', 'Pesagem'];
   if (comCarga.indexOf(novo.finalidade) < 0) return;
-  var navio = norm(novo.embarcacao), p = chaveProd_(produtoPadrao_(novo.produto)), w = [];
+  var navio = norm(novo.embarcacao), p = chaveProd_(produtoPadrao_(novo.produto)), w = [], linhas = [];
+  var sentido = /^Embarque/.test(novo.finalidade || '') || /→ Embarcação/.test(novo.oper || '') ? 'E' : 'D';
   if (navio && p) ler_().itens.forEach(function (o) {
-    if (o.sit !== 'desatracados' && norm(o.navio) === navio) linhasDe_(o).forEach(function (l) { if (chaveProd_(produtoPadrao_(l.p)) === p) w.push(l.w); });
+    if (o.sit !== 'desatracados' && norm(o.navio) === navio) linhasDe_(o).forEach(function (l) { if (l.s === sentido && chaveProd_(produtoPadrao_(l.p)) === p) linhas.push(l); });
   });
+  var doCliente = linhas.filter(function (l) { return norm(l.c) === norm(novo.cliente); });
+  w = (linhas.length > 1 && doCliente.length ? doCliente : linhas).map(function (l) { return l.w; });
   if (w.length && w.every(function (x) { return x === 'A' || x === 'N'; })) return;
   if (/^BOBINA/.test(p) && w.indexOf('S') < 0) return;
   throw erro('Carga não pode sair sem pesagem: faça a 1ª e a 2ª pesagem na Balança (exceção só com liberação do administrador).');

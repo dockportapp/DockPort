@@ -1103,15 +1103,10 @@ var PORT = (function(){
   var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-regent":   {tit:"Veículos aguardando entrada", lead:"Veículos autorizados no Pré-Gate que ainda não entraram. Registre a entrada quando o veículo passar pelo portão.", foco:"Registro de entrada", so:["No terminal"], semReg:true},
     "mv-entrada":  {tit:"Operação de descarga e embarque", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
     "mv-portao":   {tit:"Operação de descarga e embarque", foco:"Portão", so:null, hoje:true},
-    "mv-pesagem":  {tit:"Veículos aguardando pesagem", lead:"Veículos no terminal aguardando pesagem. Toque no veículo para lançar o peso.", foco:"Pesagem", so:["No terminal", "1ª pesagem feita"]},
-    "mv-autorizar":{tit:"Veículos para autorizar a saída", lead:"Veículos no terminal ainda sem autorização de saída. Toque no veículo para autorizar.", foco:"Autorização de saída", so:["No terminal", "1ª pesagem feita", "Pesagem concluída"]},
     "mv-relent":   {tit:"Entradas autorizadas", so:null},
-    "mv-saida":    {tit:"Veículos com saída autorizada", lead:"Veículos com saída autorizada. Toque no veículo para registrar a saída.", foco:"Saída", so:["Saída autorizada"]},
     "mv-terminal": {tit:"Veículos no terminal", lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
-    "mv-transito": {tit:"Todos os veículos", lead:"Todos os veículos que passaram pelo terminal, com a permanência de cada um.", foco:"Entrada", so:null, completo:true}
   };
   var CHIP = {"No terminal":"warn", "1ª pesagem feita":"warn", "Pesagem concluída":"warn", "Saída autorizada":"ok", "Saiu":"off"};
 
@@ -1208,7 +1203,6 @@ var PORT = (function(){
     peso:   bico('<path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="m19 8-2.5 6a2.5 2.5 0 0 0 5 0z"/>'),
     ticket: bico('<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2.2"/>'),
     reg:    bico('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4M8.5 12h7M8.5 15.5h7"/>'),
-    vazio:  bico('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>'),
     ok:     bico('<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 4.8-5.2"/>')
   };
   /* botão de ação, igual ao do Line-up (ícone + nome; o nome completo fica no title). attr = nome do atributo data-* que a tela usa para tratar o clique */
@@ -1234,10 +1228,6 @@ var PORT = (function(){
   function botoesLinha(o, foco){
     var pode = S.j.podeEditar, h = "", b = function(a, ic, n, c, r){ return bi("act", a, ic, n, c, r, o.id); };
     if(pode){
-      if((foco === "Registro de entrada" || S.item === "mv-transito") && !o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri", "Entrada");
-      if(foco === "Pesagem") h += b("pesar", IC.peso, "Lançar o peso", "pri", "Pesagem");
-      if(foco === "Autorização de saída") h += b("autorizar", IC.ok, "Autorizar a saída", "pri", "Autorizar");
-      if(foco === "Saída") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri", "Saída");
       if(foco === "Portão" && !o.sai_em && !o.virou){   /* Portão Principal: registra a entrada, autoriza e registra a saída na própria linha */
         if(!o.ent_reg_em && sit(o) === "No terminal") h += b("entrar", IC.ok, "Registrar a entrada", "pri rotulo", "Registrar entrada");
         if(o.aut === "Autorizada") h += b("saida", BICO_SAIDA, "Registrar a saída", "pri rotulo", "Registrar saída");
@@ -1256,7 +1246,6 @@ var PORT = (function(){
     var bt = e.target.closest("button[data-act]"); if(!bt) return;
     var a = bt.getAttribute("data-act"), o = achar(bt.getAttribute("data-id")); if(!o) return;
     if(a === "balanca") BAL.pesar(o.id, S.j);
-    else if(a === "pesar") SIS.formMov(o.id, "Pesagem");
     else if(a === "autorizar") autorizar(o.id);
     else if(a === "entrar") registrarEntrada(o.id);
     else if(a === "saida") registrarSaida(o.id);
@@ -1279,7 +1268,7 @@ var PORT = (function(){
     d.querySelector("#dp-ok").onclick = function(){
       var bt = this; bt.disabled = true; say("dp-m", "Salvando…");
       var reg = {}; Object.keys(o).forEach(function(k){ reg[k] = o[k]; });
-      ["id", "nome", "ent_em", "peso1", "pes1_em", "peso2", "pes2_em", "liquido", "vazio", "virou", "aut", "aut_em", "conf", "sai_em", "gate_sai", "solicit", "orig1", "orig2", "teste", "teste_un"].forEach(function(k){ reg[k] = ""; });
+      ["id", "nome", "ent_em", "peso1", "pes1_em", "peso2", "pes2_em", "liquido", "vazio", "virou", "aut", "aut_em", "conf", "sai_em", "gate_sai", "solicit", "orig1", "orig2", "teste", "teste_un", "lib_motivo", "aut_motivo"].forEach(function(k){ reg[k] = ""; });
       post({acao:"cad_salvar", ent:ENT, registro:reg}).then(function(r){ d.close(); SIS.guarda(r); atualiza(r); toast("Entrada duplicada."); }, function(x){ bt.disabled = false; say("dp-m", x.message, true); });
     };
   }
