@@ -22,6 +22,77 @@ window.ARM = (function(){
       }).join("") + '</div>';
     }).join('<div class="arm-corredor"></div>') + '</div>';
   }
+  /* gestor de armazéns: lista por local, conferência dos caminhões e lançamentos manuais */
+  var LOCAL = "";
+  function movimentos(){   /* pesagens (com o que o conferente informou) + lançamentos manuais */
+    var conf = {}, L = [];
+    (J.gestao || []).forEach(function(r){
+      if(r[9]) conf[r[9]] = r;
+      else L.push({area:r[2], entra:r[3] === "E", produto:r[4], cliente:r[5], t:Number(r[6]) || 0, un:Number(r[7]) || 0, emb:r[8], em:r[0], ref:"Manual · " + r[1], obs:r[10], ok:true});
+    });
+    (J.pesagens || []).forEach(function(p){
+      var c = conf[p.id];
+      L.push({id:p.id, area:c ? c[2] : p.area, entra:p.entra, produto:c ? c[4] : p.produto.toUpperCase(), cliente:p.cliente.toUpperCase(), t:p.kg / 1000, un:c ? Number(c[7]) || 0 : 0, emb:c ? c[8] : "", em:p.em, ref:p.placa + " · " + p.num, obs:c ? c[10] : "", ok:!!c, motorista:p.motorista});
+    });
+    return L;
+  }
+  function saldos(L){   /* por produto e cliente; unidades separadas por embalagem */
+    var S = {};
+    L.forEach(function(m){
+      var k = m.produto + "|" + m.cliente, s = S[k] = S[k] || {produto:m.produto, cliente:m.cliente, t:0, un:{}}, sinal = m.entra ? 1 : -1;
+      s.t += sinal * m.t; if(m.un) s.un[m.emb || "un"] = (s.un[m.emb || "un"] || 0) + sinal * m.un;
+    });
+    return Object.keys(S).map(function(k){ return S[k]; });
+  }
+  var qtdT = function(t){ return t < -0.0005 ? '<b style="color:#d33">' + n(t) + ' t</b>' : n(t) + ' t'; };
+  var unid = function(u){ return Object.keys(u).map(function(k){ return n(u[k]) + " " + esc(k); }).join(", ") || "—"; };
+  var botao = function(txt, g, v, pri){ return '<button type="button" class="btn' + (pri ? " pri" : "") + '" data-g="' + g + '" data-v="' + esc(v || "") + '">' + txt + '</button>'; };
+  function gestor(){
+    var L = movimentos(), pend = L.filter(function(m){ return !m.ok && (!LOCAL || !m.area || m.area === LOCAL); });
+    var h = '<div id="g-f"></div>';
+    if(pend.length) h += '<h3>Caminhões para conferir (' + pend.length + ')</h3>' + tab(["Placa","Movimento","Carga","Peso","Local",""], pend.slice(-30).reverse().map(function(m){
+      return tr(['<b>' + esc(m.ref) + '</b><br>' + esc(m.motorista), m.entra ? "▲ Entrada" : "▼ Saída", esc(m.produto) + '<br>' + esc(m.cliente), n(m.t) + " t", esc(m.area || "a definir"), botao("Conferir", "conf", m.id, 1)]);
+    }));
+    if(!LOCAL){
+      return h + '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar armazém, silo, produto, cliente…"></div>' + tab(["Local","Tipo","Produtos","Saldo","Unidades","Ocupação",""], J.gestAreas.map(function(a){
+        var S = saldos(L.filter(function(m){ return m.area === a.nome; })), t = 0, un = {};
+        S.forEach(function(s){ t += s.t; Object.keys(s.un).forEach(function(k){ un[k] = (un[k] || 0) + s.un[k]; }); });
+        var pc = a.cap ? Math.round(t / a.cap * 100) : null;
+        return tr(['<b>' + esc(a.nome) + '</b>', esc(a.tipo), S.filter(function(s){ return s.t > 0.0005 || Object.keys(s.un).length; }).map(function(s){ return esc(s.produto) + (s.cliente ? " <small>" + esc(s.cliente) + "</small>" : ""); }).join("<br>") || "vazio", qtdT(t), unid(un),
+          pc === null ? "—" : '<progress max="100" value="' + Math.max(0, pc) + '"></progress> ' + pc + '%', botao("Abrir", "abrir", a.nome)]);
+      }));
+    }
+    var doLocal = L.filter(function(m){ return m.area === LOCAL; }), quando = function(s){ var x = /(\d\d)\/(\d\d)\/(\d{4}) ?(.*)/.exec(s); return x ? x[3] + x[2] + x[1] + x[4] : ""; };
+    doLocal.sort(function(a, b){ return quando(b.em).localeCompare(quando(a.em)); });
+    return h + '<div class="arm-b">' + botao("← Todos os locais", "abrir", "") + '<h3 style="margin:0 8px">' + esc(LOCAL) + '</h3>' + botao("+ Entrada manual", "man", "E", 1) + botao("− Saída manual", "man", "S") + '</div>' +
+      tab(["Produto","Cliente","Saldo","Unidades"], saldos(doLocal).map(function(s){ return tr([esc(s.produto), esc(s.cliente), qtdT(s.t), unid(s.un)]); })) +
+      '<h3>Movimentação</h3>' + tab(["Data","Origem","Movimento","Produto","Quantidade","Observação"], doLocal.slice(0, 200).map(function(m){
+        return tr([esc(m.em), esc(m.ref) + (m.ok ? "" : " <small>(a conferir)</small>"), m.entra ? "▲ Entrada" : "▼ Saída", esc(m.produto) + '<br>' + esc(m.cliente), (m.t ? n(m.t) + " t" : "") + (m.un ? " " + n(m.un) + " " + esc(m.emb) : ""), esc(m.obs)]);
+      }));
+  }
+  function gAcao(acao, v){
+    if(acao === "abrir"){ LOCAL = v; tela_ = "arm-armazens"; return desenha(); }
+    if(acao === "fechar"){ q("#g-f").innerHTML = ""; return; }
+    if(acao === "salvar") return gSalvar(v);
+    var m = acao === "conf" ? movimentos().filter(function(x){ return x.id === v; })[0] : {area:LOCAL, entra:v === "E", produto:"", cliente:"", t:""};
+    var campo = function(r, c){ return '<label>' + r + '<br>' + c + '</label>'; };
+    q("#g-f").innerHTML = '<fieldset style="border-radius:12px;padding:12px;margin:8px 0"><legend><b>' + (m.id ? "Conferir " + esc(m.ref) + " · " + (m.entra ? "entrada" : "saída") + " · " + n(m.t) + " t" : (m.entra ? "Entrada" : "Saída") + " manual em " + esc(LOCAL)) + '</b></legend><div class="arm-b">' +
+      (m.id ? campo("Local", '<select id="g-a"><option value="">Escolha…</option>' + J.gestAreas.map(function(a){ return '<option' + (a.nome === m.area ? " selected" : "") + '>' + esc(a.nome) + '</option>'; }).join("") + '</select>') : "") +
+      campo("Produto", '<input id="g-p" value="' + esc(m.produto) + '">') +
+      (m.id ? "" : campo("Cliente", '<input id="g-c">') + campo("Toneladas (granel)", '<input id="g-t" type="number" min="0" step="0.001" inputmode="decimal">')) +
+      campo("Unidades (se houver)", '<input id="g-u" type="number" min="0" step="1" inputmode="numeric">') +
+      campo("Embalagem", '<select id="g-e"><option value="">Granel</option><option>big bag</option><option>saco</option><option>palete</option><option>contêiner</option><option>volume</option><option>unidade</option></select>') +
+      campo(m.id ? "Observação" : "Motivo", '<input id="g-o">') + '</div>' +
+      (m.id ? '<p><label><input type="checkbox" id="g-ok"> Conferi a placa e o produto no caminhão</label></p>' : "") +
+      '<div class="arm-b">' + botao("Confirmar", "salvar", m.id || (m.entra ? "+" : "-"), 1) + botao("Cancelar", "fechar") + '</div></fieldset>';
+    q("#g-f").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  function gSalvar(v){
+    var val = function(id){ var e = q(id); return e ? e.value : ""; }, manual = v === "+" || v === "-";
+    if(!manual && !q("#g-ok").checked) return toast("Marque que conferiu a placa e o produto.", true);
+    if(val("#g-u") > 0 && !val("#g-e")) return toast("Escolha a embalagem das unidades.", true);
+    enviar({acao:"arm_gestao", id:manual ? "" : v, entra:v === "+", area:manual ? LOCAL : val("#g-a"), produto:val("#g-p"), cliente:val("#g-c"), t:val("#g-t"), un:val("#g-u"), emb:val("#g-e"), obs:val("#g-o")}, "Registrado.");
+  }
   /* planta geral: contornos georreferenciados (Cadastros > Áreas) sobre a mesma imagem do Mapa do porto.
      ALI = [a, b, tx, ty] leva metros (norte, leste) para a imagem com 1568 de largura; o padrão vale para o desenho de fábrica do Porto do Recife. */
   var COR = {"Armazém":"#2F8FFF", "Pátio":"#FFB02E", "Silo":"#21D19F", "Tanque":"#FF5A5A"}, OUTRA = "#B9C0CF";
@@ -94,7 +165,7 @@ window.ARM = (function(){
     var a = J.mapa[i], l = J.enderecos.filter(function(e){ return e.area === a.nome; }), qtd = 0, cap = 0;
     l.forEach(function(e){ qtd += e.qtd; if(e.status !== "bloqueado") cap += e.cap; });
     q("#ag-d").innerHTML = '<h3>' + esc(a.nome) + (a.cod ? ' · PDZ ' + esc(a.cod) : '') + '</h3><p>' + esc(a.tipo) + (a.m2 ? ' · ' + n(a.m2) + ' m²' : '') + (a.cap ? ' · ' + n(a.cap) + ' t' : '') + (a.captxt ? '<br>' + esc(a.captxt) : '') +
-      '<br>' + (l.length ? 'Posições: ' + qtd + ' ocupado(s) de ' + cap : 'Sem posições criadas') + '</p>';
+      '<br>' + (l.length ? 'Posições: ' + qtd + ' ocupado(s) de ' + cap : 'Sem posições criadas') + '</p><button type="button" class="btn pri" data-g="abrir" data-v="' + esc(a.nome) + '">Ver estoque deste local</button>';
   }
   /* imagem da planta com os blocos marcados por cima (posições em % da imagem) */
   function desenho(img, marcas, lista, marcando){
@@ -167,7 +238,9 @@ window.ARM = (function(){
   }
   function desenha(){
     var h = "";
-    if(tela_ === "arm-geral"){
+    if(tela_ === "arm-armazens"){
+      h = gestor();
+    } else if(tela_ === "arm-geral"){
       h = geral();
     } else if(tela_ === "arm-confirmar"){
       var P = J.pendentes || [];
@@ -206,7 +279,7 @@ window.ARM = (function(){
         '<p>Amostra: quantidade na unidade coletada. Desdobramento: toneladas (não altera o saldo do lote).</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar lote, rotina, nome…"></div>' +
         tab(["Rotina","Lote","Nome / quantidade","Vencimento","Observação","Registro","Situação"], J.rotinas.map(function(r){ return tr([esc(r.tipo), esc(lote(r.lote).nome), esc(r.nome) + (r.qtd ? '<br>' + esc(r.qtd) : ""), esc(r.venc.split("-").reverse().join("/")), esc(r.obs), esc(r.data) + '<br>' + esc(r.usuario), r.fim ? "Encerrado " + esc(r.fim) + '<br>' + esc(r.fimPor) + ": " + esc(r.fimMotivo) : r.tipo === "Amostra" ? "Registrada" : '<button type="button" class="btn" data-a="encerrar" data-id="' + esc(r.id) + '">' + (r.tipo === "Bloqueio" ? "Desbloquear" : "Encerrar") + '</button>']); }));
     } else h = '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-geral","Planta geral"],["arm-confirmar","A confirmar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
+    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-armazens","Armazéns"],["arm-geral","Planta geral"],["arm-confirmar","Posições a guardar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tbody tr"), function(r){ r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
     if(tela_ === "arm-enderecos") carregarPlantas();
@@ -215,6 +288,7 @@ window.ARM = (function(){
     var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
     var cp = ev.target.closest("[data-pos]"); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
+    var gx = ev.target.closest("[data-g]"); if(gx) return gAcao(gx.getAttribute("data-g"), gx.getAttribute("data-v"));
     var ar = ev.target.closest("[data-ar]"); if(ar) return detalhe(Number(ar.getAttribute("data-ar")));
     var pl = ev.target.closest("[data-pl]");
     if(pl){   /* bloco da planta: mostra os níveis dele */

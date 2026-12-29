@@ -3603,7 +3603,8 @@ function cadExcluir_(u, b) {
 }
 
 /* ---- Armazenagem: endereços, etiquetas e histórico. Os lotes e saldos vêm dos documentos (CAD_DUIMP) e pesagens. ---- */
-var ARM_CAB_ = {ARM_ENDERECOS: ['Código', 'Área', 'Rua', 'Bloco', 'Nível', 'Capacidade', 'Bloqueado', 'Finalidade'],
+var ARM_CAB_ = {ARM_GESTAO: ['Data', 'Usuário', 'Área', 'Tipo', 'Produto', 'Cliente', 'Toneladas', 'Unidades', 'Embalagem', 'Pesagem (id)', 'Observação'],
+  ARM_ENDERECOS: ['Código', 'Área', 'Rua', 'Bloco', 'Nível', 'Capacidade', 'Bloqueado', 'Finalidade'],
   ARM_VOLUMES: ['Etiqueta', 'Lote (id)', 'Tipo', 'Contêiner', 'Peso (kg)', 'Endereço', 'Situação', 'Avaria'],
   ARM_MOVIMENTOS: ['Data', 'Usuário', 'Etiqueta', 'Movimento', 'Origem', 'Destino', 'Observação'],
   ARM_ROTINAS: ['Id', 'Tipo', 'Lote (id)', 'Data', 'Usuário', 'Nome', 'Quantidade', 'Vencimento', 'Observação', 'Encerrado em', 'Encerrado por', 'Motivo do encerramento']};
@@ -3651,6 +3652,19 @@ function armPlanta_(u, b) {
     return {ok: true, img: achou ? s.getRange(r, 3, 1, 20).getValues()[0].join('') : '', marcas: achou ? JSON.parse(s.getRange(r, 2).getValue() || '{}') : {}};
   } finally { lock.releaseLock(); }
 }
+/* Gestor de armazéns: o saldo sai das pesagens da balança (entrada soma, saída baixa) + lançamentos manuais (ARM_GESTAO) */
+function gestAreas_() {
+  return cadItensBase_('areas').filter(function (a) { return /armaz|p[aá]tio|silo|tanque/i.test(a.tipo) && a.ativo !== 'nao'; })
+    .map(function (a) { return {nome: a.nome, tipo: a.tipo, cap: Number(a.cap) || 0, captxt: a.captxt || ''}; });
+}
+function gestPesagens_() {
+  return cadItensBase_('movimentos').reduce(function (out, m) {
+    var op = String(m.oper || ''), kg = Number(m.liquido) || 0, entra = /→ Armazém do porto/.test(op) && !/^Armazém/.test(op), sai = /^Armazém do porto → (Fora|Embarcação)/.test(op);
+    if ((entra || sai) && kg > 0 && m.teste !== 'Sim') out.push({id: String(m.id), num: String(m.nome || ''), entra: entra, kg: kg, placa: String(m.placa || ''), motorista: String(m.motorista || ''),
+      produto: String(m.produto || ''), cliente: String(m.cliente || ''), area: String(m.instalacao || ''), em: String(m.pes2_em || m.em || '')});
+    return out;
+  }, []);
+}
 /* pesagens que entraram ou saíram do armazém e o conferente ainda não confirmou no mapa (a marca [mov:ID] fica no histórico) */
 function armPendentes_(novos) {
   var feitos = {}, lotes = {};
@@ -3677,6 +3691,24 @@ function armazem_(u, b) {
     var ends = armLer_('ARM_ENDERECOS'), vols = armLer_('ARM_VOLUMES'), movs = [], agora = agoraBr_();
     var mov = function (et, tipo, de, para, obs) { movs.push([agora, u.nome, et, tipo, de, para, obs || '']); };
     var ocupa = function (c) { return vols.filter(function (v) { return v[5] === c && v[6] !== 'Expedida'; }).length; };
+    if (op === 'arm_gestao') {   /* conferência do caminhão ou lançamento manual no armazém */
+      var area_ = T(b.area), id_ = T(b.id), m_ = null;
+      if (!gestAreas_().some(function (a) { return a.nome === area_; })) throw erro('Escolha o armazém, pátio, silo ou tanque.');
+      if (id_) {
+        m_ = gestPesagens_().filter(function (x) { return x.id === id_; })[0];
+        if (!m_) throw erro('Esta pesagem não foi encontrada. Atualize a tela.');
+        if (armLer_('ARM_GESTAO').some(function (r) { return r[9] === id_; })) throw erro('Este caminhão já foi conferido.');
+      }
+      var num_ = function (v) { var x = toNum(v); return x === '' || x < 0 ? 0 : Math.round(x * 1000) / 1000; };
+      var t_ = m_ ? m_.kg / 1000 : num_(b.t), un_ = num_(b.un), prod_ = T(b.produto).toUpperCase(), obs_ = T(b.obs);
+      if (!prod_) throw erro('Informe o produto.');
+      if (!m_ && !t_ && !un_) throw erro('Informe as toneladas ou as unidades.');
+      if (!m_ && !obs_) throw erro('Informe o motivo do lançamento.');
+      if (m_ && prod_ !== m_.produto.toUpperCase()) obs_ = ('Pesagem informava ' + (m_.produto || 'nenhum produto') + '. ' + obs_).trim();
+      var sg_ = armAba_('ARM_GESTAO');
+      armGravar_('ARM_GESTAO', sg_.getLastRow() + 1, [[agora, u.nome, area_, (m_ ? m_.entra : b.entra) ? 'E' : 'S', prod_, m_ ? m_.cliente : T(b.cliente).toUpperCase(), String(t_), String(un_), T(b.emb), id_, obs_]]);
+      return armazem_(u, {acao: 'arm_lista'});
+    }
     if (op === 'arm_enderecos') {
       if (!u.admin) throw erro('Só o administrador cadastra posições.');
       var area = T(b.area), int = function (v) { return parseInt(v, 10) || 0; };
@@ -3768,6 +3800,7 @@ function armazem_(u, b) {
       rotinas: rot.map(function (r) { return {id: r[0], tipo: r[1], lote: r[2], data: r[3], usuario: r[4], nome: r[5], qtd: r[6], venc: r[7], obs: r[8], fim: r[9], fimPor: r[10], fimMotivo: r[11]}; }).reverse(),
       areas: cadItensBase_('areas').filter(function (a) { return /armaz|p[aá]tio/i.test(a.tipo) && a.ativo !== 'nao'; }).map(function (a) { return {nome: a.nome}; }),
       mapa: cadItensBase_('areas').filter(function (a) { return a.geo && a.ativo !== 'nao'; }).map(function (a) { return {nome: a.nome, tipo: a.tipo, cod: a.cod, m2: a.m2, cap: a.cap, captxt: a.captxt, geo: a.geo}; }),
+      gestAreas: gestAreas_(), pesagens: gestPesagens_(), gestao: armLer_('ARM_GESTAO'),
       enderecos: ends.map(function (e) { var n = ocupa(e[0]), c = Number(e[5]); return {codigo: e[0], area: e[1], rua: e[2], bloco: e[3], nivel: e[4], uso: e[7] || 'Normal', cap: c, qtd: n, status: e[6] ? 'bloqueado' : !n ? 'livre' : n < c ? 'parcial' : 'ocupado'}; }),
       volumes: vols.map(function (v) { return {codigo: v[0], lote: v[1], tipo: v[2], conteiner: v[3], peso: v[4], endereco: v[5], status: v[6], avaria: v[7]}; }),
       movs: hist.concat(movs).slice(-500).reverse()};
@@ -3820,7 +3853,7 @@ function doPost(e) {
       case 'cad_salvar': return json(cadSalvar_(u, b));
       case 'duimp_importar': return json(duimpImportar_(u, b));
       case 'importar_documentos': return json(importarDocumentos_(u, b));   /* XML SDPv2, CCT Siscomex e NF-e/CT-e: simulação e gravação (ver importarDocumentos_) */
-      case 'arm_lista': case 'arm_enderecos': case 'arm_bloquear': case 'arm_gerar': case 'arm_mover': case 'arm_confirmar': case 'arm_rotina': case 'arm_encerrar': return json(armazem_(u, b));
+      case 'arm_lista': case 'arm_gestao': case 'arm_enderecos': case 'arm_bloquear': case 'arm_gerar': case 'arm_mover': case 'arm_confirmar': case 'arm_rotina': case 'arm_encerrar': return json(armazem_(u, b));
       case 'arm_planta': case 'arm_planta_salvar': return json(armPlanta_(u, b));
       case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));
