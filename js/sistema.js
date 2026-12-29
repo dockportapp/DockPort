@@ -510,34 +510,40 @@ var SIS = (function(){
     el.sub.hidden = false;
     contagens();
   }
-  /* etapas do Line-up (Rascunhos a Desatracadas) recolhidas num ícone à direita do título; os botões continuam os mesmos da faixa */
+  /* etapas do Line-up (Rascunhos a Desatracadas): um único ícone de menu no cabeçalho do cartão, igual ao da Armazenagem */
+  function etapasLU(){
+    var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
+    if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
+    return A;
+  }
   function menuLU(){
-    if(!el.sub) return;
-    var bt = $("lu-menu");
-    if(!bt){
-      var P = "html body .sis .sis-faixa:not(#_):not(#__):not(#___):not(#____):not(#_____)", A = P + " .sis-abas";
+    var ft = document.querySelector(".ftitle"); if(!ft) return;
+    var m = $("lu-menu");
+    if(!m){
       var st_ = document.createElement("style");
-      st_.textContent = "#lu-menu{margin-left:auto;flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:1px solid currentColor;border-radius:10px;color:inherit;cursor:pointer}#lu-menu[hidden]{display:none}" +
-        P + "{position:relative;height:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;overflow:visible;z-index:40}" +
-        A + "{display:none}" +
-        P + ".aberto .sis-abas{display:flex;flex-direction:column;gap:2px;position:absolute;top:4px;right:12px;width:240px;height:auto;padding:6px;margin:0;background:#0B1E33;border:1px solid #fff3;border-radius:12px;box-shadow:0 10px 30px #0006}" +
-        A + " .sis-ind," + A + "::before," + A + "::after," + A + " button::before," + A + " button::after{display:none}" +
-        A + " button[data-lab]{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;margin:0;padding:8px 12px;background:none;border:0;border-radius:8px;box-shadow:none;color:#fff;text-align:left}" +
-        A + " button[data-lab][aria-selected=true]{background:#ffffff2e}" +
-        A + " button[data-lab] svg{position:static;width:20px;height:20px;flex:none;margin:0}" +
-        A + " button[data-lab] .sis-n{position:static;order:2;margin:0 0 0 auto;font-size:14px;color:#fff;background:none;border:0}";
+      st_.textContent = ".lu-m{position:relative;flex:none;text-transform:none}.lu-m[hidden],body:not(.sis-on) .lu-m{display:none}.lu-m summary{list-style:none;cursor:pointer;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid #fff5;border-radius:10px;color:#fff}.lu-m summary::-webkit-details-marker{display:none}.lu-m div{position:absolute;right:0;top:46px;z-index:60;min-width:220px;background:#0B1E33;border:1px solid #fff3;border-radius:12px;padding:6px;box-shadow:0 10px 30px #0006}.lu-m div button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;background:none;border:0;border-radius:8px;color:#fff;font:inherit;font-size:15px;padding:10px 12px;cursor:pointer}.lu-m div button:hover,.lu-m div button.on{background:#fff2}";
       document.head.appendChild(st_);
-      bt = document.createElement("button"); bt.type = "button"; bt.id = "lu-menu"; bt.title = "Etapas do Line-up";
-      bt.setAttribute("aria-label", "Etapas do Line-up"); bt.setAttribute("aria-expanded", "false");
-      bt.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-      el.h.parentNode.appendChild(bt);
-      var abre = function(v){ el.sub.classList.toggle("aberto", v); bt.setAttribute("aria-expanded", String(v)); };
-      bt.onclick = function(){ abre(!el.sub.classList.contains("aberto")); };
-      document.addEventListener("click", function(e){ if(!bt.contains(e.target)) abre(false); });
-      document.addEventListener("keydown", function(e){ if(e.key === "Escape") abre(false); });
-      new MutationObserver(function(){ bt.hidden = el.sub.hidden; }).observe(el.sub, {attributes:true, attributeFilter:["hidden"]});
+      m = document.createElement("details"); m.className = "lu-m"; m.id = "lu-menu";
+      m.innerHTML = '<summary aria-label="Menu do Line-up" title="Menu do Line-up"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div></div>';
+      var lista = m.lastChild;
+      m.addEventListener("toggle", function(){   /* monta ao abrir: etapa marcada e números sempre atuais */
+        if(!m.open) return;
+        lista.innerHTML = etapasLU().map(function(a){
+          var on = a[0] === st.item, n = CONT && CONT[a[0]] != null ? CONT[a[0]] : "";
+          return '<button type="button" data-lab="' + a[0] + '"' + (on ? ' class="on" aria-current="page"' : "") + '><span>' + a[1] + '</span><span>' + n + '</span></button>';
+        }).join("");
+      });
+      lista.onclick = function(e){
+        var b = e.target.closest("[data-lab]"); if(!b) return;
+        m.open = false;
+        if(b.getAttribute("data-lab") !== st.item) ir("acostagem", b.getAttribute("data-lab"));
+      };
+      document.addEventListener("click", function(e){ if(!m.contains(e.target)) m.open = false; });
+      document.addEventListener("keydown", function(e){ if(e.key === "Escape") m.open = false; });
     }
-    bt.hidden = el.sub.hidden;
+    ($("lu-cmds") || ft).appendChild(m);
+    m.open = false;
+    m.hidden = !(st.sec === "acostagem" && ABAS.indexOf(st.item) >= 0);
   }
   function ir(s, i){ var r = irBase(s, i); hoist(); menuLU(); return r; }
   function irBase(s, i){
@@ -607,23 +613,6 @@ var SIS = (function(){
   /* Line-up: uma aba para cada situação (Rascunhos, Previstas, Fundeadas, Atracadas). O Histórico saiu daqui: fica em Relatórios.
      A Descarga também saiu das abas: agora é aberta de dentro de cada embarcação (botão "Descarga" do cartão e janela de edição). */
   var volta = {s:"acostagem", i:"atracados"};   /* para onde o botão "Voltar" da Operação de descarga leva */
-  function abasLU(atual){
-    var A = [["previstos", "Previstas"], ["fundeados", "Fundeadas"], ["atracados", "Atracadas"], ["desatracados", "Desatracadas"]];
-    if(typeof verRascunhos === "function" && verRascunhos()) A.unshift(["rascunhos", "Rascunhos"]);
-    var k = A.some(function(a){ return a[0] === atual; }) ? atual : "atracados";
-    return '<div class="sis-abas" role="tablist" aria-label="Operações de Cais" data-t="' + k + '" style="--n:' + A.length + ';--i:' + A.map(function(a){ return a[0]; }).indexOf(k) + '"><i class="sis-ind" aria-hidden="true"></i>' + A.map(function(a){ return '<button type="button" role="tab" data-lab="' + a[0] + '" aria-selected="' + (a[0] === k) + '">' + ((typeof TAB_ICO !== "undefined" && TAB_ICO[a[0]]) || "") + a[1] + '<span class="sis-n"></span></button>'; }).join("") +
-      '</div>';
-  }
-  function ligaAbasLU(){
-    Array.prototype.forEach.call(el.in.querySelectorAll("[data-lab]"), function(b){
-      b.onclick = function(){
-        var k = b.getAttribute("data-lab");
-        if(b.getAttribute("aria-selected") === "true") return;
-        ir("acostagem", k);
-      };
-    });
-    contagens();
-  }
   function pregateTela(i){
     titulo(i === "mv-portao" ? "Portão Principal" : "Autorização de Entrada", true);
     el.in.innerHTML = '<div id="mv-form"></div>';
@@ -673,7 +662,7 @@ var SIS = (function(){
     var hist = tab === "desatracados" && st.sec === "relatorios";
     titulo(hist ? "Histórico de Embarcações" : "Operações de Cais", hist);
     window.LU_MODO = hist ? "hist" : "lineup";   /* o que a barra de abas do Line-up mostra (js/app.js) */
-    el.in.innerHTML = hist ? "" : abasLU(tab); if(!hist) ligaAbasLU(); el.root.classList.add("lu");
+    el.in.innerHTML = ""; el.root.classList.add("lu");
     lineupPara(el.in);
     if(typeof state !== "undefined"){ if(tab && state.tab !== tab){ state.dir = ABAS.indexOf(tab) > ABAS.indexOf(state.tab) ? 1 : -1; state.tab = tab; } state._abaVista = null; }
     if(typeof renderAll === "function") renderAll();
