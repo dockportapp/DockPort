@@ -2557,9 +2557,14 @@ function duimpImportar_(u, b) {
   });
   /* TXT do CE Mercante: consignatário (CNPJ) ainda não cadastrado vira Cliente, se o coordenador deixou marcado. Falha no cadastro não impede a importação. */
   if (b.cadastrarCli) lotes.forEach(function (l) {
-    var c = dg(l.cnpjCli), nome = txt_(l.nomeCli, 120); if (c.length !== 14 || !nome || conhecidos.indexOf(c) >= 0) return;
-    conhecidos.push(c);
-    try { cadSalvar_(u, {ent: 'empresas', registro: {nome: nome, doc: c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'), tipos: 'Cliente'}}); } catch (e) {}
+    var c = dg(l.cnpjCli), nome = txt_(l.nomeCli, 120); if (c.length !== 14 || !nome) return;
+    /* empresa já cadastrada (pelo CNPJ, ou pelo nome quando está sem CNPJ) só ganha o tipo Cliente: sem isso o lote ficava sem cliente e ela não aparecia na lista */
+    var todas = cadItens_('empresas'), ex = todas.filter(function (e) { return dg(e.doc) === c; })[0] || todas.filter(function (e) { return !dg(e.doc) && norm(e.nome) === norm(nome); })[0];
+    var tipos = ex ? tiposDe_(ex) : [];
+    if (ex && tipos.indexOf('Cliente') >= 0 && dg(ex.doc)) return;
+    if (tipos.indexOf('Cliente') < 0) tipos = tipos.concat('Cliente');
+    var doc = c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    try { cadSalvar_(u, {ent: 'empresas', registro: ex ? Object.assign({}, ex, {doc: ex.doc || doc, tipos: tipos.join('; ')}) : {nome: nome, doc: doc, tipos: 'Cliente'}}); } catch (e) {}
   });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
