@@ -47,36 +47,44 @@ window.ARM = (function(){
   var qtdT = function(t){ return t < -0.0005 ? '<b style="color:#d33">' + n(t) + ' t</b>' : n(t) + ' t'; };
   var unid = function(u){ return Object.keys(u).map(function(k){ return n(u[k]) + " " + esc(k); }).join(", ") || "—"; };
   var botao = function(txt, g, v, pri){ return '<button type="button" class="btn' + (pri ? " pri" : "") + '" data-g="' + g + '" data-v="' + esc(v || "") + '">' + txt + '</button>'; };
+  var linha = function(g, v, c){ return '<tr tabindex="0" style="cursor:pointer" data-g="' + g + '" data-v="' + esc(v) + '"><td>' + c.join('</td><td>') + '</td></tr>'; };
+  function baixa(){   /* planta baixa do local aberto: imagem marcada ou ruas e blocos */
+    var l = J.enderecos.filter(function(e){ return e.area === LOCAL; }), img = J.comPlanta && J.comPlanta.indexOf(LOCAL) >= 0;
+    if(!img && !l.length && !EDIT.admin) return "";
+    return '<h3>Planta baixa</h3>' + (img ? '<div data-planta="' + esc(LOCAL) + '">' + planta(l) + '</div>' : l.length ? planta(l) : '<p>Nenhuma posição criada.</p>') +
+      (EDIT.admin ? '<p><a href="#" data-pos="' + esc(LOCAL) + '">Editar planta e posições</a></p>' : "") + '<div id="e-d"></div>';
+  }
   function gestor(){
     var L = movimentos(), pend = L.filter(function(m){ return !m.ok && (!LOCAL || !m.area || m.area === LOCAL); });
     var h = '<div id="g-f"></div>';
-    if(pend.length) h += '<h3>Caminhões para conferir (' + pend.length + ')</h3>' + tab(["Placa","Movimento","Carga","Peso","Local",""], pend.slice(-30).reverse().map(function(m){
-      return tr(['<b>' + esc(m.ref) + '</b><br>' + esc(m.motorista), m.entra ? "▲ Entrada" : "▼ Saída", esc(m.produto) + '<br>' + esc(m.cliente), n(m.t) + " t", esc(m.area || "a definir"), botao("Conferir", "conf", m.id, 1)]);
+    if(pend.length) h += '<h3>Caminhões para conferir (' + pend.length + ')</h3><p>Toque no caminhão para conferir.</p>' + tab(["Placa","Movimento","Carga","Peso","Local"], pend.slice(-30).reverse().map(function(m){
+      return linha("conf", m.id, ['<b>' + esc(m.ref) + '</b><br>' + esc(m.motorista), m.entra ? "▲ Entrada" : "▼ Saída", esc(m.produto) + '<br>' + esc(m.cliente), n(m.t) + " t", esc(m.area || "a definir")]);
     }));
     if(!LOCAL){
-      return h + '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar armazém, silo, produto, cliente…"></div>' + tab(["Local","Tipo","Produtos","Saldo","Unidades","Ocupação",""], J.gestAreas.map(function(a){
+      return h + '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar armazém, silo, produto, cliente…"></div>' + tab(["Local","Tipo","Produtos","Saldo","Unidades","Ocupação"], J.gestAreas.map(function(a){
         var S = saldos(L.filter(function(m){ return m.area === a.nome; })), t = 0, un = {};
         S.forEach(function(s){ t += s.t; Object.keys(s.un).forEach(function(k){ un[k] = (un[k] || 0) + s.un[k]; }); });
         var pc = a.cap ? Math.round(t / a.cap * 100) : null;
-        return tr(['<b>' + esc(a.nome) + '</b>', esc(a.tipo), S.filter(function(s){ return s.t > 0.0005 || Object.keys(s.un).length; }).map(function(s){ return esc(s.produto) + (s.cliente ? " <small>" + esc(s.cliente) + "</small>" : ""); }).join("<br>") || "vazio", qtdT(t), unid(un),
-          pc === null ? "—" : '<progress max="100" value="' + Math.max(0, pc) + '"></progress> ' + pc + '%', botao("Abrir", "abrir", a.nome)]);
-      }));
+        return linha("abrir", a.nome, ['<b>' + esc(a.nome) + '</b>', esc(a.tipo), S.filter(function(s){ return s.t > 0.0005 || Object.keys(s.un).length; }).map(function(s){ return esc(s.produto) + (s.cliente ? " <small>" + esc(s.cliente) + "</small>" : ""); }).join("<br>") || "vazio", qtdT(t), unid(un),
+          pc === null ? "—" : '<progress max="100" value="' + Math.max(0, pc) + '"></progress> ' + pc + '%']);
+      })) + '<h3>Planta geral</h3>' + geral();
     }
     var doLocal = L.filter(function(m){ return m.area === LOCAL; }), quando = function(s){ var x = /(\d\d)\/(\d\d)\/(\d{4}) ?(.*)/.exec(s); return x ? x[3] + x[2] + x[1] + x[4] : ""; };
     doLocal.sort(function(a, b){ return quando(b.em).localeCompare(quando(a.em)); });
-    return h + '<div class="arm-b">' + botao("← Todos os locais", "abrir", "") + '<h3 style="margin:0 8px">' + esc(LOCAL) + '</h3>' + botao("+ Entrada manual", "man", "E", 1) + botao("− Saída manual", "man", "S") + '</div>' +
+    return h + '<div class="arm-b">' + botao("← Todos os locais", "abrir", "") + '<h3 style="margin:0 8px">' + esc(LOCAL) + '</h3>' + botao("Lançar", "man", "", 1) + '</div>' +
       tab(["Produto","Cliente","Saldo","Unidades"], saldos(doLocal).map(function(s){ return tr([esc(s.produto), esc(s.cliente), qtdT(s.t), unid(s.un)]); })) +
-      '<h3>Movimentação</h3>' + tab(["Data","Origem","Movimento","Produto","Quantidade","Observação"], doLocal.slice(0, 200).map(function(m){
+      baixa() + '<h3>Movimentação</h3>' + tab(["Data","Origem","Movimento","Produto","Quantidade","Observação"], doLocal.slice(0, 200).map(function(m){
         return tr([esc(m.em), esc(m.ref) + (m.ok ? "" : " <small>(a conferir)</small>"), m.entra ? "▲ Entrada" : "▼ Saída", esc(m.produto) + '<br>' + esc(m.cliente), (m.t ? n(m.t) + " t" : "") + (m.un ? " " + n(m.un) + " " + esc(m.emb) : ""), esc(m.obs)]);
       }));
   }
   function gAcao(acao, v){
-    if(acao === "abrir"){ LOCAL = v; tela_ = "arm-armazens"; return desenha(); }
+    if(acao === "abrir"){ LOCAL = v; tela_ = "arm-armazens"; desenha(); return el.scrollIntoView(); }
     if(acao === "fechar"){ q("#g-f").innerHTML = ""; return; }
     if(acao === "salvar") return gSalvar(v);
-    var m = acao === "conf" ? movimentos().filter(function(x){ return x.id === v; })[0] : {area:LOCAL, entra:v === "E", produto:"", cliente:"", t:""};
+    var m = acao === "conf" ? movimentos().filter(function(x){ return x.id === v; })[0] : {area:LOCAL, produto:"", cliente:"", t:""};
     var campo = function(r, c){ return '<label>' + r + '<br>' + c + '</label>'; };
-    q("#g-f").innerHTML = '<fieldset style="border-radius:12px;padding:12px;margin:8px 0"><legend><b>' + (m.id ? "Conferir " + esc(m.ref) + " · " + (m.entra ? "entrada" : "saída") + " · " + n(m.t) + " t" : (m.entra ? "Entrada" : "Saída") + " manual em " + esc(LOCAL)) + '</b></legend><div class="arm-b">' +
+    q("#g-f").innerHTML = '<fieldset style="border-radius:12px;padding:12px;margin:8px 0"><legend><b>' + (m.id ? "Conferir " + esc(m.ref) + " · " + (m.entra ? "entrada" : "saída") + " · " + n(m.t) + " t" : "Lançamento manual em " + esc(LOCAL)) + '</b></legend><div class="arm-b">' +
+      (m.id ? "" : campo("Movimento", '<select id="g-m"><option value="+">Entrada</option><option value="-">Saída</option></select>')) +
       (m.id ? campo("Local", '<select id="g-a"><option value="">Escolha…</option>' + J.gestAreas.map(function(a){ return '<option' + (a.nome === m.area ? " selected" : "") + '>' + esc(a.nome) + '</option>'; }).join("") + '</select>') : "") +
       campo("Produto", '<input id="g-p" value="' + esc(m.produto) + '">') +
       (m.id ? "" : campo("Cliente", '<input id="g-c">') + campo("Toneladas (granel)", '<input id="g-t" type="number" min="0" step="0.001" inputmode="decimal">')) +
@@ -84,14 +92,14 @@ window.ARM = (function(){
       campo("Embalagem", '<select id="g-e"><option value="">Granel</option><option>big bag</option><option>saco</option><option>palete</option><option>contêiner</option><option>volume</option><option>unidade</option></select>') +
       campo(m.id ? "Observação" : "Motivo", '<input id="g-o">') + '</div>' +
       (m.id ? '<p><label><input type="checkbox" id="g-ok"> Conferi a placa e o produto no caminhão</label></p>' : "") +
-      '<div class="arm-b">' + botao("Confirmar", "salvar", m.id || (m.entra ? "+" : "-"), 1) + botao("Cancelar", "fechar") + '</div></fieldset>';
+      '<div class="arm-b">' + botao("Confirmar", "salvar", m.id || "", 1) + botao("Cancelar", "fechar") + '</div></fieldset>';
     q("#g-f").scrollIntoView({behavior:"smooth", block:"nearest"});
   }
   function gSalvar(v){
-    var val = function(id){ var e = q(id); return e ? e.value : ""; }, manual = v === "+" || v === "-";
+    var val = function(id){ var e = q(id); return e ? e.value : ""; }, manual = !v;
     if(!manual && !q("#g-ok").checked) return toast("Marque que conferiu a placa e o produto.", true);
     if(val("#g-u") > 0 && !val("#g-e")) return toast("Escolha a embalagem das unidades.", true);
-    enviar({acao:"arm_gestao", id:manual ? "" : v, entra:v === "+", area:manual ? LOCAL : val("#g-a"), produto:val("#g-p"), cliente:val("#g-c"), t:val("#g-t"), un:val("#g-u"), emb:val("#g-e"), obs:val("#g-o")}, "Registrado.");
+    enviar({acao:"arm_gestao", id:manual ? "" : v, entra:val("#g-m") === "+", area:manual ? LOCAL : val("#g-a"), produto:val("#g-p"), cliente:val("#g-c"), t:val("#g-t"), un:val("#g-u"), emb:val("#g-e"), obs:val("#g-o")}, "Registrado.");
   }
   /* planta geral: contornos georreferenciados (Cadastros > Áreas) sobre a mesma imagem do Mapa do porto.
      ALI = [a, b, tx, ty] leva metros (norte, leste) para a imagem com 1568 de largura; o padrão vale para o desenho de fábrica do Porto do Recife. */
@@ -124,7 +132,7 @@ window.ARM = (function(){
     setTimeout(fundo, 0);
     return '<style>.ag{overflow-x:auto;background:#0A1C30;border-radius:14px;padding:8px}.ag svg{display:block;width:100%;min-width:900px}.ag-a{cursor:pointer}.ag-a:hover,.ag-a:focus{fill-opacity:.75;outline:none}.ag text{fill:#fff;font:700 12px sans-serif;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#0A1C30;stroke-width:3px}.ag-l{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;align-items:center}.ag-l i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}</style>' +
       '<div class="ag"><svg id="ag-s" viewBox="' + vb.map(Math.round).join(" ") + '" aria-label="Planta geral de armazenagem"><image id="ag-i" href="' + FUNDO + '" width="1568" height="' + ALT + '" preserveAspectRatio="none"/>' + (ALINHANDO ? "" : formas + rotulos) + '</svg></div>' +
-      '<div class="ag-l">' + tipos.map(function(t){ return '<span><i style="background:' + (COR[t] || OUTRA) + '"></i>' + esc(t) + '</span>'; }).join("") + (EDIT.admin ? '<button type="button" class="btn" id="ag-al">' + (ALINHANDO ? "Cancelar" : "Ajustar alinhamento") + '</button>' : "") + '</div><div id="ag-d" aria-live="polite"><p>' +
+      '<div class="ag-l">' + tipos.map(function(t){ return '<span><i style="background:' + (COR[t] || OUTRA) + '"></i>' + esc(t) + '</span>'; }).join("") + (EDIT.admin ? '<a href="#" id="ag-al">' + (ALINHANDO ? "Cancelar" : "Ajustar alinhamento") + '</a>' : "") + '</div><div id="ag-d" aria-live="polite"><p>' +
       (ALINHANDO ? '<b>Toque na imagem, no centro da área ' + esc(ALINHANDO.anc[ALINHANDO.p.length].a.nome) + '.</b>' : "Toque numa área para ver os detalhes.") + '</p></div>';
   }
   /* imagem do primeiro mapa do porto (a enviada pelo administrador, se houver) e o alinhamento salvo */
@@ -134,15 +142,15 @@ window.ARM = (function(){
       var im = new Image();
       im.onload = function(){
         var alt = Math.round(1568 * im.naturalHeight / im.naturalWidth) || ALT, mudou = u !== FUNDO || alt !== ALT;
-        FUNDO = u; ALT = alt; if(mudou && tela_ === "arm-geral") desenha();
+        FUNDO = u; ALT = alt; if(mudou && tela_ === "arm-armazens") desenha();
       };
       im.src = u;
     };
-    var b = q("#ag-al"); if(b) b.onclick = alinhar;
+    var b = q("#ag-al"); if(b) b.onclick = function(e){ e.preventDefault(); alinhar(); };
     var s = q("#ag-s"); if(s && ALINHANDO) s.onclick = ponto;
     if(carregado) return; carregado = true;
     if(typeof MAPAS !== "undefined" && MAPAS[0] && MAPAS[0].img) mapaImagem(MAPAS[0], por);
-    post({acao:"arm_planta", area:"__planta__"}).then(function(j){ if(j.marcas && j.marcas.t){ ALI = j.marcas.t; if(tela_ === "arm-geral") desenha(); } }, function(){});
+    post({acao:"arm_planta", area:"__planta__"}).then(function(j){ if(j.marcas && j.marcas.t){ ALI = j.marcas.t; if(tela_ === "arm-armazens") desenha(); } }, function(){});
   }
   /* alinhamento: o administrador toca no centro de duas áreas distantes e o resto se ajusta */
   function alinhar(){
@@ -162,10 +170,11 @@ window.ARM = (function(){
     post({acao:"arm_planta_salvar", area:"__planta__", img:"", marcas:{t:ALI}}).then(function(){ toast("Alinhamento salvo."); }, function(x){ toast(x.message, true); });
   }
   function detalhe(i){
-    var a = J.mapa[i], l = J.enderecos.filter(function(e){ return e.area === a.nome; }), qtd = 0, cap = 0;
-    l.forEach(function(e){ qtd += e.qtd; if(e.status !== "bloqueado") cap += e.cap; });
-    q("#ag-d").innerHTML = '<h3>' + esc(a.nome) + (a.cod ? ' · PDZ ' + esc(a.cod) : '') + '</h3><p>' + esc(a.tipo) + (a.m2 ? ' · ' + n(a.m2) + ' m²' : '') + (a.cap ? ' · ' + n(a.cap) + ' t' : '') + (a.captxt ? '<br>' + esc(a.captxt) : '') +
-      '<br>' + (l.length ? 'Posições: ' + qtd + ' ocupado(s) de ' + cap : 'Sem posições criadas') + '</p><button type="button" class="btn pri" data-g="abrir" data-v="' + esc(a.nome) + '">Ver estoque deste local</button>';
+    var a = J.mapa[i], S = saldos(movimentos().filter(function(m){ return m.area === a.nome; })).filter(function(s){ return Math.abs(s.t) > 0.0005 || Object.keys(s.un).length; });
+    var abre = J.gestAreas.some(function(g){ return g.nome === a.nome; });
+    q("#ag-d").innerHTML = '<h3>' + esc(a.nome) + '</h3><p>' + esc(a.tipo) + (a.m2 ? ' · ' + n(a.m2) + ' m²' : '') + (a.cap ? ' · capacidade ' + n(a.cap) + ' t' : '') + '</p>' +
+      (S.length ? '<ul>' + S.map(function(s){ return '<li>' + esc(s.produto) + (s.cliente ? ' · ' + esc(s.cliente) : '') + ': ' + qtdT(s.t) + (Object.keys(s.un).length ? ' · ' + unid(s.un) : '') + '</li>'; }).join("") + '</ul>' : '<p>Sem carga registrada.</p>') +
+      (abre ? botao("Abrir", "abrir", a.nome, 1) : "");
   }
   /* imagem da planta com os blocos marcados por cima (posições em % da imagem) */
   function desenho(img, marcas, lista, marcando){
@@ -237,11 +246,10 @@ window.ARM = (function(){
     enviar({});
   }
   function desenha(){
+    if(tela_ === "arm-enderecos" || tela_ === "arm-geral") tela_ = "arm-armazens";
     var h = "";
     if(tela_ === "arm-armazens"){
       h = gestor();
-    } else if(tela_ === "arm-geral"){
-      h = geral();
     } else if(tela_ === "arm-confirmar"){
       var P = J.pendentes || [];
       h = '<p>Pesagens que entraram ou saíram do armazém. Indique onde a carga foi guardada ou de onde saiu.</p>' + (P.length ? tab(["Entrada / placa","Movimento","Carga","Peso (kg)","Posição",""], P.map(function(p){
@@ -260,15 +268,6 @@ window.ARM = (function(){
       var est = J.lotes.filter(function(l){ return l.saldo > 0; }), travado = est.filter(function(l){ return /Amarelo|Vermelho|Cinza/.test(l.canal); });
       h = '<p><b>' + est.length + '</b> lote(s) em estoque · <b>' + n(est.reduce(function(s, l){ return s + l.saldo; }, 0)) + ' t</b> · <b>' + travado.length + '</b> em canal amarelo, vermelho ou cinza</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar documento, cliente, NCM, navio…"></div>' +
         tab(["Lote / mercadoria","Cliente","Documento","Canal / status","Saldo (t)","Alertas"], est.map(function(l){ return tr([esc(l.nome) + '<br>' + esc(l.produto) + (l.ncm ? " · " + esc(l.ncm) : ""), esc(l.cliente) + '<br>' + esc(l.navio), esc((l.tipo_doc ? l.tipo_doc + " " : "") + l.di), esc(l.canal || "—") + '<br>' + esc(l.status), n(l.saldo), esc(l.alerta)]); }));
-    } else if(tela_ === "arm-enderecos"){
-      h = '<p>Toque numa posição para ver o conteúdo ou bloquear. As posições são criadas em Cadastros &gt; Áreas, abrindo o armazém ou pátio.</p>';
-      h += '<p>Verde: livre · amarelo: parcial · azul: ocupado · vermelho: bloqueado.</p>';
-      if(!J.areas.length) h += '<p><b>Nenhum armazém ou pátio encontrado.</b> Em Cadastros &gt; Áreas, salve a área com o Tipo principal "Armazém" ou "Pátio".</p>';
-      J.areas.forEach(function(a){
-        var l = J.enderecos.filter(function(e){ return e.area === a.nome; });
-        h += '<h3>' + esc(a.nome) + '</h3>' + (J.comPlanta && J.comPlanta.indexOf(a.nome) >= 0 ? '<div data-planta="' + esc(a.nome) + '">' + (l.length ? planta(l) : "") + '</div>' : l.length ? planta(l) : '<p>Ainda sem planta: nenhuma posição criada.</p>') + (EDIT.admin ? '<div class="arm-b"><button type="button" class="btn" data-pos="' + esc(a.nome) + '">Planta e posições</button></div>' : "");
-      });
-      h += '<div id="e-d"></div>';
     } else if(tela_ === "arm-etiquetas"){
       h = '<div class="arm-b"><select id="v-l">' + ops(J.lotes, "id", function(l){ return l.nome + " · " + l.cliente + " · " + l.produto; }) + '</select><select id="v-t"><option>Volume</option><option>Palete</option><option>Contêiner</option><option>Big Bag</option></select><input id="v-q" type="number" min="1" max="200" value="1" title="Quantidade de etiquetas"><input id="v-p" type="number" min="0" placeholder="kg por unidade"><input id="v-c" placeholder="Nº do contêiner"><button class="btn pri" data-a="gerar">Gerar etiquetas</button></div>' +
         '<div class="arm-b">Marcadas: <select id="v-e">' + ops(J.enderecos.filter(function(e){ return e.status === "livre" || e.status === "parcial"; }), "codigo", function(e){ return e.codigo + (e.uso !== "Normal" ? " (" + e.uso + ")" : ""); }) + '</select><button class="btn" data-a="mover">Endereçar</button><button class="btn" data-a="avaria">Registrar avaria</button><button class="btn dng" data-a="expedir">Dar saída</button><button class="btn" data-a="imprimir">Imprimir 10×15</button></div><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar etiqueta, contêiner, documento…"></div>' +
@@ -279,15 +278,16 @@ window.ARM = (function(){
         '<p>Amostra: quantidade na unidade coletada. Desdobramento: toneladas (não altera o saldo do lote).</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar lote, rotina, nome…"></div>' +
         tab(["Rotina","Lote","Nome / quantidade","Vencimento","Observação","Registro","Situação"], J.rotinas.map(function(r){ return tr([esc(r.tipo), esc(lote(r.lote).nome), esc(r.nome) + (r.qtd ? '<br>' + esc(r.qtd) : ""), esc(r.venc.split("-").reverse().join("/")), esc(r.obs), esc(r.data) + '<br>' + esc(r.usuario), r.fim ? "Encerrado " + esc(r.fim) + '<br>' + esc(r.fimPor) + ": " + esc(r.fimMotivo) : r.tipo === "Amostra" ? "Registrada" : '<button type="button" class="btn" data-a="encerrar" data-id="' + esc(r.id) + '">' + (r.tipo === "Bloqueio" ? "Desbloquear" : "Encerrar") + '</button>']); }));
     } else h = '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-armazens","Armazéns"],["arm-geral","Planta geral"],["arm-confirmar","Posições a guardar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
+    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><select id="arm-nav" aria-label="Outras telas">' + [["arm-armazens","Armazéns"],["arm-estoque","Estoque por lote"],["arm-confirmar","Posições a guardar (" + (J.pendentes || []).length + ")"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<option value="' + a[0] + '"' + (a[0] === tela_ ? " selected" : "") + '>' + a[1] + '</option>'; }).join("") + '</select></header>' + h;
+    q("#arm-nav").onchange = function(){ tela_ = this.value; LOCAL = ""; ALINHANDO = null; desenha(); };
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tbody tr"), function(r){ r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
-    if(tela_ === "arm-enderecos") carregarPlantas();
+    if(LOCAL && tela_ === "arm-armazens") carregarPlantas();
   }
   function clique(ev){
     var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
-    var cp = ev.target.closest("[data-pos]"); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
+    var cp = ev.target.closest("[data-pos]"); if(cp) ev.preventDefault(); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
     var gx = ev.target.closest("[data-g]"); if(gx) return gAcao(gx.getAttribute("data-g"), gx.getAttribute("data-v"));
     var ar = ev.target.closest("[data-ar]"); if(ar) return detalhe(Number(ar.getAttribute("data-ar")));
     var pl = ev.target.closest("[data-pl]");
