@@ -1753,7 +1753,13 @@ var CAD_ = {
     {k: 'ncont', h: 'Número do contrato', r: 'Número do contrato', max: 30, se: ['arr', 'Sim']},
     {k: 'arrend', h: 'Arrendatária / cessionária', r: 'Arrendatária / cessionária', max: 120, ref: 'empresas', se: ['arr', 'Sim']},
     {k: 'cnpj', h: 'CNPJ', r: 'CNPJ da arrendatária / cessionária', max: 20, se: ['arr', 'Sim']},
-    {k: 'venc', h: 'Vencimento do contrato', r: 'Vencimento do contrato', t: 'data', se: ['arr', 'Sim']}])},
+    {k: 'venc', h: 'Vencimento do contrato', r: 'Vencimento do contrato', t: 'data', se: ['arr', 'Sim']},
+    /* dados georreferenciados (apps-script/AreasPDZ.gs). Latitude e longitude são texto: número seria arredondado para 3 casas */
+    {k: 'captxt', h: 'Capacidade por carga', r: 'Capacidade por tipo de carga', max: 200, apos: 'cap'},
+    {k: 'vol', h: 'Volume (m³)', r: 'Volume (m³)', t: 'num', apos: 'm2'},
+    {k: 'lat', h: 'Latitude', r: 'Latitude (centro da área)', max: 14, apos: 'vol'},
+    {k: 'lon', h: 'Longitude', r: 'Longitude (centro da área)', max: 14, apos: 'lat'},
+    {k: 'geo', h: 'Contorno georreferenciado', oculto: 1}])},
   equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome do equipamento', req: 1, l: 1, max: 60},
     {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Defensa fixa', 'Defensa móvel', 'Cabeço de amarração', 'Outro'], l: 1},
