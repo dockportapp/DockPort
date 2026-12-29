@@ -2256,6 +2256,7 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   var portoCarga = novo.destino === DEST_PORTO_ && novo.finalidade !== 'Serviços', retPorto = novo.destino === DEST_PORTO_ && novo.finalidade === 'Retirada de carga';
   var embarque = novo.destino === 'Embarcação' && novo.finalidade === 'Embarque de Produtos', navio = carga || embarque;   /* carga de/para o navio */
   if (!navio && !portoCarga) novo.ce = '';
+  if (carga && String(novo.instalacao || '').trim() && novo.oper === 'Embarcação → Fora do porto (Descarga)') novo.oper = 'Embarcação → Armazém do porto (Vira)';
   if (novo.destino === DEST_TERC_) novo.di = '';
   if (portoCarga && novo.ce) {
     var docP = cadItens_('duimps').filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
@@ -2344,7 +2345,12 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   var iIn = pos.indexOf('instalacao'), inAnt = velha && iIn >= 0 ? txt_(velha[iIn], 100) : '';
   var gdI = DESTINOS_FIN_.filter(function (x) { return x.d === novo.destino; })[0];
   novo.instalacao = String(novo.instalacao || '').trim();
-  if (!gdI || !gdI.inst) novo.instalacao = '';
+  if (carga && novo.instalacao) {   /* descarga com destino a uma instalação do Porto: a carga sai do navio e entra no armazém */
+    var achD = instalacoesPregate_().porto.filter(function (x) { return chavePorto_(x.n) === chavePorto_(novo.instalacao); })[0];
+    if (achD) novo.instalacao = achD.n;
+    else if (!velha || novo.instalacao !== inAnt) throw erro('"' + novo.instalacao + '" não está em Cadastros > Áreas como instalação portuária.');
+  }
+  else if (!gdI || !gdI.inst) novo.instalacao = '';
   else if (!velha || novo.destino !== deAnt || novo.instalacao !== inAnt) {
     if (!novo.instalacao) throw erro('Escolha a ' + (gdI.inst === 'terc' ? 'instalação de terceiros' : 'instalação portuária') + ' de destino.');
     var achI = instalacoesPregate_()[gdI.inst].filter(function (x) { return chavePorto_(x.n) === chavePorto_(novo.instalacao); })[0];
@@ -2512,8 +2518,8 @@ function saldoDi_(d, movs) {   /* toneladas declaradas menos o líquido (kg) já
 }
 function diOpcoes_() {
 
-  return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && d.saldo > 0; })
-    .map(function (d) { return {v: String(d.nome), e: String(d.embarcacao), c: String(d.cliente || ''), p: String(d.produto || ''), d: String(d.di || ''), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · saldo ' + d.saldo + ' t'}; });
+  return cadItens_('duimps').filter(function (d) { return d.ativo !== 'nao' && d.sit === 'Liberada' && (d.saldo > 0 || d.saldo_armazem > 0); })
+    .map(function (d) { return {v: String(d.nome), sn: Number(d.saldo) || 0, e: String(d.embarcacao), c: String(d.cliente || ''), p: String(d.produto || ''), d: String(d.di || ''), g: d.embarcacao + ' · viagem ' + d.viagem, t: d.di + ' · ' + d.cliente + ' · ' + d.produto + ' · CE ' + d.nome + ' · no navio ' + d.saldo + ' t · no armazém ' + (d.saldo_armazem || 0) + ' t'}; });
 }
 function naviosLineup_() {   /* nomes das embarcações do Line-up (qualquer situação), lidos pelo mesmo leitor da aba BANCO que o resto do sistema usa (o cabeçalho hoje é "Nome da Embarcação") */
   var vistos = {}, out = [];
@@ -3639,6 +3645,21 @@ function armPlanta_(u, b) {
     return {ok: true, img: achou ? s.getRange(r, 3, 1, 20).getValues()[0].join('') : '', marcas: achou ? JSON.parse(s.getRange(r, 2).getValue() || '{}') : {}};
   } finally { lock.releaseLock(); }
 }
+/* pesagens que entraram ou saíram do armazém e o conferente ainda não confirmou no mapa (a marca [mov:ID] fica no histórico) */
+function armPendentes_(novos) {
+  var feitos = {}, lotes = {};
+  armLer_('ARM_MOVIMENTOS').concat(novos || []).forEach(function (r) { var m = /\[mov:([^\]]+)\]/.exec(String(r[6])); if (m) feitos[m[1]] = 1; });
+  cadItensBase_('duimps').forEach(function (d) { lotes[d.nome] = d; });
+  return cadItensBase_('movimentos').reduce(function (out, m) {
+    var op = String(m.oper || ''), entra = /→ Armazém do porto/.test(op) && !/^Armazém/.test(op), sai = /^Armazém do porto → (Fora|Embarcação)/.test(op), kg = Number(m.liquido) || 0;
+    if ((entra || sai) && kg > 0 && m.teste !== 'Sim' && !feitos[m.id]) {
+      var d = lotes[m.ce] || {};
+      out.push({id: String(m.id), num: String(m.nome || ''), entra: entra, kg: kg, lote: String(d.id || ''), ce: String(m.ce || ''), doc: String(d.di || m.di || ''), bl: String(d.bl || ''),
+        placa: String(m.placa || ''), cliente: String(m.cliente || ''), produto: String(m.produto || ''), instalacao: String(m.instalacao || '')});
+    }
+    return out;
+  }, []);
+}
 function armazem_(u, b) {
   var op = b.acao, T = function (v) { return String(v == null ? '' : v).trim().slice(0, 120); };
   if (op !== 'arm_lista') {
@@ -3671,6 +3692,27 @@ function armazem_(u, b) {
       var gerados = [];
       for (var k = 1; k <= q; k++) { var et = 'ET' + ('000000' + (vols.length + k)).slice(-7); gerados.push([et, T(b.lote), T(b.tipo), T(b.conteiner).toUpperCase(), String(Number(b.peso) || 0), '', 'Etiquetada', '']); mov(et, 'Etiquetagem', '', '', ''); }
       armGravar_('ARM_VOLUMES', vols.length + 2, gerados); vols = vols.concat(gerados);
+    } else if (op === 'arm_confirmar') {
+      var pm = armPendentes_().filter(function (p) { return p.id === T(b.mov); })[0];
+      if (!pm) throw erro('Essa pesagem já foi confirmada ou não existe mais.');
+      var cod = T(b.endereco), pos1 = ends.filter(function (e) { return e[0] === cod; })[0];
+      if (!cod) throw erro('Escolha a posição.');
+      if (pos1 && pos1[6]) throw erro('A posição está bloqueada.');
+      var ref = 'Entrada nº ' + pm.num + ' [mov:' + pm.id + ']';
+      if (pm.entra) {
+        if (pos1 && ocupa(cod) >= Number(pos1[5])) throw erro('Não cabe: a posição ' + cod + ' está cheia.');
+        var et1 = 'ET' + ('000000' + (vols.length + 1)).slice(-7), v1 = [et1, pm.lote, 'Volume', '', String(pm.kg), cod, 'Alocada', ''];
+        armGravar_('ARM_VOLUMES', vols.length + 2, [v1]); vols.push(v1); mov(et1, 'Endereçamento', '', cod, ref);
+      } else {
+        var falta = pm.kg;
+        vols.forEach(function (v, i) {
+          if (falta <= 0 || v[1] !== pm.lote || v[5] !== cod || v[6] === 'Expedida') return;
+          var tira = Math.min(falta, Number(v[4]) || 0); falta -= tira; v[4] = String((Number(v[4]) || 0) - tira);
+          if (Number(v[4]) <= 0) { v[5] = ''; v[6] = 'Expedida'; }
+          armGravar_('ARM_VOLUMES', i + 2, [v]); mov(v[0], 'Saída', cod, '', ref);
+        });
+        if (falta === pm.kg) mov('', 'Saída', cod, '', ref);
+      }
     } else if (op === 'arm_mover') {
       var ids = b.ids || [], sel = vols.filter(function (v) { return ids.indexOf(v[0]) >= 0; });
       if (!sel.length || sel.some(function (v) { return v[6] === 'Expedida'; })) throw erro('Marque etiquetas que ainda não saíram.');
@@ -3714,7 +3756,8 @@ function armazem_(u, b) {
       });
     }
     var hist = armLer_('ARM_MOVIMENTOS'); armGravar_('ARM_MOVIMENTOS', hist.length + 2, movs);
-    return {ok: true, comPlanta: armPlantaLinhas_().map(function (l) { return String(l[0]); }),
+    var pend = armPendentes_(movs);
+    return {ok: true, pendentes: pend, comPlanta: armPlantaLinhas_().map(function (l) { return String(l[0]); }),
       lotes: cadItens_('duimps').map(function (d) { return {id: d.id, nome: d.nome, cliente: d.cliente, produto: d.produto, ncm: d.ncm, di: d.di, navio: d.embarcacao, canal: d.canal || '', status: d.status_adu || '', saldo: Number(d.saldo_armazem) || 0, tipo_doc: d.tipo_doc || '', alerta: rot.filter(function (r) { return r[2] === d.id && !r[9] && (r[1] === 'Bloqueio' || r[1] === 'Entreposto'); }).map(function (r) { return r[1] === 'Bloqueio' ? 'BLOQUEADO: ' + r[8] : 'Entreposto até ' + r[7].split('-').reverse().join('/') + (new Date(r[7]) - new Date() < 30 * 864e5 ? ' (VENCENDO)' : ''); }).concat((d.alertas || []).map(function (a) { return a.txt; })).join(' · ')}; }),
       rotinas: rot.map(function (r) { return {id: r[0], tipo: r[1], lote: r[2], data: r[3], usuario: r[4], nome: r[5], qtd: r[6], venc: r[7], obs: r[8], fim: r[9], fimPor: r[10], fimMotivo: r[11]}; }).reverse(),
       areas: cadItensBase_('areas').filter(function (a) { return /armaz|p[aá]tio/i.test(a.tipo) && a.ativo !== 'nao'; }).map(function (a) { return {nome: a.nome}; }),
@@ -3770,7 +3813,7 @@ function doPost(e) {
       case 'cad_salvar': return json(cadSalvar_(u, b));
       case 'duimp_importar': return json(duimpImportar_(u, b));
       case 'importar_documentos': return json(importarDocumentos_(u, b));   /* XML SDPv2, CCT Siscomex e NF-e/CT-e: simulação e gravação (ver importarDocumentos_) */
-      case 'arm_lista': case 'arm_enderecos': case 'arm_bloquear': case 'arm_gerar': case 'arm_mover': case 'arm_rotina': case 'arm_encerrar': return json(armazem_(u, b));
+      case 'arm_lista': case 'arm_enderecos': case 'arm_bloquear': case 'arm_gerar': case 'arm_mover': case 'arm_confirmar': case 'arm_rotina': case 'arm_encerrar': return json(armazem_(u, b));
       case 'arm_planta': case 'arm_planta_salvar': return json(armPlanta_(u, b));
       case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));

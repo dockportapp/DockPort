@@ -437,6 +437,7 @@ var BAL = (function(){
   };
   function operDe(o){
     if(o.oper) return o.oper;
+    if(o.destino === "Embarcação" && o.finalidade === "Descarga de Produtos" && o.instalacao) return "Embarcação → Armazém do porto (Vira)";
     var v = OPER_DE[(o.destino || "") + "|" + (o.finalidade || "")];
     if(!v && o.destino === "Embarcação" && o.finalidade) v = "Entrada para serviços";   /* reparo, abastecimento, retirada de óleo/lixo… */
     return v && lista("oper").indexOf(v) >= 0 ? v : "";
@@ -771,6 +772,7 @@ var DEST = (function(){
         '<label class="w cd-chk"><input type="checkbox" id="pg-avulso"' + (r0.transp === "AVULSO" ? " checked" : "") + dis + '><span>Sem transportadora (AVULSO)</span></label>' +
         '<label class="w"><span>Tipo de entrada *</span><select id="pg-tipo"' + dis + '>' + opcoesTipo(cat, S.d, S.f) + '</select></label>' +
         '<label class="w" id="pg-inst-w" hidden><span>Local (Porto ou terceiros) *</span><select id="pg-inst"' + dis + '></select></label>' +
+        '<label class="w" id="pg-dc-w" hidden><span>Para onde vai a carga</span><select id="pg-dc"' + dis + '>' + opcoes(instalacoes(j).porto.map(function(x){ return x.n; }), r0.instalacao || "", "Fora do porto (saída direta)") + '</select></label>' +
         '<label class="w" id="pg-emb-w" hidden><span>Embarcação (programada, ao largo ou atracada) *</span><select data-k="embarcacao" id="pg-emb"' + dis + '>' + navios(j, r0.embarcacao) + '</select></label>' +
         '<label class="w" id="pg-ce-w" hidden><span>DI/DUIMP que o caminhão vai buscar *</span><select data-k="ce" id="pg-ce"' + dis + '></select></label>' +
         '<div class="w" id="pg-docs" hidden></div>' +
@@ -806,10 +808,12 @@ var DEST = (function(){
     function pintaTipo(){
       pintaInst();
       dg.querySelector("#pg-emb-w").hidden = S.d !== "Embarcação";
+      dg.querySelector("#pg-dc-w").hidden = !ehDescarga();
       if(S.d !== "Embarcação") selEmb.value = "";
       pintaCarga();
     }
     var selCe2 = dg.querySelector("#pg-ce2"), selCli = dg.querySelector("#pg-cli"), selProd = dg.querySelector("#pg-prod");
+    function ehDescarga(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos"; }
     function retPorto(){ return tipoInst() === "porto" && S.f === "Retirada de carga"; }   /* caminhão busca carga do Porto: precisa do cliente */
     function comCarga(){ return !!tipoInst() && S.f !== "Serviços"; }                       /* entrega, retirada ou transferência de carga em instalação */
     /* embarque ou descarga: pede cliente e produto (Noronha não exige). O documento é escolhido depois, na Balança; aqui só se mostra a lista. */
@@ -818,7 +822,7 @@ var DEST = (function(){
     /* descarga de longo curso / Mercosul: o operador escolhe a DI/DUIMP; cliente e produto vêm dela */
     function pedeDoc(){ return S.d === "Embarcação" && S.f === "Descarga de Produtos" && !!selEmb.value && !noronha() && ((j.def && j.def.navios) || []).some(function(n){ return n.ext && n.n === selEmb.value; }); }
     function docsPortao(){   /* liberadas, com número e com saldo (descarga direta não depende de saldo) */
-      var comSaldo = {}; (col(j, "ce").lbl || []).forEach(function(x){ comSaldo[x.v] = 1; });
+      var comSaldo = {}; (col(j, "ce").lbl || []).forEach(function(x){ if(x.sn !== 0) comSaldo[x.v] = 1; });
       return docsDe(j, selEmb.value, S.f).filter(function(x){ return x.sit === "Liberada" && x.d && (comSaldo[x.v] || x.modal === "Descarga direta"); });
     }
     /* por que os documentos importados ainda não podem ser escolhidos */
@@ -900,7 +904,8 @@ var DEST = (function(){
       if(cargaNavio()){ if(!pedeDoc()) o.ce = selEmb.value === embIni ? ceIni : ""; }   /* documento já vinculado (na Balança ou pela Operação de descarga) segue, se o navio é o mesmo */
       else if(!(comCarga() && tipoInst() === "porto")) o.ce = "";
       if(S.d !== "Embarcação" && rec && rec.destino === "Embarcação") o.embarcacao = "";   /* mudou o destino: a embarcação anterior sai */
-      o.destino = S.d; o.finalidade = S.f; o.instalacao = tipoInst() ? S.i : "";
+      o.destino = S.d; o.finalidade = S.f; o.instalacao = tipoInst() ? S.i : ehDescarga() ? dg.querySelector("#pg-dc").value : "";
+      if(rec && rec.instalacao && !o.instalacao && !rec.peso1 && /\(Vira\)/.test(o.oper || "")) o.oper = "";
       return o;
     }
     selTipo.onchange = function(){

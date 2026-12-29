@@ -93,7 +93,21 @@ window.ARM = (function(){
   }
   function desenha(){
     var h = "";
-    if(tela_ === "arm-estoque"){
+    if(tela_ === "arm-confirmar"){
+      var P = J.pendentes || [];
+      h = '<p>Pesagens que entraram ou saíram do armazém. Indique onde a carga foi guardada ou de onde saiu.</p>' + (P.length ? tab(["Entrada / placa","Movimento","Carga","Peso (kg)","Posição",""], P.map(function(p){
+        var l = J.enderecos.filter(function(e){
+          if(!p.entra) return J.volumes.some(function(v){ return v.lote === p.lote && v.endereco === e.codigo && v.status !== "Expedida"; });
+          return (e.status === "livre" || e.status === "parcial") && (!p.instalacao || e.area === p.instalacao);
+        }).map(function(e){ return {v:e.codigo, t:e.codigo}; });
+        if(p.entra) (p.instalacao ? [{nome:p.instalacao}] : J.areas).forEach(function(a){ l.push({v:a.nome, t:a.nome + " (sem posição)"}); });
+        else if(!l.length) l.push({v:"-", t:"Sem posição no mapa"});
+        return tr([esc(p.num) + '<br>' + esc(p.placa), p.entra ? "Guardar" + (p.instalacao ? "<br>" + esc(p.instalacao) : "") : "Retirar",
+          esc(p.produto) + '<br>' + esc(p.cliente) + (p.doc ? '<br>' + esc(p.doc) : "") + (p.bl ? ' · BL ' + esc(p.bl) : ""), n(p.kg),
+          '<select data-pe="' + esc(p.id) + '" aria-label="Posição">' + ops(l, "v", function(x){ return x.t; }) + '</select>',
+          '<button type="button" class="btn pri" data-a="confirmar" data-id="' + esc(p.id) + '">Confirmar</button>']);
+      })) : '<p><b>Nada a confirmar.</b></p>');
+    } else if(tela_ === "arm-estoque"){
       var est = J.lotes.filter(function(l){ return l.saldo > 0; }), travado = est.filter(function(l){ return /Amarelo|Vermelho|Cinza/.test(l.canal); });
       h = '<p><b>' + est.length + '</b> lote(s) em estoque · <b>' + n(est.reduce(function(s, l){ return s + l.saldo; }, 0)) + ' t</b> · <b>' + travado.length + '</b> em canal amarelo, vermelho ou cinza</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar documento, cliente, NCM, navio…"></div>' +
         tab(["Lote / mercadoria","Cliente","Documento","Canal / status","Saldo (t)","Alertas"], est.map(function(l){ return tr([esc(l.nome) + '<br>' + esc(l.produto) + (l.ncm ? " · " + esc(l.ncm) : ""), esc(l.cliente) + '<br>' + esc(l.navio), esc((l.tipo_doc ? l.tipo_doc + " " : "") + l.di), esc(l.canal || "—") + '<br>' + esc(l.status), n(l.saldo), esc(l.alerta)]); }));
@@ -116,7 +130,7 @@ window.ARM = (function(){
         '<p>Amostra: quantidade na unidade coletada. Desdobramento: toneladas (não altera o saldo do lote).</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar lote, rotina, nome…"></div>' +
         tab(["Rotina","Lote","Nome / quantidade","Vencimento","Observação","Registro","Situação"], J.rotinas.map(function(r){ return tr([esc(r.tipo), esc(lote(r.lote).nome), esc(r.nome) + (r.qtd ? '<br>' + esc(r.qtd) : ""), esc(r.venc.split("-").reverse().join("/")), esc(r.obs), esc(r.data) + '<br>' + esc(r.usuario), r.fim ? "Encerrado " + esc(r.fim) + '<br>' + esc(r.fimPor) + ": " + esc(r.fimMotivo) : r.tipo === "Amostra" ? "Registrada" : '<button type="button" class="btn" data-a="encerrar" data-id="' + esc(r.id) + '">' + (r.tipo === "Bloqueio" ? "Desbloquear" : "Encerrar") + '</button>']); }));
     } else h = '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
+    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-confirmar","A confirmar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tbody tr"), function(r){ r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
     if(tela_ === "arm-enderecos") carregarPlantas();
@@ -137,6 +151,7 @@ window.ARM = (function(){
     }
     if(!b) return;
     var a = b.getAttribute("data-a"), v = function(id){ return q(id).value; };
+    if(a === "confirmar"){ var id = b.getAttribute("data-id"), s = [].filter.call(el.querySelectorAll("[data-pe]"), function(x){ return x.getAttribute("data-pe") === id; })[0]; b.disabled = true; return enviar({acao:"arm_confirmar", mov:id, endereco:s.value}, "Confirmado."); }
     if(a === "rotina") return enviar({acao:"arm_rotina", tipo:v("#r-t"), lote:v("#r-l"), nome:v("#r-n"), qtd:v("#r-q"), venc:v("#r-v"), obs:v("#r-o")}, "Registrado.");
     if(a === "encerrar"){ var mot = (prompt("Motivo:") || "").trim(); if(mot) enviar({acao:"arm_encerrar", id:b.getAttribute("data-id"), obs:mot}, "Encerrado."); return; }
     if(a === "bloq") return enviar({acao:"arm_bloquear", codigo:b.getAttribute("data-c")}, "Posição atualizada.");
