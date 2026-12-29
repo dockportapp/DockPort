@@ -22,6 +22,40 @@ window.ARM = (function(){
       }).join("") + '</div>';
     }).join('<div class="arm-corredor"></div>') + '</div>';
   }
+  /* planta geral: contornos georreferenciados de Cadastros > Áreas, com o norte à esquerda (como o mapa do porto) */
+  var COR = {"Armazém":"#4F8FD0", "Pátio":"#C99A4B", "Silo":"#58B58F", "Tanque":"#C96A6A"}, OUTRA = "#8A93A6";
+  function geral(){
+    var L = (J.mapa || []).map(function(a){ var g; try { g = JSON.parse(a.geo); } catch(e){ g = []; } return {a:a, g:g}; });
+    var pts = []; L.forEach(function(x){ x.g.forEach(function(r){ pts = pts.concat(r); }); });
+    if(!pts.length) return '<p><b>Nenhuma área com localização.</b> Rode atualizarAreasPDZ no Apps Script e publique uma nova versão.</p>';
+    var lats = pts.map(function(p){ return p[1]; }), lons = pts.map(function(p){ return p[0]; });
+    var norte = Math.max.apply(null, lats), leste = Math.max.apply(null, lons), k = Math.cos(norte * Math.PI / 180), M = 111320;
+    var xy = function(p){ return [(norte - p[1]) * M + 30, (leste - p[0]) * M * k + 30]; };   /* metros */
+    var w = (norte - Math.min.apply(null, lats)) * M + 60, alt = (leste - Math.min.apply(null, lons)) * M * k + 60;
+    var formas = "", rotulos = "", tipos = [];
+    L.forEach(function(x, i){
+      var cor = COR[x.a.tipo] || OUTRA, d = "", maior = null, t = COR[x.a.tipo] ? x.a.tipo : "Outra";
+      if(tipos.indexOf(t) < 0) tipos.push(t);
+      x.g.forEach(function(r){
+        var q = r.map(xy), xs = q.map(function(p){ return p[0]; }), ys = q.map(function(p){ return p[1]; });
+        var b = [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+        if(!maior || (b[2] - b[0]) * (b[3] - b[1]) > (maior[2] - maior[0]) * (maior[3] - maior[1])) maior = b;
+        d += "M" + q.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z";
+      });
+      if(!maior) return;
+      formas += '<path class="ag-a" data-ar="' + i + '" tabindex="0" role="button" aria-label="' + esc(x.a.nome) + '" d="' + d + '" fill="' + cor + '" fill-opacity=".55" stroke="' + cor + '" stroke-width="1.5" fill-rule="evenodd"><title>' + esc(x.a.nome) + '</title></path>';
+      rotulos += '<text x="' + ((maior[0] + maior[2]) / 2).toFixed(1) + '" y="' + ((maior[1] + maior[3]) / 2 + 5).toFixed(1) + '">' + esc(x.a.cod || x.a.nome) + '</text>';
+    });
+    return '<style>.ag{overflow-x:auto;background:#0A1C30;border-radius:14px;padding:8px}.ag svg{display:block;width:100%;min-width:900px}.ag-a{cursor:pointer}.ag-a:hover,.ag-a:focus{fill-opacity:.9;outline:none}.ag text{fill:#fff;font:600 14px sans-serif;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#0A1C30;stroke-width:3px}.ag-l{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0}.ag-l i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}</style>' +
+      '<div class="ag"><svg viewBox="0 0 ' + Math.round(w) + ' ' + Math.round(alt) + '" aria-label="Planta geral de armazenagem">' + formas + rotulos + '<text x="40" y="20">← N</text></svg></div>' +
+      '<div class="ag-l">' + tipos.map(function(t){ return '<span><i style="background:' + (COR[t] || OUTRA) + '"></i>' + esc(t) + '</span>'; }).join("") + '</div><div id="ag-d" aria-live="polite"><p>Toque numa área para ver os detalhes.</p></div>';
+  }
+  function detalhe(i){
+    var a = J.mapa[i], l = J.enderecos.filter(function(e){ return e.area === a.nome; }), qtd = 0, cap = 0;
+    l.forEach(function(e){ qtd += e.qtd; if(e.status !== "bloqueado") cap += e.cap; });
+    q("#ag-d").innerHTML = '<h3>' + esc(a.nome) + (a.cod ? ' · PDZ ' + esc(a.cod) : '') + '</h3><p>' + esc(a.tipo) + (a.m2 ? ' · ' + n(a.m2) + ' m²' : '') + (a.cap ? ' · ' + n(a.cap) + ' t' : '') + (a.captxt ? '<br>' + esc(a.captxt) : '') +
+      '<br>' + (l.length ? 'Posições: ' + qtd + ' ocupado(s) de ' + cap : 'Sem posições criadas') + '</p>';
+  }
   /* imagem da planta com os blocos marcados por cima (posições em % da imagem) */
   function desenho(img, marcas, lista, marcando){
     return '<div class="arm-img' + (marcando ? " marcando" : "") + '"><img src="' + esc(img) + '" alt="Planta baixa" draggable="false">' + Object.keys(marcas).map(function(k){
@@ -93,7 +127,9 @@ window.ARM = (function(){
   }
   function desenha(){
     var h = "";
-    if(tela_ === "arm-confirmar"){
+    if(tela_ === "arm-geral"){
+      h = geral();
+    } else if(tela_ === "arm-confirmar"){
       var P = J.pendentes || [];
       h = '<p>Pesagens que entraram ou saíram do armazém. Indique onde a carga foi guardada ou de onde saiu.</p>' + (P.length ? tab(["Entrada / placa","Movimento","Carga","Peso (kg)","Posição",""], P.map(function(p){
         var l = J.enderecos.filter(function(e){
@@ -130,7 +166,7 @@ window.ARM = (function(){
         '<p>Amostra: quantidade na unidade coletada. Desdobramento: toneladas (não altera o saldo do lote).</p><div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar lote, rotina, nome…"></div>' +
         tab(["Rotina","Lote","Nome / quantidade","Vencimento","Observação","Registro","Situação"], J.rotinas.map(function(r){ return tr([esc(r.tipo), esc(lote(r.lote).nome), esc(r.nome) + (r.qtd ? '<br>' + esc(r.qtd) : ""), esc(r.venc.split("-").reverse().join("/")), esc(r.obs), esc(r.data) + '<br>' + esc(r.usuario), r.fim ? "Encerrado " + esc(r.fim) + '<br>' + esc(r.fimPor) + ": " + esc(r.fimMotivo) : r.tipo === "Amostra" ? "Registrada" : '<button type="button" class="btn" data-a="encerrar" data-id="' + esc(r.id) + '">' + (r.tipo === "Bloqueio" ? "Desbloquear" : "Encerrar") + '</button>']); }));
     } else h = '<div class="pg-busca"><input class="q" id="arm-f" type="search" aria-label="Buscar" placeholder="Buscar etiqueta, endereço, usuário…"></div>' + tab(["Data","Usuário","Etiqueta","Movimento","Origem","Destino","Observação"], J.movs.map(function(m){ return tr(m.map(esc)); }));
-    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-confirmar","A confirmar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
+    el.lastChild.innerHTML = '<header class="pg-topo"><h2>Armazenagem</h2><div class="pg-cmds" role="tablist">' + [["arm-geral","Planta geral"],["arm-confirmar","A confirmar (" + (J.pendentes || []).length + ")"],["arm-estoque","Estoque"],["arm-enderecos","Planta baixa"],["arm-etiquetas","Etiquetas"],["arm-aduaneiro","Aduaneiro"],["arm-historico","Histórico"]].map(function(a){ return '<button type="button" role="tab" class="pg-b' + (a[0] === tela_ ? " on" : "") + '" aria-selected="' + (a[0] === tela_) + '" data-tab="' + a[0] + '"><span>' + a[1] + '</span></button>'; }).join("") + '</div></header>' + h;
     var f = q("#arm-f"); if(f) f.oninput = function(){ var t = f.value.toLowerCase(); [].forEach.call(el.querySelectorAll("tbody tr"), function(r){ r.hidden = r.textContent.toLowerCase().indexOf(t) < 0; }); };
     el.lastChild.onclick = clique;
     if(tela_ === "arm-enderecos") carregarPlantas();
@@ -139,6 +175,7 @@ window.ARM = (function(){
     var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
     var cp = ev.target.closest("[data-pos]"); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
+    var ar = ev.target.closest("[data-ar]"); if(ar) return detalhe(Number(ar.getAttribute("data-ar")));
     var pl = ev.target.closest("[data-pl]");
     if(pl){   /* bloco da planta: mostra os níveis dele */
       q("#e-d").innerHTML = '<h3>' + esc(pl.getAttribute("data-pl").split("|").join(" · ")) + '</h3><div class="arm-b">' + J.enderecos.filter(function(x){ return [x.area, x.rua, x.bloco].join("|") === pl.getAttribute("data-pl"); }).map(function(x){ return '<button type="button" class="arm-e arm-' + x.status + '" data-e="' + esc(x.codigo) + '">Nível ' + esc(x.nivel) + '<br>' + x.qtd + "/" + x.cap + '</button>'; }).join("") + '</div>';
