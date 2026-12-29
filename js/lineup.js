@@ -2427,8 +2427,8 @@ function linksEditor(foco){
     post(corpo).then(function(j){ d.close(); linksAplicar(j.links); toast(ok); },
       function(er){ bt.disabled = false; d.querySelector("#lk-rst").disabled = false; say("lkmsg", er.message, true); });
   }
-  d.querySelector("#lk-rst").onclick = function(){
-    if(!confirm("Voltar aos atalhos originais da página? Os atalhos que você editou deixam de aparecer.")) return;
+  d.querySelector("#lk-rst").onclick = async function(){
+    if(!await perguntar("Voltar aos atalhos originais da página? Os atalhos que você editou deixam de aparecer.")) return;
     enviar({acao: "links_salvar", restaurar: true}, "Atalhos originais restaurados.");
   };
   d.querySelector("#lk-ok").onclick = function(){

@@ -5322,3 +5322,13 @@ html body dialog.bl-jan:not(#_):not(#__) .bl-visor input:not(#a1#a2#a3#a4#a5#a6#
 .pg-filtros select{width:100%;min-height:44px;font-size:16px}
 .hist-h{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px;padding:10px 14px;background:var(--blue-soft);border:1px solid var(--t85);border-radius:10px;font:700 16px var(--f-body);color:var(--ink)}
 .hist-h small{font-weight:600;color:var(--muted)}
+
+/* janela única de confirmação */
+dialog#perg{width:min(420px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);overflow:hidden}
+dialog#perg::backdrop{background:rgba(6,16,30,.6)}
+#perg .dh{padding:14px 18px}
+#perg .dh h2{margin:0;font-size:16px}
+#perg p{margin:0;padding:18px;line-height:1.5;white-space:pre-line}
+#perg input{display:block;width:calc(100% - 36px);margin:0 18px 16px;min-height:44px}
+#perg .btns{display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 18px;border-top:1px solid var(--line)}
+#perg .btns .btn{min-height:44px;min-width:110px}

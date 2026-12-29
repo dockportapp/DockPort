@@ -251,12 +251,12 @@ var BALAUTO = (function () {
       if (k === "transporte") modos(fs);
       if (k === "nome") fs.querySelector("legend").textContent = e.target.value.trim() || "Balança " + (+fs.getAttribute("data-i") + 1);
     });
-    box.addEventListener("click", function (e) {
+    box.addEventListener("click", async function (e) {
       var bt = e.target.closest("[data-ac]"); if (!bt) return;
       var i = +bt.closest(".ba-lado-cfg").getAttribute("data-i"), ac = bt.getAttribute("data-ac");
       if (ac === "testar") return testar(i);
       if (ac === "excluir") {
-        if (!confirm("Excluir esta balança deste computador?")) return;
+        if (!await perguntar("Excluir esta balança deste computador?")) return;
         fimTeste(); lerTudo(); lista.splice(i, 1); mudou = true; desenha(); return say("ba-m", "Balança excluída. Vale depois de salvar.");
       }
       if (!BALLEIT.suportaSerial()) return say("ba-m", "Este navegador não lê porta serial. Use o Chrome ou o Edge.", true);
@@ -365,9 +365,9 @@ var BAL = (function(){
     gravar(copia(o, m)).then(function(j){
       fim(); toast("Pesagem salva: " + o.placa);
       PORT.ticket(j.itens.filter(function(x){ return x.id === o.id; })[0]);
-    }, function(x){
+    }, async function(x){
       fim();
-      if(confirm("A pesagem da placa " + o.placa + " NÃO foi salva (" + kg(m.peso2 || m.peso1) + ").\n" + x.message + "\n\nTentar salvar de novo?")) pesarFundo(o, m);
+      if(await perguntar("A pesagem da placa " + o.placa + " NÃO foi salva (" + kg(m.peso2 || m.peso1) + ").\n" + x.message + "\n\nTentar salvar de novo?")) pesarFundo(o, m);
     });
   }
   function copia(o, m){ return Object.assign({}, o, m); }
@@ -470,7 +470,7 @@ var BAL = (function(){
     escolhe();
     var auto = BALAUTO.vinculaPeso(d.querySelector("#bl-p"), {info: d.querySelector("#bl-aut"), ignoraArmado: passo === 2 && rodando});   /* com sinal: peso da balança, campo travado; sem sinal: campo liberado para digitar */
     d.addEventListener("close", function(){ auto.fim(); });
-    d.querySelector("#bl-ok").onclick = function(){
+    d.querySelector("#bl-ok").onclick = async function(){
       var p = +d.querySelector("#bl-p").value.replace(/\D/g, ""), m = {};
       Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(el){ m[el.getAttribute("data-k")] = el.type === "checkbox" ? (el.checked ? "Sim" : "") : el.value.trim(); });
       if(m.teste === "Sim" && !(+m.teste_un > 0)) return say("bl-m", "Informe quantas unidades o veículo leva no teste.", true);
@@ -482,7 +482,7 @@ var BAL = (function(){
         if(/^Fora/.test(op)) m.tipo = "Recebimento"; else if(/→/.test(op)) m.tipo = "Retirada";
       }
       var min = +PORTO.peso_min || 0, max = +PORTO.peso_max || 0;
-      if(((min && p < min) || (max && p > max)) && !confirm("Peso " + kg(p) + " fora da faixa esperada. Salvar assim mesmo?")) return;
+      if(((min && p < min) || (max && p > max)) && !await perguntar("Peso " + kg(p) + " fora da faixa esperada. Salvar assim mesmo?")) return;
       m["peso"+passo] = p; m["orig"+passo] = auto.origem();   /* Balança (leitura automática) ou Manual: o servidor confere (movAntes_) */
       if(m["orig"+passo] === "Balança") auto.consumiu();   /* essa leitura não preenche o próximo veículo */
       var atual = J.itens.filter(function(x){ return x.id === o.id; })[0] || o;

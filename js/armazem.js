@@ -286,7 +286,7 @@ window.ARM = (function(){
     el.lastChild.onclick = clique;
     if(LOCAL && tela_ === "arm-armazens") carregarPlantas();
   }
-  function clique(ev){
+  async function clique(ev){
     var aba = ev.target.closest("[data-tab]"); if(aba){ tela_ = aba.getAttribute("data-tab"); LOCAL = ""; ALINHANDO = null; return desenha(); }
     var p = ev.target.closest("[data-e]"), b = ev.target.closest("[data-a]");
     var cp = ev.target.closest("[data-pos]"); if(cp) ev.preventDefault(); if(cp) return posicoes(cp.getAttribute("data-pos")).addEventListener("close", function(){ enviar({}); });
@@ -306,15 +306,15 @@ window.ARM = (function(){
     var a = b.getAttribute("data-a"), v = function(id){ return q(id).value; };
     if(a === "confirmar"){ var id = b.getAttribute("data-id"), s = [].filter.call(el.querySelectorAll("[data-pe]"), function(x){ return x.getAttribute("data-pe") === id; })[0]; b.disabled = true; return enviar({acao:"arm_confirmar", mov:id, endereco:s.value}, "Confirmado."); }
     if(a === "rotina") return enviar({acao:"arm_rotina", tipo:v("#r-t"), lote:v("#r-l"), nome:v("#r-n"), qtd:v("#r-q"), venc:v("#r-v"), obs:v("#r-o")}, "Registrado.");
-    if(a === "encerrar"){ var mot = (prompt("Motivo:") || "").trim(); if(mot) enviar({acao:"arm_encerrar", id:b.getAttribute("data-id"), obs:mot}, "Encerrado."); return; }
+    if(a === "encerrar"){ var mot = (await perguntar("Motivo:", {campo: true}) || "").trim(); if(mot) enviar({acao:"arm_encerrar", id:b.getAttribute("data-id"), obs:mot}, "Encerrado."); return; }
     if(a === "bloq") return enviar({acao:"arm_bloquear", codigo:b.getAttribute("data-c")}, "Posição atualizada.");
     if(a === "gerar") return enviar({acao:"arm_gerar", lote:v("#v-l"), tipo:v("#v-t"), qtd:v("#v-q"), peso:v("#v-p"), conteiner:v("#v-c")}, "Etiquetas geradas.");
     var ids = [].map.call(el.querySelectorAll("td input:checked"), function(c){ return c.value; });
     if(!ids.length) return toast("Marque ao menos uma etiqueta.", true);
     if(a === "imprimir") return imprimir(ids);
     var obs = "";
-    if(a === "avaria"){ obs = (prompt("Descreva a avaria:") || "").trim(); if(!obs) return; }
-    if(a === "expedir" && !confirm("Dar saída em " + ids.length + " etiqueta(s)?")) return;
+    if(a === "avaria"){ obs = (await perguntar("Descreva a avaria:", {campo: true}) || "").trim(); if(!obs) return; }
+    if(a === "expedir" && !await perguntar("Dar saída em " + ids.length + " etiqueta(s)?")) return;
     enviar({acao:"arm_mover", op:a, ids:ids, endereco:a === "mover" ? v("#v-e") : "", obs:obs}, "Registrado.");
   }
   function imprimir(ids){

@@ -31,6 +31,28 @@ function toast(t, bad){
   el.textContent = t; el.className = bad ? "bad" : ""; el.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(function(){ el.hidden = true; }, 4000);
 }
+/* Janela única de confirmação do sistema (no lugar de confirm/prompt do navegador).
+   Devolve uma Promise: true/false, ou o texto digitado (null se cancelar) quando opc.campo. */
+function perguntar(texto, opc){
+  opc = opc || {};
+  return new Promise(function(res){
+    var verbo = (/^(Excluir|Descartar|Remover|Apagar|Desativar|Tirar|Sair)\b/.exec(texto) || [])[1];
+    var d = document.createElement("dialog"), fim = false;
+    d.id = "perg";
+    d.innerHTML = '<div class="dh"><h2>' + (opc.campo ? "Informe" : "Confirmação") + '</h2></div><p></p>' +
+      (opc.campo ? '<input type="text" maxlength="200">' : '') +
+      '<div class="btns"><button type="button" class="btn">Cancelar</button><button type="button" class="btn ' + (verbo ? "dng" : "pri") + '">' + (verbo || "Confirmar") + '</button></div>';
+    d.querySelector("p").textContent = texto;
+    var bs = d.querySelectorAll("button"), inp = d.querySelector("input");
+    function sai(ok){ if(fim) return; fim = true; var v = opc.campo ? (ok ? inp.value : null) : ok; d.close(); d.remove(); res(v); }
+    bs[0].onclick = function(){ sai(false); };
+    bs[1].onclick = function(){ sai(true); };
+    d.addEventListener("cancel", function(e){ e.preventDefault(); sai(false); });
+    d.addEventListener("close", function(){ sai(false); });
+    d.addEventListener("keydown", function(e){ e.stopPropagation(); if(inp && e.key === "Enter"){ e.preventDefault(); sai(true); } });
+    document.body.appendChild(d); d.showModal(); (inp || bs[0]).focus();
+  });
+}
 function say(id, t, bad){ var m = E(id); if(!m) return; m.textContent = t; m.className = "msg" + (bad ? " bad" : ""); }
 function post(b){
   b.token = EDIT.token;
@@ -518,14 +540,14 @@ function openUsuarios(){
   }
   function achar(l){ return lista.filter(function(u){ return u.login === l; })[0]; }
   E("un").onclick = function(){ formUsuario(null, function(j){ lista = j.usuarios; pintar(); }); };
-  E("ul").addEventListener("click", function(e){
+  E("ul").addEventListener("click", async function(e){
     var b = e.target.closest("[data-ua]"); if(!b) return;
     var u = achar(b.getAttribute("data-l")), a = b.getAttribute("data-ua"); if(!u) return;
     if(a === "edit") formUsuario(u, function(j){ lista = j.usuarios; pintar(); });
     else if(a === "pw") senhaUsuario(u);
     else if(a === "at"){
       var ativar = !u.ativo;
-      if(!ativar && !confirm("Desativar " + u.nome + "? A pessoa não conseguirá mais entrar. Você pode ativar de novo depois.")) return;
+      if(!ativar && !await perguntar("Desativar " + u.nome + "? A pessoa não conseguirá mais entrar. Você pode ativar de novo depois.")) return;
       b.disabled = true; say("umsg", "Salvando…");
       post({acao:"usuario_ativo", login:u.login, ativo:ativar}).then(function(j){ lista = j.usuarios; pintar(); say("umsg", ""); toast(u.nome + (ativar ? " foi ativado(a)." : " foi desativado(a).")); },
         function(er){ b.disabled = false; say("umsg", er.message, true); });
@@ -851,8 +873,8 @@ function abrirForm(cfg){
   var campos = []; blocos.forEach(function(b){ todosCampos(b).forEach(function(f){ campos.push({k:f[0], l:f[1], o:f[2] || {}, b:b.id}); }); });
 
   /* --- fechar sem perder o que foi digitado por engano --- */
-  function fechar(){ if(sujo && !confirm("Descartar o que você preencheu?")) return; d.close(); }
-  d.addEventListener("cancel", function(e){ if(sujo && !confirm("Descartar o que você preencheu?")) e.preventDefault(); });
+  async function fechar(){ if(sujo && !await perguntar("Descartar o que você preencheu?")) return; d.close(); }
+  d.addEventListener("cancel", function(e){ if(!sujo) return; e.preventDefault(); fechar(); });
   Array.prototype.forEach.call(d.querySelectorAll("[data-cx]"), function(b){ b.onclick = fechar; });
   d.addEventListener("input", function(){ sujo = true; ack = ""; limparAvisos(); });
   d.addEventListener("change", function(){ sujo = true; });
@@ -1577,7 +1599,7 @@ function abrirForm(cfg){
   ligarChips(d, F, rec);
   contar();
   Array.prototype.forEach.call(d.querySelectorAll("[data-painel]"), function(p){   /* Balança e lotes: leitura (os lotes se editam na Operação de descarga da embarcação) */
-    if(s && window.DESC && DESC.painel) DESC.painel(p, p.getAttribute("data-painel"), s, function(){ if(sujo && !confirm("Descartar o que você preencheu?")) return false; d.close(); return true; });
+    if(s && window.DESC && DESC.painel) DESC.painel(p, p.getAttribute("data-painel"), s, function(depois){ var sai = function(){ d.close(); depois(); }; if(!sujo) return sai(); perguntar("Descartar o que você preencheu?").then(function(ok){ if(ok) sai(); }); });
     else { var cd = p.closest("details"); if(cd) cd.remove(); }
   });
   if(cfg.aposAbrir) cfg.aposAbrir(d, F);
@@ -1812,10 +1834,10 @@ function abaDocumentos(d, rec){
     var sv = pane.querySelector("[data-salvar]"); if(sv) sv.onclick = salva;
   }
   /* exclui um a um; o servidor recusa o CE que já tem entrada de veículo, e os demais seguem */
-  function excluir(ids){
+  async function excluir(ids){
     var fila = J.itens.filter(function(x){ return ids.indexOf(x.id) >= 0; });
     if(!fila.length) return;
-    if(!confirm((fila.length > 1 ? "Excluir " + fila.length + " documentos?" : "Excluir o documento do CE " + fila[0].nome + "?") + " Não dá para desfazer.")) return;
+    if(!await perguntar((fila.length > 1 ? "Excluir " + fila.length + " documentos?" : "Excluir o documento do CE " + fila[0].nome + "?") + " Não dá para desfazer.")) return;
     Array.prototype.forEach.call(pane.querySelectorAll("button, input, select"), function(el){ el.disabled = true; });
     var i = 0, feitos = 0, falhas = [];
     (function prox(){
@@ -2154,7 +2176,7 @@ function avancar(s, tipo){
     if(ehServico(s.rec.operacao)){ b2.secs.forEach(function(sc){ sc.c = sc.c.filter(function(f){ return f[0] !== "ton_movimentada" && f[2].t !== "painel"; }); }); b2.secs = b2.secs.filter(function(sc){ return sc.c.length; }); }
     else {
       b2.info = '<button type="button" class="lk" data-ver-op>Ver pesagens e lotes desta embarcação</button>';
-      cfg.aposAbrir = function(d){ var bv = d.querySelector("[data-ver-op]"); if(bv) bv.onclick = function(){ if(confirm("Sair sem salvar o que foi preenchido aqui?")){ d.close(); SIS.descarga(s.navio); } }; };
+      cfg.aposAbrir = function(d){ var bv = d.querySelector("[data-ver-op]"); if(bv) bv.onclick = async function(){ if(await perguntar("Sair sem salvar o que foi preenchido aqui?")){ d.close(); SIS.descarga(s.navio); } }; };
     }
     cfg.blocos = [b2]; cfg.acoes = [{rot:"Salvar operação", sit:"atracados", pri:1, toast:"Operação atualizada."}];
   }
@@ -2217,10 +2239,10 @@ function openParal(s){
   function carregar(){
     post({acao:"paral_lista", id:s.id}).then(function(j){ motivos = j.motivos || []; itens = j.itens || []; lista(); form(null); }, function(e){ E("pl").textContent = e.message; });
   }
-  d.addEventListener("click", function(e){
+  d.addEventListener("click", async function(e){
     var a = e.target.closest("[data-pa]"); if(a){ E(a.getAttribute("data-pa")).value = agoraDt(); return; }
     var pe = e.target.closest("[data-pe]"); if(pe){ var x = itens.filter(function(i){ return i.id === pe.getAttribute("data-pe"); })[0]; if(x) form(x); return; }
-    var pd = e.target.closest("[data-pd]"); if(pd && confirm("Excluir esta paralisação?")){ post({acao:"paral_excluir", id:pd.getAttribute("data-pd")}).then(function(){ toast("Paralisação excluída."); carregar(); }, function(er){ say("plmsg", er.message, true); }); }
+    var pd = e.target.closest("[data-pd]"); if(pd && await perguntar("Excluir esta paralisação?")){ post({acao:"paral_excluir", id:pd.getAttribute("data-pd")}).then(function(){ toast("Paralisação excluída."); carregar(); }, function(er){ say("plmsg", er.message, true); }); }
   });
   carregar();
 }
@@ -2669,7 +2691,7 @@ function mpeAbrir(hist, host, cb, cad){
         '<details class="mpe-sec"><summary>Versões</summary><div class="mp"><div class="r col" id="mpe-hv"></div></div></details>' +
       '</aside></div>';
   if(host){ host.innerHTML = ""; host.appendChild(el); } else { document.body.appendChild(el); document.body.classList.add("mpe-on"); }
-  window.MPE = {sair: function(forca){ if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return false; fechar(true); return true; }};
+  window.MPE = {sair: function(forca, depois){ if(!forca && mudou()){ perguntar("Descartar as alterações do mapa?").then(function(ok){ if(ok){ fechar(true); if(depois) depois(); } }); return false; } fechar(true); return true; }};
   var $ = function(s){ return el.querySelector(s); }, svg = $("#mpe-svg");
   var MP = function(){ return S.L.mapas[S.mi]; }, LN = function(){ return MP().linhas[S.li]; };
   function msg(t, ruim){ var m = $("#mpe-msg"); m.textContent = t || ""; m.className = "mpe-msg" + (ruim ? " bad" : ""); }
@@ -2888,7 +2910,7 @@ function mpeAbrir(hist, host, cb, cad){
   svg.addEventListener("wheel", function(e){ e.preventDefault(); var p = ponto(e); ver(e.deltaY < 0 ? 1.18 : 1/1.18, p[0], p[1]); }, {passive: false});
 
   /* ---- painel ---- */
-  el.addEventListener("click", function(e){
+  el.addEventListener("click", async function(e){
     var b = e.target.closest ? e.target.closest("button") : null;
     if(!b){ var rw = e.target.closest ? e.target.closest(".mpe-b") : null; if(rw){ S.selB = +rw.getAttribute("data-i"); Array.prototype.forEach.call(el.querySelectorAll(".mpe-b"), function(r){ r.classList.toggle("sel", r === rw); }); pintar(); } return; }   /* clicar no berço da lista só o seleciona */
     var t = b.getAttribute("data-t"); if(t){ ferramenta(t); return; }
@@ -2897,13 +2919,13 @@ function mpeAbrir(hist, host, cb, cad){
     else if(id === "mpe-dpx"){ if(!(M.pxm > 0)){ msg("Calibre a escala primeiro.", true); return; } if(distEscala()){ listaB(); pintar(); msg("Berços distribuídos pela escala, a partir do início do trecho."); } else msg("Pela escala, os berços não cabem no trecho desenhado. Estenda o traço ou use a distribuição proporcional.", true); }
     else if(id === "mpe-inv"){ if(N.cais.length < 2) return; N.cais.reverse(); N.bercos.reverse(); N.bercos.forEach(function(x){ var L = +x.l || 0; (x.cab || []).forEach(function(c){ c.m = Math.max(0, L - c.m); }); (x.def || []).forEach(function(d){ d.m = Math.max(0, L - d.m); }); x.cab && x.cab.reverse(); x.def && x.def.reverse(); }); N.cortes = N.cortes.map(function(t){ return 1 - t; }).reverse(); S.selB = Math.max(0, N.bercos.length-1 - S.selB); S.sel = -1; listaB(); pintar(); msg("Sentido do trecho invertido; a ordem dos berços acompanhou."); }
     else if(id === "mpe-delv"){ if(S.sel < 0){ msg("Clique num ponto do cais para selecioná-lo.", true); return; } if(N.cais.length <= 2){ msg("O cais precisa de pelo menos 2 pontos.", true); return; } N.cais.splice(S.sel, 1); S.sel = -1; atualizaInfos(); pintar(); }
-    else if(id === "mpe-dell"){ if(!N.cais.length || !confirm("Apagar todos os pontos deste trecho? Os berços continuam na lista (vêm do cadastro).")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
+    else if(id === "mpe-dell"){ if(!N.cais.length || !await perguntar("Apagar todos os pontos deste trecho? Os berços continuam na lista (vêm do cadastro).")) return; N.cais = []; S.sel = -1; ferramenta("tracar"); }
     else if(id === "mpe-aesc"){ var m = parseFloat(String($("#mpe-dm").value).replace(",", ".")); if(!(m > 0)){ msg("Informe a distância real em metros.", true); return; } var dpx = Math.hypot(S.esc[0][0]-S.esc[1][0], S.esc[0][1]-S.esc[1][1]); M.pxm = Math.round(dpx/m*1e4)/1e4; S.esc = []; ferramenta("mover"); listaB(); msg("Escala definida: 100 m = " + fmt(M.pxm*100, 0) + " px."); }
     else if(id === "mpe-lesc"){ M.pxm = 0; escPintar(); listaB(); pintar(); }
     else if(id === "mpe-img"){ $("#mpe-file").click(); }
     else if(id === "mpe-noimg"){ M.img = ""; (S.imgs[M.id] = S.imgs[M.id] || {}).novo = ""; S.imgs[M.id].href = ""; pintar(); msg("Sem imagem de fundo neste mapa."); }
     else if(id === "mpe-mnovo"){ if(S.L.mapas.length >= 8){ msg("No máximo 8 mapas.", true); return; } var k = S.L.mapas.length + 1; while(S.L.mapas.some(function(x){ return x.id === "m" + k; })) k++; var nm = novoMapa(k); S.L.mapas.push(nm); var f0 = livres()[0]; if(f0) vincular(nm.linhas[0], f0); trocar(S.L.mapas.length-1, 0); tudoCompleto(); ferramenta("tracar"); msg(f0 ? "Mapa novo. Escolha a imagem e trace o trecho " + f0.rot + "." : "Mapa novo. Todos os trechos cadastrados já estão em outros mapas; cadastre mais em Cadastros > Cais.", !f0); }
-    else if(id === "mpe-mdel"){ if(S.L.mapas.length <= 1){ msg("O porto precisa de pelo menos um mapa.", true); return; } if(!confirm("Remover o mapa \"" + M.nome + "\" com todos os seus trechos? O cadastro (cais, berços) não é alterado.")) return; S.L.mapas.splice(S.mi, 1); trocar(Math.max(0, S.mi-1), 0); tudoCompleto(); ferramenta("mover"); }
+    else if(id === "mpe-mdel"){ if(S.L.mapas.length <= 1){ msg("O porto precisa de pelo menos um mapa.", true); return; } if(!await perguntar("Remover o mapa \"" + M.nome + "\" com todos os seus trechos? O cadastro (cais, berços) não é alterado.")) return; S.L.mapas.splice(S.mi, 1); trocar(Math.max(0, S.mi-1), 0); tudoCompleto(); ferramenta("mover"); }
     else if(id === "mpe-lnova"){
       if(M.linhas.length >= 12){ msg("No máximo 12 trechos por mapa.", true); return; }
       var lv = livres(); if(!lv.length){ msg("Todos os trechos cadastrados já estão no mapa. Para ter outro, cadastre em Cadastros > Cais.", true); return; }
@@ -2911,7 +2933,7 @@ function mpeAbrir(hist, host, cb, cad){
       var nl = novaLinha(q); vincular(nl, lv[0]); M.linhas.push(nl); S.li = M.linhas.length-1; S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); ferramenta("tracar");
       msg("Trecho " + lv[0].rot + " colocado no mapa. Trace-o no mapa (ou troque o trecho em “Trecho cadastrado”).");
     }
-    else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos um trecho.", true); return; } if(!confirm("Tirar o trecho \"" + (rotL(N) || "sem nome") + "\" deste mapa? Só o desenho sai do mapa; o cadastro não é alterado.")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
+    else if(id === "mpe-ldel"){ if(M.linhas.length <= 1){ msg("O mapa precisa de pelo menos um trecho.", true); return; } if(!await perguntar("Tirar o trecho \"" + (rotL(N) || "sem nome") + "\" deste mapa? Só o desenho sai do mapa; o cadastro não é alterado.")) return; M.linhas.splice(S.li, 1); S.li = Math.max(0, S.li-1); S.selB = 0; S.sel = -1; seletores(); listaB(); escPintar(); pintar(); }
     else if(id === "mpe-zp") ver(1.3); else if(id === "mpe-zm") ver(1/1.3); else if(id === "mpe-zf") tudo();
     else if(id === "mpe-x") fechar(false, "cancelar");
     else if(id === "mpe-ok") salvar();
@@ -2955,21 +2977,21 @@ function mpeAbrir(hist, host, cb, cad){
     h += '<button class="btn ghost sm" id="mpe-orig" type="button">' + (MAPA_PADRAO[PORTO.id] ? "Voltar ao desenho original" : "Remover o mapa deste porto") + '</button>';
     $("#mpe-hv").innerHTML = h;
   }
-  function carregarVersao(){
+  async function carregarVersao(){
     var x = hist[+$("#mpe-hs").value]; if(!x) return;
-    if(mudou() && !confirm("Trocar o desenho do editor por essa versão? As alterações feitas agora serão perdidas.")) return;
+    if(mudou() && !await perguntar("Trocar o desenho do editor por essa versão? As alterações feitas agora serão perdidas.")) return;
     S.L = cp(x.layout); S.imgs = {}; S.L.mapas.forEach(carregaImagem); var rc = reconciliar(); S.L.mapas.forEach(function(m){ m.linhas.forEach(function(ln){ if(ln.cortes.length !== ln.bercos.length + 1) distProp(ln); }); }); trocar(0, 0); tudoCompleto(); ferramenta("mover"); msg("Versão de " + x.em + " carregada no editor. Ela só vale depois de salvar."); if(rc.mud || rc.sem) avisoCad(rc);
   }
   function mudou(){ return JSON.stringify(S.L) !== S.ini || Object.keys(S.imgs).some(function(k){ return S.imgs[k].novo; }); }
-  function fechar(forca, motivo){
-    if(!forca && mudou() && !confirm("Descartar as alterações do mapa?")) return;
+  async function fechar(forca, motivo){
+    if(!forca && mudou() && !await perguntar("Descartar as alterações do mapa?")) return;
     document.removeEventListener("keydown", tecla); window.removeEventListener("resize", pintar); el.remove(); document.body.classList.remove("mpe-on");
     window.MPE = null;
     if(motivo && typeof cb === "function") cb(motivo);   /* sem motivo = o sistema é quem está trocando de tela */
   }
-  function voltarOriginal(){
+  async function voltarOriginal(){
     var fab = !!MAPA_PADRAO[PORTO.id];
-    if(!confirm(fab ? "Voltar ao desenho original do site? O desenho salvo deixa de valer (a versão fica no histórico)." : "Remover o mapa deste porto? A seção do mapa deixa de aparecer na página.")) return;
+    if(!await perguntar(fab ? "Voltar ao desenho original do site? O desenho salvo deixa de valer (a versão fica no histórico)." : "Remover o mapa deste porto? A seção do mapa deixa de aparecer na página.")) return;
     post({acao: "mapa_padrao"}).then(function(){ mapaAplicar(null); fechar(true, "salvo"); toast(fab ? "Desenho original restaurado." : "Mapa removido."); }, function(er){ msg(er.message, true); });
   }
   function salvar(){

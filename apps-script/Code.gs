@@ -2662,12 +2662,14 @@ function cadEmUso_(ent, nome) {
   var alvo = norm(nome), usos = [];
   var conta = function (lista, campos, rot) { var n = lista.filter(function (x) { return campos.some(function (k) { return norm(x[k]) === alvo; }); }).length; if (n) usos.push(n + ' ' + rot); };
   var campos = {empresas: [['cliente', 'transp', 'operador'], ['cliente', 'operador']], areas: [['instalacao'], ['area']], motoristas: [['motorista'], []], veiculos: [['placa', 'carreta', 'bitrem'], []],
-    equipamentos: [['bal1', 'bal2'], []], gates: [['gate_ent', 'gate_sai'], []]}[ent];
+    equipamentos: [['bal1', 'bal2'], []], embarcacoes: [['embarcacao'], ['embarcacao']], portos: [['porto_orig', 'porto_dest'], ['porto_orig', 'porto_dest']], gates: [['gate_ent', 'gate_sai'], []]}[ent];
   if (!alvo || !campos) return '';
   conta(cadItensBase_('movimentos'), campos[0], 'entrada(s) de veículo');
   if (campos[1].length) conta(cadItensBase_('duimps'), campos[1], 'documento(s) de carga');
   if (ent === 'empresas') conta(ler_().itens, ['agencia', 'operador'], 'escala(s) no Line-up');
   if (ent === 'areas') conta(cadItensBase_('cais'), ['area'], 'cais');
+  if (ent === 'embarcacoes') conta(ler_().itens, ['navio'], 'escala(s) no Line-up');
+  if (ent === 'portos') conta(ler_().itens, ['origem_destino', 'porto_anterior', 'proximo_porto'], 'escala(s) no Line-up');
   return usos.join(', ');
 }
 /* Confere na pesagem, na autorização e no registro de saída (inclusive a saída automática da balança). Veículo vazio não leva carga. */

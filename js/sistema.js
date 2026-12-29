@@ -126,7 +126,7 @@ var DESC = (function(){
       if(!el.isConnected) return;
       el.innerHTML = (tipo === "lotes" ? htmlLotesResumo(o) : htmlBalanca(o)) +
         '<div class="ds-pl-b"><button type="button" class="btn" data-ds-abrir>Abrir a operação de descarga' + (tipo === "lotes" ? " (cadastrar e editar lotes)" : "") + '</button></div>';
-      el.querySelector("[data-ds-abrir]").onclick = function(){ if(fechar && fechar() === false) return; SIS.descarga(navio); };
+      el.querySelector("[data-ds-abrir]").onclick = function(){ var abrir = function(){ SIS.descarga(navio); }; if(fechar) fechar(abrir); else abrir(); };
     }, function(e){
       if(!el.isConnected) return;
       el.innerHTML = '<p class="meta">Não foi possível carregar agora' + (e && e.message ? ": " + esc(e.message) : "") + '.</p>';
@@ -549,7 +549,7 @@ var SIS = (function(){
     if(s === "mapa" && !i && EDIT.admin) i = "editor";   /* Mapa do porto abre direto no editor */
     if(window.MPE){   /* editor do mapa aberto: clicar nele de novo não faz nada; ir para outra tela pergunta antes de descartar alterações */
       if(s === "mapa" && i === "editor"){ el.root.classList.remove("open"); return; }
-      if(!window.MPE.sair()) return;
+      if(!window.MPE.sair(false, function(){ ir(s, i); })) return;
     }
     if(s === "operacional" && i === "lineup") return ir("acostagem", "atracados");   /* rota antiga: o Line-up agora é a Acostagem */
     if(s === "operacional" && (i === "nova" || i === "aviso")){   /* ações: mostram o Line-up por trás e abrem a janela */
@@ -682,7 +682,7 @@ var SIS = (function(){
   }
   var naPagina = false;
   function pagina(abre){
-    if(window.MPE && !window.MPE.sair()) return;
+    if(window.MPE && !window.MPE.sair(false, function(){ pagina(abre); })) return;
     lineupDevolve(); el.root.classList.remove("lu", "mp", "open"); vazio(false);
     st.sec = "conta"; st.item = ""; st.aberta = ""; marcarMenu(); el.in.innerHTML = ""; titulo("", false); memo(""); el.body.scrollTop = 0;
     if(document.activeElement) document.activeElement.blur();
@@ -1329,8 +1329,8 @@ var SIS = (function(){
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
       post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
     };
-    if($("cd-del")) $("cd-del").onclick = function(){
-      if(!confirm("Excluir “" + rec.nome + "” de " + d.rot.toLowerCase() + "? Isso não pode ser desfeito.")) return;
+    if($("cd-del")) $("cd-del").onclick = async function(){
+      if(!await perguntar("Excluir “" + rec.nome + "” de " + d.rot.toLowerCase() + "? Isso não pode ser desfeito.")) return;
       $("cd-del").disabled = true;
       post({acao:"cad_excluir", ent:ent, id:rec.id}).then(function(r){ fim(r); toast("Excluído."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-del").disabled = false; say("cd-msg", e.message, true); });
     };
