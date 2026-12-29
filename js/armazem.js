@@ -119,7 +119,7 @@ window.ARM = (function(){
   }
   function geral(){
     var L = contornos();
-    if(!L.length) return '<p><b>Nenhuma área com localização.</b> Rode atualizarAreasPDZ no Apps Script e publique uma nova versão.</p>';
+    if(!L.length) return '<p><b>Nenhuma área com localização no mapa.</b> '+(EDIT.admin ? 'Para a planta aparecer, grave a localização das áreas (atualizarAreasPDZ, no Apps Script).' : 'Peça ao administrador para cadastrar a localização das áreas.')+'</p>';
     var formas = "", rotulos = "", tipos = [], todos = [];
     L.forEach(function(x){
       var cor = COR[x.a.tipo] || OUTRA, t = COR[x.a.tipo] ? x.a.tipo : "Outra", c = naImagem(x.c);

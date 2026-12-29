@@ -384,7 +384,7 @@ var BAL = (function(){
         (J.podeEditar && J.def.finBalanca ? '<button type="button" class="pg-b novo" id="bl-dsb">'+svg('<path d="M12 5v14M5 12h14"/>')+'<span>Veículo desembarcado</span></button>' : "")+
         botaoFiltro("bl-fbtn", (F.aba ? 1 : 0) + (F.transp ? 1 : 0), F.fopen)+
       '</div></header>'+
-      '<div class="pg-busca"><input class="q" id="bl-q" type="search" placeholder="Digite a placa ou o nº para pesar (Enter)" aria-label="Buscar" autocomplete="off" value="'+esc(F.q)+'"></div>'+
+      '<div class="pg-busca"><input class="q" id="bl-q" type="search" placeholder="Placa ou nº + Enter" aria-label="Buscar" autocomplete="off" value="'+esc(F.q)+'"></div>'+
       '<div class="pg-filtros" id="bl-filtros"'+(F.fopen ? "" : " hidden")+'>'+campoFiltro("aba", "Situação", [["","Todas"],["pesar","Aguardando 1ª pesagem"],["saida","Aguardando 2ª pesagem"],["feitos","Pesagem concluída"]], F.aba)+
         campoFiltro("transp", "Transportadora", [["","Todas"]].concat(J.itens.map(function(o){ return o.transp; }).filter(function(v, i, l){ return v && l.indexOf(v) === i; }).sort().map(function(v){ return [v, v]; })), F.transp)+'</div>'+
       '<div class="pg-rolo" id="pg-rolo"><table class="pg-tab bl-tab"><thead><tr>'+
@@ -1152,8 +1152,8 @@ var PORT = (function(){
   var ENT = "movimentos", S = {item:"", root:null, j:null, f:{}, r:null, fopen:false};
   /* cada tela de lista: que situações mostra e em que seção do formulário abre */
   var ETAPAS = {
-    "mv-entrada":  {tit:"Operação de descarga e embarque", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
-    "mv-portao":   {tit:"Operação de descarga e embarque", foco:"Portão", so:null, hoje:true},
+    "mv-entrada":  {tit:"Autorização de Entrada", lead:"Todos os veículos e a etapa em que cada um está. Use “+ Nova entrada” para autorizar a entrada de um veículo. O registro de que o veículo entrou é outra etapa, feita no Portão Principal.", foco:"Entrada", so:null, hoje:true},
+    "mv-portao":   {tit:"Portão Principal", foco:"Portão", so:null, hoje:true},
     "mv-relent":   {tit:"Entradas autorizadas", so:null},
     "mv-terminal": {tit:"Veículos no terminal", lead:"Veículos que estão dentro do porto agora. Consulta: não altera nada. Use “Atualizar” para ver a situação mais recente.", foco:"Entrada", so:["No terminal", "1ª pesagem feita", "Pesagem concluída", "Saída autorizada"], leitura:true},
   };
