@@ -1399,8 +1399,8 @@ var PORT = (function(){
     var temDest = !!S.j.def.destinos;
     var cQ = '<input class="q" id="mv-q" type="search" placeholder="Buscar por nº, placa, transportadora, produto…" aria-label="Buscar" autocomplete="off" value="'+esc(f.q)+'">';
     var bNovo = pode && novo ? '<button class="btn pri" id="mv-new" type="button">+ Nova entrada</button>' : "";
-    var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados">Imprimir</button>' : "";
-    var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button">Imprimir</button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
+    var bImpA = cfg.hoje ? '<button class="btn" id="mv-impa" type="button" title="Imprimir a lista com os filtros aplicados" aria-label="Imprimir a lista"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button>' : "";
+    var bLeit = cfg.leitura ? '<button class="btn" id="mv-imp" type="button" title="Imprimir" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button><button class="btn pri" id="mv-atu" type="button">Atualizar</button>' : "";
     var cabeca = '<div class="mv-cont" id="mv-cont"></div>';
     {
       /* filtros recolhidos atrás de um ícone, como no line-up: busca + ícone (com contador) + nova entrada; o painel abre embaixo e os filtros ativos viram "chips" */
@@ -1568,7 +1568,7 @@ var PORT = (function(){
       campo("Transportadora", '<select id="re-transp">' + opts(distintos("transp"), f.transp, "Todas") + '</select>') +
       campo("Destino", '<select id="re-dest">' + opts(listaDest(), f.dest, "Todos") + '</select>') +
       campo("Finalidade", '<select id="re-fin">' + opts(listaFin(f.dest), f.fin, "Todas") + '</select>') +
-      '</div><div class="pg-relpe"><b id="re-n"></b><button type="button" class="btn pri" id="re-imp">Imprimir</button></div>';
+      '</div><div class="pg-relpe"><b id="re-n"></b><button type="button" class="btn pri" id="re-imp" title="Imprimir" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button></div>';
     var conta = function(){ var n = filtra().length; $("re-n").textContent = n + (n === 1 ? " entrada" : " entradas"); };
     ["de", "ate", "transp", "dest", "fin"].forEach(function(k){
       $("re-" + k).onchange = function(){ f[k] = this.value; if(k === "dest"){ f.fin = ""; $("re-fin").innerHTML = opts(listaFin(f.dest), "", "Todas"); } conta(); };
@@ -1826,7 +1826,7 @@ var PORT = (function(){
       (terc ? "" : '<label><span>Cliente</span><select id="rl-cli">'+opts(distintos("cliente"), f.cli, "Todos")+'</select></label><label><span>Produto</span><select id="rl-prod">'+opts(distintos("produto"), f.prod, "Todos")+'</select></label>'+
         '<label><span>Tipo de movimento</span><select id="rl-tp">'+opts(["Recebimento", "Retirada"], f.tp, "Todos")+'</select></label>')+
       '<label class="w cd-chk"><input type="checkbox" id="rl-todas"'+(f.todas ? " checked" : "")+'><span>Incluir também veículos sem as duas pesagens (peso 0)</span></label></div>'+
-      '<div class="msg" id="rl-msg"></div><div class="btns"><button class="btn" id="rl-print" type="button" disabled>Imprimir</button><button class="btn pri" id="rl-ok" type="button">Gerar relatório</button></div></div><div id="rl-res"></div>';
+      '<div class="msg" id="rl-msg"></div><div class="btns"><button class="btn" id="rl-print" type="button" disabled title="Imprimir" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button><button class="btn pri" id="rl-ok" type="button">Gerar relatório</button></div></div><div id="rl-res"></div>';
     function le(){
       f.de = $("rl-de").value; f.ate = $("rl-ate").value; f.transp = $("rl-transp").value; f.todas = $("rl-todas").checked;
       if(!terc){ f.cli = $("rl-cli").value; f.prod = $("rl-prod").value; f.tp = $("rl-tp").value; }
@@ -1868,7 +1868,7 @@ var PORT = (function(){
       '<label><span>Data inicial</span><input type="date" id="rd-de" value="'+esc(f.de)+'"></label><label><span>Data final</span><input type="date" id="rd-ate" value="'+esc(f.ate)+'"></label>'+
       '<label><span>Destino</span><select id="rd-dest">'+opts(listaDest(), f.dest, "Todos os destinos")+'</select></label>'+
       '<label><span>Finalidade</span><select id="rd-fin">'+opts(listaFin(f.dest), f.fin, "Todas as finalidades")+'</select></label></div>'+
-      '<div class="msg" id="rd-msg"></div><div class="btns"><button class="btn" id="rd-print" type="button" disabled>Imprimir</button><button class="btn pri" id="rd-ok" type="button">Gerar relatório</button></div></div><div id="rd-res"></div>';
+      '<div class="msg" id="rd-msg"></div><div class="btns"><button class="btn" id="rd-print" type="button" disabled title="Imprimir" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/></svg></button><button class="btn pri" id="rd-ok" type="button">Gerar relatório</button></div></div><div id="rd-res"></div>';
     $("rd-dest").onchange = function(){ f.dest = this.value; f.fin = ""; $("rd-fin").innerHTML = opts(listaFin(f.dest), "", "Todas as finalidades"); };
     $("rd-ok").onclick = function(){
       f.de = $("rd-de").value; f.ate = $("rd-ate").value; f.dest = $("rd-dest").value; f.fin = $("rd-fin").value;

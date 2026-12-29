@@ -5332,3 +5332,6 @@ dialog#perg::backdrop{background:rgba(6,16,30,.6)}
 #perg input{display:block;width:calc(100% - 36px);margin:0 18px 16px;min-height:44px}
 #perg .btns{display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 18px;border-top:1px solid var(--line)}
 #perg .btns .btn{min-height:44px;min-width:110px}
+
+/* Visualizador de impressão: o texto dos botões segue a cor do botão (no celular "Baixar PDF" ficava branco no branco) */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#w):not(#y):not(#z):not(#q) .dpv .dpv-bar .dpv-b span{color:inherit !important;text-shadow:none}

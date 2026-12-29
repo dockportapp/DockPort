@@ -471,7 +471,7 @@ function criarUI(){
       '<div class="dpv-tt"><b id="dpv-t"></b><span id="dpv-i">Preparando…</span></div>' +
       '<div class="dpv-acts">' + (podeCompartilhar() ? '<button type="button" class="dpv-b" data-dp-a="share">' + IC.share + '<span>Compartilhar</span></button>' : "") +
         '<button type="button" class="dpv-b" data-dp-a="pdf">' + IC.pdf + '<span>Baixar PDF</span></button>' +
-        '<button type="button" class="dpv-b pri" data-dp-a="print">' + IC.print + '<span>Imprimir</span></button></div></div>' +
+        '<button type="button" class="dpv-b pri" data-dp-a="print" title="Imprimir" aria-label="Imprimir">' + IC.print + '</button></div></div>' +
     '<div class="dpv-opt">' +
       '<div class="dpv-seg" role="group" aria-label="Orientação"><button type="button" data-dp-o="paisagem">' + IC.land + 'Paisagem</button><button type="button" data-dp-o="retrato">' + IC.port + 'Retrato</button></div>' +
       '<label class="dpv-sel"><span>Papel</span><select data-dp-s="papel">' + opcoes(Object.keys(PAPEIS), ST.papel) + '</select></label>' +
@@ -562,7 +562,7 @@ function botao(o){
   if(o.papel) a += ' data-dp-papel="' + esc(o.papel) + '"';
   if(o.sub) a += ' data-dp-sub="' + esc(o.sub) + '"';
   if(o.arquivo) a += ' data-dp-arquivo="' + esc(o.arquivo) + '"';
-  return '<button type="button" class="' + esc(o.classe || "btn") + ' dp-btn"' + a + ' title="Visualizar, imprimir ou gerar PDF">' + IC.print.replace("<svg ", '<svg width="18" height="18" style="vertical-align:-3px;margin-right:6px" ') + esc(o.rotulo || "Imprimir / PDF") + '</button>';
+  return '<button type="button" class="' + esc(o.classe || "btn") + ' dp-btn"' + a + ' title="Visualizar, imprimir ou gerar PDF" aria-label="Imprimir ou gerar PDF">' + IC.print.replace("<svg ", '<svg width="18" height="18" style="vertical-align:-3px;margin-right:0" ') + (o.rotulo && !/^imprimir/i.test(o.rotulo) ? " " + esc(o.rotulo) : "") + '</button>';
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-dp-alvo],[data-dp-fn]");
@@ -719,7 +719,7 @@ function renderFilters(force){
   h += '<div class="ff"><span class="fl">Ordenar por</span><select data-sort aria-label="Ordenar por">' +
     FSORT.map(function(o){ return '<option value="'+o[0]+'"'+(f.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("") + '</select></div>';
 
-  h += '<div class="ff wall fprint"><button type="button" class="btn-print" data-print>' + ICO_PRINT + '<span class="bp-t">Imprimir relação filtrada <span id="fp-n"></span></span></button>' +
+  h += '<div class="ff wall fprint"><button type="button" class="btn-print" data-print title="Imprimir a relação filtrada" aria-label="Imprimir a relação filtrada">' + ICO_PRINT + '<span class="bp-t"><span id="fp-n"></span></span></button>' +
     '<small>Imprime apenas as embarcações que estão na tela agora, na aba <b>' + esc(rotuloAba(id)) + '</b>, com os filtros e a busca aplicados.</small></div>';
 
   if(P._h !== h || force){ P.innerHTML = h; P._h = h; }
