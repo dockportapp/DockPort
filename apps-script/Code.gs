@@ -2391,8 +2391,8 @@ function movAntes_(novo, velha, pos, vals, registrarEntrada) {
   if (novo.sai_em && novo.aut !== 'Autorizada') throw erro('A saída só pode ser registrada depois da autorização de saída.');
     travaCarga_(novo, velha, pos, vals);
   var ent = dhData_(novo.ent_em);
-  [['pes1_em', 'a 1ª pesagem'], ['pes2_em', 'a 2ª pesagem'], ['aut_em', 'a autorização'], ['sai_em', 'a saída']].forEach(function (p) {
-    var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data de ' + p[1] + ' não pode ser antes da entrada.');
+  [['pes1_em', 'da 1ª pesagem'], ['pes2_em', 'da 2ª pesagem'], ['aut_em', 'da autorização'], ['sai_em', 'da saída']].forEach(function (p) {
+    var x = dhData_(novo[p[0]]); if (x && ent && x < ent) throw erro('A data ' + p[1] + ' não pode ser antes da entrada.');
   });
 }
 /* Pesagem de teste só para produto marcado "Só amostra" (senão um caminhão sairia do total oficial). Confere quando a marca é posta ou o produto/navio muda. */
@@ -2641,6 +2641,35 @@ function saldoDecl_(d, novo, velha, pos, vals, lotes) {
   var este = novo.teste !== 'Sim' && novo.peso1 !== '' && novo.peso2 !== '' ? Math.abs(Number(novo.peso1) - Number(novo.peso2)) : 0;
   return decl > 0 && (este ? usado + este > decl : usado >= decl) ? 'A saída passa do saldo da DI/DUIMP ' + d.di + ': declarado ' + decl + ' kg, já saíram ' + usado + ' kg.' : '';
 }
+/* Saída do armazém não pode passar do que entrou nele pela Balança (folga de 0,5% do recebido, por diferença de pesagem). Lote sem nenhuma entrada pesada
+   (estoque anterior ao sistema) não é travado. Só confere quando a 2ª pesagem é lançada ou alterada: o que já foi aceito continua podendo sair. */
+var FOLGA_ARM_ = 0.005;
+function saldoArmazem_(d, novo, velha, pos, vals) {
+  var sai = /^Armazém do porto → (Fora do porto|Embarcação)/, oper = String(novo.oper || '');
+  if (!d || !sai.test(oper) || novo.teste === 'Sim' || novo.peso1 === '' || novo.peso2 === '') return '';
+  if (velha && String(velha[pos.indexOf('peso2')]) !== '' && Number(velha[pos.indexOf('peso2')]) === Number(novo.peso2) && String(velha[pos.indexOf('ce')]) === String(novo.ce) && String(velha[pos.indexOf('oper')]) === oper) return '';
+  var rec = 0, saiu = 0;
+  vals.forEach(function (row) {
+    if (row === velha || String(row[pos.indexOf('ce')]) !== String(novo.ce) || String(row[pos.indexOf('teste')] || '') === 'Sim') return;
+    var kg = Number(row[pos.indexOf('liquido')]) || 0, op = String(row[pos.indexOf('oper')] || '');
+    if (/→ Armazém do porto/.test(op) && !/^Armazém/.test(op)) rec += kg; else if (sai.test(op)) saiu += kg;
+  });
+  var este = Math.abs(Number(novo.peso1) - Number(novo.peso2)), resta = rec - saiu;
+  return rec > 0 && este > resta + rec * FOLGA_ARM_ ? 'O armazém não tem essa quantidade do lote ' + d.nome + ': restam ' + Math.max(0, resta) + ' kg e este veículo leva ' + este + ' kg.' : '';
+}
+/* Cadastro que já aparece em algum registro não é apagado (só desativado): o nome ficaria órfão. */
+function cadEmUso_(ent, nome) {
+  var alvo = norm(nome), usos = [];
+  var conta = function (lista, campos, rot) { var n = lista.filter(function (x) { return campos.some(function (k) { return norm(x[k]) === alvo; }); }).length; if (n) usos.push(n + ' ' + rot); };
+  var campos = {empresas: [['cliente', 'transp', 'operador'], ['cliente', 'operador']], areas: [['instalacao'], ['area']], motoristas: [['motorista'], []], veiculos: [['placa', 'carreta', 'bitrem'], []],
+    equipamentos: [['bal1', 'bal2'], []], gates: [['gate_ent', 'gate_sai'], []]}[ent];
+  if (!alvo || !campos) return '';
+  conta(cadItensBase_('movimentos'), campos[0], 'entrada(s) de veículo');
+  if (campos[1].length) conta(cadItensBase_('duimps'), campos[1], 'documento(s) de carga');
+  if (ent === 'empresas') conta(ler_().itens, ['agencia', 'operador'], 'escala(s) no Line-up');
+  if (ent === 'areas') conta(cadItensBase_('cais'), ['area'], 'cais');
+  return usos.join(', ');
+}
 /* Confere na pesagem, na autorização e no registro de saída (inclusive a saída automática da balança). Veículo vazio não leva carga. */
 function travaCarga_(novo, velha, pos, vals) {
   if (!novo.ce || novo.vazio) return;
@@ -2651,7 +2680,7 @@ function travaCarga_(novo, velha, pos, vals) {
   var lotes = cadItensBase_('duimps'), d = lotes.filter(function (x) { return x.nome === novo.ce && x.ativo !== 'nao'; })[0];
   var bq = d && !/→ Armazém do porto/.test(String(novo.oper || '')) ? armBloqueio_(d.id) : null;
   if (bq) throw erro('O lote ' + d.nome + ' está BLOQUEADO: ' + bq[8]);
-  var m = travaAduaneira_(d, novo.oper) || saldoDecl_(d, novo, velha, pos, vals, lotes);
+  var m = travaAduaneira_(d, novo.oper) || saldoDecl_(d, novo, velha, pos, vals, lotes) || saldoArmazem_(d, novo, velha, pos, vals);
   if (m) throw erro(m);
 }
 /* DUIMP: 26BR0002482316-4 · DI: 26/0789403-3 · DTA e DUE: texto livre (o formato muda de caso para caso). Devolve {tipo, valor} ou null se o número não bate com o tipo. */
@@ -3595,6 +3624,7 @@ function cadExcluir_(u, b) {
     var nome = vals[achou][iNome];
     if (ent === 'duimps') { var nUso = cadItensBase_('movimentos').filter(function (m) { return String(m.ce) === String(nome); }).length; if (nUso) throw erro('O lote ' + nome + ' já tem ' + nUso + ' entrada(s) de veículo e não pode ser excluído. Desmarque \"Cadastro ativo\" para tirá-lo da lista.'); }
     if (ent === 'berco') cadItens_('cais').forEach(function (cais) { if (String(cais.bercos || '').split(/[\s,;]+/).indexOf(String(nome)) >= 0) throw erro('O berço ' + nome + ' está no cais \"' + cais.nome + '\". Tire-o do cais antes de excluir.'); });
+    var uso = cadEmUso_(ent, nome); if (uso) throw erro('"' + nome + '" não pode ser excluído: aparece em ' + uso + '. Desmarque "Cadastro ativo" para tirá-lo das listas.');
     if (ent === 'movimentos') { guardaExcluido_(u, s, achou + 2, d, motivo); SpreadsheetApp.flush(); }   /* primeiro guarda, depois apaga */
     s.deleteRow(achou + 2); cacheLimpa_(); pregateListasLimpa_(ent);
     log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
