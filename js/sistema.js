@@ -510,7 +510,36 @@ var SIS = (function(){
     el.sub.hidden = false;
     contagens();
   }
-  function ir(s, i){ var r = irBase(s, i); hoist(); return r; }
+  /* etapas do Line-up (Rascunhos a Desatracadas) recolhidas num ícone à direita do título; os botões continuam os mesmos da faixa */
+  function menuLU(){
+    if(!el.sub) return;
+    var bt = $("lu-menu");
+    if(!bt){
+      var P = "html body .sis .sis-faixa:not(#_):not(#__):not(#___):not(#____):not(#_____)", A = P + " .sis-abas";
+      var st_ = document.createElement("style");
+      st_.textContent = "#lu-menu{margin-left:auto;flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:1px solid currentColor;border-radius:10px;color:inherit;cursor:pointer}#lu-menu[hidden]{display:none}" +
+        P + "{position:relative;height:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;overflow:visible;z-index:40}" +
+        A + "{display:none}" +
+        P + ".aberto .sis-abas{display:flex;flex-direction:column;gap:2px;position:absolute;top:4px;right:12px;width:240px;height:auto;padding:6px;margin:0;background:#0B1E33;border:1px solid #fff3;border-radius:12px;box-shadow:0 10px 30px #0006}" +
+        A + " .sis-ind," + A + "::before," + A + "::after," + A + " button::before," + A + " button::after{display:none}" +
+        A + " button[data-lab]{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;margin:0;padding:8px 12px;background:none;border:0;border-radius:8px;box-shadow:none;color:#fff;text-align:left}" +
+        A + " button[data-lab][aria-selected=true]{background:#ffffff2e}" +
+        A + " button[data-lab] svg{position:static;width:20px;height:20px;flex:none;margin:0}" +
+        A + " button[data-lab] .sis-n{position:static;order:2;margin:0 0 0 auto;font-size:14px;color:#fff;background:none;border:0}";
+      document.head.appendChild(st_);
+      bt = document.createElement("button"); bt.type = "button"; bt.id = "lu-menu"; bt.title = "Etapas do Line-up";
+      bt.setAttribute("aria-label", "Etapas do Line-up"); bt.setAttribute("aria-expanded", "false");
+      bt.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      el.h.parentNode.appendChild(bt);
+      var abre = function(v){ el.sub.classList.toggle("aberto", v); bt.setAttribute("aria-expanded", String(v)); };
+      bt.onclick = function(){ abre(!el.sub.classList.contains("aberto")); };
+      document.addEventListener("click", function(e){ if(!bt.contains(e.target)) abre(false); });
+      document.addEventListener("keydown", function(e){ if(e.key === "Escape") abre(false); });
+      new MutationObserver(function(){ bt.hidden = el.sub.hidden; }).observe(el.sub, {attributes:true, attributeFilter:["hidden"]});
+    }
+    bt.hidden = el.sub.hidden;
+  }
+  function ir(s, i){ var r = irBase(s, i); hoist(); menuLU(); return r; }
   function irBase(s, i){
     if(!EDIT.on) return;
     if(i === "comunicado"){ if(typeof podeAviso === "function" && podeAviso()) pagina(openAviso); return; }
