@@ -22,33 +22,73 @@ window.ARM = (function(){
       }).join("") + '</div>';
     }).join('<div class="arm-corredor"></div>') + '</div>';
   }
-  /* planta geral: contornos georreferenciados de Cadastros > Áreas, com o norte à esquerda (como o mapa do porto) */
-  var COR = {"Armazém":"#4F8FD0", "Pátio":"#C99A4B", "Silo":"#58B58F", "Tanque":"#C96A6A"}, OUTRA = "#8A93A6";
+  /* planta geral: contornos georreferenciados (Cadastros > Áreas) sobre a mesma imagem do Mapa do porto.
+     ALI = [a, b, tx, ty] leva metros (norte, leste) para a imagem com 1568 de largura; o padrão vale para o desenho de fábrica do Porto do Recife. */
+  var COR = {"Armazém":"#2F8FFF", "Pátio":"#FFB02E", "Silo":"#21D19F", "Tanque":"#FF5A5A"}, OUTRA = "#B9C0CF";
+  var ALI_PADRAO = [0.630577, -0.272345, 1042.12, 248.64], ALI = null, ALINHANDO = null, FUNDO = "assets/mapa/mapa-cais-desenho.png", ALT = 624;
+  var metros = function(p){ return [(p[1] + 8.05) * 111320, (p[0] + 34.869) * 111320 * Math.cos(8.05 * Math.PI / 180)]; };
+  var naImagem = function(m){ var t = ALI || ALI_PADRAO; return [t[0] * m[0] - t[1] * m[1] + t[2], t[1] * m[0] + t[0] * m[1] + t[3]]; };
+  var caixa = function(q){ var x = q.map(function(p){ return p[0]; }), y = q.map(function(p){ return p[1]; }); return [Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]; };
+  var meio = function(b){ return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  function contornos(){
+    return (J.mapa || []).map(function(a, i){
+      var g; try { g = JSON.parse(a.geo); } catch(e){ g = []; }
+      var rs = g.map(function(r){ return r.map(metros); }), maior = null;
+      rs.forEach(function(r){ var b = caixa(r); if(!maior || (b[2] - b[0]) * (b[3] - b[1]) > (maior[2] - maior[0]) * (maior[3] - maior[1])) maior = b; });
+      return {a:a, i:i, r:rs, c:maior && meio(maior)};
+    }).filter(function(x){ return x.c; });
+  }
   function geral(){
-    var L = (J.mapa || []).map(function(a){ var g; try { g = JSON.parse(a.geo); } catch(e){ g = []; } return {a:a, g:g}; });
-    var pts = []; L.forEach(function(x){ x.g.forEach(function(r){ pts = pts.concat(r); }); });
-    if(!pts.length) return '<p><b>Nenhuma área com localização.</b> Rode atualizarAreasPDZ no Apps Script e publique uma nova versão.</p>';
-    var lats = pts.map(function(p){ return p[1]; }), lons = pts.map(function(p){ return p[0]; });
-    var norte = Math.max.apply(null, lats), leste = Math.max.apply(null, lons), k = Math.cos(norte * Math.PI / 180), M = 111320;
-    var xy = function(p){ return [(norte - p[1]) * M + 30, (leste - p[0]) * M * k + 30]; };   /* metros */
-    var w = (norte - Math.min.apply(null, lats)) * M + 60, alt = (leste - Math.min.apply(null, lons)) * M * k + 60;
-    var formas = "", rotulos = "", tipos = [];
-    L.forEach(function(x, i){
-      var cor = COR[x.a.tipo] || OUTRA, d = "", maior = null, t = COR[x.a.tipo] ? x.a.tipo : "Outra";
+    var L = contornos();
+    if(!L.length) return '<p><b>Nenhuma área com localização.</b> Rode atualizarAreasPDZ no Apps Script e publique uma nova versão.</p>';
+    var formas = "", rotulos = "", tipos = [], todos = [];
+    L.forEach(function(x){
+      var cor = COR[x.a.tipo] || OUTRA, t = COR[x.a.tipo] ? x.a.tipo : "Outra", c = naImagem(x.c);
       if(tipos.indexOf(t) < 0) tipos.push(t);
-      x.g.forEach(function(r){
-        var q = r.map(xy), xs = q.map(function(p){ return p[0]; }), ys = q.map(function(p){ return p[1]; });
-        var b = [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
-        if(!maior || (b[2] - b[0]) * (b[3] - b[1]) > (maior[2] - maior[0]) * (maior[3] - maior[1])) maior = b;
-        d += "M" + q.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z";
-      });
-      if(!maior) return;
-      formas += '<path class="ag-a" data-ar="' + i + '" tabindex="0" role="button" aria-label="' + esc(x.a.nome) + '" d="' + d + '" fill="' + cor + '" fill-opacity=".55" stroke="' + cor + '" stroke-width="1.5" fill-rule="evenodd"><title>' + esc(x.a.nome) + '</title></path>';
-      rotulos += '<text x="' + ((maior[0] + maior[2]) / 2).toFixed(1) + '" y="' + ((maior[1] + maior[3]) / 2 + 5).toFixed(1) + '">' + esc(x.a.cod || x.a.nome) + '</text>';
+      var d = x.r.map(function(r){ return "M" + r.map(function(m){ var p = naImagem(m); todos.push(p); return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z"; }).join("");
+      formas += '<path class="ag-a" data-ar="' + x.i + '" tabindex="0" role="button" aria-label="' + esc(x.a.nome) + '" d="' + d + '" fill="' + cor + '" fill-opacity=".38" stroke="' + cor + '" stroke-width="2" fill-rule="evenodd"><title>' + esc(x.a.nome) + '</title></path>';
+      rotulos += '<text x="' + c[0].toFixed(1) + '" y="' + (c[1] + 4).toFixed(1) + '">' + esc(x.a.cod || x.a.nome) + '</text>';
     });
-    return '<style>.ag{overflow-x:auto;background:#0A1C30;border-radius:14px;padding:8px}.ag svg{display:block;width:100%;min-width:900px}.ag-a{cursor:pointer}.ag-a:hover,.ag-a:focus{fill-opacity:.9;outline:none}.ag text{fill:#fff;font:600 14px sans-serif;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#0A1C30;stroke-width:3px}.ag-l{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0}.ag-l i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}</style>' +
-      '<div class="ag"><svg viewBox="0 0 ' + Math.round(w) + ' ' + Math.round(alt) + '" aria-label="Planta geral de armazenagem">' + formas + rotulos + '<text x="40" y="20">← N</text></svg></div>' +
-      '<div class="ag-l">' + tipos.map(function(t){ return '<span><i style="background:' + (COR[t] || OUTRA) + '"></i>' + esc(t) + '</span>'; }).join("") + '</div><div id="ag-d" aria-live="polite"><p>Toque numa área para ver os detalhes.</p></div>';
+    var b = caixa(todos), vb = ALINHANDO ? [0, 0, 1568, ALT] : [b[0] - 40, b[1] - 40, b[2] - b[0] + 80, b[3] - b[1] + 80];
+    setTimeout(fundo, 0);
+    return '<style>.ag{overflow-x:auto;background:#0A1C30;border-radius:14px;padding:8px}.ag svg{display:block;width:100%;min-width:900px}.ag-a{cursor:pointer}.ag-a:hover,.ag-a:focus{fill-opacity:.75;outline:none}.ag text{fill:#fff;font:700 12px sans-serif;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#0A1C30;stroke-width:3px}.ag-l{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;align-items:center}.ag-l i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}</style>' +
+      '<div class="ag"><svg id="ag-s" viewBox="' + vb.map(Math.round).join(" ") + '" aria-label="Planta geral de armazenagem"><image id="ag-i" href="' + FUNDO + '" width="1568" height="' + ALT + '" preserveAspectRatio="none"/>' + (ALINHANDO ? "" : formas + rotulos) + '</svg></div>' +
+      '<div class="ag-l">' + tipos.map(function(t){ return '<span><i style="background:' + (COR[t] || OUTRA) + '"></i>' + esc(t) + '</span>'; }).join("") + (EDIT.admin ? '<button type="button" class="btn" id="ag-al">' + (ALINHANDO ? "Cancelar" : "Ajustar alinhamento") + '</button>' : "") + '</div><div id="ag-d" aria-live="polite"><p>' +
+      (ALINHANDO ? '<b>Toque na imagem, no centro da área ' + esc(ALINHANDO.anc[ALINHANDO.p.length].a.nome) + '.</b>' : "Toque numa área para ver os detalhes.") + '</p></div>';
+  }
+  /* imagem do primeiro mapa do porto (a enviada pelo administrador, se houver) e o alinhamento salvo */
+  var carregado = false;
+  function fundo(){
+    var por = function(u){
+      var im = new Image();
+      im.onload = function(){
+        var alt = Math.round(1568 * im.naturalHeight / im.naturalWidth) || ALT, mudou = u !== FUNDO || alt !== ALT;
+        FUNDO = u; ALT = alt; if(mudou && tela_ === "arm-geral") desenha();
+      };
+      im.src = u;
+    };
+    var b = q("#ag-al"); if(b) b.onclick = alinhar;
+    var s = q("#ag-s"); if(s && ALINHANDO) s.onclick = ponto;
+    if(carregado) return; carregado = true;
+    if(typeof MAPAS !== "undefined" && MAPAS[0] && MAPAS[0].img) mapaImagem(MAPAS[0], por);
+    post({acao:"arm_planta", area:"__planta__"}).then(function(j){ if(j.marcas && j.marcas.t){ ALI = j.marcas.t; if(tela_ === "arm-geral") desenha(); } }, function(){});
+  }
+  /* alinhamento: o administrador toca no centro de duas áreas distantes e o resto se ajusta */
+  function alinhar(){
+    if(ALINHANDO){ ALINHANDO = null; return desenha(); }
+    var L = contornos(), par = null, maior = 0;
+    L.forEach(function(x){ L.forEach(function(y){ var d = Math.hypot(x.c[0] - y.c[0], x.c[1] - y.c[1]); if(d > maior){ maior = d; par = [x, y]; } }); });
+    if(!par) return toast("São necessárias duas áreas com localização.", true);
+    ALINHANDO = {anc:par, p:[]}; desenha();
+  }
+  function ponto(e){
+    var s = q("#ag-s"), pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(s.getScreenCTM().inverse());
+    ALINHANDO.p.push([pt.x, pt.y]);
+    if(ALINHANDO.p.length < 2) return desenha();
+    var A = ALINHANDO.anc[0].c, B = ALINHANDO.anc[1].c, P = ALINHANDO.p[0], Q = ALINHANDO.p[1], du = B[0] - A[0], dv = B[1] - A[1], dx = Q[0] - P[0], dy = Q[1] - P[1], n2 = du * du + dv * dv;
+    var a = (du * dx + dv * dy) / n2, c = (du * dy - dv * dx) / n2;
+    ALI = [a, c, P[0] - a * A[0] + c * A[1], P[1] - c * A[0] - a * A[1]]; ALINHANDO = null; desenha();
+    post({acao:"arm_planta_salvar", area:"__planta__", img:"", marcas:{t:ALI}}).then(function(){ toast("Alinhamento salvo."); }, function(x){ toast(x.message, true); });
   }
   function detalhe(i){
     var a = J.mapa[i], l = J.enderecos.filter(function(e){ return e.area === a.nome; }), qtd = 0, cap = 0;
